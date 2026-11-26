@@ -294,6 +294,9 @@ var _power_landing_count := 0
 # True once the initial deal is over (or there was nothing to deal): the board is then at its
 # final geometry. Tests await it (is_dealing() / deal_finished) before measuring the board.
 var deal_complete := false
+var deal_started := false
+var prewarm_only := false
+var prewarm_complete := false
 signal deal_finished
 # Overlay for deal FX: a sibling right above the board container (never a child of it, so the
 # container holds exactly the card nodes).
@@ -314,8 +317,9 @@ var _shake: ScreenShake
 var _endless: EndlessRun
 
 func _ready() -> void:
+	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
 	var audio := get_node_or_null("/root/Audio")
-	if audio != null:
+	if audio != null and not prewarm_only:
 		audio.play_gameplay(self)
 	_level_id = Game.current_level_id
 	_endless = Game.endless_run
@@ -349,6 +353,19 @@ func _ready() -> void:
 	controller.start_level(level, _endless.power_stock if _endless != null else Game.progress.inventory)
 	_prewarm_level_shadows()
 	render()
+	if prewarm_only:
+		prewarm_complete = true
+		return
+	_play_deal()
+	_play_intro()
+
+func finish_prewarm() -> void:
+	if not prewarm_only or not prewarm_complete:
+		return
+	prewarm_only = false
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null:
+		audio.play_gameplay(self)
 	_play_deal()
 	_play_intro()
 
@@ -381,6 +398,7 @@ func _notification(what: int) -> void:
 func _process(_delta: float) -> void:
 	if controller == null:
 		return
+	_update_gyro_card_material()
 	if controller.status == GameController.Status.PLAYING:
 		controller.check_timeout()
 		var shown_second := floori(controller.time_remaining()) if controller.time_limit > 0.0 else floori(controller.timer.elapsed_seconds())
@@ -423,7 +441,7 @@ func _on_resized() -> void:
 	# A rebuild in the middle of the deal drops the deal tweens (their nodes are gone). The board
 	# is already at its final geometry, so close the deal — otherwise the held clock (Phase R)
 	# would never start.
-	if not deal_complete:
+	if not prewarm_only and not deal_complete:
 		_end_deal()
 
 func _build_ui() -> void:
@@ -1348,6 +1366,8 @@ var _juice_face: Control
 var _juice_art: Control
 var _juice_mat: ShaderMaterial
 var _juice_tween: Tween
+var _gyro_card_material: ShaderMaterial
+var _gyro_card_size := Vector2.ZERO
 
 func _hook_juice(btn: Button) -> void:
 	btn.gui_input.connect(_on_juice_input.bind(btn))
@@ -1412,6 +1432,7 @@ func _juice_begin(btn: Button, face: Control, art: TextureRect) -> void:
 	mat.set_shader_parameter("inner_strength", JUICE_INNER_STRENGTH)
 	mat.set_shader_parameter("inner_feather", JUICE_INNER_FEATHER)
 	art.material = mat
+	art.use_parent_material = false
 	_juice_button = btn
 	_juice_face = face
 	_juice_art = art
@@ -1442,6 +1463,8 @@ func _juice_end_now() -> void:
 	_juice_tween = null
 	if is_instance_valid(_juice_art):
 		_juice_art.material = null
+		if is_instance_valid(_juice_face) and _juice_face.material == _gyro_card_material and _gyro_cards_enabled():
+			_juice_art.use_parent_material = true
 	if is_instance_valid(_juice_face):
 		_juice_face.scale = Vector2.ONE
 		_juice_set_shadow(_juice_face, Vector2.ZERO)
@@ -1454,6 +1477,41 @@ func _juice_set_shadow(face: Control, shift: Vector2) -> void:
 	var shadow := face.get_node_or_null("CardShadow") as Control
 	if shadow != null:
 		shadow.position = shift
+
+func _gyro_cards_enabled() -> bool:
+	return Game.gyro_parallax_enabled() and DeviceTiltService.is_available()
+
+func _ensure_gyro_card_material(card_size: Vector2) -> ShaderMaterial:
+	if _gyro_card_material == null:
+		_gyro_card_material = ShaderMaterial.new()
+		_gyro_card_material.shader = JUICE_SHADER
+		_gyro_card_material.set_shader_parameter("fov", JUICE_FOV)
+		_gyro_card_material.set_shader_parameter("shine_strength", 0.0)
+		_gyro_card_material.set_shader_parameter("inner_rect", Vector4(
+			JUICE_INNER_RECT.position.x, JUICE_INNER_RECT.position.y,
+			JUICE_INNER_RECT.end.x, JUICE_INNER_RECT.end.y))
+		_gyro_card_material.set_shader_parameter("inner_strength", JUICE_INNER_STRENGTH)
+		_gyro_card_material.set_shader_parameter("inner_feather", JUICE_INNER_FEATHER)
+	if _gyro_card_size != card_size:
+		_gyro_card_size = card_size
+		_gyro_card_material.set_shader_parameter("rect_size", card_size)
+	return _gyro_card_material
+
+func _update_gyro_card_material() -> void:
+	if _gyro_card_material == null:
+		return
+	var tilt := DeviceTiltService.tilt() if _gyro_cards_enabled() else Vector2.ZERO
+	_gyro_card_material.set_shader_parameter("y_rot", tilt.x * JUICE_MAX_TILT_DEG)
+	_gyro_card_material.set_shader_parameter("x_rot", -tilt.y * JUICE_MAX_TILT_DEG)
+	_gyro_card_material.set_shader_parameter("shine_strength", JUICE_SHINE * tilt.length())
+
+func _on_device_tilt_availability_changed(_available: bool) -> void:
+	if controller == null or prewarm_only:
+		return
+	if _settings_open:
+		_rebuild_for_settings()
+	else:
+		render()
 
 # Clearing Zone cards: each owns a small material with idle sway + holographic foil.
 func _apply_zone_juice(node: Control, card_id: String) -> void:
@@ -1515,7 +1573,15 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 		face.size = card_size
 	if face.custom_minimum_size != card_size:
 		face.custom_minimum_size = card_size
-	var material: Material = _dim_material(depth, UiHelpers.has_card_art(str(button.get_meta("card_type", "")))) if depth > 0 else null
+	var has_art := UiHelpers.has_card_art(str(button.get_meta("card_type", "")))
+	var use_gyro := depth == 0 and _gyro_cards_enabled()
+	var material: Material
+	if depth > 0:
+		material = _dim_material(depth, has_art)
+	elif use_gyro:
+		material = _ensure_gyro_card_material(card_size)
+	else:
+		material = null
 	if face.material != material:
 		face.material = material
 	for child in face.get_children():
@@ -1526,9 +1592,12 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 			if child_control.custom_minimum_size != card_size:
 				child_control.custom_minimum_size = card_size
 			if child.name != "CardShadow":
-				var use_parent := depth > 0
+				var is_hovered_art := button == _juice_button and child_control == _juice_art
+				var use_parent := depth > 0 or (use_gyro and not is_hovered_art)
 				if child_control.use_parent_material != use_parent:
 					child_control.use_parent_material = use_parent
+				if child_control == _juice_art and not is_hovered_art:
+					child_control.material = null
 
 func _set_card_button_type(button: Button, card_type: String, card_size: Vector2, shadow: bool) -> void:
 	button.set_meta("card_type", card_type)
@@ -2210,6 +2279,8 @@ func _build_settings_overlay() -> void:
 		rows = col
 	rows.add_child(_make_settings_row("LanguageButton", Localizer.t("language"), _on_settings_language, row_height, V2_CONFIG_ROW_ART[0]))
 	rows.add_child(_make_settings_row("OrientationButton", _settings_orientation_text(), _on_settings_orientation, row_height, V2_CONFIG_ROW_ART[1]))
+	if DeviceTiltService.is_available():
+		rows.add_child(_make_settings_row("GyroParallaxButton", _settings_gyro_parallax_text(), _on_settings_gyro_parallax, row_height, V2_CONFIG_ROW_ART[2]))
 	var volume := VolumeRow.new(row_height)
 	volume.changed.connect(_refresh_sound_icon)
 	volume.custom_minimum_size.x = 0
@@ -2383,8 +2454,15 @@ func _settings_orientation_text() -> String:
 	var current := "landscape" if str(Game.settings.get("orientation", "portrait")) == "landscape" else "portrait"
 	return "%s: %s" % [Localizer.t("orientation_label"), Localizer.t(current)]
 
+func _settings_gyro_parallax_text() -> String:
+	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on") if Game.gyro_parallax_enabled() else Localizer.t("option_off")]
+
 func _on_settings_language() -> void:
 	Game.set_locale("en" if Localizer.current == "pt" else "pt")
+	_rebuild_for_settings()
+
+func _on_settings_gyro_parallax() -> void:
+	Game.set_gyro_parallax_enabled(not Game.gyro_parallax_enabled())
 	_rebuild_for_settings()
 
 # The window changes shape: the existing resize path (_on_resized) rebuilds the screen, and
@@ -3328,6 +3406,7 @@ func _spawn_match_fx(path: String, center: Vector2, side: float, start_scale: fl
 # Every board card starts above its place, invisible and inert, and falls in a fast cascade
 # (bottom layer first). Landing = the same impact as the zone, in full for a capped subset.
 func _play_deal() -> void:
+	deal_started = true
 	# Phase R: the level clock only starts when the player can actually play, and from zero. The
 	# time spent building, prewarming and dealing this level is not the player's time.
 	controller.timer.reset()
@@ -3772,7 +3851,7 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	if has_next:
 		var cont_cb: Callable = func(): Game.restart_level()
 		if not endless:
-			cont_cb = func(): Game.start_level(int(controller.level_id) + 1)
+			cont_cb = func(): Game.start_level(int(controller.level_id) + 1, false)
 		specs.append(["VictoryContinue", V2_KIT_DIR + str(END_CONTINUE_ART[locale]),
 			"next_round" if endless else "next_level", cont_cb])
 	if not endless:
@@ -3884,7 +3963,7 @@ func _show_endless_end(win: bool) -> void:
 		info.add_child(_make_end_label("%s: %d" % [Localizer.t("best_score"), Game.progress.endless_best], 14, TEXT_MUTED))
 	_add_end_mascot(info, false, "lose", {})
 	var buttons := _add_end_buttons(info)
-	buttons.add_child(_make_end_art_button("new_game", "play_again", func(): Game.start_endless()))
+	buttons.add_child(_make_end_art_button("new_game", "play_again", func(): Game.start_endless(false)))
 	buttons.add_child(_make_end_art_button("exit", "menu", _on_back))
 
 # Shared end-of-round panel shell: dark shade + centered warm panel. Returns the

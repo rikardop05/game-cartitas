@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsq2m21bp34cv"
-path="res://.godot/imported/hero_menu_wolf.png-d9a2520b4fccd255e3d8837fa60424f2.ctex"
+uid="uid://knbwpx753xkc"
+path="res://.godot/imported/hero_whale.png-edc02833e9fc45f224b84dbb2fa7c275.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/heroes/hero_menu_wolf.png"
-dest_files=["res://.godot/imported/hero_menu_wolf.png-d9a2520b4fccd255e3d8837fa60424f2.ctex"]
+source_file="res://assets/ui/heroes/hero_whale.png"
+dest_files=["res://.godot/imported/hero_whale.png-edc02833e9fc45f224b84dbb2fa7c275.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

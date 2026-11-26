@@ -7,6 +7,9 @@ extends SceneTree
 const THROWAWAY_SAVE := "user://smoke_card_juice_save.json"
 
 var _errors: Array[String] = []
+var _game
+var _tilt_service
+var _saved_gyro_enabled := true
 
 func _init() -> void:
 	call_deferred("_run")
@@ -31,13 +34,15 @@ func _art(face: Control) -> TextureRect:
 	return null
 
 func _run() -> void:
-	var game = root.get_node_or_null("Game")
-	game.save_path = THROWAWAY_SAVE
+	_game = root.get_node_or_null("Game")
+	_tilt_service = root.get_node_or_null("DeviceTiltService")
+	_game.save_path = THROWAWAY_SAVE
+	_saved_gyro_enabled = _game.gyro_parallax_enabled()
 	LevelLoader.deterministic = true
-	game.settings["orientation"] = "landscape"
-	game.apply_orientation()
+	_game.settings["orientation"] = "landscape"
+	_game.apply_orientation()
 	root.size = Vector2i(640, 360)
-	game.current_level_id = "6"
+	_game.current_level_id = "6"
 	change_scene_to_file("res://scenes/level.tscn")
 	var scene = null
 	for i in 120:
@@ -49,6 +54,23 @@ func _run() -> void:
 		_finish(["level did not load"])
 		return
 	await _frames(10)
+	if OS.get_name() != "Android":
+		_tilt_service.clear_availability_override_for_testing()
+	var samples := {"gravity": Vector3(0.0, -1.0, 0.0), "gyroscope": Vector3.ZERO}
+	_tilt_service.set_sensor_provider(func() -> Dictionary: return samples)
+	_game.set_gyro_parallax_enabled(true)
+	_tilt_service.set_availability_for_testing(true)
+	_tilt_service._process(1.0 / 60.0)
+	samples["gravity"] = Vector3(-0.7, -0.1, 0.7)
+	for _i in 60:
+		_tilt_service._process(1.0 / 60.0)
+		await process_frame
+	var shared_mat := scene.get("_gyro_card_material") as ShaderMaterial
+	_check(shared_mat != null, "available board cards share one gyro ShaderMaterial")
+	if shared_mat != null:
+		_check(absf(float(shared_mat.get_shader_parameter("y_rot"))) > 1.0 and
+			absf(float(shared_mat.get_shader_parameter("x_rot"))) > 1.0,
+			"shared board material rotations follow fake device tilt")
 	var depths: Dictionary = scene.call("_blocked_depths")
 	var free: Button = null
 	var blocked: Button = null
@@ -67,7 +89,7 @@ func _run() -> void:
 	scene.call("_juice_follow", blocked, blocked.size * 0.8)
 	_check(_art(blocked.get_child(0)).material == null, "a blocked card never gets a tilt material")
 
-	# A free card tilts: own material, rotated, scaled, shadow shifted; nobody else has one.
+	# Pointer hover keeps its own material on top of the shared device-tilt material.
 	scene.call("_juice_follow", free, free.size * Vector2(0.9, 0.1))
 	await _wait_ms(250)
 	var art := _art(free.get_child(0))
@@ -83,11 +105,33 @@ func _run() -> void:
 		var other := _art(scene._board_nodes[id].get_child(0))
 		if other != null and other.material is ShaderMaterial and other.material.shader == scene.JUICE_SHADER:
 			carriers += 1
-	_check(carriers == 1, "only one board card carries a tilt material (%d)" % carriers)
+	_check(carriers == 1, "only the hovered board card has an individual hover material (%d)" % carriers)
+	var shared_faces := 0
+	for id in scene._board_nodes.keys():
+		var face := scene._board_nodes[id].get_child(0) as Control
+		if face.material == shared_mat:
+			shared_faces += 1
+	_check(shared_faces > 1, "multiple available board cards reference the same shared material")
 	# Moving to another card hands the material over.
 	scene.call("_juice_release", free)
 	await _wait_ms(500)
-	_check(art.material == null and is_equal_approx(free.get_child(0).scale.x, 1.0), "released card returns to the shared material and rest scale")
+	_check(art.material == null and free.get_child(0).material == shared_mat and
+		is_equal_approx(free.get_child(0).scale.x, 1.0),
+		"released card returns to the shared gyro material and rest scale")
+	_game.set_gyro_parallax_enabled(false)
+	scene.render()
+	await _frames(2)
+	var available_face: Control
+	for id in scene._board_nodes.keys():
+		var node := scene._board_nodes[id] as Button
+		if not node.disabled:
+			available_face = node.get_child(0) as Control
+			break
+	_check(available_face != null and available_face.material != shared_mat,
+		"setting off removes the shared device material from available board cards")
+	_game.set_gyro_parallax_enabled(true)
+	scene.render()
+	await _frames(2)
 
 	# Deck top card.
 	var deck: Button = scene.deck_a_btn
@@ -130,7 +174,7 @@ func _run() -> void:
 			if zart != null and zart.material is ShaderMaterial and float(zart.material.get_shader_parameter("sway_amount")) > 0.0:
 				swaying += 1
 	_check(swaying >= 1, "Clearing Zone cards carry the sway/holo material")
-	await _check_portrait_deck(game)
+	await _check_portrait_deck(_game)
 	_finish(_errors)
 
 func _check_portrait_deck(game) -> void:
@@ -161,6 +205,13 @@ func _check_portrait_deck(game) -> void:
 
 func _finish(errors: Array) -> void:
 	LevelLoader.deterministic = false
+	if _game != null:
+		_game.settings["gyro_parallax"] = _saved_gyro_enabled
+		_tilt_service.set_enabled(_saved_gyro_enabled)
+		_game.save_path = SaveManager.DEFAULT_PATH
+	if _tilt_service != null:
+		_tilt_service.set_sensor_provider(Callable())
+		_tilt_service.clear_availability_override_for_testing()
 	if FileAccess.file_exists(THROWAWAY_SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(THROWAWAY_SAVE))
 	if errors.is_empty():

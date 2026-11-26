@@ -27,6 +27,7 @@ func _wait_ms(ms: int) -> void:
 		await process_frame
 
 func _run() -> void:
+	LoadingScreen._test_minimum_seconds = 0.1
 	var game = root.get_node_or_null("Game")
 	if game == null:
 		printerr("SMOKE SETTINGS FAIL: Game autoload missing")
@@ -136,6 +137,9 @@ func _campaign(game) -> void:
 	if overlay == null:
 		return
 	_check(c.status == GameController.Status.PAUSED, "campaign: the gear pauses the clock")
+	if OS.get_name() != "Android":
+		_check(overlay.find_child("GyroParallaxButton", true, false) == null,
+			"campaign: gyro option stays hidden when the desktop has no sensor")
 	# Taken once paused, so the clock reading is exact.
 	var before := _state(c)
 	_check(before["zone"].size() > 0, "campaign: there is a state to protect")

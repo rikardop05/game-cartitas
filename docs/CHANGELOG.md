@@ -142,7 +142,7 @@
 
 ### Pendente
 - Arte final de `crystal` (ainda placeholder).
-- L10/L11 sem herói próprio (usam `hero_menu_wolf`).
+- L10 agora usa whale e L11 duck, ambos com quatro expressões; o retrato placeholder foi aposentado.
 
 ## Rodada de polimento — 2026-10-28 / 29 (branch `feat/connected-board-generation`)
 

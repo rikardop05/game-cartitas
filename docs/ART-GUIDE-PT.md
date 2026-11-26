@@ -59,7 +59,8 @@ Mapa de fases (usado pela tela de nível):
 | 7 | `hero_knight.png` |
 | 8 | `hero_bunny.png` |
 | 9 | `hero_wolf_knight.png` |
-| 10 / 11 | fallback (`hero_menu_wolf.png` segue como herói do menu) |
+| 10 | `hero_whale.png` (baleia capitã) |
+| 11 | `hero_duck.png` (pelicano detetive) |
 
 A fase 8 (coelha) tem ainda quatro expressões, com o mesmo tamanho e enquadramento de `hero_bunny.png`:
 
@@ -70,7 +71,7 @@ A fase 8 (coelha) tem ainda quatro expressões, com o mesmo tamanho e enquadrame
 | `hero_bunny_bad_choice.png` | escolha errada |
 | `hero_bunny_defeat.png` | derrota |
 
-O herói do menu é `assets/ui/heroes/hero_menu_wolf.png` (lobo cavaleiro de costas). O logo do jogo fica em `assets/ui/branding/logo_claw_and_crown.png` (transparente, 1748×866).
+Os fundos pintados do menu trazem seus próprios personagens; não há retrato de herói separado.
 
 A coelha também tem um idle com rig: `assets/ui/heroes/bunny_rig/bunny_rig.tscn` (esqueleto 2D + `AnimationPlayer`, autoplay `Idle`, 4 s, corpo em `Polygon2D` em camadas dentro de `bunny_rig/`). Ele toca onde a coelha é a mascote (idle do L8 e rodadas do Endless) e some enquanto uma das quatro expressões pintadas está em cena.
 

@@ -132,7 +132,7 @@ These are deliberately **not** in the UNUSED table.
 | `assets/ui/kit/icon_accept.png` | Fallback slider handle only when `assets/ui/kit/v2/Regulagem_botton.png` is missing (`volume_row.gd:95-98`). Keep as fallback. |
 | `assets/ui/heroes/hero_bunny.png` | Conditional: campaign L8 uses expression frames + `bunny_rig.tscn`, but Endless rounds that draw bunny (round 8, 16, ...) load `hero_bunny` through `hero_%s` (`mascot.gd:380-398`, `hero_roster.gd:8`). Used. |
 | `assets/cards/card_*.png` (all 14 types) | Dynamic `card_%s.png`; all 14 `CardTypeRegistry.TYPES` resolve (`cat, mouse, boar, owl, wolf, duck, frog, whale, leaf, heart, gem, cat_mage, rhino, sacer`). Used. |
-| `assets/ui/heroes/hero_*.png` (15 files) | Dynamic `hero_%s.png` from `HeroRoster.HEROES`, `CAMPAIGN_OVERRIDES`, `FALLBACK_HERO` and `BUNNY_FRAMES`; every value resolves. Used. |
+| `assets/ui/heroes/hero_*.png` (18 files) | Dynamic `hero_%s.png` from `HeroRoster.HEROES`, `CAMPAIGN_OVERRIDES`, `FALLBACK_HERO` and `BUNNY_FRAMES`; every value resolves. Used. |
 | `assets/ui/heroes/bunny_rig/Layer 2,3,4,5,6,7,8,10,12,15.png`, `body.png`, `Cross.png` | All are `ext_resource` entries in `bunny_rig.tscn`, loaded by `Mascot.RIG_SCENE` (`mascot.gd:27,417`). Used. |
 | `assets/ui/backgrounds/level_07..15.png` and `level_07..15_portrait.png` (18 files) | Dynamic `level_%02d` + `_portrait`; all resolve for levels 7-15 and Endless 999. Used. |
 | `assets/ui/hud/stars_1.png`, `stars_2.png`, `stars_3.png`, `icon_stopwatch.png` | `hud_texture("stars_%d")` / `hud_texture("icon_stopwatch")` (`level_screen.gd:140,809,2925,3219`). Used. |

@@ -14,19 +14,30 @@ const CASES := [
 
 var _failures: Array[String] = []
 var _game
+var _tilt_service
+var _saved_gyro_enabled := true
 
 func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
 	_game = root.get_node_or_null("Game")
+	_tilt_service = root.get_node_or_null("DeviceTiltService")
 	if _game == null:
 		_fail("Game autoload missing")
 		_finish()
 		return
+	_saved_gyro_enabled = _game.gyro_parallax_enabled()
 	_game.save_path = THROWAWAY_SAVE
+	if OS.get_name() != "Android":
+		_tilt_service.clear_availability_override_for_testing()
 	for case in CASES:
 		await _check_case(case)
+	if OS.get_name() != "Android":
+		var samples := {"gravity": Vector3(0.0, -1.0, 0.0), "gyroscope": Vector3.ZERO}
+		_tilt_service.set_sensor_provider(func() -> Dictionary: return samples)
+		_tilt_service.set_availability_for_testing(true)
+		await _check_case({"orientation": "landscape", "locale": "en", "window": Vector2i(640, 360)})
 	_finish()
 
 func _check_case(case: Dictionary) -> void:
@@ -60,6 +71,13 @@ func _check_case(case: Dictionary) -> void:
 		["LanguageButton", "config_row_1.png"],
 		["OrientationButton", "config_row_2.png"],
 	]
+	var gyro_button := panel.find_child("GyroParallaxButton", true, false) as Button
+	_check((gyro_button != null) == _tilt_service.is_available(),
+		"%s: gyro row visibility follows sensor availability" % tag)
+	if gyro_button != null:
+		rows.append(["GyroParallaxButton", "config_row_3.png"])
+		_check(gyro_button.text.contains(Localizer.t("gyro_parallax_label")),
+			"%s: gyro row is localized" % tag)
 	_check(panel.find_child("MascotButton", true, false) == null,
 		"%s: settings panel has no Mascot row" % tag)
 	for row in rows:
@@ -132,7 +150,12 @@ func _fail(message: String) -> void:
 
 func _finish() -> void:
 	if _game != null:
+		_game.settings["gyro_parallax"] = _saved_gyro_enabled
+		_tilt_service.set_enabled(_saved_gyro_enabled)
 		_game.save_path = SaveManager.DEFAULT_PATH
+	if _tilt_service != null:
+		_tilt_service.set_sensor_provider(Callable())
+		_tilt_service.clear_availability_override_for_testing()
 	for path in [THROWAWAY_SAVE, THROWAWAY_SAVE + ".tmp"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

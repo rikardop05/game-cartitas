@@ -68,11 +68,11 @@ The character drawn beside the board who says the instruction, tips and reaction
 _Avoid_: Mascot (the old single host), NPC
 
 **Hero Portrait**:
-The full-body painted image that represents a Hero (`assets/ui/heroes/hero_<id>.png`). Campaign Levels 1–9 have their own portrait; Levels 10–11 fall back to the menu wolf; Levels 12–14 use the new `cat_mage`, `rhino` and `sacer` portraits; Level 15 reuses the `wolf_knight` portrait. Endless Mode rotates the nine original heroes each Round (the three new portraits stay campaign-only).
+The full-body painted image that represents a Hero (`assets/ui/heroes/hero_<id>.png`). Campaign Levels 1–14 use all delivered portraits: `whale` at Level 10, `duck` at Level 11, then `cat_mage`, `rhino` and `sacer`; Level 15 reuses `wolf_knight`. Endless Mode rotates the nine original heroes each Round (the five additional campaign heroes stay campaign-only).
 _Avoid_: Mascot sprite, avatar
 
 **Hero Expression**:
-An alternate Hero Portrait chosen by mood: thinking (idle), sequence (happy), bad choice (worried), defeat (sad). Every hero with a delivered set swaps frames — cat, wolf_ranger, boar, mouse, owl, frog, knight, bunny, wolf_knight, cat_mage, rhino, sacer (whale and duck sets are ready but no Level uses them yet). The bunny keeps its idle rig while the mood is IDLE; only the menu_wolf fallback keeps one portrait and varies by tint. Frames are normalised by their alpha bounds to the base portrait's height and foot line.
+An alternate Hero Portrait chosen by mood: thinking (idle), sequence (happy), bad choice (worried), defeat (sad). Every hero with a delivered set swaps frames — cat, wolf_ranger, boar, mouse, owl, frog, knight, bunny, wolf_knight, cat_mage, rhino, sacer (whale is used at L10 and duck at L11). The bunny keeps its idle rig while the mood is IDLE; all active heroes have a full expression set. Frames are normalised by their alpha bounds to the base portrait's height and foot line.
 _Avoid_: Frame (ambiguous with animation frames)
 
 **Logo**:

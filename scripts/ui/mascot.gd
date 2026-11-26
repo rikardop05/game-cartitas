@@ -3,8 +3,8 @@ extends Control
 
 # A full-body hero portrait (assets/ui/heroes/) plus a speech bubble that floats
 # above or beside it. The portrait is fixed per Level / Endless round by hero_for().
-# Heroes with a delivered expression set (HeroRoster.EXPRESSIONS) swap the frame by mood;
-# the others keep one portrait and vary by tint. The voice is always the neutral "hero"
+# Every active hero has a delivered expression set (HeroRoster.EXPRESSIONS) and swaps its
+# frame by mood. The voice is always the neutral "hero"
 # line family, so the same lines fit every portrait. Everything ignores the mouse so
 # it never steals taps.
 #
@@ -79,11 +79,11 @@ var character := DEFAULT_CHARACTER:
 
 var _rng := RandomNumberGenerator.new()
 var _level_id := ""
-# File stem of the portrait/frame currently drawn ("thinking", "hero_bunny_sequence",
-# "hero_menu_wolf", ...), for checks.
+# File stem of the portrait/frame currently drawn ("thinking", "hero_bunny_sequence", ...),
+# for checks.
 var frame_id := ""
 var _texture_ready := false
-# Base portrait: the framing reference and the art for heroes without an expression set.
+# Base portrait: the framing reference for each hero's expression set.
 var _texture: Texture2D
 var _base_frame_id := ""
 # Frame for the current mood when the hero has a delivered set (null otherwise).
@@ -104,8 +104,7 @@ var _bubble_left := 0.0
 var _layout_frames := 0
 var _mood_left := 0.0
 
-# Portrait for a campaign Level (L1..L9 map directly; L10/L11 and unknown ids use
-# the menu wolf) or an Endless round (the 9 heroes rotate from round 1).
+# Portrait for a campaign Level or an Endless round (the original 9 heroes rotate from round 1).
 static func hero_for(level_id: String, endless_round: int = 0) -> String:
 	return HeroRoster.hero_for(level_id, endless_round)
 
@@ -398,8 +397,8 @@ func _expression_rect(texture: Texture2D) -> Rect2:
 	return Rect2(origin, texture.get_size() * k)
 
 func _load_texture() -> void:
-	# The base portrait is the framing reference and the art for heroes without a set.
-	# Missing art falls back to the menu wolf and then to any delivered hero, never blank.
+	# The base portrait is the framing reference and remains visible if a mood frame fails.
+	# Missing art falls back to the wolf knight and then to any delivered hero, never blank.
 	var order: Array = ["hero_%s" % character, "hero_%s" % FALLBACK_HERO]
 	for id in HEROES:
 		order.append("hero_%s" % id)

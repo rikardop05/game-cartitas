@@ -8,6 +8,8 @@ const THROWAWAY_SAVE := "user://smoke_mascot_heroes_save.json"
 const CASES := [
 	{"level": "1", "window": Vector2i(1920, 1032)},
 	{"level": "8", "window": Vector2i(1366, 728)},
+	{"level": "10", "window": Vector2i(1920, 1032)},
+	{"level": "11", "window": Vector2i(1366, 728)},
 	{"level": "12", "window": Vector2i(2560, 1392)},
 ]
 
@@ -71,6 +73,28 @@ func _assert_hero(scene, level_id: String, window_size: Vector2i) -> void:
 	var texture := hero.get("_texture") as Texture2D
 	_check(texture != null and texture.get_width() > 0 and texture.get_height() > 0,
 		"level %s hero has a loaded non-empty portrait after the deal (%s)" % [level_id, str(window_size)])
+	var expected_hero := HeroRoster.hero_for(level_id)
+	_check(hero.character == expected_hero,
+		"level %s uses %s (got %s)" % [level_id, expected_hero, hero.character])
+	if level_id in ["10", "11"]:
+		for mood in range(4):
+			hero.set_mood(mood)
+			var expression := hero.get("_expression_texture") as Texture2D
+			_check(expression != null and str(hero.get("_expression_path")) == HeroRoster.expression_for(expected_hero, mood),
+				"level %s %s expression loads" % [level_id, HeroRoster.EXPRESSION_FILES[mood]])
+			if expression == null:
+				continue
+			var bounds := HeroRoster.expression_bounds(expected_hero, mood)
+			var expression_rect: Rect2 = hero.call("_expression_rect", expression)
+			var expression_scale := expression_rect.size / expression.get_size()
+			var visible_rect := Rect2(
+				expression_rect.position + Vector2(bounds.position) * expression_scale,
+				Vector2(bounds.size) * expression_scale)
+			var portrait_rect: Rect2 = hero.call("_sprite_rect")
+			_check(absf(visible_rect.position.y - portrait_rect.position.y) < 0.5 and
+				absf(visible_rect.end.y - portrait_rect.end.y) < 0.5,
+				"level %s %s keeps the shared head height and foot line" % [level_id, HeroRoster.EXPRESSION_FILES[mood]])
+		hero.set_mood(0)
 	if scene._is_landscape:
 		scene._mascot_area.size = Vector2.ZERO
 		hero.visible = false

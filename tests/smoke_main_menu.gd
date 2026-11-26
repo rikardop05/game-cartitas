@@ -40,6 +40,8 @@ const MENU_BACKGROUND_HERO_FLAGS := {
 var _failures: Array[String] = []
 var _save_before: Dictionary
 var _game
+var _tilt_service
+var _saved_gyro_enabled := true
 
 func _init() -> void:
 	call_deferred("_run")
@@ -51,6 +53,8 @@ func _run() -> void:
 		_fail("Game autoload not available")
 	else:
 		_game = game
+		_tilt_service = root.get_node_or_null("DeviceTiltService")
+		_saved_gyro_enabled = game.gyro_parallax_enabled()
 		# First thing: nothing below may write to the real save.
 		game.save_path = THROWAWAY_SAVE
 		_remove_throwaway_save()
@@ -66,6 +70,21 @@ func _scenario(game) -> void:
 	if menu == null:
 		return
 	var session_background := str(menu.get("_menu_background_path"))
+	if OS.get_name() != "Android":
+		_tilt_service.clear_availability_override_for_testing()
+		_check(not _tilt_service.is_available(), "gyro option is unavailable on desktop without a forced provider")
+	var samples := {"gravity": Vector3(0.0, -1.0, 0.0), "gyroscope": Vector3.ZERO}
+	_tilt_service.set_sensor_provider(func() -> Dictionary: return samples)
+	game.set_gyro_parallax_enabled(true)
+	_tilt_service.set_availability_for_testing(true)
+	_tilt_service._process(1.0 / 60.0)
+	samples["gravity"] = Vector3(-0.7, -0.1, 0.7)
+	for _i in 60:
+		_tilt_service._process(1.0 / 60.0)
+		menu.set_device_tilt_priority_for_testing(true)
+		menu._process(1.0 / 60.0)
+	_check(Vector2(menu.get("_pointer")).length() > 0.1,
+		"menu parallax follows the injected device tilt when mouse input is idle")
 	# Every v2 plate the menu maps must exist on disk (none of the mapped ones may be loose).
 	for art in MENU_V2_ASSETS:
 		_check(ResourceLoader.exists(V2_DIR + art), "v2 asset exists: %s" % art)
@@ -223,7 +242,7 @@ func _scenario(game) -> void:
 	var panel_art := menu.find_child("PanelArt", true, false) as TextureRect
 	_check(panel_art != null and str(panel_art.get_meta("source_path", "")).ends_with("panel_options.png"),
 		"options overlay background uses panel_options.png")
-	var options_nodes := ["LanguageButton", "OrientationButton", "VolumeRow", "VolumeSlider", "SoundButton", "ResetButton"]
+	var options_nodes := ["LanguageButton", "OrientationButton", "GyroParallaxButton", "VolumeRow", "VolumeSlider", "SoundButton", "ResetButton"]
 	if bool(menu.call("_landscape")):
 		options_nodes.append_array(["OptionsClose", "OptionsConfirm"])
 	else:
@@ -236,6 +255,7 @@ func _scenario(game) -> void:
 	var row_arts := {
 		"LanguageButton": "config_row_1.png",
 		"OrientationButton": "config_row_2.png",
+		"GyroParallaxButton": "config_row_3.png",
 		"ResetButton": "config_row_2.png",
 	}
 	for node_name in row_arts:
@@ -245,6 +265,18 @@ func _scenario(game) -> void:
 			var style := row.get_theme_stylebox("normal")
 			_check(style != null and str(style.get_meta("source_path", "")).ends_with(str(row_arts[node_name])),
 				"%s uses %s" % [node_name, row_arts[node_name]])
+	var gyro_before: bool = game.gyro_parallax_enabled()
+	var gyro_button := menu.find_child("GyroParallaxButton", true, false) as Button
+	_check(gyro_button != null and gyro_button.text.contains(Localizer.t("gyro_parallax_label")),
+		"gyro option appears after a sensor is reported available and is localized")
+	if gyro_button != null:
+		_press(menu, "GyroParallaxButton")
+		await _frames(2)
+		_check(game.gyro_parallax_enabled() != gyro_before, "gyro option toggles and applies its setting")
+		var saved_gyro := bool(SaveManager.load(THROWAWAY_SAVE).get("settings", {}).get("gyro_parallax", gyro_before))
+		_check(saved_gyro == game.gyro_parallax_enabled(), "gyro option persists its value to the throwaway save")
+		_press(menu, "GyroParallaxButton")
+		await _frames(2)
 	var volume_row := menu.find_child("VolumeRow", true, false) as PanelContainer
 	if volume_row != null:
 		var volume_style := volume_row.get_theme_stylebox("panel")
@@ -571,9 +603,14 @@ func _remove_throwaway_save() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func _finish() -> void:
-	_remove_throwaway_save()
 	if _game != null:
+		_game.settings["gyro_parallax"] = _saved_gyro_enabled
+		_tilt_service.set_enabled(_saved_gyro_enabled)
 		_game.save_path = SaveManager.DEFAULT_PATH
+	if _tilt_service != null:
+		_tilt_service.set_sensor_provider(Callable())
+		_tilt_service.clear_availability_override_for_testing()
+	_remove_throwaway_save()
 	var save_after := _snapshot_save()
 	if _save_before.has("read_error") or save_after.has("read_error"):
 		_fail("could not verify save preservation")

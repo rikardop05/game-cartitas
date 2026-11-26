@@ -7,23 +7,24 @@ extends RefCounted
 # running game with autoloads).
 
 const HEROES := ["cat", "wolf_ranger", "boar", "mouse", "owl", "frog", "knight", "bunny", "wolf_knight"]
-# Levels 12-15 heroes. L15 closes the campaign with the wolf knight; the new portraits do
-# not join the Endless rotation (it keeps its 9-hero cycle).
+# Campaign overrides fill gaps left by the original 9-hero rotation. Whale and duck join the
+# campaign at L10/L11; the Endless mode keeps its original 9-hero cycle.
 const CAMPAIGN_OVERRIDES := {
+	"10": "whale",
+	"11": "duck",
 	"12": "cat_mage",
 	"13": "rhino",
 	"14": "sacer",
 	"15": "wolf_knight",
 }
-const FALLBACK_HERO := "menu_wolf"
+const FALLBACK_HERO := "wolf_knight"
 const DEFAULT_HERO := FALLBACK_HERO
 const BUNNY_LEVEL := 8
 # 2:3 full-body portraits (the old NPC mascot box was 46x55).
 const BASE_SIZE := Vector2(96.0, 144.0)
 const HERO_DIR := "res://assets/ui/heroes/%s.png"
 
-# Extra delivered sets for board types that are not part of the 9-hero Endless rotation
-# (they have no base portrait yet). Their expressions are ready for when a Level uses them.
+# Additional campaign heroes with delivered sets, excluded from the 9-hero Endless rotation.
 const EXTRA_HEROES := ["whale", "duck"]
 const EXPRESSION_FILES := ["thinking", "sequence", "bad_choice", "defeat"]
 
@@ -238,8 +239,8 @@ static func hero_for(level_id: String, endless_round: int = 0) -> String:
 static func bunny_expression_for(mood: int) -> String:
 	return str(BUNNY_FRAMES.get(mood, BUNNY_FRAMES[0]))
 
-# Every hero id the Mascot may be set to: the 9 campaign/Endless heroes, the L12-15
-# overrides, the fallback and the extra board-type sets (whale/duck).
+# Every hero id the Mascot may be set to: the 9 original campaign/Endless heroes and
+# the campaign overrides, including whale and duck at L10/L11.
 static func is_known_hero(hero_id: String) -> bool:
 	var id := str(hero_id)
 	return HEROES.has(id) or id == FALLBACK_HERO or EXTRA_HEROES.has(id) or CAMPAIGN_OVERRIDES.values().has(id)

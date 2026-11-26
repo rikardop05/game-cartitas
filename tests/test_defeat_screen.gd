@@ -13,12 +13,14 @@ func test_roster_maps_to_the_expected_defeat_art() -> void:
 	Assert.equals(HeroRoster.defeat_character_file("cat"), "defeat_cat.png", "cat plate")
 	Assert.equals(HeroRoster.defeat_character_file("cat_mage"), "defeat_cat.png", "cat mage uses the cat plate")
 	Assert.equals(HeroRoster.defeat_character_file("sacer"), "defeat_sacer.png", "sacer plate")
-	for hero in ["wolf_ranger", "boar", "mouse", "owl", "frog", "knight", "wolf_knight", "rhino", "menu_wolf"]:
+	for hero in ["wolf_ranger", "boar", "mouse", "owl", "frog", "knight", "wolf_knight", "rhino", "whale", "duck"]:
 		Assert.equals(HeroRoster.defeat_character_file(hero), "defeat_archer.png", "%s falls back to archer" % hero)
 
 func test_campaign_levels_use_the_roster_mapping() -> void:
 	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("1")), "defeat_cat.png", "L1 cat")
 	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("8")), "defeat_bunny.png", "L8 bunny")
+	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("10")), "defeat_archer.png", "L10 whale uses archer fallback")
+	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("11")), "defeat_archer.png", "L11 duck uses archer fallback")
 	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("12")), "defeat_cat.png", "L12 cat mage")
 	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("14")), "defeat_sacer.png", "L14 sacer")
 	Assert.equals(HeroRoster.defeat_character_file(HeroRoster.hero_for("15")), "defeat_archer.png", "L15 archer fallback")

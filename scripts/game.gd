@@ -5,8 +5,13 @@ extends Node
 signal volume_changed(volume: float, enabled: bool)
 
 var progress: ProgressManager
-var settings: Dictionary = {"locale": "pt", "orientation": "portrait"}
+var settings: Dictionary = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
 var current_level_id: String = ""
+var pending_loading_scene := "res://scenes/main.tscn"
+var pending_loading_is_level := false
+var last_loading_resource_seconds := 0.0
+var last_loading_prewarm_seconds := 0.0
+var last_loading_total_seconds := 0.0
 # The active Endless run, or null during campaign play. The level scene reads it to
 # decide between a campaign Level and an Endless round.
 var endless_run: EndlessRun = null
@@ -21,6 +26,9 @@ var _mascot_lines: MascotLines
 func _ready() -> void:
 	progress = ProgressManager.new()
 	load_save()
+	var tilt_service = get_node_or_null("/root/DeviceTiltService")
+	if tilt_service != null:
+		tilt_service.set_enabled(gyro_parallax_enabled())
 
 func load_save() -> void:
 	var data: Dictionary = SaveManager.load(save_path)
@@ -28,7 +36,7 @@ func load_save() -> void:
 		if data.has("progress"):
 			progress.from_dict(data["progress"])
 		var saved_settings: Dictionary = data.get("settings", {})
-		settings = {"locale": "pt", "orientation": "portrait"}
+		settings = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
 		settings.merge(saved_settings, true)
 		Localizer.current = str(settings.get("locale", "pt"))
 	# Old profiles may still contain the removed Mascot On/Off preference.
@@ -96,6 +104,16 @@ func set_orientation(landscape: bool) -> void:
 func mascot_enabled() -> bool:
 	return true
 
+func gyro_parallax_enabled() -> bool:
+	return bool(settings.get("gyro_parallax", true))
+
+func set_gyro_parallax_enabled(enabled: bool) -> void:
+	settings["gyro_parallax"] = enabled
+	var tilt_service = get_node_or_null("/root/DeviceTiltService")
+	if tilt_service != null:
+		tilt_service.set_enabled(enabled)
+	save_progress()
+
 # Sound effects volume, 0..1. Saves from before the slider only had settings["sound"].
 func volume() -> float:
 	var fallback := 1.0 if bool(settings.get("sound", true)) else 0.0
@@ -132,14 +150,25 @@ func set_locale(locale: String) -> void:
 	Localizer.current = locale
 	save_progress()
 
-func start_level(level_id) -> void:
+func start_level(level_id, with_loading: bool = true) -> void:
 	endless_run = null
 	current_level_id = str(level_id)
-	get_tree().change_scene_to_file("res://scenes/level.tscn")
+	if with_loading:
+		_show_loading("res://scenes/level.tscn", true)
+	else:
+		get_tree().change_scene_to_file("res://scenes/level.tscn")
 
-func start_endless() -> void:
+func start_endless(with_loading: bool = true) -> void:
 	endless_run = EndlessRun.new()
-	get_tree().change_scene_to_file("res://scenes/level.tscn")
+	if with_loading:
+		_show_loading("res://scenes/level.tscn", true)
+	else:
+		get_tree().change_scene_to_file("res://scenes/level.tscn")
+
+func _show_loading(target_scene: String, is_level: bool) -> void:
+	pending_loading_scene = target_scene
+	pending_loading_is_level = is_level
+	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
 func restart_level() -> void:
 	get_tree().reload_current_scene()

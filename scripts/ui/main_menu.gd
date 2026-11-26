@@ -77,9 +77,8 @@ const CONFIG_ROW_ART := ["config_row_1.png", "config_row_2.png", "config_row_3.p
 const ACCEPT_V2_ART := "icon_accept_v2.png"
 const CLOSE_V2_ART := "icon_close_v2.png"
 
-# Branding and the decorative hero behind the sign.
+# Branding shown over the selected menu painting.
 const LOGO_ART := "res://assets/ui/branding/logo_claw_and_crown.png"
-const HERO_ART := "res://assets/ui/heroes/hero_menu_wolf.png"
 const BACK_ICON_ART := "res://assets/ui/kit/v2/icon_back.png"
 const LOGO_HEIGHT_LANDSCAPE := 84.0
 const LOGO_HEIGHT_PORTRAIT := 92.0
@@ -122,16 +121,31 @@ var _content_base := Vector2.ZERO
 var _pointer := Vector2.ZERO
 var _pointer_goal := Vector2.ZERO
 var _manual_pointer := false
+var _prefer_device_tilt_for_testing := false
 var _clock := 0.0
 var _resize_queued := false
 var _menu_background_path := ""
 var _menu_background_show_heroes := false
+var prewarm_only := false
+var prewarm_complete := false
 
 func _ready() -> void:
 	theme = UiHelpers.warm_theme()
+	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
 	_menu_background_path = _pick_session_menu_background()
 	resized.connect(_on_viewport_resized)
 	_build()
+	if prewarm_only:
+		prewarm_complete = true
+		return
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null:
+		audio.play_menu(self)
+
+func finish_prewarm() -> void:
+	if not prewarm_only or not prewarm_complete:
+		return
+	prewarm_only = false
 	var audio := get_node_or_null("/root/Audio")
 	if audio != null:
 		audio.play_menu(self)
@@ -147,7 +161,11 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	if not _manual_pointer:
-		_pointer_goal = _mouse_pointer()
+		var tilt_available := Game.gyro_parallax_enabled() and DeviceTiltService.is_available()
+		if tilt_available and (OS.get_name() == "Android" or _prefer_device_tilt_for_testing or not _is_mouse_driving()):
+			_pointer_goal = DeviceTiltService.tilt()
+		else:
+			_pointer_goal = _mouse_pointer()
 	# Frame-rate independent smoothing; snap the last sub-pixel so the menu never trembles.
 	_pointer = _pointer.lerp(_pointer_goal, 1.0 - exp(-PARALLAX_LERP * delta))
 	if _pointer.distance_squared_to(_pointer_goal) < 0.000001:
@@ -170,6 +188,16 @@ func set_parallax(value: Vector2) -> void:
 	_manual_pointer = true
 	_pointer = value.limit_length(1.0)
 	_pointer_goal = _pointer
+
+func set_device_tilt_priority_for_testing(prefer: bool) -> void:
+	_prefer_device_tilt_for_testing = prefer
+	_manual_pointer = false
+
+func _is_mouse_driving() -> bool:
+	var window := get_window()
+	if window == null or not window.has_focus():
+		return false
+	return Rect2i(window.position, window.size).has_point(DisplayServer.mouse_get_position())
 
 func _mouse_pointer() -> Vector2:
 	var window := get_window()
@@ -718,6 +746,9 @@ func _build_options() -> void:
 		vbox.add_child(_make_options_title(20.0))
 	vbox.add_child(_make_option_row("LanguageButton", Localizer.t("language"), Localizer.t("language"), _on_toggle_language, row_height, CONFIG_ROW_ART[0]))
 	vbox.add_child(_make_option_row("OrientationButton", _orientation_label(), Localizer.t("orientation_label"), _on_toggle_orientation, row_height, CONFIG_ROW_ART[1]))
+	if DeviceTiltService.is_available():
+		var gyro_label := _gyro_parallax_label()
+		vbox.add_child(_make_option_row("GyroParallaxButton", gyro_label, gyro_label, _on_toggle_gyro_parallax, row_height, CONFIG_ROW_ART[2]))
 	var volume := VolumeRow.new(row_height)
 	_style_v2_volume_row(volume, CONFIG_ROW_ART[0], row_height, landscape)
 	vbox.add_child(volume)
@@ -1155,3 +1186,14 @@ func _on_toggle_orientation() -> void:
 	var landscape := str(Game.settings.get("orientation", "portrait")) != "landscape"
 	Game.set_orientation(landscape)
 	_build()
+
+func _gyro_parallax_label() -> String:
+	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on") if Game.gyro_parallax_enabled() else Localizer.t("option_off")]
+
+func _on_toggle_gyro_parallax() -> void:
+	Game.set_gyro_parallax_enabled(not Game.gyro_parallax_enabled())
+	_build()
+
+func _on_device_tilt_availability_changed(_available: bool) -> void:
+	if _screen == Screen.OPTIONS and is_inside_tree():
+		_build()

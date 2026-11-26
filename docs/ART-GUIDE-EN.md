@@ -59,7 +59,8 @@ Level map (used by the level screen):
 | 7 | `hero_knight.png` |
 | 8 | `hero_bunny.png` |
 | 9 | `hero_wolf_knight.png` |
-| 10 / 11 | fallback (`hero_menu_wolf.png` keeps the menu hero) |
+| 10 | `hero_whale.png` (whale captain) |
+| 11 | `hero_duck.png` (pelican detective) |
 
 Level 8 (bunny) also has four expression variants, same size and framing as `hero_bunny.png`:
 
@@ -70,7 +71,7 @@ Level 8 (bunny) also has four expression variants, same size and framing as `her
 | `hero_bunny_bad_choice.png` | wrong choice |
 | `hero_bunny_defeat.png` | loss |
 
-The menu hero is `assets/ui/heroes/hero_menu_wolf.png` (rear-view wolf knight). The game logo is `assets/ui/branding/logo_claw_and_crown.png` (transparent, 1748×866).
+The painted menu backgrounds carry their own characters; the menu has no separate hero portrait.
 
 The bunny also has a rigged idle: `assets/ui/heroes/bunny_rig/bunny_rig.tscn` (2D skeleton + `AnimationPlayer`, autoplay `Idle`, 4 s, layered `Polygon2D` body parts in `bunny_rig/`). It plays where the bunny is the mascot (L8 idle and the Endless rounds) and hides while one of the four painted expression frames is showing.
 
