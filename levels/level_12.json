@@ -4,5 +4,6 @@
   "clearing_capacity": 7,
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem", "gem", "cat_mage", "cat_mage"],
   "time_thresholds": { "three_stars": 265, "two_stars": 455 },
-  "rewards": [{ "type": "hold", "quantity": 2 }]
+  "rewards": [{ "type": "hold", "quantity": 2 }],
+  "hero_card": { "id": "l12_cat_mage", "hero": "cat_mage", "art": "card_l12_cat_mage" }
 }

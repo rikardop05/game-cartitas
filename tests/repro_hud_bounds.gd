@@ -40,6 +40,24 @@ const VIEWS := [
 	{"name": "endless-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": true},
 ]
 
+# Hero Card reveal overlay (final state): every visible control inside the Design Size and
+# every button a valid touch target. A fixture card keeps this independent of the shipped data.
+const REVEAL_VIEWS := [
+	{"name": "reveal-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360)},
+	{"name": "reveal-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640)},
+]
+const REVEAL_CARD := {"id": "l01_cat", "hero": "cat", "art": "card_l01_cat"}
+const MIN_TOUCH_PX := 44.0
+const REVEAL_SKIP_ROOTS := ["RevealRays", "RevealSparks", "RevealGlow"]
+
+# Hero Card Collection (grid, then the enlarged card): headers/buttons/slots inside the viewport
+# (the grid scrolls vertically on small screens) and every touch target at least MIN_TOUCH_PX.
+const COLLECTION_VIEWS := [
+	{"name": "collection-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360)},
+	{"name": "collection-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640)},
+]
+const COLLECTION_SLOT_COUNT := 15
+
 var _failures: Array[String] = []
 var _failure_keys := {}
 var _save_before: Dictionary
@@ -67,6 +85,10 @@ func _run() -> void:
 	game.save_path = THROWAWAY_SAVE
 	for view in VIEWS:
 		await _run_view(game, view)
+	for view in REVEAL_VIEWS:
+		await _run_reveal_view(game, view)
+	for view in COLLECTION_VIEWS:
+		await _run_collection_view(game, view)
 	game.settings["sound"] = sound_before
 	game.progress.inventory = inventory_before
 	game.save_path = save_path_before
@@ -174,6 +196,153 @@ func _run_view(game, view: Dictionary) -> void:
 	for power_name in PowerManager.POWERS:
 		_assert_action_button(power_buttons.get(power_name) as Button, "power:%s" % power_name, viewport_bounds, nodes["Layout"], scene)
 	await _assert_instruction_bubble(scene, nodes, viewport_bounds, landscape)
+
+func _run_reveal_view(game, view: Dictionary) -> void:
+	_view_name = str(view["name"])
+	game.settings["orientation"] = view["orientation"]
+	game.apply_orientation()
+	root.size = view["window"]
+	for i in 3:
+		await process_frame
+	game.endless_run = null
+	game.current_level_id = LEVEL_ID
+	change_scene_to_file("res://scenes/level.tscn")
+	var scene = await _wait_for_level_scene()
+	if scene == null:
+		_fail("infrastructure", "LevelScreen did not become ready (reveal view)")
+		return
+	await _await_deal(scene)
+	var reveal = scene._show_hero_card_reveal(REVEAL_CARD.duplicate())
+	reveal.skip()
+	for i in 3:
+		await process_frame
+	var bounds := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
+	_check(reveal.finished, "reveal", "skip did not reach the final state")
+	var controls: Array[Control] = []
+	_collect_reveal_controls(reveal, controls)
+	for control in controls:
+		var rect := control.get_global_rect()
+		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+			continue
+		if _max_overflow(_overflow(rect, bounds)) > EPSILON:
+			_fail("reveal-viewport", "path=%s rect=%s viewport=%s" % [str(reveal.get_path_to(control)), str(rect), str(bounds)])
+	for button_name in ["RevealContinue", "RevealCollection"]:
+		var btn := reveal.find_child(button_name, true, false) as Button
+		if btn == null:
+			_fail("reveal-button", "%s missing" % button_name)
+			continue
+		var rect := btn.get_global_rect()
+		_check(rect.size.y >= MIN_TOUCH_PX - EPSILON and rect.size.x >= MIN_TOUCH_PX, "reveal-touch", "%s too small: %s" % [button_name, str(rect.size)])
+		_check(btn.mouse_filter == Control.MOUSE_FILTER_STOP and not btn.disabled, "reveal-button", "%s is not tappable" % button_name)
+		_check(not btn.get_signal_connection_list(&"pressed").is_empty(), "reveal-button", "%s has no pressed connection" % button_name)
+	var continue_rect := (reveal.find_child("RevealContinue", true, false) as Control).get_global_rect()
+	var collection_rect := (reveal.find_child("RevealCollection", true, false) as Control).get_global_rect()
+	_check(not continue_rect.intersects(collection_rect), "reveal-buttons", "buttons overlap")
+	reveal.queue_free()
+	await process_frame
+
+func _run_collection_view(game, view: Dictionary) -> void:
+	_view_name = str(view["name"])
+	var progress_before = game.progress
+	var p := ProgressManager.new()
+	for l in range(1, 7):
+		var id := str(l)
+		p.record_victory(id, 2 if l == 4 else 3, [])
+		if l != 4:
+			p.grant_hero_card(id, 3, LevelLoader.hero_card_for_level(id))
+	p.mark_seen("l02_wolf_ranger")
+	game.progress = p
+	game.settings["orientation"] = view["orientation"]
+	game.apply_orientation()
+	root.size = view["window"]
+	for i in 3:
+		await process_frame
+	game.endless_run = null
+	game.open_collection("l05_owl", "menu")
+	var screen = null
+	for i in 240:
+		await process_frame
+		if current_scene != null and current_scene.name == "CollectionScreen" and current_scene.find_child("CollectionGrid", true, false) != null:
+			screen = current_scene
+			break
+	if screen == null:
+		_fail("infrastructure", "CollectionScreen did not become ready")
+		game.progress = progress_before
+		return
+	for i in 14:
+		await process_frame
+	var bounds := Rect2(Vector2.ZERO, screen.get_viewport_rect().size)
+	print("HUD BOUNDS REPRO view=%s collection viewport=%s" % [_view_name, str(bounds)])
+	var scroll := screen.find_child("CollectionScroll", true, false) as ScrollContainer
+	var scrollable := false
+	if scroll != null:
+		var bar := scroll.get_v_scroll_bar()
+		scrollable = bar.max_value > bar.page + 1.0
+	for header_name in ["CollectionHeader", "BackButton", "CollectionCount"]:
+		var header := screen.find_child(header_name, true, false) as Control
+		if header == null:
+			_fail("collection", "%s missing" % header_name)
+			continue
+		_assert_inside(header, bounds, "collection-viewport:%s" % header_name)
+	var back := screen.find_child("BackButton", true, false) as Control
+	if back != null:
+		_check(back.size.x >= MIN_TOUCH_PX - EPSILON and back.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "BackButton too small: %s" % str(back.size))
+	var slots: Array[Control] = []
+	_collect_by_prefix(screen, "Slot_", slots)
+	_check(slots.size() == COLLECTION_SLOT_COUNT, "collection", "expected %d slots, found %d" % [COLLECTION_SLOT_COUNT, slots.size()])
+	for slot in slots:
+		var rect := slot.get_global_rect()
+		_check(rect.size.x >= MIN_TOUCH_PX - EPSILON and rect.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "%s too small: %s" % [slot.name, str(rect.size)])
+		var overflow := _overflow(rect, bounds)
+		if float(overflow["left"]) > EPSILON or float(overflow["right"]) > EPSILON:
+			_fail("collection-viewport", "%s rect=%s viewport=%s" % [slot.name, str(rect), str(bounds)])
+		if not scrollable and _max_overflow(overflow) > EPSILON:
+			_fail("collection-viewport", "%s rect=%s viewport=%s (grid does not scroll)" % [slot.name, str(rect), str(bounds)])
+	# Everything else visible must sit inside the viewport horizontally (vertical only outside the scroll).
+	var controls: Array[Control] = []
+	_collect_reveal_controls(screen, controls)
+	for control in controls:
+		var crect := control.get_global_rect()
+		if crect.size.x <= 0.0 or crect.size.y <= 0.0 or str(control.name) == "NewBadge" or (scroll != null and scroll.is_ancestor_of(control) and str(control.name) != "CollectionScroll"):
+			continue
+		if _max_overflow(_overflow(crect, bounds)) > EPSILON:
+			_fail("collection-viewport", "path=%s rect=%s viewport=%s" % [str(screen.get_path_to(control)), str(crect), str(bounds)])
+	# Enlarged card.
+	var earned := screen.find_child("Slot_l01_cat", true, false) as BaseButton
+	if earned == null:
+		_fail("collection", "Slot_l01_cat missing")
+	else:
+		earned.pressed.emit()
+		for i in 6:
+			await process_frame
+		var detail := screen.find_child("CardDetail", true, false) as Control
+		if detail == null:
+			_fail("collection-detail", "CardDetail did not open")
+		else:
+			for detail_name in ["DetailCard", "DetailName", "DetailLore", "DetailClose"]:
+				var node := detail.find_child(detail_name, true, false) as Control
+				if node == null:
+					_fail("collection-detail", "%s missing" % detail_name)
+					continue
+				_assert_inside(node, bounds, "collection-detail-viewport:%s" % detail_name)
+			var close := detail.find_child("DetailClose", true, false) as Control
+			if close != null:
+				_check(close.size.x >= MIN_TOUCH_PX - EPSILON and close.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "DetailClose too small: %s" % str(close.size))
+	game.progress = progress_before
+
+func _collect_by_prefix(node: Node, prefix: String, out: Array[Control]) -> void:
+	for child in node.get_children():
+		if child is Control and str(child.name).begins_with(prefix):
+			out.append(child)
+		_collect_by_prefix(child, prefix, out)
+
+func _collect_reveal_controls(node: Node, out: Array[Control]) -> void:
+	for child in node.get_children():
+		if REVEAL_SKIP_ROOTS.has(str(child.name)):
+			continue
+		if child is Control and (child as Control).is_visible_in_tree():
+			out.append(child)
+		_collect_reveal_controls(child, out)
 
 # Header controls and timer must remain visible at the expanded viewport size; the portrait
 # brand/plaque stack and the landscape top row are checked without hard-coded design positions.

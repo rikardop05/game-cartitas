@@ -132,6 +132,9 @@ O runner roda a suíte unitária completa, incluindo `test_level_boards.gd` e `t
 | `smoke_settings.gd` | a engrenagem pausa o jogo e muda idioma, orientação e volume sem perder a partida; saves antigos semeados com `mascot=false` ainda mostram o herói |
 | `smoke_mascot_heroes.gd` | herói por fase, expressões do L8 e fala neutra no balão |
 | `smoke_bunny_rig.gd` | rig novo da coelha: cena carrega, Idle de 4 s toca, polígonos válidos e o L8 alterna rig (idle) ↔ expressões pintadas |
+| `smoke_hero_cards_game.gd` | Hero Card só com 3★, uma vez por Level, sobrevive ao save e migra saves antigos |
+| `smoke_hero_card_reveal.gd` | revelação da Hero Card: abre após 3★, toque pula, Continuar e Ver coleção; replay não reabre |
+| `smoke_collection.gd` | Coleção: estados das cartas, detalhe marca como vista, Voltar e selo do botão do menu |
 | `regression_board_layout.gd` | posições das cartas de todos os Levels em todas as resoluções (retrato, paisagem e desktop) |
 | `probe_generation.gd` | tempo de geração e qualidade dos tabuleiros (validador, solucionável; orçamento 4000 ms) |
 | `repro_hud_bounds.gd` | HUD inteiro dentro da tela em 9 views de campanha e Endless, retrato e paisagem; no retrato confere o HUD de tela cheia, o rodapé e o logo |

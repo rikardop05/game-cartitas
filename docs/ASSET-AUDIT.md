@@ -214,3 +214,16 @@ regenerados, não contam como asset).
 - Candidatos seguros para uma limpeza futura: **`icon_minus.png` + `icon_plus.png`** (411 B).
 - Nenhum outro asset ficou órfão por causa do mapa, da rotação de fundos, da vitória/derrota, da prancha do relógio, da seta dourada, do ícone do app ou da rotação de músicas.
 - Não apagar nada até a verificação do orquestrador.
+
+## Pendentes — Hero Cards (2026-11-26, arte ainda não entregue)
+
+Spec: `docs/spec-hero-cards.md`. Pasta criada: `assets/ui/hero_cards/` (só README; nenhum PNG falso). Enquanto faltam, `HeroCardArt` usa o retrato `hero_<id>.png` como placeholder. Faltam:
+
+- 15 ilustrações 2:3 (sugestão 768×1152): `card_l01_cat`, `card_l02_wolf_ranger`, `card_l03_boar`, `card_l04_mouse`, `card_l05_owl`, `card_l06_frog`, `card_l07_knight`, `card_l08_bunny`, `card_l09_wolf_knight`, `card_l10_whale`, `card_l11_duck`, `card_l12_cat_mage`, `card_l13_rhino`, `card_l14_sacer`, `card_l15_finale` (cena final: wolf_knight + outros heróis).
+- `hero_card_frame.png` (moldura), `hero_card_back.png` (verso) e `hero_card_new_badge.png` (selo "Novo").
+- Ícone do botão da Coleção no menu: hoje provisório com assets existentes (ver abaixo); ícone dedicado pendente.
+- Placa pintada **"Ver coleção" / "View collection"** (pt/en, estilo kit v2, como `Continuar_.png`) para o botão secundário da tela de revelação; hoje é um botão de pedra escura com borda dourada desenhado em código (`scripts/ui/hero_card_reveal.gd`).
+- Quando chegarem, não são órfãos: são carregados por `scripts/ui/hero_card_art.gd` via `hero_card.art` dos JSONs de `levels/`.
+- **Botão da Coleção no menu (provisório):** usa assets já existentes, sem arte nova: moldura de pedra `assets/ui/kit/v2/card_available_frame.png` + retrato `assets/ui/heroes/hero_cat.png` (`main_menu.gd`, `_make_collection_button`), com ponto vermelho (código) enquanto houver carta não vista. **Pendente:** ícone dedicado (dourado, no estilo de `Config_Icon.png`/`interrog.png`) para substituir essa composição.
+- **Tela de Coleção:** fundo `assets/ui/menu_backgrounds/menu_bg_library.png` (já em uso pelo menu); moldura/selo "Novo"/silhueta têm fallback em código até chegarem `hero_card_frame.png`, `hero_card_new_badge.png` e `hero_card_back.png`.
+

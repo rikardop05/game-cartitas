@@ -1,5 +1,14 @@
 # Changelog — Cartitas Infinity
 
+## Hero Cards e Coleção — 2026-11-26
+
+- **Recompensa por 3★:** a primeira vitória com 3 estrelas num Level concede a *Hero Card* daquele Level (`hero_card` em `levels/level_N.json`: `id`, `hero`, `art`). Uma por Level (L9 e L15 têm cartas diferentes; a do L15 é a cena final). Endless não concede. Spec: `docs/spec-hero-cards.md`.
+- **Save:** `ProgressManager.collection` (`{id: {level, seen}}`), `grant_hero_card`, `mark_seen`, `has_unseen`, `migrate_collection`; `Game.last_hero_card` após `complete_level`. Saves antigos com 3★ recebem as cartas como não vistas (selo "Novo", sem revelação). `record_victory` não mudou.
+- **Revelação** (`scripts/ui/hero_card_reveal.gd`): ~0,8 s depois da placa de estrelas, o verso sobe com brilho, gira e revela a face com halo dourado, nome e frase; toque pula. Continuar (placa do kit) volta à vitória; Ver coleção abre a Coleção com a carta destacada. Em paisagem com arte final, o Hero comemora ao lado.
+- **Coleção** (`scenes/collection.tscn`, `scripts/ui/collection_screen.gd`): grade 5×3 / 3×5 com contador, cartas conquistadas, silhuetas com Level e estrelas, cadeado nos Levels bloqueados, detalhe ampliado que marca a carta como vista. Botão no menu com ponto vermelho enquanto houver carta não vista.
+- **Arte provisória:** `HeroCardArt` usa o retrato do Hero até chegar `assets/ui/hero_cards/card_<id>.png`; moldura, verso, selo e botões desenhados em código. Arte pendente listada em `docs/ASSET-AUDIT.md`. Nomes e frases dos Heroes no Localizer são provisórios.
+- Testes novos: `test_hero_cards.gd`, `test_hero_card_art.gd`, `smoke_hero_cards_game.gd`, `smoke_hero_card_reveal.gd`, `smoke_collection.gd`; views de revelação e Coleção no `repro_hud_bounds.gd`; capturas em `docs/visual-reference/hero_cards/`.
+
 ## Queda e impacto das cartas (Fase M) — 2026-11-03
 
 - **Efeito de impacto** (`scenes/fx/card_impact_fx.tscn` + `scripts/ui/fx/card_impact_fx.gd`, `CardImpactFx.play(parent, carta, config)`): squash/bounce da carta, flash no contato, anel de choque suave, halo verde aditivo grande, faíscas vermelho-brasa/brancas, motes dourados subindo e poeira bege (atrás e na frente da borda de baixo, espalhando para os lados). Tudo some em ~1,1 s e se libera sozinho (tweens + `CPUParticles2D` pequenos; nada roda por frame depois). Cores/intensidade/duração por `config` (padrão verde + dourado).

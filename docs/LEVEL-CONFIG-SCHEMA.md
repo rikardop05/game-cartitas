@@ -20,9 +20,17 @@ only serves hand-written `layout` levels (no shipped level uses it).
   "clearing_capacity": 7,
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "mouse", "mouse", "gem", "gem", "crystal", "crystal"],
   "time_thresholds": { "three_stars": 45, "two_stars": 75 },
-  "rewards": [{ "type": "hold", "quantity": 1 }]
+  "rewards": [{ "type": "hold", "quantity": 1 }],
+  "hero_card": { "id": "l01_cat", "hero": "cat", "art": "card_l01_cat" }
 }
 ```
+
+- `hero_card` (optional) — the Hero Card granted on the first 3★ win
+  (`docs/spec-hero-cards.md`). `id` is the stable save key (unique across Levels,
+  checked by `LevelValidator.duplicate_hero_card_ids`), `hero` a `HeroRoster` id,
+  `art` the file stem under `assets/ui/hero_cards/` (the hero portrait is the
+  placeholder until it exists). Name and lore come from the Localizer keys
+  `hero_card_<id>_name` / `hero_card_<id>_lore`. Absent = no card for that Level.
 
 - `difficulty` — row index into `DifficultyProfile.LEVELS`; the board is
   generated from the profile. Optional overrides:

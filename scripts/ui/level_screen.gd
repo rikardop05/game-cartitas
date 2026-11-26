@@ -3573,6 +3573,8 @@ func _show_end(win: bool) -> void:
 	if win:
 		Game.complete_level(controller.stars, controller.rewards)
 		_show_victory_screen(false, {})
+		if not Game.last_hero_card.is_empty():
+			_schedule_hero_card_reveal(Game.last_hero_card.duplicate())
 		return
 	else:
 		# Powers spent during a lost attempt are already gone from the inventory.
@@ -3929,6 +3931,31 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		btn.z_index = 2
 		panel.add_child(btn)
 		by += size.y + gap * shrink
+
+# The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
+const HERO_CARD_REVEAL_DELAY := 0.8
+const HERO_CARD_REVEAL_Z := 1200
+
+func _schedule_hero_card_reveal(card: Dictionary) -> void:
+	await get_tree().create_timer(HERO_CARD_REVEAL_DELAY).timeout
+	if not is_inside_tree() or find_child("HeroCardReveal", true, false) != null:
+		return
+	_show_hero_card_reveal(card)
+
+func _show_hero_card_reveal(card: Dictionary) -> HeroCardReveal:
+	var reveal := HeroCardReveal.new()
+	reveal.z_index = HERO_CARD_REVEAL_Z
+	reveal.setup(card, _is_landscape, get_viewport_rect().size)
+	add_child(reveal)
+	var card_id := str(card.get("id", ""))
+	# A completed reveal counts as seen (the Collection marks it too when opened).
+	reveal.revealed.connect(func(_id: String):
+		Game.progress.mark_seen(card_id)
+		Game.save_progress())
+	reveal.continued.connect(func(): reveal.queue_free())
+	reveal.collection_requested.connect(func(id: String): Game.open_collection(id, "levels"))
+	reveal.play()
+	return reveal
 
 func _victory_texture(path: String) -> Texture2D:
 	if not ResourceLoader.exists(path):

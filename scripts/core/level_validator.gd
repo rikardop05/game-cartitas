@@ -59,7 +59,38 @@ static func validate(level: Dictionary) -> Dictionary:
 		if not level.has(deck) or not (level[deck] is Array):
 			errors.append("missing %s" % deck)
 
+	_validate_hero_card(level, errors)
+
 	return {"valid": errors.is_empty(), "errors": errors}
+
+# hero_card is optional; when present it needs id/hero/art and a hero known to HeroRoster.
+static func _validate_hero_card(level: Dictionary, errors: Array[String]) -> void:
+	if not level.has("hero_card"):
+		return
+	if not (level["hero_card"] is Dictionary):
+		errors.append("hero_card must be an object")
+		return
+	var card := LevelLoader.hero_card_of(level)
+	for key in ["id", "hero", "art"]:
+		if str(card[key]) == "":
+			errors.append("hero_card.%s must not be empty" % key)
+	if str(card["hero"]) != "" and not HeroRoster.is_known_hero(str(card["hero"])):
+		errors.append("hero_card.hero '%s' is not in HeroRoster" % str(card["hero"]))
+
+# Hero Card ids must be unique across Levels. `levels` maps level id -> level dict (or
+# raw JSON). Returns error strings (empty = ok).
+static func duplicate_hero_card_ids(levels: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	var owner := {}
+	for level_id in levels:
+		var card_id := str(LevelLoader.hero_card_of(levels[level_id]).get("id", ""))
+		if card_id == "":
+			continue
+		if owner.has(card_id):
+			errors.append("hero_card id '%s' used by Levels %s and %s" % [card_id, str(owner[card_id]), str(level_id)])
+		else:
+			owner[card_id] = level_id
+	return errors
 
 static func _validate_spatial(level: Dictionary, cards: Array, card_size: float, errors: Array[String]) -> void:
 	var width := float(level.get("board_width", 0.0))

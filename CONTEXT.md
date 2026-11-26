@@ -75,6 +75,14 @@ _Avoid_: Mascot sprite, avatar
 An alternate Hero Portrait chosen by mood: thinking (idle), sequence (happy), bad choice (worried), defeat (sad). Every hero with a delivered set swaps frames — cat, wolf_ranger, boar, mouse, owl, frog, knight, bunny, wolf_knight, cat_mage, rhino, sacer (whale is used at L10 and duck at L11). The bunny keeps its idle rig while the mood is IDLE; all active heroes have a full expression set. Frames are normalised by their alpha bounds to the base portrait's height and foot line.
 _Avoid_: Frame (ambiguous with animation frames)
 
+**Hero Card**:
+A collectible illustration of a Level's Hero, framed as a card, unlocked the first time the player wins that Level with 3 stars. Purely cosmetic: it never enters a Board. One per Level (keyed by Level, so the L9 and L15 wolf_knight cards differ). Spec: `docs/spec-hero-cards.md`.
+_Avoid_: Card (alone — that is a playable tile), reward (that means first-win Powers)
+
+**Collection**:
+The menu screen and saved set of the Hero Cards the player owns; unseen ones carry a "new" badge.
+_Avoid_: Album, gallery
+
 **Logo**:
 The painted Claw & Crown wordmark (`assets/ui/branding/logo_claw_and_crown.png`) shown in the menu in place of the title text. "Cartitas Infinity" stays the internal project name.
 _Avoid_: Title (the text fallback used when the logo art is missing)

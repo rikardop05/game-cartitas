@@ -11,6 +11,7 @@ const SUITE_PATHS := [
 	"res://tests/test_move_result.gd",
 	"res://tests/test_level_snapshot.gd",
 	"res://tests/test_progress.gd",
+	"res://tests/test_hero_cards.gd",
 	"res://tests/test_level.gd",
 	"res://tests/test_integration.gd",
 	"res://tests/test_layout.gd",
@@ -36,6 +37,7 @@ const SUITE_PATHS := [
 	"res://tests/test_window_sizing.gd",
 	"res://tests/test_nine_patch_sharpness.gd",
 	"res://tests/test_volume_row.gd",
+	"res://tests/test_hero_card_art.gd",
 ]
 
 const THROWAWAY_SAVE := "user://run_tests_throwaway_save.json"

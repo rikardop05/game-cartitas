@@ -136,6 +136,38 @@ static func _shuffle(arr: Array) -> void:
 		arr[i] = arr[j]
 		arr[j] = tmp
 
+# Normalised Hero Card of a Level dict: {"id","hero","art"} or {} when absent/malformed.
+static func hero_card_of(level: Dictionary) -> Dictionary:
+	var raw = level.get("hero_card", null)
+	if not (raw is Dictionary):
+		return {}
+	return {
+		"id": str(raw.get("id", "")),
+		"hero": str(raw.get("hero", "")),
+		"art": str(raw.get("art", "")),
+	}
+
+# Raw JSON of a Level without generating a board (cheap; used for metadata).
+static func read_level_file(level_id) -> Dictionary:
+	var path := level_path(level_id)
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text())
+	return data if data is Dictionary else {}
+
+static func hero_card_for_level(level_id) -> Dictionary:
+	return hero_card_of(read_level_file(level_id))
+
+# {level_id: hero_card} for every shipped Level that defines one, in Level order.
+static func hero_cards_by_level() -> Dictionary:
+	var out := {}
+	for id in load_all_level_ids():
+		var card := hero_card_for_level(id)
+		if not card.is_empty():
+			out[str(id)] = card
+	return out
+
 static func load_all_level_ids() -> Array:
 	var dir := DirAccess.open("res://levels")
 	var ids: Array = []

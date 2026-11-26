@@ -35,6 +35,7 @@ func load_save() -> void:
 	if not data.is_empty():
 		if data.has("progress"):
 			progress.from_dict(data["progress"])
+			progress.migrate_collection(LevelLoader.hero_cards_by_level())
 		var saved_settings: Dictionary = data.get("settings", {})
 		settings = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
 		settings.merge(saved_settings, true)
@@ -170,6 +171,17 @@ func _show_loading(target_scene: String, is_level: bool) -> void:
 	pending_loading_is_level = is_level
 	get_tree().change_scene_to_file("res://scenes/loading.tscn")
 
+# Collection screen hand-off: which card to highlight and where "back" goes
+# ("menu" or "levels"). Read by collection_screen.gd.
+var collection_highlight := ""
+var collection_return := "menu"
+
+func open_collection(highlight_id: String = "", return_to: String = "menu") -> void:
+	endless_run = null
+	collection_highlight = highlight_id
+	collection_return = return_to
+	get_tree().change_scene_to_file("res://scenes/collection.tscn")
+
 func restart_level() -> void:
 	get_tree().reload_current_scene()
 
@@ -177,7 +189,12 @@ func go_to_menu() -> void:
 	endless_run = null
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
+# Hero Card won by the last complete_level call ({"id","hero","art","level"}), or {} when
+# none was granted. The reveal overlay reads it; Endless never calls complete_level.
+var last_hero_card: Dictionary = {}
+
 func complete_level(stars: int, rewards: Array) -> Array:
 	var granted := progress.record_victory(current_level_id, stars, rewards)
+	last_hero_card = progress.grant_hero_card(current_level_id, stars, LevelLoader.hero_card_for_level(current_level_id))
 	save_progress()
 	return granted

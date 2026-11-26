@@ -16,6 +16,10 @@ func _init() -> void:
 	unlocked_level = 1
 	endless_best = 0
 	endless_best_rounds = 0
+	collection = {}
+
+# Hero Card Collection: {card_id: {"level": level_id, "seen": bool}}.
+var collection: Dictionary = {}
 
 func get_inventory() -> Dictionary:
 	return inventory.duplicate()
@@ -59,6 +63,54 @@ func record_victory(level_id, stars: int, rewards: Array) -> Array:
 		unlocked_level = next
 	return granted
 
+# Grants the Level's Hero Card when the win has 3 stars and the card is not owned yet.
+# `hero_card` is the Level's {"id","hero","art"} (empty = the Level has none). Returns the
+# new card as {"id","hero","art","level"}, or {} when nothing was granted (fewer than
+# 3 stars, no card, already owned). Call it only for campaign wins: Endless never grants.
+func grant_hero_card(level_id, stars: int, hero_card: Dictionary) -> Dictionary:
+	var card_id := str(hero_card.get("id", ""))
+	if stars < 3 or card_id == "" or collection.has(card_id):
+		return {}
+	collection[card_id] = {"level": str(level_id), "seen": false}
+	var card := hero_card.duplicate()
+	card["level"] = str(level_id)
+	return card
+
+func has_hero_card(card_id: String) -> bool:
+	return collection.has(card_id)
+
+func collection_count() -> int:
+	return collection.size()
+
+func is_card_seen(card_id: String) -> bool:
+	return bool(collection.get(card_id, {}).get("seen", false))
+
+func mark_seen(card_id: String) -> void:
+	if collection.has(card_id):
+		collection[card_id]["seen"] = true
+
+func has_unseen() -> bool:
+	for id in collection:
+		if not bool(collection[id].get("seen", false)):
+			return true
+	return false
+
+# Save migration: every Level already at 3 stars whose card is missing receives it as
+# unseen (no reveal, only the "new" badge). `cards_by_level` maps level id -> hero_card
+# (see LevelLoader.hero_cards_by_level). Returns how many cards were added.
+func migrate_collection(cards_by_level: Dictionary) -> int:
+	var added := 0
+	for level_id in cards_by_level:
+		var card_id := str(cards_by_level[level_id].get("id", ""))
+		if card_id == "" or collection.has(card_id) or get_stars(level_id) < 3:
+			continue
+		collection[card_id] = {"level": str(level_id), "seen": false}
+		added += 1
+	return added
+
+func reset() -> void:
+	_init()
+
 # Endless Mode opens once the last campaign Level is beaten. Derived from the
 # shipped level files, so adding a Level moves the requirement with it.
 static func endless_unlock_level() -> int:
@@ -83,6 +135,7 @@ func to_dict() -> Dictionary:
 		"unlocked_level": unlocked_level,
 		"endless_best": endless_best,
 		"endless_best_rounds": endless_best_rounds,
+		"collection": collection.duplicate(true),
 	}
 
 func from_dict(data: Dictionary) -> void:
@@ -91,3 +144,10 @@ func from_dict(data: Dictionary) -> void:
 	unlocked_level = int(data.get("unlocked_level", 1))
 	endless_best = int(data.get("endless_best", 0))
 	endless_best_rounds = int(data.get("endless_best_rounds", 0))
+	collection = {}
+	var raw_collection = data.get("collection", {})
+	if raw_collection is Dictionary:
+		for id in raw_collection:
+			var entry = raw_collection[id]
+			if entry is Dictionary:
+				collection[str(id)] = {"level": str(entry.get("level", "")), "seen": bool(entry.get("seen", false))}

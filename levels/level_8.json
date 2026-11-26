@@ -4,5 +4,6 @@
   "clearing_capacity": 7,
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem"],
   "time_thresholds": { "three_stars": 160, "two_stars": 275 },
-  "rewards": [{ "type": "undo", "quantity": 1 }]
+  "rewards": [{ "type": "undo", "quantity": 1 }],
+  "hero_card": { "id": "l08_bunny", "hero": "bunny", "art": "card_l08_bunny" }
 }

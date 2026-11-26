@@ -361,6 +361,7 @@ func _build_menu() -> void:
 	_content.add_child(_stars)
 	# v2 shortcuts: the gear opens Options and the "?" opens the help overlay.
 	_menu_icons.clear()
+	_menu_icons.append(_make_collection_button())
 	_menu_icons.append(_make_v2_icon_button("ConfigButton", GEAR_ART, Localizer.t("options"), _on_options))
 	_menu_icons.append(_make_v2_icon_button("HelpButton", HELP_ART, Localizer.t("help"), _on_help))
 	for icon in _menu_icons:
@@ -387,6 +388,52 @@ func _make_v2_icon_button(node_name: String, art_name: String, label: String, ca
 	btn.mouse_entered.connect(func(): btn.modulate = Color(1.12, 1.12, 1.12))
 	btn.mouse_exited.connect(func(): btn.modulate = Color.WHITE)
 	return btn
+
+# Hero Card Collection shortcut. No dedicated icon art yet (pending, see ASSET-AUDIT): it
+# reuses the v2 stone card frame with a hero portrait inside, and a red dot while the
+# Collection holds a card the player has not seen.
+const COLLECTION_ICON_FRAME := "card_available_frame.png"
+const COLLECTION_ICON_HERO := "res://assets/ui/heroes/hero_cat.png"
+
+func _make_collection_button() -> TextureButton:
+	var label := Localizer.t("menu_collection")
+	var btn := _make_v2_icon_button("CollectionButton", COLLECTION_ICON_FRAME, label, _on_collection)
+	var portrait := UiHelpers.hires_texture(COLLECTION_ICON_HERO)
+	if portrait != null:
+		var hero := TextureRect.new()
+		hero.name = "CollectionIconHero"
+		hero.texture = portrait
+		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hero.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hero.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hero.offset_left = 5.0
+		hero.offset_top = 3.0
+		hero.offset_right = -5.0
+		hero.offset_bottom = -3.0
+		btn.add_child(hero)
+	var dot := Panel.new()
+	dot.name = "UnseenBadge"
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	dot.offset_left = -9.0
+	dot.offset_right = 3.0
+	dot.offset_top = -3.0
+	dot.offset_bottom = 9.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#d9402e")
+	style.border_color = Color("#ffe9a8")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	dot.add_theme_stylebox_override("panel", style)
+	dot.visible = Game.progress.has_unseen()
+	btn.add_child(dot)
+	return btn
+
+func _on_collection() -> void:
+	# Deferred like _on_play: the click sound (connected after this callback) still needs the tree.
+	Game.call_deferred("open_collection", "", "menu")
 
 # Loads a texture straight from the v2 kit (mipmapped/cached), or null when missing.
 func _v2_texture(art_name: String) -> Texture2D:
