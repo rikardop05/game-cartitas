@@ -1,7 +1,7 @@
 extends RefCounted
 
-const PORTRAIT_AVAIL := LevelConfig.PORTRAIT_BOARD_ENVELOPE
-const LANDSCAPE_AVAIL := LevelConfig.LANDSCAPE_BOARD_ENVELOPE
+var PORTRAIT_AVAIL := LevelConfig.canonical_portrait_envelope()
+var LANDSCAPE_AVAIL := LevelConfig.canonical_landscape_envelope()
 # Smallest board card that is still a comfortable touch target.
 const TOUCH_MIN_CARD_PX := LevelConfig.MIN_CARD_SIZE_PX
 
@@ -36,13 +36,13 @@ func test_envelope_rejects_out_of_envelope_with_diagnostics() -> void:
 	# oversized base grid
 	var big := LevelConfig.create({
 		"difficulty": 11, "board_types": ["cat", "wolf", "owl"], "count_per_type": 3,
-		"columns": 10, "rows": 8, "layers": 2, "seed": 1,
+		"columns": 21, "rows": 8, "layers": 2, "seed": 1,
 	})
 	Assert.is_true(_errors_mention(big.validate()["errors"], "base grid"), "diagnostic names the base grid")
 	# too many layers
 	var deep := LevelConfig.create({
 		"difficulty": 11, "board_types": ["cat", "wolf", "owl"], "count_per_type": 3,
-		"columns": 5, "rows": 5, "layers": 6, "seed": 1,
+		"columns": 5, "rows": 5, "layers": 7, "seed": 1,
 	})
 	Assert.is_true(_errors_mention(deep.validate()["errors"], "layers"), "diagnostic names layers")
 	# too many board cards

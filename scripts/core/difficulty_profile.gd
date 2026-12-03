@@ -4,25 +4,24 @@ extends RefCounted
 # Parametric progression for the shipped levels. Each row is a full
 # LevelConfig for a difficulty. Future levels (12+) are added by appending a
 # row here - no code changes required anywhere else.
-# Boards are WIDE with many SMALL cards (about 2:1, like the reference): the base layer
-# grows from 5x3 at L1 to 12x7 at L11 and the upper layers are stacked pyramidally on it;
-# the renderer caps a board card at LevelConfig.MAX_BOARD_CARD_PX.
+# The Board geometry (base grid, layers, layer_ratio, aspect band) is NOT in the rows: it is
+# DERIVED from board_cards + the row's layer preferences + the real board area (BoardEnvelope),
+# so one row gives a wide board in landscape and a tall, deeper one in portrait.
+# The renderer caps a board card at LevelConfig.MAX_BOARD_CARD_PX.
 # Row fields: board_types = the symbols on the board; board_cards = the board card total
 # (a multiple of 3); the per-type board counts are derived from the Support Deck pool
 # (LevelConfig._derive_board_counts) so every type's board+deck total stays a multiple
 # of 3 while the deck itself never holds 3 of one type;
-# columns x rows = largest base-layer grid in whole cards; layers = pyramid height;
+# layers = FLOOR of the pyramid height (the envelope may raise it, up to LevelConfig.MAX_LAYERS);
 # layer_ratio (optional, default 0.5) = share each upper layer holds of the layer
-# below (BoardPipeline.layer_targets) - lower means more cards free at the start;
-# aspect_min (optional, default 1.15) = narrowest base (width / height) accepted -
-# L5+ ask for clearly wide bases; free_ratio[_min/_max] = wanted share of free cards
+# below (BoardPipeline.layer_targets), the envelope may raise it up to BoardEnvelope.RATIO_CAP;
+# layer_counts (optional) = explicit cards per layer, kept while they fit the envelope;
+# free_ratio[_min/_max] = wanted share of free cards
 # at the start; complexity = informative 1..15 rating; seed = base seed.
 const LEVELS := {
 	1: {
 		"board_types": ["cat", "wolf", "owl", "mouse", "gem", "heart"],
 		"board_cards": 15,
-		"columns": 5,
-		"rows": 3,
 		"layers": 2,
 		"layer_ratio": 0.5,
 		"free_ratio": 0.52,
@@ -34,8 +33,6 @@ const LEVELS := {
 	2: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "gem"],
 		"board_cards": 30,
-		"columns": 7,
-		"rows": 4,
 		"layers": 2,
 		"layer_ratio": 0.5,
 		"free_ratio": 0.48,
@@ -47,11 +44,8 @@ const LEVELS := {
 	3: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar"],
 		"board_cards": 36,
-		"columns": 7,
-		"rows": 4,
 		"layers": 3,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.5,
 		"free_ratio": 0.36,
 		"free_ratio_min": 0.25,
 		"free_ratio_max": 0.48,
@@ -61,11 +55,8 @@ const LEVELS := {
 	4: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck"],
 		"board_cards": 45,
-		"columns": 8,
-		"rows": 4,
 		"layers": 3,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.6,
 		"free_ratio": 0.35,
 		"free_ratio_min": 0.25,
 		"free_ratio_max": 0.48,
@@ -75,11 +66,8 @@ const LEVELS := {
 	5: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf"],
 		"board_cards": 60,
-		"columns": 9,
-		"rows": 5,
 		"layers": 3,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.6,
 		"free_ratio": 0.33,
 		"free_ratio_min": 0.22,
 		"free_ratio_max": 0.46,
@@ -89,11 +77,8 @@ const LEVELS := {
 	6: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf"],
 		"board_cards": 69,
-		"columns": 9,
-		"rows": 5,
 		"layers": 3,
 		"layer_ratio": 0.55,
-		"aspect_min": 1.6,
 		"free_ratio": 0.32,
 		"free_ratio_min": 0.21,
 		"free_ratio_max": 0.45,
@@ -103,11 +88,8 @@ const LEVELS := {
 	7: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem"],
 		"board_cards": 84,
-		"columns": 9,
-		"rows": 5,
 		"layers": 3,
 		"layer_ratio": 0.55,
-		"aspect_min": 1.6,
 		"free_ratio": 0.31,
 		"free_ratio_min": 0.20,
 		"free_ratio_max": 0.44,
@@ -117,11 +99,8 @@ const LEVELS := {
 	8: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem"],
 		"board_cards": 84,
-		"columns": 9,
-		"rows": 5,
 		"layers": 4,
 		"layer_ratio": 0.55,
-		"aspect_min": 1.6,
 		"free_ratio": 0.29,
 		"free_ratio_min": 0.18,
 		"free_ratio_max": 0.42,
@@ -131,12 +110,9 @@ const LEVELS := {
 	9: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem"],
 		"board_cards": 129,
-		"columns": 10,
-		"rows": 6,
 		"layers": 4,
 		"layer_ratio": 0.5,
 		"layer_counts": [60, 35, 21, 13],
-		"aspect_min": 1.6,
 		"free_ratio": 0.24,
 		"free_ratio_min": 0.15,
 		"free_ratio_max": 0.35,
@@ -146,12 +122,9 @@ const LEVELS := {
 	10: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem"],
 		"board_cards": 135,
-		"columns": 10,
-		"rows": 6,
 		"layers": 4,
 		"layer_ratio": 0.5,
 		"layer_counts": [60, 36, 24, 15],
-		"aspect_min": 1.6,
 		"free_ratio": 0.23,
 		"free_ratio_min": 0.14,
 		"free_ratio_max": 0.34,
@@ -161,12 +134,9 @@ const LEVELS := {
 	11: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem"],
 		"board_cards": 147,
-		"columns": 10,
-		"rows": 6,
 		"layers": 4,
 		"layer_ratio": 0.5,
 		"layer_counts": [60, 38, 29, 20],
-		"aspect_min": 1.6,
 		"free_ratio": 0.22,
 		"free_ratio_min": 0.13,
 		"free_ratio_max": 0.33,
@@ -176,11 +146,8 @@ const LEVELS := {
 	12: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem", "cat_mage"],
 		"board_cards": 150,
-		"columns": 13,
-		"rows": 7,
 		"layers": 4,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.6,
 		"free_ratio": 0.24,
 		"free_ratio_min": 0.18,
 		"free_ratio_max": 0.42,
@@ -190,11 +157,8 @@ const LEVELS := {
 	13: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem", "cat_mage", "rhino"],
 		"board_cards": 159,
-		"columns": 13,
-		"rows": 7,
 		"layers": 4,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.6,
 		"free_ratio": 0.23,
 		"free_ratio_min": 0.17,
 		"free_ratio_max": 0.41,
@@ -204,11 +168,8 @@ const LEVELS := {
 	14: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem", "cat_mage", "rhino", "sacer"],
 		"board_cards": 165,
-		"columns": 14,
-		"rows": 7,
 		"layers": 4,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.6,
 		"free_ratio": 0.22,
 		"free_ratio_min": 0.16,
 		"free_ratio_max": 0.40,
@@ -218,11 +179,8 @@ const LEVELS := {
 	15: {
 		"board_types": ["cat", "wolf", "owl", "whale", "mouse", "frog", "boar", "duck", "leaf", "heart", "gem", "cat_mage", "rhino", "sacer"],
 		"board_cards": 171,
-		"columns": 14,
-		"rows": 7,
 		"layers": 4,
 		"layer_ratio": 0.5,
-		"aspect_min": 1.6,
 		"free_ratio": 0.21,
 		"free_ratio_min": 0.16,
 		"free_ratio_max": 0.40,
@@ -234,8 +192,12 @@ const LEVELS := {
 static func max_level() -> int:
 	return LEVELS.size()
 
-static func for_level(n: int) -> LevelConfig:
+# The config of Level `n` with its Board geometry derived from `envelope` (BoardEnvelope). Without
+# one, the canonical landscape envelope (640x360) is used: the geometry every test/tool sees.
+static func for_level(n: int, envelope: BoardEnvelope = null) -> LevelConfig:
 	var params: Dictionary = LEVELS.get(int(n), {})
 	if params.is_empty():
 		return null
-	return LevelConfig.create(params)
+	var cfg := LevelConfig.create(params)
+	cfg.apply_envelope(envelope if envelope != null else BoardEnvelope.canonical_landscape())
+	return cfg

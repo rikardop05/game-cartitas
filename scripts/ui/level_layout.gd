@@ -24,6 +24,12 @@ static func compute(viewport_size: Vector2) -> Dictionary:
 ## Layer order inside the level screen (back to front): background, board shade/frame,
 ## HERO (z = HERO_Z, inside the BoardFrame, below the cards so she never hides one), deck slots / powers / zone (z = 8), HUD.
 const HERO_Z := 1
+## Portrait Reserve drawer: collapsed tab size (the touch width must stay >= 44).
+## The painted Reserve box keeps its art aspect (panel_reserve_field.png, 1829x741) and, collapsed,
+## peeks RESERVE_PEEK px of its top edge above the bottom of the screen (24% of its height).
+const RESERVE_ART_ASPECT := 1829.0 / 741.0
+const RESERVE_BOX_HEIGHT := 100.0
+const RESERVE_PEEK := 24.0
 const FOREGROUND_Z := 8
 
 static func _portrait(size: Vector2) -> Dictionary:
@@ -35,16 +41,24 @@ static func _portrait(size: Vector2) -> Dictionary:
 	var zone_cols := 4
 	var zone_row_width := zone_cols * card_side + (zone_cols - 1) * zone_gap
 	var zone_height := card_side * 2.0 + 18.0
-	var reserve_height := 48.0
-	var reserve := Rect2(edge, h - reserve_height - edge, w - edge * 2.0, reserve_height)
-	var zone := Rect2(edge, reserve.position.y - zone_height - 7.0, w - edge * 2.0, zone_height)
+	# The Reserve is a drawer: collapsed, the top RESERVE_PEEK px of its painted box peek over the
+	# screen bottom (card count on it); open, the box slides up over the lower Clearing Zone row.
+	var reserve_height := RESERVE_BOX_HEIGHT
+	var reserve_width := minf(w - edge * 2.0, reserve_height * RESERVE_ART_ASPECT)
+	var reserve_x := (w - reserve_width) * 0.5
+	var reserve_tab := Rect2(reserve_x, h - RESERVE_PEEK, reserve_width, RESERVE_PEEK)
+	var reserve := Rect2(reserve_x, h - reserve_height - 6.0, reserve_width, reserve_height)
+	var zone_height_bottom := h - 28.0
+	var zone := Rect2(edge, zone_height_bottom - zone_height, w - edge * 2.0, zone_height)
 	var power_height := 58.0
 	var powers := Rect2(edge, zone.position.y - power_height - 6.0, w - edge * 2.0, power_height)
-	var clock_height := 48.0
-	var clock_width := 112.0
-	var clock := Rect2((w - clock_width) * 0.5, powers.position.y - clock_height - 4.0, clock_width, clock_height)
-	var board_top := 80.0
-	var board_bottom := clock.position.y + clock_height * 0.5
+	# The clock lives in the header, left of the stars plaque (second header row).
+	# One header strip: back | clock | logo | music | menu. The stars plaque straddles the top rim of
+	# the Board frame, so the frame starts right under the strip (board_top = plaque centre).
+	var clock := Rect2(46.0, 6.0, 86.0, 34.0)
+	var plaque := Rect2((w - 96.0) * 0.5, 31.0, 96.0, 32.0)
+	var board_top := plaque.position.y + plaque.size.y * 0.5
+	var board_bottom := powers.position.y - 4.0
 	var board := Rect2(edge, board_top, w - edge * 2.0, maxf(80.0, board_bottom - board_top))
 	var deck_side := 58.0
 	var deck_y := powers.position.y
@@ -69,24 +83,27 @@ static func _portrait(size: Vector2) -> Dictionary:
 		zone_row_width,
 		card_side * 2.0 + zone_gap)
 	var reserve_inner := reserve.grow(-5.0)
-	var plaque := Rect2((w - 90.0) * 0.5, 39.0, 90.0, 36.0)
-	var logo := Rect2((w - 112.0) * 0.5, 1.0, 112.0, 43.0)
-	var back := Rect2(4.0, 7.0, 32.0, 32.0)
-	var sound := Rect2(42.0, 7.0, 32.0, 32.0)
-	var help := Rect2(w - 76.0, 7.0, 32.0, 32.0)
-	var gear := Rect2(w - 40.0, 6.0, 32.0, 32.0)
+	var logo := Rect2((w - 88.0) * 0.5, 0.0, 88.0, 34.0)
+	var back := Rect2(1.0, 1.0, 44.0, 44.0)
+	var sound := Rect2(w - 94.0, 1.0, 44.0, 44.0)
+	# Help lives in the settings overlay in portrait (no top-bar button).
+	var help := Rect2()
+	var gear := Rect2(w - 47.0, 1.0, 44.0, 44.0)
 	var title := Rect2()
-	var stopwatch := Rect2(4.0, 6.0, 36.0, 36.0)
-	var score := Rect2(edge, clock.position.y, 84.0, 32.0)
+	var stopwatch := Rect2(3.0, 1.0, 32.0, 32.0)
+	# Endless: the run score plate takes the stars plaque's place.
+	var score := plaque
 	var instruction := Rect2(w - 82.0, board.position.y + 8.0, 74.0, 82.0)
 	var mascot := Rect2(0.0, board.position.y + 12.0, minf(116.0, w * 0.32), maxf(80.0, board.size.y - 24.0))
 	# The hero stands on the left edge, partly off-screen, from mid-board down to the deck row;
 	# she is drawn in front of the board frame but behind the deck/powers/zone panels (see
 	# HERO_Z), and the cards start to her right. Unlike the other rects this one may leave
 	# the viewport on purpose.
-	var hero_width := minf(w * 0.44, 160.0)
-	var hero_height := minf(h * 0.40, hero_width * 1.62)
-	var hero := Rect2(-w * 0.15, deck_a.end.y + 4.0 - hero_height, hero_width, hero_height)
+	# Small on purpose: she lives mostly in the deck row and only peeks into the board's bottom
+	# corner, so the cards (drawn above her) never read against her art.
+	var hero_height := minf(h * 0.30, 190.0)
+	var hero_width := hero_height / 1.62
+	var hero := Rect2(-w * 0.12, deck_a.end.y + 4.0 - hero_height, hero_width, hero_height)
 	var frame_inner := board.grow(-FRAME_MARGIN)
 	var rects := {
 		"back": back,
@@ -106,13 +123,15 @@ static func _portrait(size: Vector2) -> Dictionary:
 		"powers": powers,
 		"powers_inner": powers_inner,
 		"reserve": reserve,
+		"reserve_tab": reserve_tab,
 		"reserve_inner": reserve_inner,
 		"zone": zone,
 		"zone_cards": zone_cards,
 		"mascot_area": mascot,
 		"instruction_area": instruction,
 	}
-	var interactive: Array[Rect2] = [back, sound, help, gear, deck_a, deck_b, reserve, zone_cards, board]
+	# The open drawer is a transient overlay on the zone, so only its tab is a fixed target.
+	var interactive: Array[Rect2] = [back, sound, gear, deck_a, deck_b, reserve_tab, zone_cards, board]
 	interactive.append_array(power_buttons)
 	return {
 		"orientation": "portrait",

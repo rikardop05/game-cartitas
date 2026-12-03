@@ -40,8 +40,13 @@ func test_responsive_rects_fit_and_controls_do_not_overlap() -> void:
 		var interactive: Array = layout["interactive"]
 		for i in interactive.size():
 			var a: Rect2 = interactive[i]
-			Assert.is_true(a.size.x >= 32.0 and a.size.y >= 32.0,
-				"%s: touch target %d is at least 32 design px (%s)" % [str(size), i, str(a.size)])
+			if rects.has("reserve_tab") and a == rects["reserve_tab"]:
+				# The collapsed Reserve is the peeking top strip of its plate: wide, >= 20 px high.
+				Assert.is_true(a.size.x >= 44.0 and a.size.y >= 20.0 and a.size.y <= 32.0,
+					"%s: the Reserve peek strip is a wide touch target (%s)" % [str(size), str(a.size)])
+			else:
+				Assert.is_true(a.size.x >= 32.0 and a.size.y >= 32.0,
+					"%s: touch target %d is at least 32 design px (%s)" % [str(size), i, str(a.size)])
 			for j in range(i + 1, interactive.size()):
 				var b: Rect2 = interactive[j]
 				Assert.is_false(a.intersects(b),
@@ -104,3 +109,39 @@ func test_portrait_hero_rect_and_layer_order() -> void:
 		Assert.is_true(LevelLayout.HERO_Z > 0 and LevelLayout.HERO_Z < LevelLayout.FOREGROUND_Z,
 			"the hero layer sits between the frame (0) and the deck/powers/zone panels")
 	Assert.is_false(LevelLayout.compute(Vector2(640, 360)).has("hero_rect"), "landscape has no portrait hero rect")
+
+func test_portrait_reserve_is_a_drawer_and_the_board_gains_the_room() -> void:
+	for size in [Vector2(360, 640), Vector2(360, 800), Vector2(480, 640)]:
+		var layout := LevelLayout.compute(size)
+		var rects: Dictionary = layout["rects"]
+		var tab: Rect2 = rects["reserve_tab"]
+		var drawer: Rect2 = rects["reserve"]
+		var zone: Rect2 = rects["zone"]
+		var clock: Rect2 = rects["clock_pill"]
+		var plaque: Rect2 = rects["plaque"]
+		var board: Rect2 = rects["board_frame"]
+		var powers_top := minf(rects["deck_a"].position.y, rects["powers"].position.y)
+		# The plate keeps its painted aspect and is centred; collapsed, >= 20% of it peeks on screen.
+		Assert.is_true(absf(drawer.size.x / drawer.size.y - LevelLayout.RESERVE_ART_ASPECT) < 0.02,
+			"%s: the Reserve plate keeps its art aspect" % str(size))
+		Assert.is_true(absf(drawer.get_center().x - size.x * 0.5) < 0.5, "%s: the Reserve plate is centred" % str(size))
+		Assert.is_true(tab.size.y >= drawer.size.y * 0.2 and tab.size.y >= 20.0 and tab.size.x >= 44.0,
+			"%s: the peek shows >= 20%% of the plate and is a touch target" % str(size))
+		Assert.is_true(is_equal_approx(tab.end.y, size.y), "%s: the peek strip ends at the screen bottom" % str(size))
+		Assert.is_true(tab.position.y >= zone.end.y, "%s: the tab sits below the Clearing Zone" % str(size))
+		Assert.is_true(drawer.end.y <= size.y and drawer.intersects(zone),
+			"%s: the open drawer rises over the zone" % str(size))
+		# One header strip; Help moved to the settings overlay; the stars straddle the board's top rim.
+		Assert.is_false(rects["help"].has_area(), "%s: no top-bar Help in portrait" % str(size))
+		for key in ["back", "sound", "gear"]:
+			Assert.is_true(rects[key].size.x >= 44.0 and rects[key].size.y >= 44.0 and rects[key].end.y <= board.position.y,
+				"%s: header %s is a >= 42 px target above the board" % [str(size), key])
+		Assert.is_true(plaque.position.y < board.position.y and plaque.end.y > board.position.y,
+			"%s: the stars plaque is mounted over the board's top edge" % str(size))
+		Assert.is_true(clock.end.y <= board.position.y + 1.0 and clock.position.y >= 0.0,
+			"%s: the clock moved up into the header (%s)" % [str(size), str(clock)])
+		Assert.is_false(clock.intersects(plaque), "%s: the clock does not touch the stars plaque" % str(size))
+		Assert.is_true(board.end.y <= powers_top, "%s: the board ends right above the decks and powers row" % str(size))
+		Assert.is_true(board.end.y >= powers_top - 6.0, "%s: no dead band between the board and the decks row" % str(size))
+		Assert.equals(int(layout["zone_columns"]), 4, "%s: the zone keeps two rows (4+3)" % str(size))
+	Assert.is_false(LevelLayout.compute(Vector2(640, 360))["rects"].has("reserve_tab"), "landscape keeps the fixed Reserve")

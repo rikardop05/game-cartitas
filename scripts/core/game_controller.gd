@@ -30,6 +30,13 @@ var stars: int = 0
 var loss_reason: int = LossReason.NONE
 var action_history: Array = []
 
+# Geometry the Board was generated with (the Board Envelope's result). Kept so a snapshot can carry
+# it: restoring a Level never regenerates the Board, it re-places the saved cards.
+var board_width: float = 0.0
+var board_height: float = 0.0
+var card_size: float = 0.0
+var generation_metrics: Dictionary = {}
+
 var _id_counter: int = 0
 
 func _init() -> void:
@@ -47,6 +54,10 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	time_thresholds = (level_data.get("time_thresholds", {})).duplicate()
 	time_limit = float(level_data.get("time_limit", 0.0))
 	rewards = (level_data.get("rewards", [])).duplicate()
+	board_width = float(level_data.get("board_width", 0.0))
+	board_height = float(level_data.get("board_height", 0.0))
+	card_size = float(level_data.get("card_size", 0.0))
+	generation_metrics = (level_data.get("generation_metrics", {})).duplicate(true)
 
 	var board_cards: Array[Card] = []
 	for cdata in level_data.get("cards", []):
@@ -350,6 +361,10 @@ func snapshot() -> LevelSnapshotType:
 	snap.stars = stars
 	snap.current_stars = calculate_stars(timer.elapsed_seconds())
 	snap.legal_actions = get_legal_actions()
+	snap.board_width = board_width
+	snap.board_height = board_height
+	snap.card_size = card_size
+	snap.generation_metrics = generation_metrics.duplicate(true)
 	return snap
 
 func _active_board_cards() -> Array[Card]:

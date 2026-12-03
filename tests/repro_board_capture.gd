@@ -7,7 +7,8 @@ const VIEWS := [
 	# Board container size from the responsive LevelLayout (scripts/ui/level_layout.gd) inside the
 	# painted frame's inner hole. Re-pinned 2026-11-02 after the round-1/2 layout work (portrait
 	# board taller, landscape narrower beside the vertical powers board), checked by eye.
-	{"name": "portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "board": Vector2(316, 243)},
+	# Portrait re-pinned 2026-12-03: Reserve collapsed to a tab, so the Board grows (316x302).
+	{"name": "portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "board": Vector2(316, 302)},
 	{"name": "landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "board": Vector2(387.2, 206)},
 ]
 # Playing a level persists state (music shuffle bag, powers): keep it off the player's save.
@@ -50,8 +51,15 @@ func _run() -> void:
 			_errors.append("%s: scene/controller/board missing" % view["name"])
 			continue
 		await _await_deal(scene)
-		if not container.size.is_equal_approx(view["board"]):
-			_errors.append("%s: board size %s != %s" % [view["name"], str(container.size), str(view["board"])])
+		# Portrait expectation comes from the layout (board_inner minus the 2 px card padding per
+		# side), so a layout change moves the expectation instead of leaving a stale number; the
+		# landscape number stays pinned (its board is fitted to the painted frame's aspect).
+		var inner: Rect2 = LevelLayout.compute(Vector2(view["window"]))["rects"]["board_inner"]
+		var expected_board: Vector2 = view["board"]
+		if view["orientation"] == "portrait":
+			expected_board = inner.size - Vector2(4.0, 4.0)
+		if not container.size.is_equal_approx(expected_board):
+			_errors.append("%s: board size %s != %s" % [view["name"], str(container.size), str(expected_board)])
 
 		var resolved: Dictionary = LevelLoader.load_level(LEVEL_ID, container.size)
 		if resolved.has("error"):

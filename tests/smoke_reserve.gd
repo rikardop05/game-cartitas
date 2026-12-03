@@ -67,6 +67,13 @@ func _run_view(game, view: Dictionary) -> void:
 	_setup_softlock(scene)
 	await _frames(5)
 
+	# Portrait keeps the Reserve folded into a footer tab: open it with a real tap on the tab.
+	if view["orientation"] == "portrait":
+		_check(scene.get("_reserve_tab") != null, "%s: the Reserve has a footer tab" % tag)
+		_click(scene, scene.get("_reserve_tab"))
+		await create_timer(0.35).timeout
+		_check(bool(scene.get("_reserve_open")), "%s: tapping the tab opens the Reserve" % tag)
+
 	# 1. Every Reserve card is a visible, tappable button.
 	var buttons := _reserve_buttons(scene)
 	_check(buttons.size() == RESERVE_TYPES.size(), "%s: all %d Reserve cards are buttons (got %d)" % [tag, RESERVE_TYPES.size(), buttons.size()])

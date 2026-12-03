@@ -38,6 +38,7 @@ const SUITE_PATHS := [
 	"res://tests/test_nine_patch_sharpness.gd",
 	"res://tests/test_volume_row.gd",
 	"res://tests/test_hero_card_art.gd",
+	"res://tests/test_board_envelope.gd",
 ]
 
 const THROWAWAY_SAVE := "user://run_tests_throwaway_save.json"

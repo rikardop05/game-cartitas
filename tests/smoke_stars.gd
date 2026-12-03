@@ -143,7 +143,7 @@ func _run() -> void:
 		_check(false, "portrait level did not load")
 	else:
 		var pplaque = portrait.get("stars_row")
-		_check(pplaque != null and pplaque.size.is_equal_approx(Vector2(90, 36)), "portrait plaque is 90x36")
+		_check(pplaque != null and pplaque.size.is_equal_approx(Vector2(96, 32)), "portrait plaque is 96x32 (mounted on the board's top rim)")
 		portrait.controller.timer.set_elapsed_seconds(float(portrait.controller.time_thresholds["three_stars"]) + 1.0)
 		await _frames(3)
 		_check(portrait.get("stars_base").texture == _stars_texture(2), "portrait: the base switches to stars_2")

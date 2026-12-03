@@ -21,6 +21,9 @@ var current_round: int = 1
 var score: int = 0
 var rounds_cleared: int = 0
 var is_over: bool = false
+# Score at the start of the current Round: a Round restarted from the in-Level orientation button
+# drops the points it earned (restart_round), so restarting can never farm score.
+var round_start_score: int = 0
 # Per-run power stock, shared with GameController across rounds. Never the persistent Inventory.
 var power_stock: Dictionary = START_POWER_STOCK.duplicate()
 
@@ -42,8 +45,10 @@ static func round_bonus(n: int) -> int:
 	return ROUND_BONUS_PER_ROUND * n
 
 # Returns a level dictionary ready for LevelValidator / GameController, or {"error": ...}.
-func build_round_level(board_size: Vector2 = Vector2.ZERO) -> Dictionary:
+func build_round_level(board_size: Vector2 = Vector2.ZERO, orientation_hint: int = -1) -> Dictionary:
 	var difficulty := difficulty_for_round(current_round)
+	# Only the profile's card types are read here (deck pool); the Board geometry comes from the
+	# envelope inside LevelLoader.resolve (board_size + orientation_hint) below.
 	var config := DifficultyProfile.for_level(difficulty)
 	if config == null:
 		return {"error": "no difficulty profile for endless round %d" % current_round}
@@ -57,7 +62,7 @@ func build_round_level(board_size: Vector2 = Vector2.ZERO) -> Dictionary:
 		"time_thresholds": TIME_THRESHOLDS.duplicate(),
 		"rewards": [],
 	}
-	return LevelLoader.resolve(level, board_size)
+	return LevelLoader.resolve(level, board_size, orientation_hint)
 
 # Call with matched_ids.size() from each GameController move result. Returns the points added.
 func record_match(card_count: int) -> int:
@@ -80,7 +85,14 @@ func complete_round() -> Dictionary:
 		var power: String = GRANT_ROTATION[(rounds_cleared / GRANT_EVERY_ROUNDS - 1) % GRANT_ROTATION.size()]
 		power_stock[power] = int(power_stock.get(power, 0)) + 1
 		granted.append({"type": power, "quantity": 1})
+	round_start_score = score
 	return {"bonus": bonus, "granted": granted, "round": current_round}
+
+# Replays the current Round from scratch: its points are discarded, earlier Rounds stay.
+func restart_round() -> void:
+	if is_over:
+		return
+	score = round_start_score
 
 # Ends the run (defeat or quit). Pass the ProgressManager to record the local best in
 # memory; the caller saves it to disk. Idempotent: a second call returns the first result.

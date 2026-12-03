@@ -44,6 +44,42 @@ func load_save() -> void:
 	settings.erase("mascot")
 	apply_orientation()
 
+# True while a Level is on screen on a handheld: the screen is then fixed to the orientation the
+# Level was generated for (the Board geometry depends on it). Outside a Level it follows the sensor.
+var orientation_locked := false
+
+## DisplayServer screen mode for the chosen orientation: fixed while a Level is on screen, sensor otherwise.
+static func screen_orientation_mode(landscape: bool, locked: bool) -> int:
+	if landscape:
+		return DisplayServer.SCREEN_LANDSCAPE if locked else DisplayServer.SCREEN_SENSOR_LANDSCAPE
+	return DisplayServer.SCREEN_PORTRAIT if locked else DisplayServer.SCREEN_SENSOR_PORTRAIT
+
+## Called by the Level screen on entering a Level: freeze the screen in the current orientation.
+func lock_orientation() -> void:
+	orientation_locked = true
+	_apply_screen_orientation()
+
+## Called when leaving a Level: back to the sensor-driven setting. Waits two frames so a retry,
+## a next Level or an Endless round (another LevelScreen) never flickers through the sensor mode.
+func unlock_orientation_when_idle() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var scene := get_tree().current_scene
+	if scene != null and scene.name == "LevelScreen":
+		return
+	orientation_locked = false
+	_apply_screen_orientation()
+
+func _apply_screen_orientation() -> void:
+	if not OS.has_feature("mobile"):
+		return
+	var landscape: bool = str(settings.get("orientation", "portrait")) == "landscape"
+	DisplayServer.screen_set_orientation(screen_orientation_mode(landscape, orientation_locked))
+
 func apply_orientation() -> void:
 	var landscape: bool = str(settings.get("orientation", "portrait")) == "landscape"
 	var root := get_tree().root
@@ -54,8 +90,7 @@ func apply_orientation() -> void:
 	# The handheld ProjectSettings value is only read at startup; on a device
 	# the screen must be rotated through the DisplayServer.
 	if OS.has_feature("mobile"):
-		DisplayServer.screen_set_orientation(
-			DisplayServer.SCREEN_SENSOR_LANDSCAPE if landscape else DisplayServer.SCREEN_SENSOR_PORTRAIT)
+		_apply_screen_orientation()
 		return
 	# Keep the window's orientation ratio, but never request a desktop window taller or
 	# wider than the usable monitor area. Window mode and mobile rotation belong to the OS.
@@ -101,6 +136,12 @@ func set_orientation(landscape: bool) -> void:
 	settings["orientation"] = "landscape" if landscape else "portrait"
 	save_progress()
 	apply_orientation()
+
+## In-Level orientation change: the Board geometry depends on the orientation, so the Level
+## restarts (a fresh Board generated for the new envelope). Endless keeps its run and replays the Round.
+func change_orientation_and_restart(landscape: bool) -> void:
+	set_orientation(landscape)
+	restart_level()
 
 func mascot_enabled() -> bool:
 	return true

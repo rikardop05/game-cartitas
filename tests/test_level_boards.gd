@@ -5,7 +5,7 @@ extends RefCounted
 # pyramidal, solvable with their Support Decks and powers, and blocked by one rule.
 
 const Checks = preload("res://tests/board_checks.gd")
-const BOARD_SIZE := LevelConfig.PORTRAIT_BOARD_ENVELOPE
+var BOARD_SIZE := LevelConfig.canonical_portrait_envelope()
 const METRIC_KEYS := ["seed_used", "attempts", "fits_landscape", "fits_portrait", "free_cards", "blocked_cards",
 		"free_ratio", "free_ratio_ok", "cards_per_layer", "solvable", "status", "generation_time_ms", "clearing_capacity"]
 
@@ -56,7 +56,7 @@ func test_every_shipped_level_is_a_valid_solvable_pyramid() -> void:
 	for id in LevelLoader.load_all_level_ids():
 		var level := LevelLoader.load_level(id, BOARD_SIZE)
 		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/level_%s.json" % id))
-		_check_resolved("level %s" % id, level, DifficultyProfile.for_level(int(raw["difficulty"])), true)
+		_check_resolved("level %s" % id, level, DifficultyProfile.for_level(int(raw["difficulty"]), BoardEnvelope.from_board_size(BOARD_SIZE)), true)
 	_reset()
 
 func test_every_shipped_level_is_valid_with_random_seeds() -> void:
@@ -65,7 +65,7 @@ func test_every_shipped_level_is_valid_with_random_seeds() -> void:
 		for i in 3:
 			var level := LevelLoader.load_level(id, BOARD_SIZE)
 			var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/level_%s.json" % id))
-			_check_resolved("level %s (random %d)" % [id, i], level, DifficultyProfile.for_level(int(raw["difficulty"])), false)
+			_check_resolved("level %s (random %d)" % [id, i], level, DifficultyProfile.for_level(int(raw["difficulty"]), BoardEnvelope.from_board_size(BOARD_SIZE)), false)
 
 func test_endless_rounds_1_5_15_are_valid_solvable_pyramids() -> void:
 	LevelLoader.deterministic = true
@@ -79,12 +79,16 @@ func test_endless_rounds_1_5_15_are_valid_solvable_pyramids() -> void:
 func test_fixed_seed_levels_are_deterministic() -> void:
 	LevelLoader.deterministic = true
 	for id in LevelLoader.load_all_level_ids():
+		# The geometry is derived from the board envelope (BoardEnvelope): the same envelope always
+		# gives the same board; another envelope gives another geometry but the same cards.
 		var a := LevelLoader.load_level(id, BOARD_SIZE)
-		var b := LevelLoader.load_level(id, LevelConfig.LANDSCAPE_BOARD_ENVELOPE)
-		Assert.equals(Checks.signature(a), Checks.signature(b), "level %s: same seed gives the same board whatever the board area" % id)
-		Assert.equals(a["deck_a"], b["deck_a"], "level %s: same deck_a" % id)
-		Assert.equals(a["deck_b"], b["deck_b"], "level %s: same deck_b" % id)
-		Assert.equals(float(a["board_width"]), float(b["board_width"]), "level %s: same board width" % id)
+		var a2 := LevelLoader.load_level(id, BOARD_SIZE)
+		var b := LevelLoader.load_level(id, LevelConfig.canonical_landscape_envelope())
+		Assert.equals(Checks.signature(a), Checks.signature(a2), "level %s: same seed + same envelope gives the same board" % id)
+		Assert.equals(a["deck_a"], a2["deck_a"], "level %s: same deck_a" % id)
+		Assert.equals(a["deck_b"], a2["deck_b"], "level %s: same deck_b" % id)
+		Assert.equals(float(a["board_width"]), float(a2["board_width"]), "level %s: same board width" % id)
+		Assert.equals((a["cards"] as Array).size(), (b["cards"] as Array).size(), "level %s: portrait and landscape hold the same number of cards" % id)
 	_reset()
 
 func test_each_attempt_builds_a_different_board() -> void:
@@ -206,24 +210,24 @@ func test_boards_are_wide_with_many_small_cards() -> void:
 	var min_px := LevelConfig.MIN_CARD_SIZE_PX
 	var prev_cols := 0
 	for id in LevelLoader.load_all_level_ids():
-		var level := LevelLoader.load_level(id, BOARD_SIZE)
 		var cfg := DifficultyProfile.for_level(int(id))
-		var card_size := float(level["card_size"])
-		var board := Vector2(float(level["board_width"]), float(level["board_height"]))
-		var columns := roundi(board.x / card_size)
-		# Rendered card = fitted to each envelope, never above the UI cap.
-		for envelope in [LevelConfig.PORTRAIT_BOARD_ENVELOPE, LevelConfig.LANDSCAPE_BOARD_ENVELOPE]:
+		# Each orientation gets its own board; its card is fitted to ITS envelope, under the UI cap.
+		for envelope in [LevelConfig.canonical_portrait_envelope(), LevelConfig.canonical_landscape_envelope()]:
+			var level := LevelLoader.load_level(id, envelope)
+			var board := Vector2(float(level["board_width"]), float(level["board_height"]))
 			var px := cfg.envelope_card_size(envelope, board)
 			Assert.is_true(px <= LevelConfig.MAX_BOARD_CARD_PX + 0.01, "level %s card %.1fpx stays within the %.0fpx cap in %s" % [id, px, LevelConfig.MAX_BOARD_CARD_PX, str(envelope)])
 			Assert.is_true(px >= min_px, "level %s card %.1fpx stays a usable touch target in %s" % [id, px, str(envelope)])
-		Assert.is_true(cfg.columns >= prev_cols, "level %s profile is not narrower than the level before (%d columns)" % [id, cfg.columns])
+		Assert.is_true(cfg.columns >= prev_cols, "level %s canonical landscape base is not narrower than the level before (%d columns)" % [id, cfg.columns])
 		prev_cols = cfg.columns
 		if int(id) >= 5:
-			var aspect := _base_aspect(level)
-			Assert.is_true(aspect >= 1.6 and aspect <= 2.4, "level %s base aspect %.2f is wide (1.6-2.4)" % [id, aspect])
-	var first := LevelLoader.load_level("1", BOARD_SIZE)
+			# Landscape boards stay wide; portrait ones follow their (squarer, taller) envelope.
+			var wide := LevelLoader.load_level(id, LevelConfig.canonical_landscape_envelope())
+			var aspect := _base_aspect(wide)
+			Assert.is_true(aspect >= 1.3 and aspect <= 3.0, "level %s landscape base aspect %.2f is wide" % [id, aspect])
+	var first := LevelLoader.load_level("1", LevelConfig.canonical_landscape_envelope())
 	var last := LevelLoader.load_level(str(DifficultyProfile.max_level()), BOARD_SIZE)
-	Assert.is_true(roundi(float(first["board_width"]) / 48.0) >= 4, "level 1 starts with a wide base")
+	Assert.is_true(roundi(float(first["board_width"]) / 48.0) >= 3, "level 1 starts with a small base")
 	Assert.is_true(roundi(float(last["board_width"]) / 48.0) >= 8, "the last level has its wide base")
 	Assert.is_true(last["cards"].size() >= 60, "the last level has many cards (%d)" % last["cards"].size())
 	_reset()

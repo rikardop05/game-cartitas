@@ -21,9 +21,11 @@ const ZONE_FLOAT_OVERHANG := 3.0
 const CLOCK_TOP_BLEED := 16.0
 const HEADER_ART_BLEED := 6.0
 const ZONE_MIN_CARD_PX := 32.0
-const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "HelpButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
-const LANDSCAPE_EXTRA := []
-const PORTRAIT_EXTRA := []
+const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
+# Landscape keeps the top-bar Help button; in portrait Help lives in the settings overlay.
+const LANDSCAPE_EXTRA := ["HelpButton"]
+# Portrait: the Reserve is a drawer, so its footer tab is part of the HUD contract.
+const PORTRAIT_EXTRA := ["ReserveTab"]
 # Regions that must never overlap each other (MascotArea is a spacer; the mascot has its own checks).
 const DISJOINT_REGIONS := ["Hud", "BoardFrame", "DeckA", "DeckB", "ClearingZone", "Reserve", "Powers"]
 const BUBBLE_WAIT_MS := 3500
@@ -33,6 +35,8 @@ const VIEWS := [
 	{"name": "portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": false},
 	{"name": "portrait-360x780", "orientation": "portrait", "window": Vector2i(360, 780), "extra": PORTRAIT_EXTRA, "endless": false},
 	{"name": "portrait-360x800", "orientation": "portrait", "window": Vector2i(360, 800), "extra": PORTRAIT_EXTRA, "endless": false},
+	{"name": "portrait-360x640-reserve-open", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": false, "reserve": "open"},
+	{"name": "portrait-360x800-reserve-open", "orientation": "portrait", "window": Vector2i(360, 800), "extra": PORTRAIT_EXTRA, "endless": false, "reserve": "open"},
 	{"name": "portrait-480x640", "orientation": "portrait", "window": Vector2i(480, 640), "extra": PORTRAIT_EXTRA, "endless": false},
 	{"name": "landscape-780x360", "orientation": "landscape", "window": Vector2i(780, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
 	{"name": "landscape-640x480", "orientation": "landscape", "window": Vector2i(640, 480), "extra": LANDSCAPE_EXTRA, "endless": false},
@@ -120,6 +124,13 @@ func _run_view(game, view: Dictionary) -> void:
 		return
 
 	await _await_deal(scene)
+	# Portrait: the Reserve drawer is collapsed unless the view asks for it open.
+	var drawer := not landscape
+	var reserve_open: bool = drawer and str(view.get("reserve", "closed")) == "open"
+	if reserve_open:
+		scene.call("_set_reserve_open", true, false)
+		for i in 4:
+			await process_frame
 	var nodes := _required_nodes(scene, required)
 	if nodes.size() != required.size():
 		return
@@ -144,6 +155,8 @@ func _run_view(game, view: Dictionary) -> void:
 	for node_name in required:
 		if node_name == "ClockPill":
 			_assert_clock_art(nodes[node_name], nodes["Layout"].get_global_rect())
+		elif node_name == "Reserve" and drawer and not reserve_open:
+			continue  # slid out of sight below the footer tab
 		elif node_name != "Layout":
 			_assert_inside(nodes[node_name], nodes["Layout"].get_global_rect(), "container:%s-in-Layout" % node_name)
 	_assert_inside(board, nodes["BoardFrame"].get_global_rect(), "container:Board-in-BoardFrame")
@@ -161,13 +174,24 @@ func _run_view(game, view: Dictionary) -> void:
 			Vector2(maxf(0.0, board_frame.size.x - 14.0), maxf(0.0, board_frame.size.y - 14.0)))
 		_assert_inside(shade, shade_safe, "board-inner:shade-under-frame")
 	else:
-		_assert_inside(shade, inner_global, "board-inner:shade-in-painted-hole")
-		_assert_inside(shade, border_safe, "board-inner:shade-clears-painted-border")
+		# Portrait: the shade fills the painted hole (frame minus the measured rim, see
+		# LevelScreen.BOARD_HOLE_INSET), never past the rim; the cards stay clear of the rim with a
+		# visible gap (>= 5 px) inside it.
+		var hole_inset: Rect2 = load("res://scripts/ui/level_screen.gd").BOARD_HOLE_INSET
+		var hole := Rect2(
+			board_frame.global_position + hole_inset.position,
+			board_frame.size - hole_inset.position - hole_inset.size)
+		_check(shade.get_global_rect().is_equal_approx(hole), "board-shade",
+			"shade %s does not match the painted hole %s" % [str(shade.get_global_rect()), str(hole)])
+		_assert_inside(shade, board_frame.get_global_rect().grow(-6.0), "board-inner:shade-clears-painted-border")
+		_assert_inside(board, shade.get_global_rect().grow(-5.0), "board-inner:cards-gap-from-rim")
 	_assert_inside(board, inner_global, "board-inner:cards-viewport-in-painted-hole")
 	for card_node in board.get_children():
 		if card_node is Control and (card_node as Control).is_visible_in_tree():
 			_assert_inside(card_node as Control, inner_global, "board-inner:card-face-in-painted-hole")
 	_assert_regions_disjoint(nodes, landscape)
+	if drawer:
+		_assert_reserve_drawer(scene, nodes, viewport_bounds, reserve_open)
 	_assert_top_bar(nodes, landscape, endless)
 	_assert_sound_toggle(game, scene, nodes["SoundButton"])
 
@@ -178,6 +202,8 @@ func _run_view(game, view: Dictionary) -> void:
 
 	# Relevant visual groups must also contain their own descendants.
 	for owner_name in ["BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "Hud"]:
+		if owner_name == "Reserve" and drawer and not reserve_open:
+			continue
 		var owner: Control = nodes[owner_name]
 		var bounds := owner.get_global_rect()
 		if owner_name == "ClearingZone":
@@ -353,7 +379,10 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 	var stopwatch := nodes["Stopwatch"] as Control
 	var stopwatch_rect := stopwatch.get_global_rect()
 	_assert_inside(nodes["BackButton"], hud, "header:back-in-Hud")
-	_assert_inside(nodes["HelpButton"], hud, "header:help-in-Hud")
+	if landscape:
+		_assert_inside(nodes["HelpButton"], hud, "header:help-in-Hud")
+	else:
+		_check(not nodes.has("HelpButton"), "help", "portrait has no top-bar Help button (it is in settings)")
 	_assert_inside(nodes["SettingsButton"], hud, "header:settings-in-Hud")
 	_assert_inside(nodes["SoundButton"], hud, "header:sound-in-Hud")
 	var logo := nodes["Hud"].find_child("Logo", true, false) as TextureRect
@@ -383,11 +412,22 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 		plaque = nodes["Hud"].find_child("ScorePill", true, false) as Control
 	_check(plaque != null, "plaque", "campaign stars or Endless score plate exists")
 	if plaque != null and not endless:
-		_check(plaque.size.is_equal_approx(Vector2(90, 36)), "plaque", "star plaque keeps the painted ratio")
+		_check(plaque.size.is_equal_approx(Vector2(90, 36) if landscape else Vector2(96, 32)), "plaque", "star plaque keeps the painted ratio")
 	# Touch controls in the header are separate even where the artwork is intentionally layered.
-	var controls: Array[Control] = [nodes["BackButton"], nodes["HelpButton"], gear, sound]
+	var controls: Array[Control] = [nodes["BackButton"], gear, sound]
 	if landscape:
+		controls.append(nodes["HelpButton"])
 		controls.append(clock)
+	else:
+		# Portrait: one header strip (back | clock | logo | music | menu), touch targets >= 44 px.
+		for control in controls:
+			_check(control.size.x >= MIN_TOUCH_PX - 2.0 and control.size.y >= MIN_TOUCH_PX - 2.0,
+				"header-touch", "%s %s is below the touch size" % [control.name, str(control.size)])
+		# The stars plaque straddles the Board frame's top rim (centred on it, half outside).
+		var frame: Rect2 = nodes["BoardFrame"].get_global_rect()
+		if plaque != null:
+			_check(plaque.get_global_rect().position.y < frame.position.y and plaque.get_global_rect().end.y > frame.position.y,
+				"plaque", "the plaque is not mounted over the Board frame's top edge")
 	for i in controls.size():
 		for j in range(i + 1, controls.size()):
 			_check(not controls[i].get_global_rect().intersects(controls[j].get_global_rect()),
@@ -420,6 +460,11 @@ func _assert_regions_disjoint(nodes: Dictionary, landscape: bool) -> void:
 	var regions: Array = DISJOINT_REGIONS.duplicate()
 	if not landscape:
 		regions.erase("Hud")
+		# The open drawer overlays the Clearing Zone on purpose; only its tab is a fixed region.
+		regions.erase("Reserve")
+		# Collapsed, the peek strip is a fixed region (open, it rides up over the zone on purpose).
+		if nodes.has("ReserveTab") and (nodes["ReserveTab"] as Control).size.y >= 20.0:
+			regions.append("ReserveTab")
 	for i in regions.size():
 		for j in range(i + 1, regions.size()):
 			var a: Rect2 = nodes[regions[i]].get_global_rect()
@@ -430,6 +475,31 @@ func _assert_regions_disjoint(nodes: Dictionary, landscape: bool) -> void:
 				b.size.y -= HEADER_ART_BLEED
 			if a.grow(-EPSILON).intersects(b.grow(-EPSILON)):
 				_fail("overlap", "%s %s overlaps %s %s" % [regions[i], str(a), regions[j], str(b)])
+
+# Portrait Reserve drawer: the collapsed tab is a thin, wide, in-viewport touch target showing the
+# card count; the box is hidden when collapsed and, when open, rises from the tab over the zone.
+func _assert_reserve_drawer(scene, nodes: Dictionary, viewport_bounds: Rect2, open: bool) -> void:
+	var tab := nodes["ReserveTab"] as Control
+	var panel := nodes["Reserve"] as Control
+	var rect := tab.get_global_rect()
+	var box := panel.get_global_rect()
+	_assert_inside(tab, viewport_bounds, "reserve-tab:in-viewport")
+	_check(tab.is_visible_in_tree() and panel.is_visible_in_tree(), "reserve-tab", "the Reserve plate is not visible")
+	var count := tab.find_child("ReserveTabCount", true, false) as Label
+	_check(count != null and count.text == "x%d" % scene.controller.reserve.size(), "reserve-tab", "tab count does not match the Reserve")
+	# The plate keeps its painted aspect (never stretched) and is centred on the screen.
+	_check(absf(box.size.x / box.size.y - LevelLayout.RESERVE_ART_ASPECT) < 0.05, "reserve-aspect", "plate %s is stretched (aspect %.2f)" % [str(box.size), box.size.x / box.size.y])
+	_check(absf(box.get_center().x - viewport_bounds.get_center().x) < 1.0, "reserve-aspect", "plate is not centred")
+	if open:
+		_check(box.end.y <= viewport_bounds.end.y + EPSILON, "reserve-drawer", "open drawer %s leaves the viewport" % str(box))
+		_check(rect.size.y >= 8.0 and rect.size.x >= MIN_TOUCH_PX, "reserve-tab", "open grab strip %s too small" % str(rect.size))
+	else:
+		# Closed: the top >= 20% of the plate peeks above the bottom edge, and that strip is a
+		# comfortable touch target (>= 44 wide, >= 20 high).
+		var visible_height := viewport_bounds.end.y - box.position.y
+		_check(visible_height >= box.size.y * 0.2 - EPSILON, "reserve-peek", "only %.1f px of the %.1f px plate peek" % [visible_height, box.size.y])
+		_check(rect.size.x >= MIN_TOUCH_PX and rect.size.y >= 20.0, "reserve-tab", "peek target %s is too small" % str(rect.size))
+		_check(rect.end.y <= viewport_bounds.end.y + EPSILON, "reserve-tab", "peek target leaves the viewport")
 
 # Blocked cards are dimmed (shader material) and darker the deeper they sit; available
 # cards are untouched. Depth comes from the screen itself, the brightness from its table.
@@ -638,6 +708,11 @@ func _audit_viewport_descendants(root_control: Control, viewport_bounds: Rect2, 
 		if mascot_node != null and (control == mascot_node or mascot_node.is_ancestor_of(control)):
 			continue
 		if _is_clock_art(control):
+			continue
+		# The portrait Reserve plate rests mostly below the screen edge by design (only its top peeks);
+		# _assert_reserve_drawer checks the peek strip and the open position instead.
+		var drawer_panel = scene.get("_reserve_panel")
+		if drawer_panel != null and (control == drawer_panel or drawer_panel.is_ancestor_of(control)):
 			continue
 		var rect := control.get_global_rect()
 		if rect.size.x <= 0.0 or rect.size.y <= 0.0:

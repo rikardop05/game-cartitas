@@ -173,31 +173,17 @@ func _campaign(game) -> void:
 		await _frames(4)
 		_check(Localizer.current == "en", "campaign: language toggles back")
 
-	# Orientation: the screen re-lays out and the level goes on.
+	# Orientation inside a Level: the first tap only warns that the Level will restart (the Board
+	# geometry belongs to the orientation); the confirmed restart is covered by smoke_level_flow.
 	if _press(scene, "OrientationButton", "campaign"):
-		for i in 30:
-			await process_frame
-			if scene.get_viewport_rect().size.x < scene.get_viewport_rect().size.y:
-				break
-		if scene.get_viewport_rect().size.x >= scene.get_viewport_rect().size.y:
-			# A headless window does not resize by itself: do what the OS would.
-			root.size = Vector2i(360, 640)
-		await _wait_ms(400)
-		var size: Vector2 = scene.get_viewport_rect().size
-		_check(size.x < size.y, "campaign: the viewport turns portrait (%s)" % str(size))
-		_check(game.settings["orientation"] == "portrait", "campaign: the orientation is stored")
-		_check(not bool(scene.get("_is_landscape")), "campaign: the screen re-laid out as portrait")
-		_check(scene.controller == c, "campaign: the same controller after the orientation change")
-		_check(_same_state(before, _state(c)), "campaign: zone, board and clock are unchanged by the orientation")
-		var hud := scene.find_child("Hud", true, false) as Control
-		_check(hud != null and absf(hud.size.x - 360.0) < 0.5, "campaign: the HUD follows the new width")
+		await _frames(3)
+		var orientation_button := scene.find_child("OrientationButton", true, false) as Button
+		_check(game.settings["orientation"] == "landscape", "campaign: the first orientation tap does not switch yet")
+		_check(orientation_button != null and orientation_button.text == Localizer.t("orientation_restart_warning"),
+			"campaign: the orientation button warns that the Level restarts")
+		_check(scene.controller == c and _same_state(before, _state(c)), "campaign: the warning leaves the Level untouched")
 		overlay = scene.get_node_or_null("SettingsOverlay")
-		_check(overlay != null and c.status == GameController.Status.PAUSED, "campaign: the overlay survives the re-layout, clock paused")
-		if overlay != null:
-			var pp := overlay.find_child("SettingsPanel", true, false) as Control
-			var vp := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
-			_check(pp != null and vp.encloses(pp.get_global_rect()), "campaign: the panel fits the portrait viewport")
-		_check(scene.board_container.get_child_count() == before["board"].size(), "campaign: the board is redrawn in portrait")
+		_check(overlay != null and c.status == GameController.Status.PAUSED, "campaign: the overlay stays open, clock paused")
 
 	# Volume: the painted bar sets the volume, the glyph follows, the HUD icon too.
 	var volume_before: float = game.volume()

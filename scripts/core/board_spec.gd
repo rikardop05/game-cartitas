@@ -27,6 +27,10 @@ var seed: int = 0
 var geometry_seed: int = 0
 var symbol_seed: int = 0
 var card_types: Array[String] = []
+# Dense stacking (BoardPipeline): the upper layers take a full-card lattice of their own, shifted
+# per layer, so a layer can hold ~0.8-0.95 of the one below (scatter stops at ~0.6). Chosen by
+# BoardEnvelope.derive when it needs a layer_ratio above BoardEnvelope.RATIO_CAP.
+var dense := false
 # Optional per-type symbol counts (type -> copies on the board). Empty = the board
 # total is dealt as whole trios to card_types in turn.
 var type_counts: Dictionary = {}
@@ -48,6 +52,7 @@ static func create(params: Dictionary) -> BoardSpec:
 	spec.geometry_seed = int(params.get("geometry_seed", legacy_seed))
 	spec.seed = spec.geometry_seed
 	spec.symbol_seed = int(params.get("symbol_seed", 0))
+	spec.dense = bool(params.get("dense", false))
 	for raw_type in params.get("card_types", []):
 		spec.card_types.append(String(raw_type).strip_edges())
 	var raw_counts = params.get("type_counts", {})

@@ -23,8 +23,8 @@ const CLEARING_CAPACITY := 7
 # [{id, type, x, y, layer}] on the quarter-card lattice, cropped so the board touches
 # (0, 0); board_width/board_height are the occupied size. On failure only
 # {"cards": [], "metrics": {...status "failed"}, "ok": false}.
-# board_size (the UI's available board area) never changes the geometry, so one
-# seed gives the same board in every orientation; it only feeds the fit metrics.
+# The geometry (grid, layers, ratio) comes from the config, already derived from the Board's
+# envelope (LevelConfig.apply_envelope); board_size only feeds the fit metrics.
 static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) -> Dictionary:
 	var best: Dictionary = {}
 	var best_gap := INF
@@ -232,11 +232,22 @@ static func _metrics(config: LevelConfig, pipeline_metrics: Dictionary, board: D
 	m["base_card_count"] = int(pipeline_metrics.get("base_card_count", 0))
 	# The delivered board is the occupied box, so the fit flags describe the real
 	# board (not the largest board the profile allows).
-	m["min_card_px_portrait"] = config.envelope_card_size(LevelConfig.PORTRAIT_BOARD_ENVELOPE, size)
-	m["min_card_px_landscape"] = config.envelope_card_size(LevelConfig.LANDSCAPE_BOARD_ENVELOPE, size)
+	m["min_card_px_portrait"] = config.envelope_card_size(LevelConfig.canonical_portrait_envelope(), size)
+	m["min_card_px_landscape"] = config.envelope_card_size(LevelConfig.canonical_landscape_envelope(), size)
 	m["fits_portrait"] = float(m["min_card_px_portrait"]) >= LevelConfig.MIN_CARD_SIZE_PX
 	m["fits_landscape"] = float(m["min_card_px_landscape"]) >= LevelConfig.MIN_CARD_SIZE_PX
 	if board_size.x > 0.0 and board_size.y > 0.0:
 		m["available_board_size"] = board_size
 		m["fit_scale"] = minf(board_size.x / size.x, board_size.y / size.y)
+	if config.envelope != null:
+		# Card size (design px) the delivered board gets in the envelope it was derived for.
+		var env_size := config.envelope.size
+		m["envelope_size"] = env_size
+		m["envelope_orientation"] = config.envelope.orientation()
+		m["envelope_signature"] = config.envelope.signature()
+		m["envelope_card_px"] = config.envelope_card_size(env_size, size)
+		m["envelope_min_card_px"] = config.envelope.min_card_px
+		m["meets_min_card"] = float(m["envelope_card_px"]) >= config.envelope.min_card_px
+		m["geometry_feasible"] = bool(config.derived.get("feasible", true))
+		m["geometry_fallback"] = bool(config.derived.get("fallback", false))
 	return m

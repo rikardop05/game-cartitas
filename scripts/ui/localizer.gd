@@ -38,6 +38,7 @@ const STRINGS := {
 	"power_undo": {"en": "Undo", "pt": "Undo"},
 	"power_refresh": {"en": "Refresh", "pt": "Refresh"},
 	"reset_confirm": {"en": "Tap again to erase all progress", "pt": "Toque de novo para apagar todo o progresso"},
+	"orientation_restart_warning": {"en": "The Level will restart. Tap again to confirm", "pt": "O Level vai recomeçar. Toque de novo para confirmar"},
 	"level_complete": {"en": "Level complete!", "pt": "Level completo!"},
 	"no_moves": {"en": "No moves!", "pt": "Sem movimentos!"},
 	"defeat": {"en": "Defeat", "pt": "Derrota"},

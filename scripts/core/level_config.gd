@@ -15,21 +15,18 @@ const INSTRUCTION_HEIGHT := 18.0
 const BOARD_MIN_HEIGHT := 200.0
 const MAX_VISIBLE_LAYERS := 4
 
-# Board envelope guardrails, measured from the real play hole (frame border + pad):
-# portrait is the reference layout (360x640 viewport, 336x177 play area inside the
-# kit's 352x192 window) and landscape (640x360) leaves 448x193 inside the 464x208
-# window. Configs that cannot keep the minimum rendered card size are MARKED
-# (fits_landscape=false), not rejected. Guardrails live here and are enforced by
-# validate(): 14x7 base grid, 5 layers, 180 board cards, min rendered card size.
-# Boards are wide with many small cards: the renderer never draws a board card
-# larger than MAX_BOARD_CARD_PX (small boards stay centered at that size).
-const PORTRAIT_BOARD_ENVELOPE := Vector2(336, 177)
-const LANDSCAPE_BOARD_ENVELOPE := Vector2(448, 193)
-const MAX_BOARD_CARD_PX := 60.0
-const MIN_CARD_SIZE_PX := 24.0
-const MAX_COLUMNS := 14
-const MAX_ROWS := 7
-const MAX_LAYERS := 5
+# Board envelope guardrails. The Board's geometry (columns x rows, layers, layer_ratio, aspect band)
+# is DERIVED from the real board area, see BoardEnvelope: apply_envelope() fills it in for the
+# parametric Levels. The canonical envelopes (portrait 360x640, landscape 640x360) are measured
+# from LevelLayout (board_inner) and are what validate() checks against; a config that cannot
+# keep MIN_CARD_SIZE_PX in the canonical portrait envelope is rejected (landscape is only MARKED,
+# fits_landscape=false). Guardrails: sizes below, 6 layers, 180 board cards.
+# The renderer never draws a board card larger than MAX_BOARD_CARD_PX (small boards stay centered).
+const MAX_BOARD_CARD_PX := BoardEnvelope.MAX_CARD_PX
+const MIN_CARD_SIZE_PX := BoardEnvelope.HARD_MIN_CARD_PX
+const MAX_COLUMNS := 20
+const MAX_ROWS := 20
+const MAX_LAYERS := BoardEnvelope.MAX_LAYERS
 const MAX_BOARD_CARDS := 180
 
 var difficulty: int = 1
@@ -71,6 +68,17 @@ var complexity: float = 1.0
 var card_size: float = DEFAULT_CARD_SIZE
 var seed: int = 1001
 var max_attempts: int = 60
+# True when the row declares no columns/rows: the base grid, layers, layer_ratio and aspect band are
+# derived from a BoardEnvelope (apply_envelope). `envelope` / `derived` hold the last derivation.
+var auto_geometry := false
+var envelope: BoardEnvelope = null
+var derived: Dictionary = {}
+# Dense stacking for the upper layers (BoardPipeline); set by apply_envelope when the envelope needs it.
+var dense := false
+var _pref_layers := 2
+var _pref_ratio := BoardPipeline.LAYER_RATIO
+var _pref_counts: Array[int] = []
+var _base_seed := 1001
 
 var available_card_types: Array[String] = []
 var types_used_in_level: Array[String] = []
@@ -113,7 +121,52 @@ static func create(params: Dictionary) -> LevelConfig:
 	cfg.card_size = float(params.get("card_size", DEFAULT_CARD_SIZE))
 	cfg.seed = int(params.get("seed", 1001))
 	cfg.max_attempts = int(params.get("max_attempts", 60))
+	cfg.auto_geometry = not params.has("columns") and not params.has("rows")
+	cfg._pref_layers = cfg.layers
+	cfg._pref_ratio = cfg.layer_ratio
+	cfg._pref_counts = cfg.layer_counts.duplicate()
+	cfg._base_seed = cfg.seed
 	return cfg
+
+static func canonical_portrait_envelope() -> Vector2:
+	return BoardEnvelope.canonical_portrait().size
+
+static func canonical_landscape_envelope() -> Vector2:
+	return BoardEnvelope.canonical_landscape().size
+
+# Derives the base grid, layers, layer_ratio, aspect band and the seed from the envelope (see
+# BoardEnvelope). The seed mixes the row's seed with the derived geometry (whole cards), so the
+# same envelope always gives the same board and different envelopes give different boards.
+func apply_envelope(env: BoardEnvelope) -> void:
+	envelope = env
+	derived = env.derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)
+	derived["fallback"] = false
+	# Deterministic fallback: an envelope whose derivation hits its limit (infeasible, hard-floor card,
+	# or a deeper stack than the canonical envelope of the same orientation needs) reuses the
+	# CANONICAL geometry and seed; the renderer scales the Board to fit. Same board, no extra cost.
+	var canonical := BoardEnvelope.canonical_portrait() if env.is_portrait() else BoardEnvelope.canonical_landscape()
+	if canonical.signature() != env.signature():
+		var base := canonical.derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)
+		var at_limit: bool = not bool(derived["feasible"]) or float(derived["card_px"]) <= BoardEnvelope.HARD_MIN_CARD_PX + 0.01 \
+			or int(derived["layers"]) > int(base["layers"])
+		if at_limit:
+			derived = base
+			derived["fallback"] = true
+	auto_geometry = true
+	dense = bool(derived.get("dense", false))
+	columns = int(derived["columns"])
+	rows = int(derived["rows"])
+	layers = int(derived["layers"])
+	layer_ratio = float(derived["layer_ratio"])
+	layer_counts = []
+	for n in derived["layer_counts"]:
+		layer_counts.append(int(n))
+	aspect_target = float(derived["aspect_target"])
+	aspect_min = float(derived["aspect_min"])
+	aspect_max = float(derived["aspect_max"])
+	seed = (_base_seed * 31 + columns * 100003 + rows * 1009 + layers * 17 + int(derived["card_px"])) & 0x3FFFFFFF
+	if seed < 1:
+		seed = 1
 
 func with_deck(pool: Array) -> void:
 	deck_types = []
@@ -242,10 +295,18 @@ func envelope_card_size(envelope: Vector2, size: Vector2 = Vector2.ZERO) -> floa
 	return minf(card_size * scale, MAX_BOARD_CARD_PX)
 
 func fits_portrait() -> bool:
-	return envelope_card_size(PORTRAIT_BOARD_ENVELOPE) >= MIN_CARD_SIZE_PX
+	if auto_geometry:
+		return bool(BoardEnvelope.canonical_portrait().derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)["feasible"])
+	return envelope_card_size(canonical_portrait_envelope()) >= MIN_CARD_SIZE_PX
 
 func fits_landscape() -> bool:
-	return envelope_card_size(LANDSCAPE_BOARD_ENVELOPE) >= MIN_CARD_SIZE_PX
+	if auto_geometry:
+		return bool(BoardEnvelope.canonical_landscape().derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)["feasible"])
+	return envelope_card_size(canonical_landscape_envelope()) >= MIN_CARD_SIZE_PX
+
+# Card px of the geometry this config would get in `env` (derived, independent of the applied one).
+func derived_card_px(env: BoardEnvelope) -> float:
+	return float(env.derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)["card_px"])
 
 func build_spec(geometry_seed: int, symbol_seed: int) -> BoardSpec:
 	return BoardSpec.create({
@@ -259,6 +320,7 @@ func build_spec(geometry_seed: int, symbol_seed: int) -> BoardSpec:
 		"aspect_target": aspect_target,
 		"aspect_min": aspect_min,
 		"aspect_max": aspect_max,
+		"dense": dense,
 		"geometry_seed": geometry_seed,
 		"symbol_seed": symbol_seed,
 		"card_types": board_types,
@@ -300,7 +362,8 @@ func validate() -> Dictionary:
 		errors.append("layers %d exceeds guardrail %d" % [layers, MAX_LAYERS])
 	if board_cards() > MAX_BOARD_CARDS:
 		errors.append("board cards %d exceed guardrail %d" % [board_cards(), MAX_BOARD_CARDS])
-	if not board_types.is_empty() and layers >= 1 and columns >= 1 and rows >= 1:
+	var geometry_pending := auto_geometry and envelope == null
+	if not geometry_pending and not board_types.is_empty() and layers >= 1 and columns >= 1 and rows >= 1:
 		var spec_check := build_spec(seed, seed).validate()
 		if not bool(spec_check["valid"]):
 			for e in spec_check["errors"]:
@@ -309,8 +372,13 @@ func validate() -> Dictionary:
 			var targets := layer_targets()
 			if not targets.is_empty() and int(targets[0]) > columns * rows:
 				errors.append("base layer needs %d cards but the %dx%d grid holds %d" % [int(targets[0]), columns, rows, columns * rows])
-	if not fits_portrait():
-		errors.append("config does not fit the canonical portrait envelope (rendered card %.1fpx < %dpx)" % [envelope_card_size(PORTRAIT_BOARD_ENVELOPE), int(MIN_CARD_SIZE_PX)])
+	if auto_geometry:
+		# Derived geometry: check it against the canonical portrait envelope (never below the hard floor).
+		var portrait_fit := BoardEnvelope.canonical_portrait().derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)
+		if not bool(portrait_fit["feasible"]):
+			errors.append("config does not fit the canonical portrait envelope (even %dpx cards cannot hold %d board cards)" % [int(MIN_CARD_SIZE_PX), board_cards()])
+	elif not fits_portrait():
+		errors.append("config does not fit the canonical portrait envelope (rendered card %.1fpx < %dpx)" % [envelope_card_size(canonical_portrait_envelope()), int(MIN_CARD_SIZE_PX)])
 	if free_ratio_min > free_ratio or free_ratio_max < free_ratio:
 		errors.append("free_ratio target %.2f outside declared range [%.2f, %.2f]" % [free_ratio, free_ratio_min, free_ratio_max])
 	if free_ratio_min < 0.0 or free_ratio_max > 1.0:
@@ -357,6 +425,6 @@ func metrics() -> Dictionary:
 		"seed": seed,
 		"fits_portrait": fits_portrait(),
 		"fits_landscape": fits_landscape(),
-		"min_card_px_portrait": envelope_card_size(PORTRAIT_BOARD_ENVELOPE),
-		"min_card_px_landscape": envelope_card_size(LANDSCAPE_BOARD_ENVELOPE),
+		"min_card_px_portrait": envelope_card_size(canonical_portrait_envelope()),
+		"min_card_px_landscape": envelope_card_size(canonical_landscape_envelope()),
 	}

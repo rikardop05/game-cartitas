@@ -51,6 +51,8 @@ run "repro_hud_bounds" "GREEN" --headless --script res://tests/repro_hud_bounds.
 run "regression_board_layout" "REGRESSION BOARD LAYOUT OK" --headless --script res://tests/regression_board_layout.gd
 run "repro_board_capture" "BOARD CAPTURE REGRESSION OK" --headless --script res://tests/repro_board_capture.gd
 run "probe_generation" "OK" --headless --script res://tests/probe_generation.gd
+# Fast sweep (canonical portrait + landscape envelopes); the full 4-envelope sweep is run by hand.
+run "probe_portrait_envelopes" "PROBE PORTRAIT ENVELOPES OK" --headless --script res://tests/probe_portrait_envelopes.gd -- --fast
 
 if [ "${#failed[@]}" -gt 0 ]; then
 	echo "battery: ${#failed[@]} failed (${failed[*]}), $passed passed. Log: $LOG" >&2
