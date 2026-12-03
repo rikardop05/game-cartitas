@@ -27,7 +27,7 @@ func test_literal_asset_paths_exist() -> void:
 	# The scan must have found the known anchors, otherwise the regex silently broke.
 	Assert.is_true(found.has("res://assets/ui/branding/logo_claw_and_crown.png"),
 		"literal scan found the logo path")
-	Assert.is_true(found.has("res://assets/audio/music/beyond_the_walls.mp3"),
+	Assert.is_true(found.has("res://assets/audio/music/beyond_the_walls.ogg"),
 		"literal scan found an audio track path")
 	Assert.is_true(found.size() >= 20, "literal scan found the expected asset references (got %d)" % found.size())
 	for asset_path in found:

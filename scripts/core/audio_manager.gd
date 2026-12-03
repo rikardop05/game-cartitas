@@ -21,16 +21,16 @@ extends Node
 
 signal track_changed(path: String)
 
-const MENU_TRACK := "res://assets/audio/music/beyond_the_walls.mp3"
-const GAME_TRACK := "res://assets/audio/music/castle_eudora.mp3"
+const MENU_TRACK := "res://assets/audio/music/beyond_the_walls.ogg"
+const GAME_TRACK := "res://assets/audio/music/castle_eudora.ogg"
 # Campaign/Endless shuffle bag. Beyond the Walls is menu-only, so it is not here.
 const GAMEPLAY_TRACKS: Array[String] = [
 	GAME_TRACK,
-	"res://assets/audio/music/magikal_dreamers.mp3",
-	"res://assets/audio/music/dinasty_oro.mp3",
-	"res://assets/audio/music/honor_and_glory.mp3",
-	"res://assets/audio/music/welcome_my_friends.mp3",
-	"res://assets/audio/music/the_great_journey.mp3",
+	"res://assets/audio/music/magikal_dreamers.ogg",
+	"res://assets/audio/music/dinasty_oro.ogg",
+	"res://assets/audio/music/honor_and_glory.ogg",
+	"res://assets/audio/music/welcome_my_friends.ogg",
+	"res://assets/audio/music/the_great_journey.ogg",
 ]
 # Legacy compatibility index retained alongside the new persisted bag/last-track state.
 const ROTATION_SETTING := "music_rotation"
@@ -449,7 +449,7 @@ static func bus_db(volume: float, enabled: bool) -> float:
 	return linear_to_db(clamped)
 
 # Makes an imported track loop forever. Kept static and defensive: the importer may already have
-# set the flag, and the audio files are MP3 (WAV would need loop_mode instead).
+# set the flag, and the audio files are OggVorbis (MP3 also handled) (WAV would need loop_mode instead).
 static func ensure_loop(stream: AudioStream) -> void:
 	if stream is AudioStreamMP3:
 		(stream as AudioStreamMP3).loop = true

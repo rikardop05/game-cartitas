@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/thinking.png-6f966b84f8ea544ef592f1ccb4d40e12
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

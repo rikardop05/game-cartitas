@@ -6,13 +6,13 @@ extends RefCounted
 # audio device nor the registered Audio autoload.
 
 const TRACKS := [
-	"res://assets/audio/music/beyond_the_walls.mp3",
-	"res://assets/audio/music/castle_eudora.mp3",
-	"res://assets/audio/music/magikal_dreamers.mp3",
-	"res://assets/audio/music/dinasty_oro.mp3",
-	"res://assets/audio/music/honor_and_glory.mp3",
-	"res://assets/audio/music/welcome_my_friends.mp3",
-	"res://assets/audio/music/the_great_journey.mp3",
+	"res://assets/audio/music/beyond_the_walls.ogg",
+	"res://assets/audio/music/castle_eudora.ogg",
+	"res://assets/audio/music/magikal_dreamers.ogg",
+	"res://assets/audio/music/dinasty_oro.ogg",
+	"res://assets/audio/music/honor_and_glory.ogg",
+	"res://assets/audio/music/welcome_my_friends.ogg",
+	"res://assets/audio/music/the_great_journey.ogg",
 ]
 
 func test_tracks_exist_on_disk() -> void:
