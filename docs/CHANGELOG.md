@@ -1,5 +1,16 @@
 # Changelog — Cartitas Infinity
 
+## Board adaptado à tela — 2026-12 (spec: `docs/spec-portrait-board.md`; implementado)
+
+- **Números finais (probe, envelope retrato 360×640 = 316×335):** carta 60 px em L1–L4, 47,9 em L5–L6, 45,1 em L7–L8 (**44 px garantidos até L8**), 37,2 em L9–L11, 35,1 em L12–L13, 33,5 em L14–L15; em 360×800: 60 px até L8 e 39,5–45,1 em L9–L15; paisagem 16:9: L15 = 30 px (antes 27,6). Todos solucionáveis, `free_ratio` dentro da banda, geração ≤ 542 ms nos envelopes canônicos. **Empilhamento denso:** implementado em `BoardPipeline`/`BoardSpec.dense`, mas experimental e desligado (`BoardEnvelope.DENSE_ENABLED = false`): não levou L9–L15 a 44 px e quebrou a geração de alguns boards. Tabela por Level em `docs/LEVEL-CONFIG-SCHEMA.md`.
+- **Envelope canônico do retrato:** `board_inner` menos 4 px do quadro = 316×335 (era 320×306 antes do HUD superior em faixa).
+
+- **Geometria derivada do Board Envelope:** o Board deixa de ter colunas, linhas e aspect fixos por linha do `DifficultyProfile`. A base, os layers e o `layer_ratio` são derivados do espaço real do Board (`board_inner` do `LevelLayout`) por `BoardEnvelope` (`scripts/core/board_envelope.gd`): carta alvo até 60 px, mínimo de 44 px no retrato, `MAX_LAYERS` sobe para 6 e `layer_ratio` até 0,6. Mesmas cartas, tipos, Decks, tempos de estrela e gate de `free_ratio`; solvabilidade inalterada. Envelopes canônicos: retrato 320×306, paisagem 391×210. Seed estável por envelope (degraus de 4 px).
+- **API:** `LevelLoader.load_level(id, board_size, orientation_hint)`, `resolve(...)` e `DifficultyProfile.for_level(n, envelope)`; `Vector2.ZERO` = envelope canônico paisagem. Métricas novas em `generation_metrics`: `envelope_size`, `envelope_orientation`, `envelope_signature`, `envelope_card_px`, `meets_min_card`.
+- **Fluxo do Level:** `LevelScreen` mede o envelope no início do Level, no retry e a cada Round do Endless. No celular a orientação fica travada durante o Level e volta ao sensor ao sair. O botão de orientação dentro do Level avisa ("O Level vai recomeçar") e, confirmado, reinicia o Level na nova geometria (no Endless o Round recomeça e o score volta ao do início do Round). Redimensionar a janela no desktop só reescala. `LevelSnapshot` guarda a geometria gerada.
+- **Testes novos:** `smoke_level_flow.gd`, `test_board_envelope.gd`, `probe_portrait_envelopes.gd` (varredura dos 15 Levels em 4 envelopes, com tempo de geração), `capture_portrait_board.gd`; `smoke_settings.gd` ajustado (o toque de orientação no Level só avisa).
+- **Pendente:** layout de retrato (Reserve recolhível, Board maior, relógio no header), tabela de carta px por Level (`docs/LEVEL-CONFIG-SCHEMA.md`), capturas em `docs/visual-reference/portrait_board/`.
+
 ## Hero Cards e Coleção — 2026-11-26
 
 - **Recompensa por 3★:** a primeira vitória com 3 estrelas num Level concede a *Hero Card* daquele Level (`hero_card` em `levels/level_N.json`: `id`, `hero`, `art`). Uma por Level (L9 e L15 têm cartas diferentes; a do L15 é a cena final). Endless não concede. Spec: `docs/spec-hero-cards.md`.

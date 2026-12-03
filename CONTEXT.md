@@ -11,6 +11,10 @@ _Avoid_: Stage, Phase, "fase" (in code)
 **Board**:
 The physical layout of cards in a level: a grid-aligned layered pyramid (upper layers sit on quarter-card offsets over the layer below), so cards overlap across layers but never within one.
 
+**Board Envelope**:
+The real space the Board has on screen (the `board_inner` rect of `LevelLayout`, in Design Size px) plus its orientation and minimum card size. When a Level starts, the Board's base grid, layers and `layer_ratio` are derived from it (`BoardEnvelope`), so the same Level is wider in landscape and taller, with more layers, in portrait. The canonical envelopes (portrait 320×306, landscape 391×210) are what tests and deterministic loads use. The orientation stays locked while a Level lasts; changing it restarts the Level.
+_Avoid_: Board size, screen size, board area (alone), viewport
+
 **Design Size**:
 The logical UI coordinate space (360×640 portrait, 640×360 landscape) used for layout rects and control sizes; the `canvas_items` stretch scales it to the real window. Touch targets are checked in design px.
 _Avoid_: screen size, resolution, window pixels

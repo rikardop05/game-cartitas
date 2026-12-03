@@ -1,6 +1,6 @@
 # Cartitas Infinity — Spec: Board adaptado à tela (retrato jogável)
 
-> Spec de feature (complementa `docs/spec.md` e o ADR-0001). Termos em itálico são do glossário (`CONTEXT.md`). Status: **planejamento**, ainda não implementado.
+> Spec de feature (complementa `docs/spec.md` e o ADR-0001). Termos em itálico são do glossário (`CONTEXT.md`). Status: **implementado** (fatias 1–3; fatia 4 = docs). Resultado da fatia 1: 44 px garantidos até L8 no retrato 360×640 (envelope 316×335); L9–L15 ~33–37 px; paisagem 16:9 L15 = 30 px; todos os 15 Levels geram e são solucionáveis em 360×640, 360×800 e 640×360 (≤ 542 ms). O empilhamento denso foi tentado e ficou **experimental e desligado** (`BoardEnvelope.DENSE_ENABLED = false`): não levou L9–L15 a 44 px e quebrou a geração de alguns boards. Tabela completa em `docs/LEVEL-CONFIG-SCHEMA.md`.
 
 ## Problem Statement
 

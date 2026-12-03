@@ -227,3 +227,6 @@ Spec: `docs/spec-hero-cards.md`. Pasta criada: `assets/ui/hero_cards/` (só READ
 - **Botão da Coleção no menu (provisório):** usa assets já existentes, sem arte nova: moldura de pedra `assets/ui/kit/v2/card_available_frame.png` + retrato `assets/ui/heroes/hero_cat.png` (`main_menu.gd`, `_make_collection_button`), com ponto vermelho (código) enquanto houver carta não vista. **Pendente:** ícone dedicado (dourado, no estilo de `Config_Icon.png`/`interrog.png`) para substituir essa composição.
 - **Tela de Coleção:** fundo `assets/ui/menu_backgrounds/menu_bg_library.png` (já em uso pelo menu); moldura/selo "Novo"/silhueta têm fallback em código até chegarem `hero_card_frame.png`, `hero_card_new_badge.png` e `hero_card_back.png`.
 
+## Pendentes — Layout de retrato (2026-12-03)
+
+Spec: `docs/spec-portrait-board.md`, seção 4. A **aba da Reserve recolhida** (retrato) é desenhada em código com assets existentes: pílula `assets/ui/kit/pill.png` (9-patch) + um glifo de carta desenhado com `StyleBoxFlat` + contador "xN" (`scripts/ui/level_screen.gd`, `_build_reserve_tab`). **Pendente (arte):** aba da Reserve pintada no estilo kit v2 (≈132×20 px de design, 3× para a fonte; 9-patch horizontal, com uma alça/seta indicando "deslizar para cima") e um ícone de pilha de cartas (≈24×24) para o contador. Quando chegarem, substituem a pílula e o glifo sem mudar o layout.

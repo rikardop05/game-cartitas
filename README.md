@@ -140,6 +140,7 @@ O runner roda a suíte unitária completa, incluindo `test_level_boards.gd` e `t
 | `smoke_help.gd` | a ajuda (?) cabe na tela nas duas orientações e sempre fecha |
 | `smoke_reserve.gd` | toda carta da Reserve volta à zona com clique real; a jogada sem saída relatada é vencível |
 | `smoke_stars.gd` | a estrela da vez vira pedra, faz pluff no tempo certo e a placa passa de 3★ a 1★; a primeira estrela fica dourada |
+| `smoke_level_flow.gd` | fluxo do Level: o envelope real chega ao gerador (Level e cada Round do Endless), o botão de orientação avisa e reinicia o Level na nova geometria (e o Endless devolve o score ao início do Round), redimensionar a janela não regera o Board, o snapshot guarda a geometria |
 | `smoke_settings.gd` | a engrenagem pausa o jogo e muda idioma, orientação e volume sem perder a partida; saves antigos semeados com `mascot=false` ainda mostram o herói |
 | `smoke_mascot_heroes.gd` | herói por fase, expressões do L8 e fala neutra no balão |
 | `smoke_bunny_rig.gd` | rig novo da coelha: cena carrega, Idle de 4 s toca, polígonos válidos e o L8 alterna rig (idle) ↔ expressões pintadas |
@@ -148,6 +149,8 @@ O runner roda a suíte unitária completa, incluindo `test_level_boards.gd` e `t
 | `smoke_collection.gd` | Coleção: estados das cartas, detalhe marca como vista, Voltar e selo do botão do menu |
 | `regression_board_layout.gd` | posições das cartas de todos os Levels em todas as resoluções (retrato, paisagem e desktop) |
 | `probe_generation.gd` | tempo de geração e qualidade dos tabuleiros (validador, solucionável; orçamento 4000 ms) |
+| `probe_portrait_envelopes.gd` | varredura dos 15 Levels em retrato 360×640 / 360×800 e paisagem 640×360 / 480×360: carta px, base, layers, free_ratio, solvável e tempo de geração (`-- --fast` = só os 2 envelopes canônicos, usado na bateria) |
+| `test_board_envelope.gd` | `BoardEnvelope`: geometria derivada por envelope, carta mínima, assinatura e seed estáveis (roda dentro do `run_tests.gd`) |
 | `repro_hud_bounds.gd` | HUD inteiro dentro da tela em 9 views de campanha e Endless, retrato e paisagem; no retrato confere o HUD de tela cheia, o rodapé e o logo |
 | `repro_board_capture.gd` | tabuleiro da cena igual ao do gerador, em retrato (336×177) e paisagem (448×193) |
 
