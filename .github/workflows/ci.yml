@@ -22,62 +22,19 @@ jobs:
       - name: Import project (builds .godot/ and the global class cache)
         run: ./godot --headless --import
 
-      - name: Run unit tests (tests/run_tests.gd)
-        run: ./godot --headless --script res://tests/run_tests.gd --quit
+      # One shared script (also used by .githooks/pre-push): run_tests, every tests/smoke_*.gd (glob),
+      # HUD/board regressions and the generation probe. Fails on a non-zero exit, a missing OK
+      # marker, or any "SCRIPT ERROR" / "Parse Error" line (Godot can exit 0 with a script error).
+      - name: Test battery (tools/run_battery.sh)
+        env:
+          GODOT_BIN: ${{ github.workspace }}/godot
+          BATTERY_LOG: battery.log
+        run: bash tools/run_battery.sh
 
-      - name: Smoke level (tests/smoke_level.gd)
-        run: ./godot --headless --script res://tests/smoke_level.gd
-
-      - name: Smoke main menu (tests/smoke_main_menu.gd)
-        run: ./godot --headless --script res://tests/smoke_main_menu.gd
-
-      - name: Smoke Endless Mode (tests/smoke_endless.gd)
-        run: ./godot --headless --script res://tests/smoke_endless.gd
-
-      - name: Smoke rapid taps (tests/smoke_rapid_taps.gd)
-        run: ./godot --headless --script res://tests/smoke_rapid_taps.gd
-
-      - name: Smoke help overlay (tests/smoke_help.gd)
-        run: ./godot --headless --script res://tests/smoke_help.gd
-
-      - name: Smoke Reserve taps (tests/smoke_reserve.gd)
-        run: ./godot --headless --script res://tests/smoke_reserve.gd
-
-      - name: Smoke live stars (tests/smoke_stars.gd)
-        run: ./godot --headless --script res://tests/smoke_stars.gd
-
-      - name: Smoke in-game settings (tests/smoke_settings.gd)
-        run: ./godot --headless --script res://tests/smoke_settings.gd
-
-      - name: Smoke settings overlay (tests/smoke_settings_overlay.gd)
-        run: ./godot --headless --script res://tests/smoke_settings_overlay.gd
-
-      - name: Smoke defeat screen (tests/smoke_defeat.gd)
-        run: ./godot --headless --script res://tests/smoke_defeat.gd
-
-      - name: Smoke card juice (tests/smoke_card_juice.gd)
-        run: ./godot --headless --script res://tests/smoke_card_juice.gd
-
-      - name: Smoke hero expressions (tests/smoke_mascot_heroes.gd)
-        run: ./godot --headless --script res://tests/smoke_mascot_heroes.gd
-
-      - name: Smoke bunny rig (tests/smoke_bunny_rig.gd)
-        run: ./godot --headless --script res://tests/smoke_bunny_rig.gd
-
-      - name: Smoke music continuity (tests/smoke_music_rotation.gd)
-        run: ./godot --headless --script res://tests/smoke_music_rotation.gd
-
-      - name: Smoke card impact FX (tests/smoke_card_impact.gd)
-        run: ./godot --headless --script res://tests/smoke_card_impact.gd
-
-      - name: Board layout regression (tests/regression_board_layout.gd)
-        run: ./godot --headless --script res://tests/regression_board_layout.gd
-
-      - name: Generation load-time probe (tests/probe_generation.gd)
-        run: ./godot --headless --script res://tests/probe_generation.gd
-
-      - name: HUD bounds regression, portrait + landscape (tests/repro_hud_bounds.gd)
-        run: ./godot --headless --script res://tests/repro_hud_bounds.gd
-
-      - name: Board capture regression (tests/repro_board_capture.gd)
-        run: ./godot --headless --script res://tests/repro_board_capture.gd
+      - name: Upload battery log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: battery-log
+          path: battery.log
+          if-no-files-found: ignore

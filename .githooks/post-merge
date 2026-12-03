@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Git LFS hook (equivalent of `git lfs install`'s; core.hooksPath=.githooks bypasses .git/hooks).
+# Tolerant of git-lfs not being installed.
+command -v git-lfs >/dev/null 2>&1 || exit 0
+exec git lfs post-merge "$@"

@@ -12,6 +12,7 @@ config_version=5
 
 config/name="Cartitas Infinity"
 run/main_scene="res://scenes/loading.tscn"
+run/max_fps=60
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.png"
 config/windows_native_icon="res://icon.ico"
@@ -30,6 +31,7 @@ window/size/window_width_override=1280
 window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/vsync/vsync_mode=1
 
 [dotnet]
 

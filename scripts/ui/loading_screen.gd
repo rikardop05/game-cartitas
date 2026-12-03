@@ -83,7 +83,7 @@ func _build_frog() -> void:
 		frog_frame_size.x = maxi(frog_frame_size.x, box.size.x)
 		frog_frame_size.y = maxi(frog_frame_size.y, box.size.y)
 	for box in boxes:
-		var frame_image := Image.create(
+		var frame_image := Image.create_empty(
 			frog_frame_size.x, frog_frame_size.y, false, Image.FORMAT_RGBA8)
 		frame_image.fill(Color.TRANSPARENT)
 		var aligned := Vector2i(

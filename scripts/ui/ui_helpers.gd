@@ -471,7 +471,7 @@ static func _baked_nine_patch(crop: Image, target_size: Vector2, margins: Rect2i
 	var dst_y := [0, dt, out_h - db, out_h]
 	var source: Image = crop.duplicate()
 	source.convert(Image.FORMAT_RGBA8)
-	var baked := Image.create(out_w, out_h, false, Image.FORMAT_RGBA8)
+	var baked := Image.create_empty(out_w, out_h, false, Image.FORMAT_RGBA8)
 	var mag_corner := 0.0
 	var mag_edge := 0.0
 	var mag_centre := Vector2.ZERO
@@ -635,7 +635,7 @@ static func shadow_texture(texture: Texture2D, softness: float, strength: float)
 		image.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	var radius := clampi(roundi(softness * scale), 1, 8)
 	var alpha := _blur_alpha(image, radius)
-	var out := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var out := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 	out.fill(Color(0, 0, 0, 0))
 	for y in h:
 		for x in w:

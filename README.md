@@ -99,6 +99,17 @@ São **15 tipos** (`CardTypeRegistry`): `cat`, `mouse`, `boar`, `owl`, `wolf`, `
 - **Reserve:** campo de **pedra** pintado (`panel_reserve_field`), sem header/contador, alinhado à barra da Clearing Zone em paisagem e com as cartas centradas no vão.
 - **Poderes:** painel de madeira (`panel_powers_board`) vertical na paisagem e girado em faixa horizontal no retrato, sempre com 9-slice oversampled, ícone e estoque de cada poder.
 
+## Git LFS (capturas em docs/visual-reference)
+
+As capturas PNG em `docs/visual-reference/**` vão para o Git LFS (regra no `.gitattributes`); `docs/` chegou a 125 MB com ~100 PNGs versionados. Como funciona:
+
+- Só PNGs **novos ou alterados** a partir daqui viram ponteiros LFS. O histórico **não** foi reescrito (nada de `git lfs migrate`), então os ~104 PNGs antigos continuam como blobs normais até alguém regravá-los.
+- Requisito por máquina: ter o `git-lfs` instalado e o filtro `filter.lfs` configurado (o instalador do Git for Windows já faz isso; em outra máquina, `git lfs install --skip-repo`, que só mexe na config global do usuário). **Não** rode `git lfs install` dentro do clone.
+- Hooks: como o projeto usa `core.hooksPath=.githooks`, os hooks de `.git/hooks` não rodam. Por isso `.githooks/` traz o equivalente do LFS: `pre-push` (chama `git lfs pre-push` com o stdin original, **antes** de tudo, mesmo quando a bateria Godot é pulada; sem isso o push sobe só o ponteiro e o objeto LFS nunca chega ao remoto) e `post-checkout`, `post-commit`, `post-merge`. Todos toleram a ausência do git-lfs.
+- Quem clonar sem o git-lfs vê arquivos de texto pequenos (ponteiros) no lugar dos PNGs novos; o jogo e os testes não dependem deles.
+- Conferir: `git lfs ls-files` lista o que está em LFS; `git check-attr filter docs/visual-reference/hero_cards/x.png` confirma a regra.
+- Para mover também o histórico antigo (opcional, reescreve commits, combinar com o time antes): `git lfs migrate import --include="docs/visual-reference/**/*.png"`.
+
 ## Como rodar os testes (opcional)
 
 ### Quando rodar cada camada
@@ -109,7 +120,7 @@ São **15 tipos** (`CardTypeRegistry`): `cat`, `mouse`, `boar`, `owl`, `wolf`, `
 | Fim de uma feature | `run_tests.gd` + os `smoke_*.gd` da área afetada | 1–3 min |
 | Antes do push | a bateria completa — feita automaticamente pelo hook `pre-push` | ~10 min |
 
-O hook fica em `.githooks/pre-push` e é ativado uma vez por clone com `git config core.hooksPath .githooks`. Ele roda `run_tests.gd`, todos os `smoke_*.gd`, `repro_hud_bounds.gd`, `regression_board_layout.gd` e `probe_determinism.gd --compare` (este só quando existe um baseline local), e bloqueia o push se algo falhar. Pushes só de documentação pulam a bateria. O Godot usado é `$GODOT_BIN` ou `Godot/Godot_v4.7-stable_win64_console.exe`; para pular em emergência: `git push --no-verify` (ou `SKIP_GODOT_TESTS=1`).
+O hook fica em `.githooks/pre-push` (a bateria em si é o script compartilhado `tools/run_battery.sh`, o mesmo usado pelo CI: `run_tests`, todos os `tests/smoke_*.gd` por glob, regressões de HUD/tabuleiro e falha em qualquer linha `SCRIPT ERROR`) e é ativado uma vez por clone com `git config core.hooksPath .githooks`. Ele roda `run_tests.gd`, todos os `smoke_*.gd`, `repro_hud_bounds.gd`, `regression_board_layout.gd` e `probe_determinism.gd --compare` (este só quando existe um baseline local), e bloqueia o push se algo falhar. Pushes só de documentação pulam a bateria. O Godot usado é `$GODOT_BIN` ou `Godot/Godot_v4.7-stable_win64_console.exe`; para pular em emergência: `git push --no-verify` (ou `SKIP_GODOT_TESTS=1`).
 
 ### Rodando à mão
 

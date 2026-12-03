@@ -3556,6 +3556,9 @@ func _show_end(win: bool) -> void:
 	if _ended:
 		return
 	_ended = true
+	# Nothing in _process matters once the Level is over (timer, live stars and the end check
+	# are done; the victory/defeat/hero-card FX run on tweens), so stop paying for it per frame.
+	set_process(false)
 	_juice_end_now()
 	if mascot != null:
 		mascot.visible = false

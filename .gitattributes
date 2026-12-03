@@ -1,0 +1,7 @@
+# Git LFS: visual-reference captures (docs/ was 125 MB of PNGs). Only NEW/modified files are stored
+# as LFS pointers; history is NOT rewritten (no `git lfs migrate`). See README "Git LFS".
+docs/visual-reference/**/*.png filter=lfs diff=lfs merge=lfs -text
+
+# Shell scripts must keep LF line endings (bash fails on CRLF), also on Windows checkouts.
+*.sh text eol=lf
+.githooks/* text eol=lf
