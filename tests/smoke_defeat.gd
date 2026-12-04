@@ -97,8 +97,22 @@ func _check_case(case: Dictionary) -> void:
 	# The hero is large and may bleed off the left/bottom edges, but her face stays on screen.
 	_check(screen.intersection(character_rect).get_area() >= character_rect.get_area() * 0.75,
 		"%s: most of the character %s is on screen %s" % [tag, str(character_rect), str(screen)])
-	_check(character_rect.position.x <= 0.0 and character_rect.position.y >= 0.0 and character_rect.end.x > screen.size.x * 0.3,
-		"%s: the character stands on the left edge (%s)" % [tag, str(character_rect)])
+	if case["orientation"] == "portrait":
+		# Portrait: the whole hero is centred above the stone window; her face and torso are clear
+		# of it (only her legs go behind) and she never leaves the screen.
+		# The cat's painting is cropped on its left edge, so it bleeds off the screen instead.
+		var bleeds_left: bool = str(case["character"]) == "defeat_cat.png"
+		_check(character_rect.position.x <= 0.0 if bleeds_left else absf(character_rect.get_center().x - screen.size.x * 0.5) < 1.0,
+			"%s: the character is centred / bleeds left when cropped (%s)" % [tag, str(character_rect)])
+		_check(character_rect.position.y >= 0.0 and character_rect.position.y < panel_rect.position.y * 0.3,
+			"%s: her head is on screen near the top (%s)" % [tag, str(character_rect)])
+		_check(character_rect.end.y > panel_rect.position.y and character_rect.end.y < panel_rect.position.y + panel_rect.size.y * 0.5,
+			"%s: only her legs go behind the stone window (%s / %s)" % [tag, str(character_rect), str(panel_rect)])
+		_check(character_rect.position.x >= -screen.size.x * 0.06 and character_rect.end.x <= screen.size.x * 1.06,
+			"%s: the whole hero fits the screen width (%s)" % [tag, str(character_rect)])
+	else:
+		_check(character_rect.position.x <= 0.0 and character_rect.position.y >= 0.0 and character_rect.end.x > screen.size.x * 0.3,
+			"%s: the character stands on the left edge (%s)" % [tag, str(character_rect)])
 	for plate in [title, retry, quit]:
 		_check(panel_rect.encloses((plate as Control).get_global_rect()),
 			"%s: %s sits inside the stone panel" % [tag, plate.name])

@@ -34,8 +34,23 @@ var _map_position := Vector2.ZERO
 var _drag_active := false
 var _drag_start := Vector2.ZERO
 var _drag_origin := Vector2.ZERO
+# Drag / fling state. A pointer contact pans only after moving past DRAG_THRESHOLD px; a contact
+# that never does is a tap and opens the node under it on release. Touch arrives as an emulated
+# mouse (emulate_mouse_from_touch), so only mouse events are read: one path, no doubled motion.
+const DRAG_THRESHOLD := 10.0
+const FLING_FRICTION := 3.2        # velocity decay per second (exponential)
+const FLING_MIN_SPEED := 18.0      # px/s below which the fling stops
+const FLING_MAX_SPEED := 5000.0
+const FLING_SAMPLE_WINDOW_MS := 100
+const FLING_MIN_SPAN_MS := 12
+var _dragging := false
+var _fling_velocity := 0.0
+var _samples: Array = []           # [ticks_ms, x] of recent motion events
+var _tap_target: Control = null
+var _press_stopped_fling := false
 
 func _ready() -> void:
+	set_process(false)
 	theme = UiHelpers.warm_theme()
 	_build_scene()
 	resized.connect(_layout_map)
@@ -89,7 +104,8 @@ func _build_scene() -> void:
 		button.size = NODE_SIZE
 		button.tooltip_text = _node_tooltip(level_id)
 		button.focus_mode = Control.FOCUS_ALL
-		button.mouse_filter = Control.MOUSE_FILTER_STOP
+		# Pointer input is read once by the map (tap vs drag); the node itself stays keyboard-activatable.
+		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 		button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
 		button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
@@ -229,6 +245,7 @@ func _make_endless_button() -> Button:
 			plate.bg_color = Color("#463a2d", 0.98)
 		button.add_theme_stylebox_override(state, plate)
 	button.pressed.connect(_on_endless_pressed)
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE  # tapped through the map's single pointer path
 	if button.disabled:
 		var lock := _make_lock_mark("EndlessLock", Vector2(20.0, 20.0))
 		button.add_child(lock)
@@ -346,35 +363,113 @@ func _source_center(level_id: int) -> Vector2:
 	return NODE_CENTERS[level_id - 1] * MAP_SOURCE_SIZE
 
 func _on_map_input(event: InputEvent) -> void:
-	if _map_viewport.size.x >= _map_viewport.size.y:
-		return
+	# One pointer path: mouse events (real mouse, or touch through emulate_mouse_from_touch).
+	# ScreenTouch / ScreenDrag are ignored on purpose, they would double every movement.
+	var pannable := _map_viewport.size.x < _map_viewport.size.y
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			_press_stopped_fling = absf(_fling_velocity) > 0.0
+			_fling_velocity = 0.0
+			set_process(false)
 			_drag_active = true
+			_dragging = false
 			_drag_start = event.position
 			_drag_origin = _map_position
+			_samples.clear()
+			_samples.append([Time.get_ticks_msec(), event.position.x])
+			_tap_target = null if _press_stopped_fling else _node_at(event.position)
 			_map_viewport.accept_event()
 		elif _drag_active:
 			_drag_active = false
+			if _dragging:
+				_dragging = false
+				_start_fling()
+			else:
+				var target := _node_at(event.position)
+				if target != null and target == _tap_target:
+					_activate(target)
+			_tap_target = null
 			_map_viewport.accept_event()
 	elif event is InputEventMouseMotion and _drag_active:
-		_map_position.x = _drag_origin.x + event.position.x - _drag_start.x
-		_clamp_map_pan()
-		_layout_map_at_current_offset()
-		_map_viewport.accept_event()
-	elif event is InputEventScreenTouch:
-		if event.pressed:
-			_drag_active = true
-			_drag_start = event.position
+		if not _dragging:
+			if not pannable or absf(event.position.x - _drag_start.x) < DRAG_THRESHOLD:
+				return
+			# Crossing the threshold starts the pan after the slop, so the map does not jump.
+			_dragging = true
+			_tap_target = null
+			_drag_start.x += DRAG_THRESHOLD * signf(event.position.x - _drag_start.x)
 			_drag_origin = _map_position
-		else:
-			_drag_active = false
-		_map_viewport.accept_event()
-	elif event is InputEventScreenDrag and _drag_active:
 		_map_position.x = _drag_origin.x + event.position.x - _drag_start.x
 		_clamp_map_pan()
 		_layout_map_at_current_offset()
+		var now := Time.get_ticks_msec()
+		_samples.append([now, event.position.x])
+		while _samples.size() > 2 and now - int(_samples[0][0]) > FLING_SAMPLE_WINDOW_MS:
+			_samples.remove_at(0)
 		_map_viewport.accept_event()
+
+func _process(delta: float) -> void:
+	if absf(_fling_velocity) < FLING_MIN_SPEED:
+		_fling_velocity = 0.0
+		set_process(false)
+		return
+	var before := _map_position.x
+	_map_position.x += _fling_velocity * delta
+	_clamp_map_pan()
+	_layout_map_at_current_offset()
+	if is_equal_approx(_map_position.x, before) or _at_pan_limit():
+		_fling_velocity = 0.0  # hit an edge: stop dead
+		set_process(false)
+		return
+	_fling_velocity *= exp(-FLING_FRICTION * delta)
+
+func _start_fling() -> void:
+	_fling_velocity = 0.0
+	if _samples.size() >= 2:
+		var first: Array = _samples[0]
+		var last: Array = _samples[_samples.size() - 1]
+		var span := int(last[0]) - int(first[0])
+		if span >= FLING_MIN_SPAN_MS and Time.get_ticks_msec() - int(last[0]) <= FLING_SAMPLE_WINDOW_MS:
+			_fling_velocity = clampf((float(last[1]) - float(first[1])) * 1000.0 / float(span),
+				-FLING_MAX_SPEED, FLING_MAX_SPEED)
+	if absf(_fling_velocity) >= FLING_MIN_SPEED:
+		set_process(true)
+	else:
+		_fling_velocity = 0.0
+
+func _at_pan_limit() -> bool:
+	var min_x := _map_viewport.size.x - MAP_SOURCE_SIZE.x * _map_scale
+	return (_map_position.x <= min_x + 0.01 and _fling_velocity < 0.0) or (_map_position.x >= -0.01 and _fling_velocity > 0.0)
+
+func _tap_candidates() -> Array[Control]:
+	var out: Array[Control] = []
+	for button in _node_buttons:
+		out.append(button)
+	if is_instance_valid(_endless_button):
+		out.append(_endless_button)
+	return out
+
+# Enabled node (Level or Endless) whose plate holds the point, nearest centre first.
+func _node_at(point: Vector2) -> Control:
+	var best: Control = null
+	var best_distance := INF
+	for candidate in _tap_candidates():
+		var button := candidate as Button
+		if button == null or button.disabled or not button.visible:
+			continue
+		var rect := Rect2(button.position, button.size)
+		if not rect.has_point(point):
+			continue
+		var distance := point.distance_to(rect.get_center())
+		if distance < best_distance:
+			best_distance = distance
+			best = button
+	return best
+
+func _activate(target: Control) -> void:
+	var button := target as Button
+	if button != null and not button.disabled:
+		button.pressed.emit()
 
 func _layout_map_at_current_offset() -> void:
 	if _map_art == null:

@@ -378,6 +378,26 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 	var clock_rect := clock.get_global_rect()
 	var stopwatch := nodes["Stopwatch"] as Control
 	var stopwatch_rect := stopwatch.get_global_rect()
+	# The time text is centred on the free wood of the plank (right of the stopwatch badge, inside
+	# the painted rim) and vertically on the plank, for the widest and narrowest readings.
+	var plank_text: Label = null
+	for child in clock.get_children():
+		if child is Label:
+			plank_text = child
+	_check(plank_text != null, "clock-text", "the plank carries a time label")
+	if plank_text != null and not landscape:
+		var rim := clock_rect.size.x * 0.045
+		var wood_center_x := (stopwatch_rect.end.x + clock_rect.end.x - rim) * 0.5
+		var text_center := plank_text.get_global_rect().get_center()
+		_check(absf(text_center.x - wood_center_x) <= 1.0, "clock-text",
+			"time text centre x %.1f is on the free wood centre %.1f" % [text_center.x, wood_center_x])
+		_check(absf(text_center.y - clock_rect.get_center().y) <= 1.0, "clock-text",
+			"time text centre y %.1f is on the plank centre %.1f" % [text_center.y, clock_rect.get_center().y])
+		var font := plank_text.get_theme_font("font")
+		var font_size := plank_text.get_theme_font_size("font_size")
+		for sample in ["00:00", "12:34", "88:88", "0:05"]:
+			var width := font.get_string_size(sample, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			_check(width <= plank_text.size.x, "clock-text", "'%s' (%.1f px) fits the time label (%.1f px)" % [sample, width, plank_text.size.x])
 	_assert_inside(nodes["BackButton"], hud, "header:back-in-Hud")
 	if landscape:
 		_assert_inside(nodes["HelpButton"], hud, "header:help-in-Hud")

@@ -1,5 +1,12 @@
 # Changelog — Cartitas Infinity
 
+## Cartas maiores nos Levels iniciais — 2026-12
+
+- **Problema (feedback no APK):** no L1 e nos primeiros Levels havia poucas cartas, pequenas, sobrando espaço no Board. O teto era `MAX_CARD_PX = 60`.
+- **Mudança:** `BoardEnvelope.MAX_CARD_PX` = 96 (também o teto do renderer, `LevelConfig.MAX_BOARD_CARD_PX`), limitado a `lado menor / 3` (`MIN_SIDE_CELLS`); acima de 60 px só vale a geometria com as camadas da própria linha (`SAME_LAYERS_ABOVE_PX`), para uma carta grande não custar um layer extra nem gerar devagar. Sem condicional por Level.
+- **Resultado (carta px, antes → depois):** L1 retrato 360×640 60 → 83,8; 360×800 60 → 96; paisagem 60 → 70. L2–L4 retrato 60 → 63,2 (360×800: 60 → 79 / 70,7); L5–L6 em 360×800 60 → 63,2 / 61,9. L9–L15 inalterados; paisagem L2–L4 inalterada (a altura de 210 px limita as linhas). Geração ≤ 150 ms nos Levels 1–8; todos solucionáveis, `free_ratio` na banda.
+- Capturas antes/depois de L1–L4 (360×640, 360×800, 640×360): `docs/visual-reference/portrait_board/smallcards_{before,after}_*.png`. `tests/capture_portrait_board.gd` aceita lista de Levels e prefixo.
+
 ## Board adaptado à tela — 2026-12 (spec: `docs/spec-portrait-board.md`; implementado)
 
 - **Números finais (probe, envelope retrato 360×640 = 316×335):** carta 60 px em L1–L4, 47,9 em L5–L6, 45,1 em L7–L8 (**44 px garantidos até L8**), 37,2 em L9–L11, 35,1 em L12–L13, 33,5 em L14–L15; em 360×800: 60 px até L8 e 39,5–45,1 em L9–L15; paisagem 16:9: L15 = 30 px (antes 27,6). Todos solucionáveis, `free_ratio` dentro da banda, geração ≤ 542 ms nos envelopes canônicos. **Empilhamento denso:** implementado em `BoardPipeline`/`BoardSpec.dense`, mas experimental e desligado (`BoardEnvelope.DENSE_ENABLED = false`): não levou L9–L15 a 44 px e quebrou a geração de alguns boards. Tabela por Level em `docs/LEVEL-CONFIG-SCHEMA.md`.

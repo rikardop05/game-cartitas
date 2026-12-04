@@ -103,6 +103,13 @@ const DEFEAT_RETRY_ART := {"pt": "defeat_retry_pt.png", "en": "defeat_retry_en.p
 const DEFEAT_QUIT_ART := {"pt": "defeat_quit_pt.png", "en": "defeat_quit_en.png"}
 const DEFEAT_PANEL_LANDSCAPE := Rect2(348, 48, 268, 275)
 const DEFEAT_PANEL_PORTRAIT := Rect2(45, 180, 270, 276)
+# Portrait defeat composition: gap under the stone window, how far the hero's legs go behind it,
+# and the top of her head (below the header strip).
+const DEFEAT_PORTRAIT_BOTTOM_GAP := 56.0
+const DEFEAT_PORTRAIT_LEG_OVERLAP := 100.0
+const DEFEAT_PORTRAIT_TOP := 56.0
+# Defeat paintings whose left edge is a hard crop (checked on the alpha channel).
+const DEFEAT_CLIPPED_LEFT := ["defeat_cat.png"]
 # The result overlay sits above the whole stage, HUD included, so the shade dims everything.
 const DEFEAT_OVERLAY_Z := 1100
 const VICTORY_DIR := "res://assets/ui/victory/"
@@ -1224,6 +1231,7 @@ func _reserve_release() -> void:
 # A press anywhere outside the open drawer folds it away. The press is not consumed, so the tap
 # still does its job (a Hold, a card, a deck).
 func _input(event: InputEvent) -> void:
+	_track_contact(event)
 	if not _reserve_open or _reserve_panel == null or _reserve_dragging or not (event is InputEventMouseButton and event.pressed):
 		return
 	if _reserve_panel.get_global_rect().has_point(event.position):
@@ -2752,8 +2760,57 @@ func _flash_zone_full() -> void:
 	t.tween_property(panel, "modulate", Color(1.0, 0.55, 0.5), 0.08)
 	t.tween_property(panel, "modulate", Color.WHITE, 0.3)
 
+# One pointer contact = at most one action. On Android a touch arrives as ScreenTouch plus the
+# emulated mouse press, and the Board is rebuilt the moment a card is taken, so a second press of
+# the SAME contact can land on a card that just appeared under the finger. The first tap of a
+# contact takes the gate; later presses inside it (and any second finger) are ignored until every
+# pointer is lifted. The gate reacts on the press itself, so it never delays a tap. Calls with no
+# pointer held (keyboard, scripted `pressed.emit()`) are not gated.
+const CONTACT_STALE_MS := 1500
+var _touch_down := false
+var _mouse_down := false
+var _extra_fingers := 0
+var _contact_used := false
+var _contact_started_ms := 0
+
+func _track_contact(event: InputEvent) -> void:
+	var was_down := _touch_down or _mouse_down
+	if event is InputEventScreenTouch:
+		if event.index == 0:
+			_touch_down = event.pressed
+		else:
+			_extra_fingers = maxi(0, _extra_fingers + (1 if event.pressed else -1))
+			if event.pressed:
+				_contact_used = true  # a second finger never plays anything, nor does it re-arm the gate
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_down = event.pressed
+	else:
+		return
+	var is_down := _touch_down or _mouse_down
+	var now := Time.get_ticks_msec()
+	if is_down and not was_down:
+		_contact_used = _extra_fingers > 0
+		_contact_started_ms = now
+	elif not is_down and _extra_fingers == 0:
+		_contact_used = false
+	elif is_down and was_down and now - _contact_started_ms > CONTACT_STALE_MS:
+		# A lost release must not lock the Board: treat a very old contact as a new one.
+		_contact_used = false
+		_contact_started_ms = now
+
+# True when this tap may act. Takes the contact's single action.
+func _take_contact() -> bool:
+	if not (_touch_down or _mouse_down):
+		return true
+	if _contact_used or _extra_fingers > 0:
+		return false
+	_contact_used = true
+	return true
+
 func _accepts_taps() -> bool:
-	return controller != null and controller.status == GameController.Status.PLAYING and not _refresh_animation_active
+	if controller == null or controller.status != GameController.Status.PLAYING or _refresh_animation_active:
+		return false
+	return _take_contact()
 
 func _on_card(card_id: String) -> void:
 	if not _accepts_taps():
@@ -3871,7 +3928,7 @@ func _show_defeat_screen() -> void:
 		character.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		character.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		character.z_index = 1
-		_place(character, _defeat_character_rect(character_texture))
+		_place(character, _defeat_character_rect(character_texture, character_file))
 		overlay.add_child(character)
 
 	var panel := Control.new()
@@ -3968,7 +4025,13 @@ func _defeat_texture(file_name: String) -> Texture2D:
 	return UiHelpers.hires_texture(path)
 
 func _defeat_panel_rect() -> Rect2:
-	return _pick(DEFEAT_PANEL_LANDSCAPE, DEFEAT_PANEL_PORTRAIT)
+	if _is_landscape:
+		return DEFEAT_PANEL_LANDSCAPE
+	# Portrait: the stone window sits low and centred (a fixed 180 left a hole under it on tall
+	# screens); the hero stands above it, see _defeat_character_rect.
+	var screen_h := get_viewport_rect().size.y
+	return Rect2(DEFEAT_PANEL_PORTRAIT.position.x, screen_h - DEFEAT_PANEL_PORTRAIT.size.y - DEFEAT_PORTRAIT_BOTTOM_GAP,
+		DEFEAT_PANEL_PORTRAIT.size.x, DEFEAT_PANEL_PORTRAIT.size.y)
 
 func _defeat_title_rect() -> Rect2:
 	return Rect2(24, 24, 220, 81) if _is_landscape else Rect2(30, 26, 210, 78)
@@ -3979,16 +4042,28 @@ func _defeat_retry_rect() -> Rect2:
 func _defeat_quit_rect() -> Rect2:
 	return Rect2(39, 176, 190, 56) if _is_landscape else Rect2(45, 174, 180, 53)
 
-func _defeat_character_rect(texture: Texture2D) -> Rect2:
+func _defeat_character_rect(texture: Texture2D, file_name: String) -> Rect2:
 	var aspect := float(texture.get_width()) / float(maxi(1, texture.get_height()))
-	# Large hero on the left, allowed to bleed off the left and bottom screen edges; the
-	# stone window is drawn over her.
 	var screen_h := get_viewport_rect().size.y
-	var height := screen_h * (1.0 if _is_landscape else 0.74)
-	var width := minf(height * aspect, get_viewport_rect().size.x * (0.62 if _is_landscape else 1.05))
+	if not _is_landscape:
+		# Portrait: the whole hero stands centred above the stone window, which covers her legs
+		# (her face and torso stay clear); never wider than the screen.
+		var screen_w := get_viewport_rect().size.x
+		var panel := _defeat_panel_rect()
+		var feet_y := panel.position.y + DEFEAT_PORTRAIT_LEG_OVERLAP
+		var fit_w := minf((feet_y - DEFEAT_PORTRAIT_TOP) * aspect, screen_w * 1.05)
+		var x := (screen_w - fit_w) * 0.5
+		if DEFEAT_CLIPPED_LEFT.has(file_name):
+			# The painting itself is cropped at its left edge: bleed it off the screen so the
+			# cut is not seen as a hard vertical line.
+			x = -fit_w * 0.02
+		return Rect2(x, feet_y - fit_w / aspect, fit_w, fit_w / aspect)
+	# Landscape: large hero on the left, allowed to bleed off the left and bottom screen edges;
+	# the stone window is drawn over her.
+	var height := screen_h
+	var width := minf(height * aspect, get_viewport_rect().size.x * 0.62)
 	height = width / aspect
-	var top := screen_h - height + height * 0.03 if _is_landscape else 30.0
-	return Rect2(-width * (0.10 if _is_landscape else 0.20), top, width, height)
+	return Rect2(-width * 0.10, screen_h - height + height * 0.03, width, height)
 
 # A localised defeat plate. If the PNG is missing, the old text button is used as a safe
 # fallback; the art itself carries the label, so no duplicate Label is drawn over it.
@@ -4053,13 +4128,15 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	var bunny_texture := _victory_texture(VICTORY_BUNNY_ART)
 	if bunny_texture != null:
 		var aspect := float(bunny_texture.get_width()) / float(bunny_texture.get_height())
-		var bh := screen.y * (1.0 if _is_landscape else 0.95)
+		# Portrait: tall enough that her feet reach the bottom edge (a shorter art ended in a
+		# visible hard cut mid-body above the screen bottom), capped on tall screens.
+		var bh := screen.y if _is_landscape else minf(screen.y + 46.0, 760.0)
 		var bw := bh * aspect
 		if _is_landscape and bw > screen.x * 0.62:
 			bw = screen.x * 0.62
 			bh = bw / aspect
 		var bunny := _make_art("VictoryCharacter", bunny_texture,
-			Rect2(-bw * (0.06 if _is_landscape else 0.30), screen.y - bh + bh * 0.02 if _is_landscape else -46.0, bw, bh))
+			Rect2(-bw * (0.06 if _is_landscape else 0.30), screen.y - bh + (bh * 0.02 if _is_landscape else 4.0), bw, bh))
 		bunny.set_meta("source_path", VICTORY_BUNNY_ART)
 		bunny.z_index = 1
 		overlay.add_child(bunny)

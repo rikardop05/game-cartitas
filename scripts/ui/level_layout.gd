@@ -146,7 +146,8 @@ static func _portrait(size: Vector2) -> Dictionary:
 		"zone_card_size": Vector2(card_side, card_side),
 		"zone_h_separation": zone_gap,
 		"zone_v_separation": zone_gap,
-		"clock_text_inset": 42.0,
+		# The text is centred on the free wood: stopwatch badge right edge (35) .. plank rim (~82).
+		"clock_text_inset": 36.0,
 	}
 
 static func _landscape(size: Vector2) -> Dictionary:
