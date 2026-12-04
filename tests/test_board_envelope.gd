@@ -83,6 +83,33 @@ func test_portrait_cards_beat_the_old_fixed_wide_board() -> void:
 	var small := _derive(1, BoardEnvelope.canonical_portrait())
 	Assert.is_true(float(small["card_px"]) >= BoardEnvelope.MIN_CARD_PX_PORTRAIT, "early Levels keep >= 44px cards in portrait")
 
+func test_small_boards_use_bigger_cards_without_hurting_the_late_levels() -> void:
+	# Levels with few cards fill the Board: L1 is far above the old 60px cap in both orientations,
+	# never deeper than the row's own layers (a bigger card must not cost a layer).
+	var portrait := BoardEnvelope.canonical_portrait()
+	var landscape := BoardEnvelope.canonical_landscape()
+	Assert.is_true(float(_derive(1, portrait)["card_px"]) >= 80.0, "L1 portrait card is large (>= 80px)")
+	Assert.is_true(float(_derive(1, landscape)["card_px"]) >= 65.0, "L1 landscape card is large (>= 65px)")
+	for env in [portrait, landscape, BoardEnvelope.measured(TALL_PORTRAIT_VIEWPORT)]:
+		for level in range(1, 5):
+			var g := _derive(level, env)
+			var cfg := _row(level)
+			Assert.is_true(float(g["card_px"]) <= BoardEnvelope.MAX_CARD_PX and float(g["card_px"]) <= minf(env.snapped_size().x, env.snapped_size().y) / BoardEnvelope.MIN_SIDE_CELLS + 0.01, "L%d %s card within the cap" % [level, env.signature()])
+			if float(g["card_px"]) > BoardEnvelope.SAME_LAYERS_ABOVE_PX:
+				Assert.equals(int(g["layers"]), maxi(1, cfg._pref_layers), "L%d %s: a card above %.0fpx keeps the row's layers" % [level, env.signature(), BoardEnvelope.SAME_LAYERS_ABOVE_PX])
+	# The late Levels (L9-L15) are limited by the cards they hold, so the larger cap never changes them.
+	# Rendered card (generation metric) per Level, the values before the larger cap.
+	LevelLoader.deterministic = true
+	var expected_portrait := {1: 60.0, 2: 60.0, 4: 60.0, 9: 37.0, 12: 35.0, 15: 33.0}
+	for level in expected_portrait:
+		var m: Dictionary = LevelLoader.load_level(str(level), portrait.size, 1)["generation_metrics"]
+		Assert.is_true(float(m["envelope_card_px"]) >= float(expected_portrait[level]) - 0.5, "L%d portrait card %.1fpx did not shrink" % [level, float(m["envelope_card_px"])])
+	var expected_landscape := {1: 60.0, 2: 55.9, 4: 52.5, 15: 30.0}
+	for level in expected_landscape:
+		var m: Dictionary = LevelLoader.load_level(str(level), landscape.size, 0)["generation_metrics"]
+		Assert.is_true(float(m["envelope_card_px"]) >= float(expected_landscape[level]) - 0.5, "L%d landscape card %.1fpx did not shrink" % [level, float(m["envelope_card_px"])])
+	LevelLoader.deterministic = false
+
 func test_landscape_canonical_does_not_get_worse() -> void:
 	var g := _derive(15, BoardEnvelope.canonical_landscape())
 	Assert.is_true(float(g["card_px"]) >= OLD_LANDSCAPE_L15_CARD_PX, "L15 landscape card %.1fpx >= old %.1fpx" % [float(g["card_px"]), OLD_LANDSCAPE_L15_CARD_PX])

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Windowed (GPU) before/after captures of the Board layout: L1, L8, L15 in portrait 16:9,
 ## portrait 20:9 and landscape, plus the portrait Reserve drawer open.
-## Usage: godot --path . --script tests/capture_portrait_board.gd -- <out_dir_absolute>
+## Usage: godot --path . --script tests/capture_portrait_board.gd -- <out_dir_absolute> [levels "1,2,3,4"] [file prefix]
 
 const SAVE := "user://capture_portrait_board_save.json"
 const VIEWS := [
@@ -10,7 +10,8 @@ const VIEWS := [
 	{"tag": "portrait209", "orientation": "portrait", "window": Vector2i(540, 1200)},
 	{"tag": "landscape", "orientation": "landscape", "window": Vector2i(1280, 720)},
 ]
-const LEVELS := ["1", "8", "15"]
+var _levels: Array = ["1", "8", "15"]
+var _prefix := ""
 
 var _game: Node
 var _out := ""
@@ -26,7 +27,7 @@ func _shot(shot_name: String) -> void:
 	await _frames(2)
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	image.save_png("%s/%s.png" % [_out, shot_name])
+	image.save_png("%s/%s%s.png" % [_out, _prefix, shot_name])
 	print("SHOT %s %dx%d" % [shot_name, image.get_width(), image.get_height()])
 
 func _wait_level():
@@ -40,6 +41,10 @@ func _wait_level():
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	_out = args[0] if args.size() > 0 else "E:/tmp_audit/portrait"
+	if args.size() > 1 and args[1] != "":
+		_levels = Array(args[1].split(","))
+	if args.size() > 2:
+		_prefix = args[2]
 	DirAccess.make_dir_recursive_absolute(_out)
 	LoadingScreen._test_minimum_seconds = 0.1
 	_game = root.get_node("Game")
@@ -55,7 +60,7 @@ func _run() -> void:
 		DisplayServer.window_set_size(view["window"])
 		root.size = view["window"]
 		await _frames(4)
-		for lv in LEVELS:
+		for lv in _levels:
 			_game.endless_run = null
 			_game.current_level_id = lv
 			change_scene_to_file("res://scenes/level.tscn")

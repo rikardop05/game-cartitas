@@ -7,14 +7,21 @@ extends RefCounted
 ## derived here from the row's `board_cards` (+ its layer preferences) and the envelope.
 ## ADR-0001: the expansion comes from this explicit capability, never from a per-Level condition.
 ##
-## Derivation (largest card first): for each card size from MAX_CARD_PX down to the hard floor,
+## Derivation (largest card first): for each card size from min(MAX_CARD_PX, short side / MIN_SIDE_CELLS) down to the hard floor,
 ## the grid is floor(w / card) x floor(h / card); the base may fill BASE_FILL of it; the fewest
 ## layers (from the row's own, up to MAX_LAYERS) whose geometric stack holds `board_cards` win,
 ## raising layer_ratio up to RATIO_CAP when needed. RATIO_CAP is what BoardPipeline can place
 ## reliably (see docs/spec-portrait-board.md and tests/probe_portrait_envelopes.gd): above ~0.6 the
 ## scatter/tidy gates reject the upper layers.
 
-const MAX_CARD_PX := 60.0
+## Largest card a Board may use. Small Boards (the first Levels) should fill the Board, so the cap is
+## generous: the card art is 957 px (crisp up to ~3x this size) and the real limit per envelope is
+## MIN_SIDE_CELLS below (the short side always holds at least that many cards, so a pyramid base fits).
+const MAX_CARD_PX := 96.0
+const MIN_SIDE_CELLS := 3.0
+## Above this card size (the former cap) the derivation only accepts the row's own layer count:
+## a bigger card is welcome, but never at the price of a deeper stack on a tight base.
+const SAME_LAYERS_ABOVE_PX := 60.0
 ## Target minimum card in portrait (touch target). The derivation reports `meets_min_card`;
 ## the HARD floor below is the only thing a Level may never go under.
 const MIN_CARD_PX_PORTRAIT := 44.0
@@ -114,7 +121,7 @@ static func from_board_size(board_size: Vector2, orientation_hint: int = -1) -> 
 ##  the cards; the best-effort geometry is returned), meets_min_card.
 func derive(board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: Array = [], min_free_ratio: float = 0.0) -> Dictionary:
 	var area := snapped_size()
-	var top := floorf(minf(MAX_CARD_PX, minf(area.x, area.y)) / CARD_STEP) * CARD_STEP
+	var top := floorf(minf(MAX_CARD_PX, minf(area.x, area.y) / MIN_SIDE_CELLS) / CARD_STEP) * CARD_STEP
 	var card := top
 	var best: Dictionary = {}
 	while card >= HARD_MIN_CARD_PX:
@@ -127,6 +134,8 @@ func derive(board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: 
 			var fit := _fit(board_cards, base_cap, pref_layers, pref_ratio, pref_counts)
 			if fit.is_empty() and DENSE_ENABLED:
 				fit = _fit_dense(board_cards, columns, rows, pref_layers, pref_ratio, min_free_ratio)
+			if not fit.is_empty() and card > SAME_LAYERS_ABOVE_PX and int(fit["layers"]) > maxi(1, pref_layers):
+				fit = {}  # a card above the classic size must not cost an extra layer (tight bases generate slowly)
 			if not fit.is_empty():
 				if best.is_empty():
 					best = {"columns": columns, "rows": rows, "card": card, "fit": fit}

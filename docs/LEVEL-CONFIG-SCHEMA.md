@@ -72,7 +72,7 @@ Fields of one `DifficultyProfile.LEVELS` row (see the header comment of the file
 | `card_size`, `max_attempts` | optional: card size (default 48) and attempt budget (default 60) |
 
 Shipped progression (deterministic seeds; the base is the occupied layer-0 box, rendered
-card = fitted to the envelope, never above `MAX_BOARD_CARD_PX = 60`; "rendered px" is the
+card = fitted to the envelope, never above `MAX_BOARD_CARD_PX = 96`; "rendered px" is the
 current probe value, the base / cards-per-layer columns are the OLD fixed-grid values: the
 Board Envelope table below is the current truth). The card-type ids are
 the current registry (`cat`, `mouse`, `boar`, `owl`, `wolf`, `duck`, `frog`, `whale`, `leaf`,
@@ -123,9 +123,15 @@ orientation_hint)` / `resolve(...)`; `DifficultyProfile.for_level(n, envelope)` 
 `LevelConfig.apply_envelope(BoardEnvelope)`, which fills `columns`, `rows`, `layers`,
 `layer_ratio`, the aspect band and the seed. `Vector2.ZERO` = the canonical landscape envelope.
 
-- **Card target:** the largest card up to `MAX_CARD_PX = 60` that holds `board_cards` with the
-  fewest layers (a card down to 82% of the best is accepted when it saves a layer). The base
-  may fill `BASE_FILL = 0.85` of `floor(w / card) × floor(h / card)`.
+- **Card target:** the largest card up to `min(MAX_CARD_PX = 96, short side / MIN_SIDE_CELLS = 3)`
+  that holds `board_cards` with the fewest layers (a card down to 82% of the best is accepted when
+  it saves a layer). The base may fill `BASE_FILL = 0.85` of `floor(w / card) × floor(h / card)`.
+  Why: the first Levels have few cards and must fill the Board (the art is 957 px, so there is no
+  resolution limit); the short side always keeps ≥ 3 cards so a pyramid base fits. Above 60 px
+  (`SAME_LAYERS_ABOVE_PX`) a card is only accepted with the row's own layer count: a bigger card
+  never costs an extra layer (tight bases generate in seconds). L9–L15 are unchanged (they are
+  limited by their card count, not by the cap). `LevelConfig.MAX_BOARD_CARD_PX` (= 96) is also the
+  renderer's cap.
 - **Minimum card:** 44 design px in portrait, 24 in landscape (`meets_min_card`); the hard floor
   is 24 px. If even the floor cannot hold the cards the best effort is returned with
   `feasible = false`.
@@ -152,14 +158,14 @@ at start, always inside the row's band); ms = generation time. Every board is so
 
 | level | board_cards | landscape 640×360 | portrait 360×640 | portrait 360×800 | layers | per layer | free | ms (portrait / landscape) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | 15 | 60.0 | 60.0 | 60.0 | 2 | 10 / 5 | 0.53 | 6 / 5 |
-| 2 | 30 | 55.9 | 60.0 | 60.0 | 2 | 20 / 10 | 0.57 | 10 / 10 |
-| 3 | 36 | 55.9 | 60.0 | 60.0 | 3 | 21 / 10 / 5 | 0.33 | 18 / 13 |
-| 4 | 45 | 52.5 | 60.0 | 60.0 | 3 | 25 / 13 / 7 | 0.36 | 24 / 29 |
-| 5 | 60 | 42.0 | 47.9 | 60.0 | 3 | 34 / 17 / 9 | 0.37 | 37 / 31 |
-| 6 | 69 | 42.0 | 47.9 | 60.0 | 3 | 35 / 21 / 13 | 0.33 | 57 / 31 |
-| 7 | 84 | 42.0 | 45.1 | 60.0 | 4 | 41 / 23 / 13 / 7 | 0.32 | 114 / 89 |
-| 8 | 84 | 42.0 | 45.1 | 60.0 | 4 | 41 / 23 / 13 / 7 | 0.30 | 61 / 55 |
+| 1 | 15 | 70.0 (was 60) | 83.8 (was 60) | 96.0 (was 60) | 2 | 10 / 5 | 0.47 | 9 / 6 |
+| 2 | 30 | 55.9 | 63.2 (was 60) | 79.0 (was 60) | 2 | 20 / 10 | 0.50 | 23 / 20 |
+| 3 | 36 | 55.9 | 63.2 (was 60) | 79.0 (was 60) | 3 | 21 / 10 / 5 | 0.36 | 24 / 31 |
+| 4 | 45 | 52.5 | 63.2 (was 60) | 70.7 (was 60) | 3 | 25 / 13 / 7 | 0.36 | 33 / 31 |
+| 5 | 60 | 42.0 | 47.9 | 63.2 (was 60) | 3 | 34 / 17 / 9 | 0.37 | 50 / 42 |
+| 6 | 69 | 42.0 | 47.9 | 61.9 (was 60) | 3 | 35 / 21 / 13 | 0.33 | 76 / 40 |
+| 7 | 84 | 42.0 | 45.1 | 45.1 | 4 | 41 / 23 / 13 / 7 | 0.32 | 124 / 91 |
+| 8 | 84 | 42.0 | 45.1 | 45.1 | 4 | 41 / 23 / 13 / 7 | 0.30 | 53 / 57 |
 | 9 | 129 | 35.0 | 37.2* | 45.1 | 4 | 60 / 35 / 21 / 13 | 0.26 | 105 / 94 |
 | 10 | 135 | 35.0 | 37.2* | 45.0 | 4 | 60 / 36 / 24 / 15 | 0.28 | 121 / 88 |
 | 11 | 147 | 35.0 | 37.2* | 45.1 | 4 | 60 / 38 / 29 / 20 | 0.25 | 273 / 132 |
