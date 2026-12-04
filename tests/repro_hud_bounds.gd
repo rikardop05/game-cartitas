@@ -39,6 +39,9 @@ const VIEWS := [
 	{"name": "portrait-360x800-reserve-open", "orientation": "portrait", "window": Vector2i(360, 800), "extra": PORTRAIT_EXTRA, "endless": false, "reserve": "open"},
 	{"name": "portrait-480x640", "orientation": "portrait", "window": Vector2i(480, 640), "extra": PORTRAIT_EXTRA, "endless": false},
 	{"name": "landscape-780x360", "orientation": "landscape", "window": Vector2i(780, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-720x360", "orientation": "landscape", "window": Vector2i(720, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-740x360", "orientation": "landscape", "window": Vector2i(740, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-840x360", "orientation": "landscape", "window": Vector2i(840, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
 	{"name": "landscape-640x480", "orientation": "landscape", "window": Vector2i(640, 480), "extra": LANDSCAPE_EXTRA, "endless": false},
 	{"name": "endless-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "extra": LANDSCAPE_EXTRA, "endless": true},
 	{"name": "endless-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": true},
@@ -173,6 +176,17 @@ func _run_view(game, view: Dictionary) -> void:
 			board_frame.global_position + Vector2(7.0, 7.0),
 			Vector2(maxf(0.0, board_frame.size.x - 14.0), maxf(0.0, board_frame.size.y - 14.0)))
 		_assert_inside(shade, shade_safe, "board-inner:shade-under-frame")
+		# And it fills the painted hole at every landscape aspect (no unshaded strip at the rim).
+		var land_inset: Rect2 = load("res://scripts/ui/level_screen.gd").BOARD_HOLE_INSET_LANDSCAPE
+		var land_hole := Rect2(
+			board_frame.global_position + land_inset.position,
+			board_frame.size - land_inset.position - land_inset.size)
+		var shade_rect := shade.get_global_rect()
+		_check(absf(shade_rect.position.x - land_hole.position.x) <= 1.0
+			and absf(shade_rect.position.y - land_hole.position.y) <= 1.0
+			and absf(shade_rect.end.x - land_hole.end.x) <= 1.0
+			and absf(shade_rect.end.y - land_hole.end.y) <= 1.0, "board-shade",
+			"shade %s does not fill the painted hole %s" % [str(shade_rect), str(land_hole)])
 	else:
 		# Portrait: the shade fills the painted hole (frame minus the measured rim, see
 		# LevelScreen.BOARD_HOLE_INSET), never past the rim; the cards stay clear of the rim with a

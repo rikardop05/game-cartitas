@@ -113,7 +113,22 @@ func _check_case(case: Dictionary) -> void:
 	else:
 		_check(character_rect.position.x <= 0.0 and character_rect.position.y >= 0.0 and character_rect.end.x > screen.size.x * 0.3,
 			"%s: the character stands on the left edge (%s)" % [tag, str(character_rect)])
-	for plate in [title, retry, quit]:
+	# The title plaque is big (about the panel's width) and floats separately above the window.
+	var title_rect := title.get_global_rect()
+	_check(screen.grow(1.0).encloses(title_rect), "%s: the title %s is on screen" % [tag, str(title_rect)])
+	_check(title_rect.size.x >= panel_rect.size.x * 0.95, "%s: the title plaque is big (%.0f of %.0f)" % [tag, title_rect.size.x, panel_rect.size.x])
+	_check(title_rect.end.y <= panel_rect.position.y and panel_rect.position.y - title_rect.end.y <= 8.0,
+		"%s: the title floats right above the panel with a small gap (%s / %s)" % [tag, str(title_rect), str(panel_rect)])
+	_check(absf(title_rect.get_center().x - panel_rect.get_center().x) <= 1.0 or title_rect.position.x <= 3.5 or title_rect.end.x >= screen.size.x - 3.5,
+		"%s: the title is centred over the panel" % tag)
+	# Buttons: centred in the window, not overlapping, and a good touch size.
+	_check(not retry.get_global_rect().intersects(quit.get_global_rect()), "%s: retry and quit do not overlap" % tag)
+	var buttons_mid := (retry.get_global_rect().position.y + quit.get_global_rect().end.y) * 0.5
+	_check(absf(buttons_mid - panel_rect.get_center().y) <= panel_rect.size.y * 0.08,
+		"%s: the two buttons are centred in the window" % tag)
+	if case["orientation"] == "portrait":
+		_check(retry.size.y >= 44.0 and quit.size.y >= 44.0, "%s: buttons are >= 44 px tall" % tag)
+	for plate in [retry, quit]:
 		_check(panel_rect.encloses((plate as Control).get_global_rect()),
 			"%s: %s sits inside the stone panel" % [tag, plate.name])
 	_check(character_rect.size.x >= 230.0 and character_rect.size.y >= 330.0,

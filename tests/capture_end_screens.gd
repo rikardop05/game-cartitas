@@ -58,7 +58,11 @@ func _run() -> void:
 		root.size = view["window"]
 		await _frames(4)
 		for lv in LEVELS:
-			for result in ["defeat", "victory"]:
+			# victory = 3 stars (+ Hero Card); victory_1 / victory_2 are the dimmed-star cases.
+			var results := ["defeat", "victory"]
+			if lv == "1":
+				results.append_array(["victory_1", "victory_2"])
+			for result in results:
 				_game.endless_run = null
 				_game.current_level_id = lv
 				change_scene_to_file("res://scenes/level.tscn")
@@ -66,9 +70,10 @@ func _run() -> void:
 				if scene == null:
 					print("LEVEL FAIL ", lv, " ", view["tag"])
 					continue
-				if result == "victory":
-					scene.controller.stars = 3
-				scene.call("_show_end", result == "victory")
+				var won: bool = result.begins_with("victory")
+				if won:
+					scene.controller.stars = int(result.get_slice("_", 1)) if "_" in result else 3
+				scene.call("_show_end", won)
 				# The Hero Card reveal enters ~0.8 s after the victory plaque; capture both moments.
 				await _frames(40)
 				await _shot("L%s_%s_%s" % [lv, result, view["tag"]])
@@ -77,6 +82,15 @@ func _run() -> void:
 				if result == "victory" and scene.find_child("HeroCardReveal", true, false) != null:
 					await create_timer(2.5).timeout
 					await _shot("L%s_%s_%s_herocard" % [lv, result, view["tag"]])
+		# The Endless round-cleared panel shares the victory composition.
+		_game.endless_run = EndlessRun.new()
+		change_scene_to_file("res://scenes/level.tscn")
+		var endless_scene = await _wait_level()
+		if endless_scene != null:
+			endless_scene.call("_show_end", true)
+			await _frames(40)
+			await _shot("endless_victory_%s" % view["tag"])
+		_game.endless_run = null
 	LevelLoader.deterministic = false
 	_game.save_path = saved_path
 	_game.progress = saved_progress

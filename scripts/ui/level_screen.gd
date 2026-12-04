@@ -18,6 +18,8 @@ const BOARD_SHADE_OVERDRAW := 0.0
 const BOARD_PAD := 2.0
 # Portrait board frame: inset (left, top, right, bottom as Rect2 position/size) of the painted hole.
 const BOARD_HOLE_INSET := Rect2(6.4, 8.4, 6.4, 6.4)
+# Landscape board frame: the painted hole sits 7 px inside the frame on every side, at any aspect.
+const BOARD_HOLE_INSET_LANDSCAPE := Rect2(7.0, 7.0, 7.0, 7.0)
 # Thickest painted border drawn around the board, in logical px. The frame PNG is
 # alpha-cropped to its visible box and 9-sliced; capping the border keeps the thick
 # painted bevel from eating the play area. Drop the cleaned art's 9-slice margin here
@@ -105,8 +107,13 @@ const DEFEAT_PANEL_LANDSCAPE := Rect2(348, 48, 268, 275)
 const DEFEAT_PANEL_PORTRAIT := Rect2(45, 180, 270, 276)
 # Portrait defeat composition: gap under the stone window, how far the hero's legs go behind it,
 # and the top of her head (below the header strip).
-const DEFEAT_PORTRAIT_BOTTOM_GAP := 56.0
-const DEFEAT_PORTRAIT_LEG_OVERLAP := 100.0
+const DEFEAT_PORTRAIT_BOTTOM_GAP := 20.0
+const DEFEAT_PORTRAIT_LEG_OVERLAP := 60.0
+# Title plaque: width as a fraction of the panel width, its height/width ratio and the gap above
+# the panel.
+const DEFEAT_TITLE_WIDTH := 1.04
+const DEFEAT_TITLE_RATIO := 0.37
+const DEFEAT_TITLE_GAP := 4.0
 const DEFEAT_PORTRAIT_TOP := 56.0
 # Defeat paintings whose left edge is a hard crop (checked on the alpha channel).
 const DEFEAT_CLIPPED_LEFT := ["defeat_cat.png"]
@@ -1050,12 +1057,15 @@ func _build_board_frame(parent: Control) -> void:
 			BOARD_HOLE_INSET.position,
 			rect.size - BOARD_HOLE_INSET.position - BOARD_HOLE_INSET.size)
 	if _is_landscape:
-		# The dark backing tucks underneath the painted frame, as tuned in the editor.
-		# Keep it inside the frame control (the frame art is drawn over it), while cards
-		# remain clipped to the stricter painted-hole rectangle below.
-		var shade_target: Rect2 = _layout.get("board_shade_target", Rect2())
-		var frame_safe := Rect2(Vector2(7.0, 7.0), Vector2(maxf(0.0, rect.size.x - 14.0), maxf(0.0, rect.size.y - 14.0)))
-		shade_rect = shade_target.intersection(frame_safe)
+		# The dark backing fills the painted hole exactly, whatever the landscape aspect (the editor
+		# tuning in "board_shade_target" is a fixed 444 px wide and stops short of the right rim on
+		# wide phones). The frame art is drawn over it, so it tucks under the bevel and never shows
+		# outside the frame or over the copper corners; cards stay in the stricter hole below.
+		shade_rect = Rect2(
+			BOARD_HOLE_INSET_LANDSCAPE.position,
+			Vector2(
+				maxf(0.0, rect.size.x - BOARD_HOLE_INSET_LANDSCAPE.position.x - BOARD_HOLE_INSET_LANDSCAPE.size.x),
+				maxf(0.0, rect.size.y - BOARD_HOLE_INSET_LANDSCAPE.position.y - BOARD_HOLE_INSET_LANDSCAPE.size.y)))
 	_place(shade, shade_rect)
 	frame.add_child(shade)
 	if frame_art != null:
@@ -3987,9 +3997,9 @@ func _show_defeat_screen() -> void:
 		title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.z_index = 2
+		title.z_index = 3
 		_place(title, _defeat_title_rect())
-		panel.add_child(title)
+		overlay.add_child(title)
 	else:
 		var fallback_title := Label.new()
 		fallback_title.name = "DefeatTitle"
@@ -4000,9 +4010,9 @@ func _show_defeat_screen() -> void:
 		fallback_title.add_theme_color_override("font_color", Color("#ffd86b"))
 		UiHelpers.add_text_shadow(fallback_title, 4)
 		fallback_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fallback_title.z_index = 2
+		fallback_title.z_index = 3
 		_place(fallback_title, _defeat_title_rect())
-		panel.add_child(fallback_title)
+		overlay.add_child(fallback_title)
 
 	var retry := _make_defeat_button(
 		"DefeatRetry", str(DEFEAT_RETRY_ART[locale]), _defeat_retry_rect(),
@@ -4029,23 +4039,46 @@ func _defeat_texture(file_name: String) -> Texture2D:
 		return null
 	return UiHelpers.hires_texture(path)
 
+# Composition (reference: docs/visual-reference/end_screens/reference_defeat_panel.png): a big
+# stone title plaque (about the panel's width, banners at its ends) floats SEPARATE above the stone
+# window with a small gap; the two buttons are centred in the window under its red gem.
+# Landscape scales the whole stack down so plaque + window fit the screen height.
+func _defeat_scale() -> float:
+	if not _is_landscape:
+		return 1.0
+	var base := DEFEAT_PANEL_LANDSCAPE.size
+	var stack := base.y + DEFEAT_TITLE_GAP + base.x * DEFEAT_TITLE_WIDTH * DEFEAT_TITLE_RATIO
+	return minf(1.0, (get_viewport_rect().size.y - 8.0) / stack)
+
 func _defeat_panel_rect() -> Rect2:
+	var screen := get_viewport_rect().size
 	if _is_landscape:
-		return DEFEAT_PANEL_LANDSCAPE
-	# Portrait: the stone window sits low and centred (a fixed 180 left a hole under it on tall
-	# screens); the hero stands above it, see _defeat_character_rect.
-	var screen_h := get_viewport_rect().size.y
-	return Rect2(DEFEAT_PANEL_PORTRAIT.position.x, screen_h - DEFEAT_PANEL_PORTRAIT.size.y - DEFEAT_PORTRAIT_BOTTOM_GAP,
-		DEFEAT_PANEL_PORTRAIT.size.x, DEFEAT_PANEL_PORTRAIT.size.y)
+		var size := DEFEAT_PANEL_LANDSCAPE.size * _defeat_scale()
+		return Rect2(DEFEAT_PANEL_LANDSCAPE.get_center().x - size.x * 0.5, screen.y - size.y - 4.0, size.x, size.y)
+	# Portrait: the stone window sits low and centred; the hero stands above it, see
+	# _defeat_character_rect.
+	var base := DEFEAT_PANEL_PORTRAIT.size
+	return Rect2((screen.x - base.x) * 0.5, screen.y - base.y - DEFEAT_PORTRAIT_BOTTOM_GAP, base.x, base.y)
 
+# Global rect of the title plaque, above the panel.
 func _defeat_title_rect() -> Rect2:
-	return Rect2(24, 24, 220, 81) if _is_landscape else Rect2(30, 26, 210, 78)
+	var screen_w := get_viewport_rect().size.x
+	var panel := _defeat_panel_rect()
+	var width := minf(panel.size.x * DEFEAT_TITLE_WIDTH, screen_w - 6.0)
+	var height := width * DEFEAT_TITLE_RATIO
+	var x := clampf(panel.get_center().x - width * 0.5, 3.0, screen_w - 3.0 - width)
+	return Rect2(x, panel.position.y - DEFEAT_TITLE_GAP - height, width, height)
 
+func _defeat_scaled(rect: Rect2) -> Rect2:
+	var k := _defeat_scale()
+	return Rect2(rect.position * k, rect.size * k)
+
+# Button plates, local to the panel, vertically centred in the window under the gem.
 func _defeat_retry_rect() -> Rect2:
-	return Rect2(39, 112, 190, 56) if _is_landscape else Rect2(45, 112, 180, 53)
+	return _defeat_scaled(Rect2(39, 88, 190, 56) if _is_landscape else Rect2(45, 88, 180, 53))
 
 func _defeat_quit_rect() -> Rect2:
-	return Rect2(39, 176, 190, 56) if _is_landscape else Rect2(45, 174, 180, 53)
+	return _defeat_scaled(Rect2(39, 158, 190, 56) if _is_landscape else Rect2(45, 156, 180, 53))
 
 func _defeat_character_rect(texture: Texture2D, file_name: String) -> Rect2:
 	var aspect := float(texture.get_width()) / float(maxi(1, texture.get_height()))
@@ -4086,6 +4119,13 @@ func _make_defeat_button(node_name: String, file_name: String, rect: Rect2, labe
 
 # Board-art geometry: the stone window's inner hole as fractions of the PNG (1165x1350).
 const VICTORY_HOLE := Rect2(0.235, 0.205, 0.53, 0.60)
+# Reference composition: the title plaque is wider than the frame (x board width) and ends right
+# at the frame's top; the three stars (width x board width) sit just under it, centred on
+# VICTORY_STARS_CENTER_Y (x board height), overlapping the frame's top arch.
+const VICTORY_TITLE_WIDTH := 1.13
+const VICTORY_TITLE_BOTTOM := 0.05
+const VICTORY_STARS_WIDTH := 0.66
+const VICTORY_STARS_CENTER_Y := 0.15
 
 # The victory composition, same arrangement as the defeat one: the celebrating bunny large on
 # the left, the painted board with the localised title and the earned stars plaque, and the
@@ -4113,12 +4153,22 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	var board_aspect := 0.863
 	if board_texture != null:
 		board_aspect = float(board_texture.get_width()) / float(board_texture.get_height())
+	# The big stone title plaque (banners outside the frame) sits on the frame's top, so the
+	# panel is sized so that plaque + frame fit the screen height.
+	var title_path: String = VICTORY_DIR + str(VICTORY_TITLE_ART[locale])
+	var title_texture := _victory_texture(title_path)
+	var title_ratio := 0.361
+	if title_texture != null:
+		title_ratio = float(title_texture.get_height()) / float(title_texture.get_width())
 	var board_h: float
 	if _is_landscape:
-		board_h = minf(screen.y - 46.0, 312.0)
+		var stack := 1.0 - VICTORY_TITLE_BOTTOM + VICTORY_TITLE_WIDTH * board_aspect * title_ratio
+		board_h = minf(minf(screen.y - 46.0, 312.0), (screen.y - 10.0) / stack)
 	else:
 		board_h = minf(minf(screen.y - 150.0, 360.0), (screen.x - 30.0) / board_aspect)
 	var board_w := board_h * board_aspect
+	var title_w := minf(board_w * VICTORY_TITLE_WIDTH, screen.x - 6.0)
+	var title_h := title_w * title_ratio
 	var board_x: float
 	var board_y: float
 	if _is_landscape:
@@ -4126,7 +4176,9 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		board_y = screen.y - board_h - 6.0
 	else:
 		board_x = (screen.x - board_w) * 0.5 + 8.0
-		board_y = (screen.y - board_h) * 0.5 + 52.0
+		# Low enough that the plaque clears the hero's face, at most flush with the bottom.
+		var clear_y := screen.y * 0.27 + title_h - VICTORY_TITLE_BOTTOM * board_h
+		board_y = minf(screen.y - board_h - 12.0, maxf((screen.y - board_h) * 0.5 + 52.0, clear_y))
 	var board_rect := Rect2(board_x, board_y, board_w, board_h)
 
 	# The bunny: large, behind the board, bleeding off the left/bottom edges.
@@ -4164,16 +4216,13 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	var hole := Rect2(board_rect.size * VICTORY_HOLE.position, board_rect.size * VICTORY_HOLE.size)
 
 	# Title straddling the board's top laurel.
-	var title_path: String = VICTORY_DIR + str(VICTORY_TITLE_ART[locale])
-	var title_texture := _victory_texture(title_path)
 	if title_texture != null:
-		var tw := board_w * 0.82
-		var th := tw * float(title_texture.get_height()) / float(title_texture.get_width())
 		var title := _make_art("VictoryTitle", title_texture,
-			Rect2((board_w - tw) * 0.5, -th * 0.52, tw, th))
+			Rect2(clampf((board_w - title_w) * 0.5, 3.0 - board_x, screen.x - 3.0 - title_w - board_x),
+				VICTORY_TITLE_BOTTOM * board_h - title_h, title_w, title_h))
 		title.set_meta("source_path", title_path)
 		title.set_meta("locale", locale)
-		title.z_index = 2
+		title.z_index = 3
 		panel.add_child(title)
 	else:
 		var fallback := _make_end_label(Localizer.t("level_complete"), 26, GOLD)
@@ -4206,7 +4255,14 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		textures.append(tex)
 		btn_h_total += btn_w * float(tex.get_height()) / float(tex.get_width()) if tex != null else 36.0
 	btn_h_total += gap * (specs.size() - 1)
-	var top_h := hole.size.y * (0.40 if endless else 0.36)
+	# Stars: wide, centred under the title and overlapping the frame's top arch; the buttons start
+	# below them. Endless keeps its summary block at the top of the window instead.
+	var stars_w := board_w * VICTORY_STARS_WIDTH
+	var stars_h := stars_w * 0.4
+	var stars_bottom := board_h * VICTORY_STARS_CENTER_Y + stars_h * 0.5
+	var top_h := hole.size.y * 0.40
+	if not endless:
+		top_h = maxf(0.0, stars_bottom - hole.position.y) + 6.0
 	var avail_buttons := hole.size.y - top_h - 4.0
 	var shrink := minf(1.0, avail_buttons / maxf(1.0, btn_h_total))
 	btn_w *= shrink
@@ -4229,10 +4285,10 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		var stars_texture := _victory_texture(stars_path)
 		if stars_texture != null:
 			var ratio := float(stars_texture.get_width()) / float(stars_texture.get_height())
-			var sw := minf(top_rect.size.x * 1.04, top_rect.size.y * ratio)
+			var sw := stars_w
 			var sh := sw / ratio
 			var plaque := _make_art("VictoryStars", stars_texture,
-				Rect2(top_rect.position + Vector2((top_rect.size.x - sw) * 0.5, (top_rect.size.y - sh) * 0.5), Vector2(sw, sh)))
+				Rect2(Vector2((board_w - sw) * 0.5, board_h * VICTORY_STARS_CENTER_Y - sh * 0.5), Vector2(sw, sh)))
 			plaque.set_meta("source_path", stars_path)
 			plaque.set_meta("stars", clampi(controller.stars, 1, 3))
 			plaque.z_index = 2
