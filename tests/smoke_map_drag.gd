@@ -43,7 +43,7 @@ func _pan() -> float:
 
 func _scenario() -> void:
 	var viewport := _map.get("_map_viewport") as Control
-	var min_x := viewport.size.x - 1552.0 * float(_map.get("_map_scale"))
+	var min_x := viewport.size.x - float(_map.MAP_SOURCE_SIZE.x) * float(_map.get("_map_scale"))
 	_check(min_x < -50.0, "portrait map is wider than the screen (min pan %s)" % min_x)
 	# Make taps observable without leaving the scene.
 	var node := _map.find_child("LevelNode01", true, false) as Button

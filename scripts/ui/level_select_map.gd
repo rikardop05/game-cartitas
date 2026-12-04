@@ -1,25 +1,25 @@
 extends Control
 
 const MAP_PATH := "res://assets/ui/map/world_map.png"
-const MAP_SOURCE_SIZE := Vector2(1552.0, 886.0)
+const MAP_SOURCE_SIZE := Vector2(1920.0, 1080.0)
 const BACK_ICON_ART := "res://assets/ui/kit/v2/icon_back.png"
 const NODE_SIZE := Vector2(48.0, 48.0)
-const LOCK_BADGE_SOURCE_DIAMETER := 82.0
+const LOCK_BADGE_SOURCE_DIAMETER := 101.0
 const STAR_SIZE := Vector2(34.0, 13.0)
-const ENDLESS_SOURCE_CENTER := Vector2(1422.0, 220.0)
+const ENDLESS_SOURCE_CENTER := Vector2(1759.0, 269.0)
 const LEVEL_COUNT := 30
 const CAMPAIGN_LEVEL_COUNT := 15
 const NODE_CENTERS: Array[Vector2] = [
-	Vector2(0.126, 0.837), Vector2(0.210, 0.823), Vector2(0.297, 0.799),
-	Vector2(0.381, 0.797), Vector2(0.442, 0.747), Vector2(0.496, 0.690),
-	Vector2(0.575, 0.655), Vector2(0.653, 0.664), Vector2(0.738, 0.684),
-	Vector2(0.845, 0.679), Vector2(0.863, 0.579), Vector2(0.800, 0.450),
-	Vector2(0.886, 0.429), Vector2(0.912, 0.359), Vector2(0.863, 0.291),
-	Vector2(0.786, 0.314), Vector2(0.660, 0.421), Vector2(0.570, 0.428),
-	Vector2(0.505, 0.501), Vector2(0.412, 0.547), Vector2(0.296, 0.514),
-	Vector2(0.199, 0.488), Vector2(0.118, 0.489), Vector2(0.350, 0.253),
-	Vector2(0.413, 0.205), Vector2(0.487, 0.184), Vector2(0.578, 0.208),
-	Vector2(0.686, 0.194), Vector2(0.773, 0.174), Vector2(0.855, 0.158),
+	Vector2(0.126, 0.843), Vector2(0.214, 0.829), Vector2(0.302, 0.808),
+	Vector2(0.387, 0.804), Vector2(0.449, 0.757), Vector2(0.501, 0.695),
+	Vector2(0.581, 0.662), Vector2(0.661, 0.670), Vector2(0.749, 0.691),
+	Vector2(0.855, 0.685), Vector2(0.865, 0.581), Vector2(0.811, 0.457),
+	Vector2(0.897, 0.434), Vector2(0.922, 0.362), Vector2(0.871, 0.294),
+	Vector2(0.795, 0.318), Vector2(0.666, 0.424), Vector2(0.576, 0.433),
+	Vector2(0.514, 0.506), Vector2(0.416, 0.555), Vector2(0.303, 0.524),
+	Vector2(0.207, 0.499), Vector2(0.119, 0.502), Vector2(0.351, 0.256),
+	Vector2(0.416, 0.212), Vector2(0.491, 0.191), Vector2(0.583, 0.205),
+	Vector2(0.689, 0.193), Vector2(0.781, 0.177), Vector2(0.866, 0.161),
 ]
 static var _back_icon_texture_cache: Texture2D = null
 
@@ -93,8 +93,8 @@ func _build_scene() -> void:
 	cover_style.set_corner_radius_all(7)
 	stray_icon_cover.add_theme_stylebox_override("panel", cover_style)
 	_map_viewport.add_child(stray_icon_cover)
-	stray_icon_cover.set_meta("map_fraction", Vector2(0.7178, 0.8126))
-	stray_icon_cover.set_meta("map_patch_size", Vector2(40.0, 32.0))
+	stray_icon_cover.set_meta("map_fraction", Vector2(0.7255, 0.8213))
+	stray_icon_cover.set_meta("map_patch_size", Vector2(50.0, 42.0))
 
 	for i in LEVEL_COUNT:
 		var level_id := i + 1

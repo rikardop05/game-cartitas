@@ -1,5 +1,12 @@
 # Hero expression sets (from Miro)
 
+> **2026-12 asset swap:** 13 of the 14 sets (all but `bunny`) were replaced by higher-resolution art
+> (`chars/` delivery: Idle = `thinking`, Sequence, Bad_Choice, Defeat). Mapping: cat=LobinhaHunter,
+> wolf_ranger=Lobinha, cat_mage=Mercenaria, boar=Java, mouse=Rat, owl=Coruja_00 (its Defeat is
+> `Coruja_0000.png`), frog=Frog, knight=Bunnet (blonde rabbit in blue armour; NOT the yellow `bunny`),
+> wolf_knight=Wolf, rhino=Rhino, sacer=Sacer, whale=Whale, duck=Passaro. The size table below is the
+> OLD art; the current visible bounds live in `HeroRoster.EXPRESSION_BOUNDS`.
+
 Source: Miro board `uXjVEUSSdkE=`, section "Expressions" (downloaded 2026-11-02, original-resolution PNGs).
 Layout: `<hero_id>/<expression>.png`. Expressions follow the board columns left to right:
 `thinking` (Normal Thinking), `sequence` (Sequence), `bad_choice` (Bad Choice), `defeat` (Defeat).

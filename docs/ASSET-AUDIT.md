@@ -140,6 +140,16 @@ These are deliberately **not** in the UNUSED table.
 | `assets/ui/defeat/defeat_archer.png`, `defeat_bunny.png`, `defeat_cat.png`, `defeat_sacer.png` plus `defeat_title_{pt,en}.png`, `defeat_retry_{pt,en}.png`, `defeat_quit_{pt,en}.png` | Per-hero map `HeroRoster.DEFEAT_ART_BY_HERO` + fallback, and locale maps in `level_screen.gd:159-162`. Used. |
 | `assets/ui/kit/v2/Configu.png`, `config_2.png`, `Layer 1.png`, `Layer 2.png`, `Layer 3.png`, `Continuar_.png`, `Iniciar).png`, `Opcoes_.png`, `sair_.png` | Locale-keyed maps: settings title/options/menu/end-panel plates (`level_screen.gd:60,152-154,1797`; `main_menu.gd:14-18,57-58,65-67,870`). Used. |
 
+## Replaced assets (2026-12, asset swap)
+
+| Path | Change |
+| --- | --- |
+| `assets/ui/loading/frog_sheet.png` (+ `.import`) | **Removed.** Nothing else referenced it (`loading_screen.gd` now reads the sheets below). |
+| `assets/ui/loading/loading_sheet.png`, `loading_sheet2.png`, `loading_text.png` | **New** (from `Loading.gif`, `Loading2.gif`, `image (36).png`): 6-frame RGBA strips at 10 fps (332x537 per frame) and the cropped lettering; lossy WebP (`compress/mode=1`, `lossy_quality=0.85`). |
+| `assets/ui/loading/loading_bg_tavern.png`, `loading_bg_council.png` | Used: they rotate behind the animated character (`LoadingScreen.USE_PAINTED_BACKGROUND = true`). |
+| `assets/ui/map/world_map.png` | **Replaced** by `Wmap_.png` (1920x1080); same path/importer settings. |
+| `assets/ui/heroes/expressions/<id>/{thinking,sequence,bad_choice,defeat}.png` | **Replaced** for cat, wolf_ranger, boar, mouse, owl, frog, knight, wolf_knight, cat_mage, rhino, sacer, whale, duck (13 of 14 heroes). `bunny` unchanged. `EXPRESSION_BOUNDS` (`hero_roster.gd`) recomputed. The `hero_<id>.png` base portraits were **not** replaced (they are the framing reference that fixes the on-screen size). |
+
 ## Total recoverable
 
 **16.74 MB** (17,552,640 bytes) by removing the 38 UNUSED files.

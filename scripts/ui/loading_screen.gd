@@ -3,16 +3,53 @@ extends Control
 
 const MINIMUM_SECONDS := 4.0
 const FADE_SECONDS := 0.18
-const FROG_SHEET_PATH := "res://assets/ui/loading/frog_sheet.png"
-const FROG_COLUMNS := 4
-const FROG_ROWS := 2
+# Two animations (priestess cat, knight rabbit), each a horizontal strip of equal frames (source
+# GIFs, 10 fps = 0.1 s each). Loading screens alternate between them, one per display.
+const SHEET_PATHS: Array[String] = [
+	"res://assets/ui/loading/loading_sheet.png",
+	"res://assets/ui/loading/loading_sheet2.png",
+]
+const FRAME_COUNT := 6
+const FRAME_SECONDS := 0.1
+const TEXT_PATH := "res://assets/ui/loading/loading_text.png"
 const LOADING_BACKGROUNDS: Array[String] = [
 	"res://assets/ui/loading/loading_bg_tavern.png",
 	"res://assets/ui/loading/loading_bg_council.png",
 ]
+# The painted backgrounds (loading_bg_*) rotate as before; the animated character and the
+# "Loading..." text sit on top. Set false for the flat dark background of the layout references.
+const USE_PAINTED_BACKGROUND := true
+const SOLID_BACKGROUND := Color("#1b1b1b")
 
+# Compositions from the user's reference (fractions of the SHORT side of the screen):
+#   sheet     0 priestess cat, 1 knight rabbit
+#   corner    true: character bottom-right, "Loading..." on its left sharing the bottom line;
+#             false: character centred with the lettering centred just below
+#   char_h    character height;  text_w  lettering width
+# Each display takes the next composition of the current orientation (never the same twice in a row).
+const LANDSCAPE_COMPOSITIONS: Array[Dictionary] = [
+	{"sheet": 0, "corner": true, "char_h": 0.38, "text_w": 0.38},
+	{"sheet": 0, "corner": false, "char_h": 0.585, "text_w": 0.57},
+	{"sheet": 1, "corner": true, "char_h": 0.77, "text_w": 0.38},
+]
+const PORTRAIT_COMPOSITIONS: Array[Dictionary] = [
+	{"sheet": 0, "corner": false, "char_h": 0.64, "text_w": 0.60},
+	{"sheet": 1, "corner": false, "char_h": 0.955, "text_w": 0.60},
+]
+const CORNER_MARGIN_X := 0.056
+const CORNER_MARGIN_Y := 0.05
+const CORNER_TEXT_GAP := 0.008
+const CENTER_TEXT_GAP := 0.045
+const CENTER_BLOCK_Y := 0.47
+
+# Next composition per orientation; tests pin one with `_test_composition` (-1 = rotate).
+static var _next_landscape := 0
+static var _next_portrait := 0
+static var _test_composition := -1
+var composition: Dictionary = {}
+var composition_index := 0
 var chosen_background_path := ""
-var frog_frame_index := 0
+var frame_index := 0
 var target_ready := false
 var prewarm_finished := false
 var preview_only := false
@@ -21,39 +58,53 @@ var prewarm_duration_seconds := 0.0
 static var _test_minimum_seconds := -1.0
 
 var _background: TextureRect
-var _frog_shadow: TextureRect
-var _frog: TextureRect
+var _solid_background: ColorRect
+var _composition_landscape := true
+var _text_target := Rect2()
+var _shadow: TextureRect
+var _character: TextureRect
+var _text: TextureRect
+var _text_shadow: TextureRect
 var _prewarmed_scene: Control
-var frog_frame_size := Vector2i.ZERO
+var frame_size := Vector2i.ZERO
 var _frame_textures: Array[Texture2D] = []
 var _elapsed := 0.0
 var _frame_elapsed := 0.0
 var _shown_at_msec := 0
-var _frog_base_y := 0.0
+var _character_base_y := 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_shown_at_msec = Time.get_ticks_msec()
 	_build_background()
-	_build_frog()
-	resized.connect(_layout_frog)
-	_layout_frog()
+	_build_character()
+	_build_text()
+	resized.connect(_layout_block)
+	_layout_block()
 	if not preview_only:
 		call_deferred("_load_target")
 
 func _process(delta: float) -> void:
 	_elapsed += delta
 	_frame_elapsed += delta
-	if not _frame_textures.is_empty() and _frame_elapsed >= 1.0 / 9.0:
-		_frame_elapsed = fmod(_frame_elapsed, 1.0 / 9.0)
-		frog_frame_index = (frog_frame_index + 1) % (FROG_COLUMNS * FROG_ROWS)
-		_frog.texture = _frame_textures[frog_frame_index]
-		_frog_shadow.texture = _frame_textures[frog_frame_index]
-	if _frog != null:
-		_frog.position.y = _frog_base_y + sin(_elapsed * 2.4) * minf(size.y, size.x) * 0.006
-		_frog_shadow.position = _shadow_position()
+	if not _frame_textures.is_empty() and _frame_elapsed >= FRAME_SECONDS:
+		_frame_elapsed = fmod(_frame_elapsed, FRAME_SECONDS)
+		frame_index = (frame_index + 1) % _frame_textures.size()
+		_character.texture = _frame_textures[frame_index]
+		_shadow.texture = _frame_textures[frame_index]
+	if _character != null:
+		_character.position.y = _character_base_y + sin(_elapsed * 2.4) * minf(size.y, size.x) * 0.006
+		_shadow.position = _shadow_position()
 
 func _build_background() -> void:
+	if not USE_PAINTED_BACKGROUND:
+		_solid_background = ColorRect.new()
+		_solid_background.name = "LoadingBackground"
+		_solid_background.color = SOLID_BACKGROUND
+		_solid_background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_solid_background.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_solid_background)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	chosen_background_path = LOADING_BACKGROUNDS[rng.randi_range(0, LOADING_BACKGROUNDS.size() - 1)]
@@ -68,47 +119,87 @@ func _build_background() -> void:
 	_background.set_meta("source_path", chosen_background_path)
 	add_child(_background)
 
-func _build_frog() -> void:
-	var sheet := load(FROG_SHEET_PATH) as Texture2D
+func _is_landscape_view() -> bool:
+	var view := get_viewport_rect().size if is_inside_tree() else size
+	return view.x > view.y
+
+# Takes the next composition of the current orientation (rotating, so never a repeat).
+func _pick_composition() -> void:
+	var landscape := _is_landscape_view()
+	var list: Array[Dictionary] = LANDSCAPE_COMPOSITIONS if landscape else PORTRAIT_COMPOSITIONS
+	if _test_composition >= 0:
+		composition_index = _test_composition % list.size()
+	elif landscape:
+		composition_index = _next_landscape % list.size()
+		_next_landscape = (_next_landscape + 1) % list.size()
+	else:
+		composition_index = _next_portrait % list.size()
+		_next_portrait = (_next_portrait + 1) % list.size()
+	composition = list[composition_index]
+	_composition_landscape = landscape
+
+# Slices the composition's sprite sheet into its frames.
+func _load_frames() -> bool:
+	var sheet_path: String = SHEET_PATHS[int(composition["sheet"])]
+	var sheet := load(sheet_path) as Texture2D
 	var source := sheet.get_image() if sheet != null else null
 	if source == null:
-		push_error("Loading frog sprite sheet missing: %s" % FROG_SHEET_PATH)
-		return
-	var boxes := _detect_frog_frame_boxes(source)
-	if boxes.size() != FROG_COLUMNS * FROG_ROWS:
-		push_error("Expected 8 alpha-bounded frog frames, detected %d" % boxes.size())
-		return
-	frog_frame_size = Vector2i.ZERO
-	for box in boxes:
-		frog_frame_size.x = maxi(frog_frame_size.x, box.size.x)
-		frog_frame_size.y = maxi(frog_frame_size.y, box.size.y)
-	for box in boxes:
-		var frame_image := Image.create_empty(
-			frog_frame_size.x, frog_frame_size.y, false, Image.FORMAT_RGBA8)
-		frame_image.fill(Color.TRANSPARENT)
-		var aligned := Vector2i(
-			(frog_frame_size.x - box.size.x) / 2,
-			frog_frame_size.y - box.size.y)
-		frame_image.blit_rect(source, box, aligned)
+		push_error("Loading sprite sheet missing: %s" % sheet_path)
+		return false
+	frame_size = Vector2i(source.get_width() / FRAME_COUNT, source.get_height())
+	_frame_textures.clear()
+	for index in FRAME_COUNT:
+		var frame_image := source.get_region(Rect2i(index * frame_size.x, 0, frame_size.x, frame_size.y))
 		frame_image.generate_mipmaps()
 		_frame_textures.append(ImageTexture.create_from_image(frame_image))
-	_frog_shadow = TextureRect.new()
-	_frog_shadow.name = "LoadingFrogShadow"
-	_frog_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_frog_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_frog_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_frog_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frog_shadow.texture = _frame_textures[0]
-	_frog_shadow.material = _build_shadow_material()
-	add_child(_frog_shadow)
-	_frog = TextureRect.new()
-	_frog.name = "LoadingFrog"
-	_frog.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_frog.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_frog.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_frog.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frog.texture = _frame_textures[0]
-	add_child(_frog)
+	frame_index = 0
+	return true
+
+func _build_character() -> void:
+	_pick_composition()
+	if not _load_frames():
+		return
+	_shadow = TextureRect.new()
+	_shadow.name = "LoadingCharacterShadow"
+	_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_shadow.texture = _frame_textures[0]
+	_shadow.material = _build_shadow_material()
+	add_child(_shadow)
+	_character = TextureRect.new()
+	_character.name = "LoadingCharacter"
+	_character.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_character.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_character.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_character.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_character.texture = _frame_textures[0]
+	add_child(_character)
+
+# The white "Loading..." lettering, over a soft dark shadow so it reads on both paintings.
+func _build_text() -> void:
+	var texture := load(TEXT_PATH) as Texture2D
+	if texture == null:
+		push_error("Loading text image missing: %s" % TEXT_PATH)
+		return
+	_text_shadow = TextureRect.new()
+	_text_shadow.name = "LoadingTextShadow"
+	_text_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_text_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_text_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_text_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text_shadow.texture = texture
+	_text_shadow.material = _build_shadow_material()
+	add_child(_text_shadow)
+	_text = TextureRect.new()
+	_text.name = "LoadingText"
+	_text.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_text.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_text.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_text.texture = texture
+	add_child(_text)
 
 func _build_shadow_material() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -135,56 +226,51 @@ void fragment() {
 	material.shader = shader
 	return material
 
-func _detect_frog_frame_boxes(source: Image) -> Array[Rect2i]:
-	var alpha_by_x := PackedInt32Array()
-	var alpha_by_y := PackedInt32Array()
-	alpha_by_x.resize(source.get_width())
-	alpha_by_y.resize(source.get_height())
-	for y in range(source.get_height()):
-		for x in range(source.get_width()):
-			if source.get_pixel(x, y).a > 0.03:
-				alpha_by_x[x] += 1
-				alpha_by_y[y] += 1
-	var columns := _visible_alpha_spans(alpha_by_x)
-	var rows := _visible_alpha_spans(alpha_by_y)
-	var boxes: Array[Rect2i] = []
-	if columns.size() != FROG_COLUMNS or rows.size() != FROG_ROWS:
-		return boxes
-	for row in rows:
-		for column in columns:
-			boxes.append(Rect2i(column.x, row.x, column.y - column.x, row.y - row.x))
-	return boxes
-
-func _visible_alpha_spans(projection: PackedInt32Array) -> Array[Vector2i]:
-	var spans: Array[Vector2i] = []
-	var start := -1
-	for index in range(projection.size()):
-		if projection[index] > 1 and start < 0:
-			start = index
-		elif projection[index] <= 1 and start >= 0:
-			spans.append(Vector2i(start, index))
-			start = -1
-	if start >= 0:
-		spans.append(Vector2i(start, projection.size()))
-	return spans
-
-func _layout_frog() -> void:
-	if _frog == null:
+# Places the character and the "Loading..." lettering as the composition says: corner (character
+# bottom-right, lettering on its left, same bottom line) or centred (lettering just below).
+func _layout_block() -> void:
+	if _character == null:
 		return
+	if _is_landscape_view() != _composition_landscape:
+		_pick_composition()  # the window changed orientation: switch to a composition of that shape
+		if _load_frames():
+			_character.texture = _frame_textures[0]
+			_shadow.texture = _frame_textures[0]
 	var short_side := minf(size.x, size.y)
-	var side := short_side * 0.2
-	var margin := short_side * 0.055
-	_frog.size = Vector2(side, side)
-	_frog.position = Vector2(size.x - side - margin, size.y - side - margin)
-	var shadow_size := side * 1.04
-	_frog_shadow.size = Vector2(shadow_size, shadow_size)
-	_frog_base_y = _frog.position.y
-	_frog_shadow.position = _shadow_position()
+	var aspect := float(frame_size.x) / float(maxi(1, frame_size.y))
+	var text_aspect := 3.64
+	if _text != null and _text.texture != null:
+		text_aspect = float(_text.texture.get_width()) / float(maxi(1, _text.texture.get_height()))
+	var char_h: float = short_side * float(composition["char_h"])
+	var char_w := char_h * aspect
+	var text_w: float = short_side * float(composition["text_w"])
+	var text_h := text_w / text_aspect
+	if bool(composition["corner"]):
+		var bottom := size.y - short_side * CORNER_MARGIN_Y
+		_character.size = Vector2(char_w, char_h)
+		_character.position = Vector2(size.x - short_side * CORNER_MARGIN_X - char_w, bottom - char_h)
+		_text_target = Rect2(
+			Vector2(_character.position.x - short_side * CORNER_TEXT_GAP - text_w, bottom - text_h),
+			Vector2(text_w, text_h))
+	else:
+		var gap := short_side * CENTER_TEXT_GAP
+		var top := size.y * CENTER_BLOCK_Y - (char_h + gap + text_h) * 0.5
+		_character.size = Vector2(char_w, char_h)
+		_character.position = Vector2((size.x - char_w) * 0.5, top)
+		_text_target = Rect2(Vector2((size.x - text_w) * 0.5, top + char_h + gap), Vector2(text_w, text_h))
+	_character_base_y = _character.position.y
+	_shadow.size = _character.size * 1.03
+	_shadow.position = _shadow_position()
+	if _text != null:
+		_text.size = _text_target.size
+		_text.position = _text_target.position
+		_text_shadow.size = _text.size
+		_text_shadow.position = _text.position + Vector2(short_side * 0.006, short_side * 0.008)
 
 func _shadow_position() -> Vector2:
-	var side := minf(size.x, size.y) * 0.2
-	var offset := Vector2(minf(size.x, size.y) * 0.009, minf(size.x, size.y) * 0.012)
-	return _frog.position - Vector2.ONE * side * 0.02 + offset
+	var short_side := minf(size.x, size.y)
+	var offset := Vector2(short_side * 0.009, short_side * 0.012)
+	return _character.position - _character.size * 0.015 + offset
 
 func _load_target() -> void:
 	await get_tree().process_frame
