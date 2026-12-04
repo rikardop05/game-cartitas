@@ -1,5 +1,14 @@
 # Changelog — Cartitas Infinity
 
+## Paisagem larga: Board preenche a moldura — 2026-12
+
+- **Problema (celular 1480×720 ≈ 20,5:9):** em Levels avançados as cartas ficavam pequenas e o Board concentrado no meio, com faixas vazias dos dois lados. Causa: a derivação do envelope largo (L6–L8, L14) caía no *fallback* para a geometria canônica 391×210 e o renderer só reescalava.
+- **Correção 1:** um envelope pelo menos tão grande quanto o canônico nas duas dimensões (celulares largos 720–840×360, retrato alto) nunca cai no fallback pela regra de "mais layers": mantém a geometria própria (mais colunas). Fallback continua para envelopes menores (4:3 480×360).
+- **Correção 2:** o envelope paisagem passou a ser o container real do LevelScreen (`board_inner` − 4 px: 387×206 em 640×360, 465×206 em 740×360), como já era no retrato; antes a grade era derivada para uma caixa 4 px maior que a que renderiza.
+- **Resultado (carta px real renderizada, antes → depois):** 740×360: L4 50,5 → 57,7; L6 40,4 → 50,5; L7/L8 40,4 → 46,1; L14 28,9 → 30,7; demais iguais. 640×360 e 4:3 (640×480) inalterados, nenhum Level menor em nenhum envelope. Geração ≤ ~350 ms em 640/720/740/760; picos isolados de ~0,9–1,5 s em larguras específicas (780–800, 840–850, L14/L11) e 0,8 s no L14 em 640×480.
+- Teste da faixa de aspect mais estreita (`ASPECT_LOW` 0,8–0,85) descartado: geração de L5/L12 passou de 40 s ou falhou. A altura de 206 px é o limite (≥ 44 px só até ~L4 em paisagem); proposta de altura na tabela do `LEVEL-CONFIG-SCHEMA.md`.
+- `tests/capture_landscape_board.gd` (capturas 640×360 e 740×360), probe com 720/740/840×360, teste `test_wide_landscape_envelopes_never_get_smaller_cards_than_the_canonical_one`.
+
 ## Cartas maiores nos Levels iniciais — 2026-12
 
 - **Problema (feedback no APK):** no L1 e nos primeiros Levels havia poucas cartas, pequenas, sobrando espaço no Board. O teto era `MAX_CARD_PX = 60`.

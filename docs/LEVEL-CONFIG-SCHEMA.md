@@ -139,12 +139,14 @@ orientation_hint)` / `resolve(...)`; `DifficultyProfile.for_level(n, envelope)` 
   `board_inner` is nearly square, so callers that know the orientation should pass it. It only
   changes the minimum-card target, not the geometry.
 - **Canonical envelopes:** portrait **316×335** (viewport 360×640: `board_inner` 320×339 minus the
-  4 px card frame LevelScreen measures), landscape **391×210** (viewport 640×360), measured from
-  `LevelLayout` (`BoardEnvelope.canonical_*`).
+  4 px card frame LevelScreen measures), landscape **387×206** (viewport 640×360: `board_inner`
+  391×210 minus the same 4 px frame; 740×360 → 465×206), measured from `LevelLayout`
+  (`BoardEnvelope.measured` / `canonical_*`). The envelope must be the container LevelScreen really
+  measures, or the grid is derived for a slightly different box than the one that renders it.
 - **Determinism:** the envelope is snapped down to 4 px steps (`signature()`, e.g.
   `portrait:320x304`); the same signature always yields the same board. Tests and
   `LevelLoader.deterministic` use the canonical envelopes.
-- **Fallback:** when an envelope's derivation hits its limit (infeasible, hard-floor card, or more layers than the canonical envelope of the same orientation needs) `LevelConfig.apply_envelope` reuses the CANONICAL geometry and seed (`derived["fallback"]`, metric `geometry_fallback`) and the renderer scales the Board to fit; e.g. 480×360 L12–L15 render at 20–24 px.
+- **Fallback:** when a SMALLER envelope's derivation hits its limit (infeasible, hard-floor card, or more layers than the canonical envelope of the same orientation needs) `LevelConfig.apply_envelope` reuses the CANONICAL geometry and seed (`derived["fallback"]`, metric `geometry_fallback`) and the renderer scales the Board to fit; e.g. 480×360 L12–L15 render at 20–24 px. An envelope at least as big as the canonical one in both dimensions (wide phones 720–840×360, tall portrait) never falls back on the layers rule: it keeps its own geometry (more columns), so there are no empty bands beside the Board.
 - **Unchanged:** the `free_ratio_min` / `free_ratio_max` gate, `SolvabilityChecker`, Card Types,
   quantities, Support Decks and star times.
 
@@ -179,6 +181,34 @@ Reading: portrait guarantees **44 px up to L8** (60 px in L1–L4); L9–L15 lan
 Slowest canonical board: 542 ms (L13 portrait). The 4:3 landscape envelope (480×360) is not a
 shipped target and takes 3.7 s for L15 (6 layers, 26 px, at its geometry limit); a cache by
 envelope signature is the answer if it ever matters.
+
+**Landscape, true rendered card px** (generated for the real container, pile bounding box fitted
+into container − 2×`BOARD_PAD`; `tests/probe_portrait_envelopes.gd` lists the 720/740/840×360 and
+1024×768 windows too). Before → after the "wide envelope keeps its own geometry" change; 16:9 and
+4:3 are unchanged, nothing got smaller:
+
+| level | 640×360 | 740×360 (~20.5:9 phone) | 640×480 (4:3) |
+|---|---|---|---|
+| 1 | 67.3 | 67.3 | 95.8 |
+| 2 | 54.7 | 65.9 | 64.4 |
+| 3 | 54.7 | 65.9 | 64.4 |
+| 4 | 50.5 | 50.5 → **57.7** | 64.4 |
+| 5 | 40.4 | 50.5 | 54.7 |
+| 6 | 40.4 | 40.4 → **50.5** | 54.7 |
+| 7 | 40.4 | 40.4 → **46.1** | 53.7 |
+| 8 | 40.4 | 40.4 → **46.1** | 47.9 |
+| 9 | 33.7 | 38.4 | 42.6 |
+| 10 | 33.7 | 38.4 | 42.6 |
+| 11 | 33.7 | 33.7 | 42.6 |
+| 12 | 28.9 | 33.7 | 35.8 |
+| 13 | 28.9 | 30.7 | 35.8 |
+| 14 | 28.9 | 28.9 → **30.7** | 34.8 |
+| 15 | 28.9 | 28.9 | 34.8 |
+
+Why landscape stays under 44 px from L5: the Board is only 206 px tall, so 44 px cards mean 4 rows
+(≈ 34 base cards at BASE_FILL 0.85) and `layer_ratio ≤ 0.6` cannot bring the deep Levels' base that
+low. Card px by Board height (derivation only, 469 px wide): L9 34.5 / 38 / 39 / 41 at 210 / 230 /
+250 / 290 px tall; L15 29.5 / 32.5 / 33 / 36. +40 px of height buys ~10–15 %.
 
 **Dense stacking (experimental, OFF):** `BoardEnvelope.DENSE_ENABLED = false`. The mode (upper
 layers on shifted full-card lattices, `BoardSpec.dense`) took L15 portrait from 30.6 to 38.3 px

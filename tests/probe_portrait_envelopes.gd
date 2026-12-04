@@ -25,6 +25,9 @@ func _init() -> void:
 		# Loose desktop windows (stretch "expand" keeps 360 px of height: 1280x720 / 1920x1080 are the
 		# canonical 640x360; 1024x768 -> design 640x480; 2560x1080 ultrawide -> design 853x360).
 		envelopes.append(["window 1024x768 (design 640x480)", BoardEnvelope.measured(Vector2(640, 480))])
+		envelopes.append(["phone 1440x720 (design 720x360)", BoardEnvelope.measured(Vector2(720, 360))])
+		envelopes.append(["phone 1480x720 (design 740x360)", BoardEnvelope.measured(Vector2(740, 360))])
+		envelopes.append(["wide 1680x720 (design 840x360)", BoardEnvelope.measured(Vector2(840, 360))])
 		envelopes.append(["ultrawide 2560x1080 (design 853x360)", BoardEnvelope.measured(Vector2(853, 360))])
 	var failures: Array[String] = []
 	var warnings: Array[String] = []

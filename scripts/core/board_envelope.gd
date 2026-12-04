@@ -96,8 +96,9 @@ static func measured(viewport: Vector2) -> BoardEnvelope:
 	var layout := LevelLayout.compute(viewport)
 	var inner: Rect2 = layout["rects"]["board_inner"]
 	var is_portrait_viewport := viewport.y > viewport.x
-	# The portrait card container LevelScreen measures is board_inner minus a 4 px frame (2 per side).
-	var frame := Vector2(PORTRAIT_FRAME_PX, PORTRAIT_FRAME_PX) if is_portrait_viewport else Vector2.ZERO
+	# The card container LevelScreen measures is board_inner minus a 4 px frame (2 per side), in both
+	# orientations (640x360: 387.2x206; 740x360: 465.2x206).
+	var frame := Vector2(PORTRAIT_FRAME_PX, PORTRAIT_FRAME_PX)
 	return BoardEnvelope.new(inner.size - frame, 1 if is_portrait_viewport else 0)
 
 static func canonical_portrait() -> BoardEnvelope:

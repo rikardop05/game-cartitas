@@ -23,7 +23,7 @@ func test_canonical_envelopes_come_from_the_layout() -> void:
 	var inner_l: Rect2 = LevelLayout.compute(LANDSCAPE_VIEWPORT)["rects"]["board_inner"]
 	var frame := Vector2(BoardEnvelope.PORTRAIT_FRAME_PX, BoardEnvelope.PORTRAIT_FRAME_PX)
 	Assert.equals(portrait.size, inner_p.size - frame, "canonical portrait = LevelLayout board_inner at 360x640 minus the card frame")
-	Assert.equals(landscape.size, inner_l.size, "canonical landscape = LevelLayout board_inner at 640x360")
+	Assert.equals(landscape.size, inner_l.size - frame, "canonical landscape = LevelLayout board_inner at 640x360 minus the card frame")
 	Assert.is_true(portrait.is_portrait() and not landscape.is_portrait(), "orientations come from the viewport")
 	Assert.is_true(portrait.min_card_px >= 44.0, "portrait targets a 44px card")
 	Assert.equals(BoardEnvelope.from_board_size(Vector2.ZERO).size, landscape.size, "Vector2.ZERO = the canonical landscape envelope")
@@ -107,12 +107,17 @@ func test_small_boards_use_bigger_cards_without_hurting_the_late_levels() -> voi
 	var expected_landscape := {1: 60.0, 2: 55.9, 4: 52.5, 15: 30.0}
 	for level in expected_landscape:
 		var m: Dictionary = LevelLoader.load_level(str(level), landscape.size, 0)["generation_metrics"]
-		Assert.is_true(float(m["envelope_card_px"]) >= float(expected_landscape[level]) - 0.5, "L%d landscape card %.1fpx did not shrink" % [level, float(m["envelope_card_px"])])
+		# -2 px: the landscape envelope is now the real container (board_inner minus the 4 px frame, ~2 % smaller).
+		Assert.is_true(float(m["envelope_card_px"]) >= float(expected_landscape[level]) - 2.0, "L%d landscape card %.1fpx did not shrink" % [level, float(m["envelope_card_px"])])
 	LevelLoader.deterministic = false
 
 func test_landscape_canonical_does_not_get_worse() -> void:
 	var g := _derive(15, BoardEnvelope.canonical_landscape())
-	Assert.is_true(float(g["card_px"]) >= OLD_LANDSCAPE_L15_CARD_PX, "L15 landscape card %.1fpx >= old %.1fpx" % [float(g["card_px"]), OLD_LANDSCAPE_L15_CARD_PX])
+	# Rendered card (generation metric) in the real container, vs the old fixed 14x7 grid (27.5 px).
+	LevelLoader.deterministic = true
+	var m: Dictionary = LevelLoader.load_level("15", BoardEnvelope.canonical_landscape().size, 0)["generation_metrics"]
+	LevelLoader.deterministic = false
+	Assert.is_true(float(m["envelope_card_px"]) >= OLD_LANDSCAPE_L15_CARD_PX, "L15 landscape card %.1fpx >= old %.1fpx" % [float(m["envelope_card_px"]), OLD_LANDSCAPE_L15_CARD_PX])
 	Assert.is_true(int(g["layers"]) <= 5, "landscape does not get a deeper stack than 5 layers")
 
 func test_derive_is_a_pure_function() -> void:
@@ -153,6 +158,27 @@ func test_same_cards_and_types_in_portrait_and_landscape() -> void:
 			Assert.is_true(bool(m["free_ratio_ok"]), "L%d free_ratio inside its band (%.2f)" % [level, float(m["free_ratio"])])
 			Assert.is_true(SolvabilityChecker.is_solvable(level_dict), "L%d is solvable" % level)
 		Assert.equals(p["generation_metrics"]["envelope_orientation"], "portrait", "metrics report the portrait envelope")
+	LevelLoader.deterministic = false
+
+func test_wide_landscape_envelopes_never_get_smaller_cards_than_the_canonical_one() -> void:
+	# A wide phone (720-840 x 360) has at least the canonical room: its geometry is its own (no
+	# canonical fallback, so no empty bands beside the Board) and no Level gets a smaller grid card.
+	var canonical := BoardEnvelope.canonical_landscape()
+	for width in [720, 740, 760, 840]:
+		var wide := BoardEnvelope.measured(Vector2(width, 360))
+		for level in range(1, DifficultyProfile.max_level() + 1):
+			var cfg_wide := DifficultyProfile.for_level(level, wide)
+			var cfg_canon := DifficultyProfile.for_level(level, canonical)
+			var tag := "L%d %dx360" % [level, width]
+			Assert.is_false(bool(cfg_wide.derived["fallback"]), "%s keeps its own geometry" % tag)
+			Assert.is_true(float(cfg_wide.derived["card_px"]) >= float(cfg_canon.derived["card_px"]) - 0.01, "%s card %.1f >= canonical %.1f" % [tag, float(cfg_wide.derived["card_px"]), float(cfg_canon.derived["card_px"])])
+			Assert.is_true(cfg_wide.columns >= cfg_canon.columns - 1, "%s uses the width (%d columns vs %d)" % [tag, cfg_wide.columns, cfg_canon.columns])
+	# The generation itself stays fast and solvable in a wide envelope (the L8 case that once hung).
+	LevelLoader.deterministic = true
+	var started := Time.get_ticks_msec()
+	var level_dict := LevelLoader.load_level("8", BoardEnvelope.measured(Vector2(740, 360)).size, 0)
+	Assert.is_false(level_dict.has("error"), "L8 generates in 740x360")
+	Assert.is_true(Time.get_ticks_msec() - started < 3000, "L8 740x360 generates in well under 3s (%d ms)" % (Time.get_ticks_msec() - started))
 	LevelLoader.deterministic = false
 
 func test_envelope_at_its_limit_falls_back_to_the_canonical_geometry() -> void:

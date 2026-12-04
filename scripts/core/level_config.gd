@@ -147,8 +147,12 @@ func apply_envelope(env: BoardEnvelope) -> void:
 	var canonical := BoardEnvelope.canonical_portrait() if env.is_portrait() else BoardEnvelope.canonical_landscape()
 	if canonical.signature() != env.signature():
 		var base := canonical.derive(board_cards(), _pref_layers, _pref_ratio, _pref_counts, free_ratio_min)
+		# An envelope at least as big as the canonical one in both dimensions (wide phones, tall
+		# portrait) keeps its own geometry even with a deeper stack: it has the room, and reusing the
+		# canonical geometry would leave empty bands beside the Board.
+		var roomy := env.snapped_size().x >= canonical.snapped_size().x and env.snapped_size().y >= canonical.snapped_size().y
 		var at_limit: bool = not bool(derived["feasible"]) or float(derived["card_px"]) <= BoardEnvelope.HARD_MIN_CARD_PX + 0.01 \
-			or int(derived["layers"]) > int(base["layers"])
+			or (not roomy and int(derived["layers"]) > int(base["layers"]))
 		if at_limit:
 			derived = base
 			derived["fallback"] = true
