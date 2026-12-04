@@ -51,13 +51,11 @@ func _run() -> void:
 			_errors.append("%s: scene/controller/board missing" % view["name"])
 			continue
 		await _await_deal(scene)
-		# Portrait expectation comes from the layout (board_inner minus the 2 px card padding per
-		# side), so a layout change moves the expectation instead of leaving a stale number; the
-		# landscape number stays pinned (its board is fitted to the painted frame's aspect).
+		# The expectation comes from the layout (board_inner minus the 2 px card padding per side),
+		# so a layout change moves the expectation instead of leaving a stale number
+		# (640x360 landscape: 387.2x238 since the slim bottom band, was 387.2x206).
 		var inner: Rect2 = LevelLayout.compute(Vector2(view["window"]))["rects"]["board_inner"]
-		var expected_board: Vector2 = view["board"]
-		if view["orientation"] == "portrait":
-			expected_board = inner.size - Vector2(4.0, 4.0)
+		var expected_board: Vector2 = inner.size - Vector2(4.0, 4.0)
 		if not container.size.is_equal_approx(expected_board):
 			_errors.append("%s: board size %s != %s" % [view["name"], str(container.size), str(expected_board)])
 

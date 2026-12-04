@@ -73,7 +73,9 @@ func test_endless_rounds_1_5_15_are_valid_solvable_pyramids() -> void:
 		var run := EndlessRun.new()
 		run.current_round = round_number
 		var level := run.build_round_level(BOARD_SIZE)
-		_check_resolved("endless round %d" % round_number, level, DifficultyProfile.for_level(EndlessRun.difficulty_for_round(round_number)), true)
+		# The profile is built for the same envelope the round was generated in.
+		var profile := DifficultyProfile.for_level(EndlessRun.difficulty_for_round(round_number), BoardEnvelope.from_board_size(BOARD_SIZE))
+		_check_resolved("endless round %d" % round_number, level, profile, true)
 	_reset()
 
 func test_fixed_seed_levels_are_deterministic() -> void:
@@ -225,7 +227,8 @@ func test_boards_are_wide_with_many_small_cards() -> void:
 			# Landscape boards stay wide; portrait ones follow their (squarer, taller) envelope.
 			var wide := LevelLoader.load_level(id, LevelConfig.canonical_landscape_envelope())
 			var aspect := _base_aspect(wide)
-			Assert.is_true(aspect >= 1.3 and aspect <= 3.0, "level %s landscape base aspect %.2f is wide" % [id, aspect])
+			# The landscape Board is ~1.6:1 (387x238), so a base is "wide" from ~1.2 up.
+			Assert.is_true(aspect >= 1.2 and aspect <= 3.0, "level %s landscape base aspect %.2f is wide" % [id, aspect])
 	var first := LevelLoader.load_level("1", LevelConfig.canonical_landscape_envelope())
 	var last := LevelLoader.load_level(str(DifficultyProfile.max_level()), BOARD_SIZE)
 	Assert.is_true(roundi(float(first["board_width"]) / 48.0) >= 3, "level 1 starts with a small base")

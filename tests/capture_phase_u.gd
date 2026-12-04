@@ -54,7 +54,7 @@ func _capture_frog_qa() -> void:
 	preview.preview_only = true
 	root.add_child(preview)
 	await _frames(2)
-	var frame_size: Vector2i = preview.frog_frame_size
+	var frame_size: Vector2i = preview.frame_size
 	for background in [Color("#f2ead7"), Color("#26232c")]:
 		var image := Image.create(frame_size.x * preview._frame_textures.size(), frame_size.y, false, Image.FORMAT_RGBA8)
 		image.fill(background)

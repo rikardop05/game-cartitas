@@ -6,7 +6,14 @@ extends RefCounted
 ## the orientation's design minimum); art can intentionally overlap the board, controls cannot.
 
 const FRAME_MARGIN := 12.0
-const LAND_FRAME_ASPECT := 1.74
+const LAND_FRAME_ASPECT := 1.5
+# Landscape bottom band (slim Reserve plate + Clearing Zone bar), see _landscape.
+const LANDSCAPE_BOTTOM_BAND := 42.0
+const LANDSCAPE_BOARD_GAP := 4.0
+const LANDSCAPE_RESERVE_HEIGHT := 40.0
+const LANDSCAPE_RESERVE_WIDTH := 160.0
+const LANDSCAPE_ZONE_HEIGHT := 34.0
+const LANDSCAPE_ZONE_MAX_WIDTH := 330.0
 const CLOCK_SCALE_LANDSCAPE := 0.8
 const LANDSCAPE_BOARD_SHADE_TARGET := Vector2(444.055, 220.68)
 const LANDSCAPE_STOPWATCH_RECT := Rect2(-15.935, 19.125, 56.85, 53.695)
@@ -158,22 +165,24 @@ static func _landscape(size: Vector2) -> Dictionary:
 	var h := size.y
 	var edge := 8.0
 	var header_height := 48.0
-	var reserve_height := 54.0
-	var bottom_y := h - reserve_height - edge
-	var reserve_width := minf(168.0, maxf(132.0, w * 0.27))
+	# Slim bottom band (Reserve plate + Clearing Zone bar side by side) so the Board gets the height.
+	# It is LANDSCAPE_BOTTOM_BAND px tall counting the screen-bottom margin; the Board ends
+	# LANDSCAPE_BOARD_GAP px above it.
+	var reserve_height := LANDSCAPE_RESERVE_HEIGHT
+	var bottom_y := h - LANDSCAPE_BOTTOM_BAND
+	var reserve_width := LANDSCAPE_RESERVE_WIDTH
 	var reserve := Rect2(edge, bottom_y, reserve_width, reserve_height)
-	var zone_height := 62.0
-	var zone := Rect2(reserve.end.x + 8.0, bottom_y - 8.0, maxf(100.0, w - reserve.end.x - 8.0 - edge), zone_height)
-	var deck_side := 58.0
+	var zone_height := LANDSCAPE_ZONE_HEIGHT
 	var powers_x := w - edge - 64.0
+	var deck_side := 58.0
 	var board_x := maxf(112.0, w * 0.22)
 	var board_right := powers_x - 12.0
 	var available_width := maxf(180.0, board_right - board_x)
-	var available_height := maxf(150.0, bottom_y - header_height - 16.0)
+	var available_height := maxf(150.0, bottom_y - LANDSCAPE_BOARD_GAP - header_height)
 	# More vertical viewport space should grow the play window instead of leaving a dead band.
-	# The 9-sliced painted border keeps its corners while the center adapts toward square at 4:3.
+	# The 9-sliced painted border keeps its corners while the center adapts (square-ish at 4:3).
 	var aspect_progress := clampf((w / h - 4.0 / 3.0) / (16.0 / 9.0 - 4.0 / 3.0), 0.0, 1.0)
-	var frame_aspect := lerpf(1.15, LAND_FRAME_ASPECT, aspect_progress)
+	var frame_aspect := lerpf(1.0, LAND_FRAME_ASPECT, aspect_progress)
 	var board_height := minf(available_height, available_width / frame_aspect)
 	var board_width := available_width if board_height >= available_height - 0.01 else board_height * frame_aspect
 	var board := Rect2(board_x, header_height + (available_height - board_height) * 0.5, board_width, board_height)
@@ -193,14 +202,19 @@ static func _landscape(size: Vector2) -> Dictionary:
 	# clear of that strip after the round-two resize.
 	var deck_y := minf(
 		board.end.y - deck_side,
-		h - 69.0 - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_A_TABLE_OFFSET.y)
+		bottom_y - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_A_TABLE_OFFSET.y)
 	var deck_a_origin := Vector2(edge, deck_y) + LANDSCAPE_DECK_A_TABLE_OFFSET
 	var deck_b_origin := Vector2(w - edge - deck_side, deck_y) + LANDSCAPE_DECK_B_TABLE_OFFSET
 	var deck_a := Rect2(deck_a_origin, LANDSCAPE_DECK_TABLE_SIZE)
 	var deck_b := Rect2(deck_b_origin, LANDSCAPE_DECK_TABLE_SIZE)
-	var card_side := minf(58.0, maxf(32.0, (zone.size.x - 12.0) / 7.0))
+	# The Clearing Zone bar sits centred under the Board, beside the Reserve plate; its slots are
+	# fitted to the bar's wooden hole (render() spreads the leftover width into the gaps).
+	var zone_width := minf(LANDSCAPE_ZONE_MAX_WIDTH, maxf(100.0, board.size.x))
+	var zone_x := clampf(board.get_center().x - zone_width * 0.5, reserve.end.x + 8.0, maxf(reserve.end.x + 8.0, w - edge - zone_width))
+	var zone := Rect2(zone_x, bottom_y + 2.0, zone_width, zone_height)
+	var card_side := floorf(zone_height * 0.8)
 	var zone_gap := 2.0
-	var zone_row_width := card_side * 7.0 + zone_gap * 6.0
+	var zone_row_width := zone_width - 30.0
 	var zone_cards := Rect2(
 		zone.position.x + (zone.size.x - zone_row_width) * 0.5,
 		zone.position.y + (zone.size.y - card_side) * 0.5,
@@ -212,8 +226,8 @@ static func _landscape(size: Vector2) -> Dictionary:
 	var clock_text := Rect2(45.0, 28.0, 31.0, 40.0)
 	var plaque := Rect2((w - 90.0) * 0.5, 6.0, 90.0, 36.0)
 	var logo := Rect2(w - 240.0, 2.0, 110.0, 50.0)
-	# The Reserve box is bottom-anchored and its tuned 1.03 x 1.13 stretch is baked into the rect.
-	reserve = Rect2(7.0, h - 69.0, 174.0, 69.0)
+	# The Reserve plate is the slim left half of the bottom band (9-sliced to its box).
+	reserve = Rect2(7.0, bottom_y, reserve_width, reserve_height)
 	var back := Rect2(6.0, 8.0, 32.0, 32.0)
 	var help := Rect2(w - 128.0, 8.0, 32.0, 32.0)
 	var gear := Rect2(w - 90.0, 6.0, 32.0, 32.0)

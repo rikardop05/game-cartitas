@@ -182,13 +182,13 @@ const ZONE_HOP_DELAY := 0.1
 const END_WAIT_MAX_MSEC := 1200
 # Blocked cards darken with their depth under reachable cards: 1 = directly under an
 # available card, 2 = under a blocked card, 3+ = deeper still. Index 0 (available) is untouched.
-const DEPTH_BRIGHTNESS := [1.0, 0.45, 0.32, 0.22]
-const DEPTH_SATURATION := [1.0, 0.80, 0.68, 0.58]
+const DEPTH_BRIGHTNESS := [1.0, 0.45, 0.32, 0.22, 0.17, 0.13]
+const DEPTH_SATURATION := [1.0, 0.80, 0.68, 0.58, 0.5, 0.42]
 # Painted card faces are busier than a flat placeholder, so blocked ones are dimmed less to
 # stay recognisable. Never brighter than 0.5 and still strictly darker with depth, which
 # repro_hud_bounds checks.
-const ART_DEPTH_BRIGHTNESS := [1.0, 0.5, 0.38, 0.28]
-const ART_DEPTH_SATURATION := [1.0, 0.9, 0.8, 0.7]
+const ART_DEPTH_BRIGHTNESS := [1.0, 0.5, 0.38, 0.28, 0.22, 0.18]
+const ART_DEPTH_SATURATION := [1.0, 0.9, 0.8, 0.7, 0.62, 0.55]
 const DIM_SHADER_CODE := """
 shader_type canvas_item;
 uniform float brightness = 1.0;

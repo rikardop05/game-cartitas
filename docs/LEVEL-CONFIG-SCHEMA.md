@@ -139,8 +139,8 @@ orientation_hint)` / `resolve(...)`; `DifficultyProfile.for_level(n, envelope)` 
   `board_inner` is nearly square, so callers that know the orientation should pass it. It only
   changes the minimum-card target, not the geometry.
 - **Canonical envelopes:** portrait **316×335** (viewport 360×640: `board_inner` 320×339 minus the
-  4 px card frame LevelScreen measures), landscape **387×206** (viewport 640×360: `board_inner`
-  391×210 minus the same 4 px frame; 740×360 → 465×206), measured from `LevelLayout`
+  4 px card frame LevelScreen measures), landscape **387×238** (viewport 640×360: `board_inner`
+  391×242 minus the same 4 px frame; 740×360 → 465×238; 640×480 → 387×358), measured from `LevelLayout`
   (`BoardEnvelope.measured` / `canonical_*`). The envelope must be the container LevelScreen really
   measures, or the grid is derived for a slightly different box than the one that renders it.
 - **Determinism:** the envelope is snapped down to 4 px steps (`signature()`, e.g.
@@ -184,31 +184,43 @@ envelope signature is the answer if it ever matters.
 
 **Landscape, true rendered card px** (generated for the real container, pile bounding box fitted
 into container − 2×`BOARD_PAD`; `tests/probe_portrait_envelopes.gd` lists the 720/740/840×360 and
-1024×768 windows too). Before → after the "wide envelope keeps its own geometry" change; 16:9 and
-4:3 are unchanged, nothing got smaller:
+1024×768 windows too). Before → after the landscape layout gave the Board +32 px of height
+(container 206 → 238 px; 4:3 326 → 358 px). `↓` marks the few Levels that got smaller by pixel
+quantization (a different row count fits the new height; the old value was a lucky narrower pile):
 
 | level | 640×360 | 740×360 (~20.5:9 phone) | 640×480 (4:3) |
 |---|---|---|---|
-| 1 | 67.3 | 67.3 | 95.8 |
-| 2 | 54.7 | 65.9 | 64.4 |
-| 3 | 54.7 | 65.9 | 64.4 |
-| 4 | 50.5 | 50.5 → **57.7** | 64.4 |
-| 5 | 40.4 | 50.5 | 54.7 |
-| 6 | 40.4 | 40.4 → **50.5** | 54.7 |
-| 7 | 40.4 | 40.4 → **46.1** | 53.7 |
-| 8 | 40.4 | 40.4 → **46.1** | 47.9 |
-| 9 | 33.7 | 38.4 | 42.6 |
-| 10 | 33.7 | 38.4 | 42.6 |
-| 11 | 33.7 | 33.7 | 42.6 |
-| 12 | 28.9 | 33.7 | 35.8 |
-| 13 | 28.9 | 30.7 | 35.8 |
-| 14 | 28.9 | 28.9 → **30.7** | 34.8 |
-| 15 | 28.9 | 28.9 | 34.8 |
+| 1 | 67.3 → **78.0** | 67.3 → **78.0** | 95.8 |
+| 2 | 54.7 → **58.5** | 65.9 | 64.4 → **76.6** |
+| 3 | 54.7 → **58.5** | 65.9 | 64.4 → **70.8** |
+| 4 | 50.5 → **54.7** | 57.7 → 58.5 | 64.4 → **70.8** |
+| 5 | 40.4 → **46.8** | 50.5 → **58.5** | 54.7 |
+| 6 | 40.4 → **46.8** | 50.5 → 46.8 ↓ | 54.7 |
+| 7 | 40.4 → 42.6 | 46.1 → 46.8 | 53.7 → 50.6 ↓ |
+| 8 | 40.4 → 42.6 | 46.1 → 46.8 | 47.9 → **50.6** |
+| 9 | 33.7 → 33.4 ↓ | 38.4 → 39.0 | 42.6 |
+| 10 | 33.7 → 33.4 ↓ | 38.4 → 39.0 | 42.6 |
+| 11 | 33.7 → 33.4 ↓ | 33.7 → **39.0** | 42.6 |
+| 12 | 28.9 → **33.4** | 33.7 → 33.4 ↓ | 35.8 → **39.3** |
+| 13 | 28.9 → 29.5 | 30.7 → **33.4** | 35.8 → **39.3** |
+| 14 | 28.9 → 29.5 | 30.7 → **33.4** | 34.8 → **38.3** |
+| 15 | 28.9 → 29.5 | 28.9 → **33.4** | 34.8 → 35.4 |
 
-Why landscape stays under 44 px from L5: the Board is only 206 px tall, so 44 px cards mean 4 rows
-(≈ 34 base cards at BASE_FILL 0.85) and `layer_ratio ≤ 0.6` cannot bring the deep Levels' base that
-low. Card px by Board height (derivation only, 469 px wide): L9 34.5 / 38 / 39 / 41 at 210 / 230 /
-250 / 290 px tall; L15 29.5 / 32.5 / 33 / 36. +40 px of height buys ~10–15 %.
+Landscape stays under 44 px from L7 (L5–L6 now 47–58 px) because 44 px cards mean 5 rows and
+`layer_ratio ≤ 0.6` cannot bring the deep Levels' base low enough. `derive` now keeps scanning
+inside a card window for the FLATTEST stack: `CARD_TOLERANCE` 0.88 of the largest card, widened to
+`CARD_TOLERANCE_TIGHT` 0.82 when the largest card leaves a tight base (> `TIGHT_FILL` 0.80 of the
+grid) for a board of ≥ `TIGHT_CARDS` 80 cards (the slow case; it also keeps L8 at the row's 4
+layers so the layer progression never shrinks). By card count and geometry, never
+by Level number. Worst board 0.28 s at the three envelopes above; sweep 640–890×360: ≤ 0.85 s
+(L14 at 790–830 px), everything else ≤ 0.6 s.
+
+**Open gap (orchestrator decision):** 740×360 L6 (50.5 → 46.8, −3.7 px) and 640×480 L7
+(53.7 → 50.6, −3.1 px) trade card size for the row's own layer count. A 0.92 window keeps the
+bigger card (57.7 / 54.7 px) but then L4–L9 in the canonical 640×360 get 4–6 layers instead of the
+row's 3–4, which breaks `test_progression`, `test_board_scatter` and `test_difficulty_profile`
+(layer contract) and slows L8/L14 (up to 1.6 s). The two drops are −0.3 px roundings elsewhere
+(640×360 L9–L11, 740×360 L12).
 
 **Dense stacking (experimental, OFF):** `BoardEnvelope.DENSE_ENABLED = false`. The mode (upper
 layers on shifted full-card lattices, `BoardSpec.dense`) took L15 portrait from 30.6 to 38.3 px

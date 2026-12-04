@@ -1,5 +1,19 @@
 # Changelog — Cartitas Infinity
 
+## Troca de assets: Loading, mapa e personagens — 2026-12
+
+- **Loading:** a animação do sapo (`frog_sheet.png`, removida) deu lugar a duas animações de 6 quadros a 10 fps (`loading_sheet.png` gata sacerdotisa e `loading_sheet2.png` coelha cavaleira, geradas de `Loading.gif`/`Loading2.gif` com alpha) e ao letreiro `loading_text.png`. Cinco composições da referência do usuário (paisagem: gata pequena no canto, gata média centralizada, coelha grande no canto; retrato: gata e coelha centralizadas com o letreiro abaixo) rotacionam por orientação, sem repetir a anterior. Os fundos pintados (`loading_bg_*`) continuam rotacionando como antes; o fundo cinza das referências só mostrava tamanho e posição (`LoadingScreen.USE_PAINTED_BACKGROUND = false` liga o fundo liso `#1b1b1b`). Capturas em `docs/visual-reference/loading/` (tiradas no fundo liso).
+- **Mapa:** `assets/ui/map/world_map.png` agora é `Wmap_.png` (1920×1080, sem a barra lateral). `MAP_SOURCE_SIZE`, `NODE_CENTERS` (medidos nos discos azuis da arte nova), `ENDLESS_SOURCE_CENTER`, o diâmetro do cadeado e o remendo do ícone solto foram recalibrados. Arraste com inércia e um único caminho de ponteiro (ver Mapa de Levels). Capturas em `docs/visual-reference/assets_swap/`.
+- **Personagens em alta resolução:** os quatro estados (`thinking`, `sequence`, `bad_choice`, `defeat`) de 13 heróis foram substituídos em `assets/ui/heroes/expressions/<id>/` (o `bunny` amarelo ficou como estava: o arquivo `Bunnet` é a arte do `knight`). `EXPRESSION_BOUNDS` recalculado com a nova caixa visível; como o Mascot normaliza pela altura da caixa visível contra o retrato-base `hero_<id>.png` (não trocado), a figura mantém a mesma altura e o mesmo pé na tela. Capturas antes/depois em `docs/visual-reference/characters/`.
+
+## Paisagem: Board mais alto (+32 px) — 2026-12
+
+- **Layout (Lantern):** banda inferior encolhida (`LANDSCAPE_BOTTOM_BAND = 42`); `board_inner` em 640×360 passa de 391×210 para 391×242 (container de cartas 387×238), 4:3 de 387×326 para 387×358.
+- **Derivação:** `BoardEnvelope.derive` varre a janela de tolerância atrás da pilha MAIS rasa (antes parava na primeira mais rasa). Janela de 0,88 da maior carta, alargada para 0,82 quando a maior carta deixa base apertada (> 0,80 da grade) em Board de ≥ 80 cartas (o caso lento); regra por contagem de cartas/geometria, nunca por nº de Level. Pior caso 0,28 s nos 3 envelopes medidos; varredura 640–890×360 ≤ 0,85 s (L14 em 790–830 px), o resto ≤ 0,6 s (antes até 1,5 s).
+- **Carta real, antes → depois (px):** 640×360: L1 67,3 → 78,0; L4 50,5 → 54,7; L5–L6 40,4 → 46,8; L7–L8 → 42,6; L12 28,9 → 33,4; L13–L15 28,9 → 29,5; 740×360: L1 → 78,0, L5 50,5 → 58,5, L11 33,7 → 39,0, L13–L15 → 33,4; 4:3: L2 64,4 → 76,6, L8 47,9 → 50,6, L12–L14 → 38–39. Quedas: arredondamento 640×360 L9–L11 −0,3 e 740×360 L12 −0,3 (aceitas); EM ABERTO 740×360 L6 −3,7 e 4:3 L7 −3,1 (manter a carta maior exigiria mais layers que a linha do Level e quebra os testes de progressão/justiça; ver "Open gap" no schema).
+- **Profundidade (Lantern):** `DEPTH_*`/`ART_DEPTH_*` em `level_screen.gd` estendidos a 6 entradas (pilhas mais fundas, até `MAX_LAYERS`), senão o escurecimento saturava em depth 3 e `repro_hud_bounds` falhava. Tabela completa em `docs/LEVEL-CONFIG-SCHEMA.md`.
+- Testes: `test_difficulty_profile` / `test_level_boards` ajustados à caixa de paisagem mais alta (base do L1 4×3, "larga" ≥ 1,2; rodadas do Endless com o envelope da própria rodada).
+
 ## Paisagem larga: Board preenche a moldura — 2026-12
 
 - **Problema (celular 1480×720 ≈ 20,5:9):** em Levels avançados as cartas ficavam pequenas e o Board concentrado no meio, com faixas vazias dos dois lados. Causa: a derivação do envelope largo (L6–L8, L14) caía no *fallback* para a geometria canônica 391×210 e o renderer só reescalava.

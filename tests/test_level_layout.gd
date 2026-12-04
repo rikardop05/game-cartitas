@@ -44,6 +44,10 @@ func test_responsive_rects_fit_and_controls_do_not_overlap() -> void:
 				# The collapsed Reserve is the peeking top strip of its plate: wide, >= 20 px high.
 				Assert.is_true(a.size.x >= 44.0 and a.size.y >= 20.0 and a.size.y <= 32.0,
 					"%s: the Reserve peek strip is a wide touch target (%s)" % [str(size), str(a.size)])
+			elif a == rects["zone_cards"] and size.x >= size.y:
+				# Landscape Clearing Zone: slim bar; each slot stays >= 22 design px (44 px on a 720p phone).
+				Assert.is_true(a.size.y >= 22.0 and a.size.x >= 7.0 * 22.0,
+					"%s: landscape zone slots are >= 22 design px (%s)" % [str(size), str(a.size)])
 			else:
 				Assert.is_true(a.size.x >= 32.0 and a.size.y >= 32.0,
 					"%s: touch target %d is at least 32 design px (%s)" % [str(size), i, str(a.size)])
@@ -81,7 +85,7 @@ func test_landscape_hand_tuned_hud_and_deck_tables() -> void:
 		var board: Rect2 = rects["board_frame"]
 		var expected_y := minf(
 			board.end.y - 58.0,
-			size.y - 69.0 - 71.0 - LevelLayout.LANDSCAPE_DECK_A_TABLE_OFFSET.y)
+			size.y - LevelLayout.LANDSCAPE_BOTTOM_BAND - 71.0 - LevelLayout.LANDSCAPE_DECK_A_TABLE_OFFSET.y)
 		var deck_a: Rect2 = rects["deck_a"]
 		var deck_b: Rect2 = rects["deck_b"]
 		Assert.is_true(deck_a.size.is_equal_approx(Vector2(71.0, 71.0)) and

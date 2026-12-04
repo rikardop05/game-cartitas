@@ -20,7 +20,8 @@ const ZONE_FLOAT_OVERHANG := 3.0
 # taller wordmark, which may overlap the board frame's top edge by a few pixels (art, not controls).
 const CLOCK_TOP_BLEED := 16.0
 const HEADER_ART_BLEED := 6.0
-const ZONE_MIN_CARD_PX := 32.0
+# Landscape's slim bottom band gives 27 design px slots (54 px on a 720p phone); >= 22 is the floor.
+const ZONE_MIN_CARD_PX := 24.0
 const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
 # Landscape keeps the top-bar Help button; in portrait Help lives in the settings overlay.
 const LANDSCAPE_EXTRA := ["HelpButton"]

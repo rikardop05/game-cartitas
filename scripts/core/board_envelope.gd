@@ -45,7 +45,12 @@ const DENSE_BASE_FILL := 0.95
 const DENSE_LAYER_FILL := 0.97
 const DENSE_FREE_BONUS := 0.01
 ## A slightly smaller card is accepted when it saves layers (flatter boards play better).
-const CARD_TOLERANCE := 0.82
+const CARD_TOLERANCE := 0.88
+## When the largest card leaves a tight base (base / grid above TIGHT_FILL) generation is slow, so
+## the window widens to CARD_TOLERANCE_TIGHT: a slightly smaller card with a roomier base is taken.
+const CARD_TOLERANCE_TIGHT := 0.82
+const TIGHT_FILL := 0.80
+const TIGHT_CARDS := 80# generation cost grows with the card count: small boards can afford a tight base
 ## Without an explicit orientation, a board envelope this close to square (h / w) or taller reads as portrait.
 const PORTRAIT_SHAPE := 0.9
 const SNAP := 4.0
@@ -125,8 +130,11 @@ func derive(board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: 
 	var top := floorf(minf(MAX_CARD_PX, minf(area.x, area.y) / MIN_SIDE_CELLS) / CARD_STEP) * CARD_STEP
 	var card := top
 	var best: Dictionary = {}
+	var anchor := 0.0  # the largest feasible card: the tolerance window hangs from it
+	var tolerance := CARD_TOLERANCE
+	var fewest := maxi(1, pref_layers)
 	while card >= HARD_MIN_CARD_PX:
-		if not best.is_empty() and card < ceilf(float(best["card"]) * CARD_TOLERANCE):
+		if not best.is_empty() and card < ceilf(anchor * tolerance):
 			break
 		var columns := floori(area.x / card)
 		var rows := floori(area.y / card)
@@ -140,9 +148,16 @@ func derive(board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: 
 			if not fit.is_empty():
 				if best.is_empty():
 					best = {"columns": columns, "rows": rows, "card": card, "fit": fit}
+					anchor = card
+					var targets := BoardPipeline.layer_targets(board_cards, int(fit["layers"]), float(fit["ratio"]))
+					var tight := not targets.is_empty() and board_cards >= TIGHT_CARDS \
+						and float(targets[0]) > TIGHT_FILL * float(columns * rows)
+					tolerance = CARD_TOLERANCE_TIGHT if tight else CARD_TOLERANCE
 				elif int(fit["layers"]) < int(best["fit"]["layers"]):
-					# A flatter stack inside the tolerance beats the larger card.
-					return _result(columns, rows, card, fit, true)
+					# A flatter stack inside the tolerance beats the larger card (the flattest one wins).
+					best = {"columns": columns, "rows": rows, "card": card, "fit": fit}
+				if int(best["fit"]["layers"]) <= fewest:
+					break  # cannot get flatter than the row's own layers
 		card -= CARD_STEP
 	if not best.is_empty():
 		return _result(int(best["columns"]), int(best["rows"]), float(best["card"]), best["fit"], true)

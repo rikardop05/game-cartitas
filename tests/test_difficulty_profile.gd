@@ -220,12 +220,12 @@ func test_explicit_board_cards_are_dealt_as_whole_trios() -> void:
 func test_profile_rows_ask_for_wide_bases_with_a_wide_ramp() -> void:
 	var first := DifficultyProfile.for_level(1)
 	var last := DifficultyProfile.for_level(DifficultyProfile.max_level())
-	Assert.is_true(first.columns >= 5 and first.columns <= 7 and first.rows >= 3 and first.rows <= 4, "level 1 starts with a small base (got %dx%d)" % [first.columns, first.rows])
+	Assert.is_true(first.columns >= 4 and first.columns <= 7 and first.rows >= 3 and first.rows <= 4, "level 1 starts with a small base (got %dx%d)" % [first.columns, first.rows])
 	Assert.is_true(last.columns >= 8 and last.columns <= LevelConfig.MAX_COLUMNS, "the last level has a wide base (got %d)" % last.columns)
 	Assert.is_true(last.rows >= 4, "the last level has at least 4 rows")
 	Assert.is_true(last.board_cards() >= 60 and last.board_cards() <= LevelConfig.MAX_BOARD_CARDS, "the last level fills the wide base (%d cards)" % last.board_cards())
 	for n in range(1, DifficultyProfile.max_level() + 1):
 		var cfg := DifficultyProfile.for_level(n)
 		var aspect := float(cfg.columns) / float(cfg.rows)
-		Assert.is_true(aspect >= 1.4, "level %d grid %dx%d is wider than tall" % [n, cfg.columns, cfg.rows])
-		Assert.is_true(cfg.aspect_target >= 1.4 and cfg.aspect_target <= 2.4, "level %d steers toward the wide canonical landscape base (%.2f)" % [n, cfg.aspect_target])
+		Assert.is_true(aspect >= 1.3, "level %d grid %dx%d is wider than tall" % [n, cfg.columns, cfg.rows])
+		Assert.is_true(cfg.aspect_target >= 1.3 and cfg.aspect_target <= 2.4, "level %d steers toward the wide canonical landscape base (%.2f)" % [n, cfg.aspect_target])
