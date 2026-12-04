@@ -93,7 +93,10 @@ static func _portrait(size: Vector2) -> Dictionary:
 	var stopwatch := Rect2(3.0, 1.0, 32.0, 32.0)
 	# Endless: the run score plate takes the stars plaque's place.
 	var score := plaque
-	var instruction := Rect2(w - 82.0, board.position.y + 8.0, 74.0, 82.0)
+	# Speech bubbles live in the header, right of the clock (over the wordmark and music/menu
+	# icons, which are never needed while it shows): there is no free band beside the Board in
+	# portrait, and a bubble inside it covered playable cards.
+	var instruction := Rect2(clock.end.x + 4.0, 2.0, w - clock.end.x - 8.0, 28.0)
 	var mascot := Rect2(0.0, board.position.y + 12.0, minf(116.0, w * 0.32), maxf(80.0, board.size.y - 24.0))
 	# The hero stands on the left edge, partly off-screen, from mid-board down to the deck row;
 	# she is drawn in front of the board frame but behind the deck/powers/zone panels (see

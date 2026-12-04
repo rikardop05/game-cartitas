@@ -709,7 +709,12 @@ func _show_instruction_bubble(text: String) -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", Mascot.BUBBLE_FONT_SIZE)
 	label.add_theme_color_override("font_color", Mascot.INK)
-	label.custom_minimum_size = Vector2(minf(Mascot.BUBBLE_TEXT_MAX_WIDTH, area.size.x - 14.0), 0.0)
+	var max_text_width := Mascot.BUBBLE_TEXT_MAX_WIDTH
+	if area.size.x > Mascot.BUBBLE_TEXT_MAX_WIDTH + 14.0:
+		max_text_width = Mascot.BUBBLE_WIDE_MAX_WIDTH
+	var text_width := label.get_theme_default_font().get_string_size(
+		text, HORIZONTAL_ALIGNMENT_LEFT, -1, Mascot.BUBBLE_FONT_SIZE).x
+	label.custom_minimum_size = Vector2(clampf(text_width + 2.0, 36.0, minf(max_text_width, area.size.x - 14.0)), 0.0)
 	bubble.add_child(label)
 	bubble.modulate.a = 0.0
 	add_child(bubble)

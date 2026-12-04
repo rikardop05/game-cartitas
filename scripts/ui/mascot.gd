@@ -33,6 +33,7 @@ const SAD_TINT := Color(0.72, 0.74, 0.80)
 const TIP_DELAY := Vector2(10.0, 14.0)
 const BUBBLE_FONT_SIZE := 9
 const BUBBLE_TEXT_MAX_WIDTH := 108.0
+const BUBBLE_WIDE_MAX_WIDTH := 260.0
 const BUBBLE_GAP := 6.0
 const BUBBLE_TAIL_INSET := 14.0
 const BUBBLE_SIDE_GAP := 5.0
@@ -301,7 +302,8 @@ func _bubble_text_max_width() -> float:
 	if not _side_mode():
 		if free_bounds.has_area():
 			# Narrow free band: wrap inside it (minus the bubble's padding and border).
-			return clampf(free_bounds.size.x - 14.0, 36.0, BUBBLE_TEXT_MAX_WIDTH)
+			# (A wide header band keeps most lines on one row: up to BUBBLE_WIDE_MAX_WIDTH.)
+			return clampf(free_bounds.size.x - 14.0, 36.0, BUBBLE_WIDE_MAX_WIDTH if free_bounds.size.x > BUBBLE_TEXT_MAX_WIDTH + 14.0 else BUBBLE_TEXT_MAX_WIDTH)
 		return BUBBLE_TEXT_MAX_WIDTH
 	# Room between the mascot and the band's right edge, minus the bubble's padding and border.
 	var room := side_bubble_bounds.end.x - (global_position.x + size.x + BUBBLE_SIDE_GAP) - 14.0
