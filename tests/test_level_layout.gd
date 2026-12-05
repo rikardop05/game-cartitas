@@ -57,7 +57,20 @@ func test_responsive_rects_fit_and_controls_do_not_overlap() -> void:
 					"%s: interactive rects %d and %d overlap (%s / %s)" % [str(size), i, j, str(a), str(b)])
 		var zone_cards: Rect2 = rects["zone_cards"]
 		var zone: Rect2 = rects["zone"]
-		Assert.is_true(zone.encloses(zone_cards), "%s: all zone slots fit inside the wood bar" % str(size))
+		if size.x >= size.y:
+			# Landscape: the cards float a little above/below the bar (shadowed), but stay within its width,
+			# keep a gap under the Board frame and stay on screen.
+			var board_frame: Rect2 = rects["board_frame"]
+			Assert.is_true(zone_cards.position.x >= zone.position.x and zone_cards.end.x <= zone.end.x,
+				"%s: zone slots stay inside the bar's width" % str(size))
+			Assert.is_true(zone_cards.size.y > zone.size.y and zone_cards.size.y <= zone.size.y + 8.0,
+				"%s: zone cards are a little taller than the bar (%s vs %s)" % [str(size), str(zone_cards.size.y), str(zone.size.y)])
+			Assert.is_true(zone_cards.position.y >= board_frame.end.y - 0.01 and zone_cards.end.y <= size.y,
+				"%s: zone cards never touch the Board frame rect and stay on screen" % str(size))
+			Assert.is_true(zone.position.y >= board_frame.end.y + 1.0 and zone.end.y <= size.y,
+				"%s: the zone bar keeps a gap under the Board frame" % str(size))
+		else:
+			Assert.is_true(zone.encloses(zone_cards), "%s: all zone slots fit inside the wood bar" % str(size))
 		Assert.equals(int(layout["zone_columns"]), 7 if size.x >= size.y else 4,
 			"%s: zone uses the orientation's intended number of columns" % str(size))
 

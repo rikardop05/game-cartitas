@@ -12,8 +12,11 @@ const LANDSCAPE_BOTTOM_BAND := 42.0
 const LANDSCAPE_BOARD_GAP := 4.0
 const LANDSCAPE_RESERVE_HEIGHT := 40.0
 const LANDSCAPE_RESERVE_WIDTH := 160.0
-const LANDSCAPE_ZONE_HEIGHT := 34.0
-const LANDSCAPE_ZONE_MAX_WIDTH := 330.0
+const LANDSCAPE_ZONE_HEIGHT := 40.0
+const LANDSCAPE_ZONE_MAX_WIDTH := 372.0
+const LANDSCAPE_ZONE_BOTTOM_MARGIN := 4.0
+## Zone cards are a little taller than the bar (they float over it, casting a shadow on the wood).
+const LANDSCAPE_ZONE_CARD_SIDE := 44.0
 const CLOCK_SCALE_LANDSCAPE := 0.8
 const LANDSCAPE_BOARD_SHADE_TARGET := Vector2(444.055, 220.68)
 const LANDSCAPE_STOPWATCH_RECT := Rect2(-15.935, 19.125, 56.85, 53.695)
@@ -211,8 +214,10 @@ static func _landscape(size: Vector2) -> Dictionary:
 	# fitted to the bar's wooden hole (render() spreads the leftover width into the gaps).
 	var zone_width := minf(LANDSCAPE_ZONE_MAX_WIDTH, maxf(100.0, board.size.x))
 	var zone_x := clampf(board.get_center().x - zone_width * 0.5, reserve.end.x + 8.0, maxf(reserve.end.x + 8.0, w - edge - zone_width))
-	var zone := Rect2(zone_x, bottom_y + 2.0, zone_width, zone_height)
-	var card_side := floorf(zone_height * 0.8)
+	# The bar grows down to the safe screen edge (LANDSCAPE_ZONE_BOTTOM_MARGIN) and up to a small gap
+	# under the Board frame; the cards are a little taller than the bar and float over its wood.
+	var zone := Rect2(zone_x, h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height, zone_width, zone_height)
+	var card_side := LANDSCAPE_ZONE_CARD_SIDE
 	var zone_gap := 2.0
 	var zone_row_width := zone_width - 30.0
 	var zone_cards := Rect2(

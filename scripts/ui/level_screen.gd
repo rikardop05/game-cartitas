@@ -2087,22 +2087,22 @@ func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool 
 		card_style.set_corner_radius_all(5)
 	if (shadow or zone_shadow) and not has_art:
 		# Placeholder cards have no alpha silhouette; a soft rounded box shadow is fine.
-		card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.30)
-		card_style.shadow_size = 2
-		card_style.shadow_offset = Vector2(1.0, 2.0)
+		card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.50 if zone_shadow else 0.30)
+		card_style.shadow_size = 5 if zone_shadow else 2
+		card_style.shadow_offset = Vector2(2.0, 4.0) if zone_shadow else Vector2(1.0, 2.0)
 	root.add_theme_stylebox_override("panel", card_style)
 	if (shadow or zone_shadow) and has_art:
 		# Painted cards use their own alpha silhouette, never a transparent rectangle.
 		var card_tex := UiHelpers.card_texture(type)
 		var shadow_tex := UiHelpers.shadow_texture(
-			card_tex, 2.4 if zone_shadow else 1.5, 0.42 if zone_shadow else 0.30)
+			card_tex, 3.4 if zone_shadow else 1.5, 0.62 if zone_shadow else 0.30)
 		if shadow_tex != null:
 			var shadow_node := Control.new()
 			shadow_node.name = "CardShadow"
 			shadow_node.custom_minimum_size = card_size
 			shadow_node.size = card_size
 			shadow_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var shadow_offset := Vector2(2.0, 3.0) if zone_shadow else Vector2(1.0, 2.0)
+			var shadow_offset := Vector2(3.0, 5.0) if zone_shadow else Vector2(1.0, 2.0)
 			shadow_node.draw.connect(func():
 				shadow_node.draw_texture_rect(shadow_tex, Rect2(shadow_offset, shadow_node.size), false))
 			root.add_child(shadow_node)
@@ -2473,7 +2473,9 @@ func _build_settings_overlay() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
-	var panel := _make_settings_panel()
+	var row_count := 2 + (1 if DeviceTiltService.is_available() else 0) \
+		+ (0 if _rect("help").has_area() else 1)
+	var panel := _make_settings_panel(row_count)
 	center.add_child(panel)
 	var col := panel.find_child("SettingsBody", true, false) as VBoxContainer
 	if col == null:
@@ -2506,12 +2508,6 @@ func _build_settings_overlay() -> void:
 		heading.add_theme_font_size_override("font_size", 16)
 		heading.add_theme_color_override("font_color", TEXT_PRIMARY)
 		header.add_child(heading)
-	if not _is_landscape:
-		var portrait_close := _make_v2_action_icon(
-			"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
-			_close_settings, Vector2(30.0, 30.0))
-		portrait_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		header.add_child(portrait_close)
 	var row_height := 30 if _is_landscape else 36
 	var rows: VBoxContainer
 	if _is_landscape:
@@ -2542,32 +2538,27 @@ func _build_settings_overlay() -> void:
 		"panel", StyleBoxEmpty.new() if _is_landscape else _v2_row_style(
 			V2_CONFIG_ROW_ART[0], Color.WHITE, row_height))
 	rows.add_child(volume)
-	if _is_landscape:
-		var close := _make_v2_action_icon(
-			"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
-			_close_settings, Vector2(317.04, 65.61), true)
-		close.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		close.offset_left = -158.52
-		close.offset_top = -65.61
-		close.offset_right = 158.52
-		close.offset_bottom = 0.0
-		panel.add_child(close)
-		var corner_close := _make_v2_action_icon(
-			"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
-			_close_settings, Vector2(280.0, 78.0), true)
-		corner_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		corner_close.offset_left = -280.0
-		corner_close.offset_top = 0.0
-		corner_close.offset_right = 0.0
-		corner_close.offset_bottom = 78.0
-		_align_action_face_right(corner_close)
-		panel.add_child(corner_close)
-	else:
-		var confirm := _make_v2_action_icon(
-			"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
-			_close_settings, Vector2(36.0, 36.0))
-		confirm.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		rows.add_child(confirm)
+	# Same pattern in both orientations: red X at the panel's top-right corner, green check on the
+	# bottom edge.
+	var close := _make_v2_action_icon(
+		"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
+		_close_settings, Vector2(317.04, 65.61), true)
+	close.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	close.offset_left = -158.52
+	close.offset_top = -65.61
+	close.offset_right = 158.52
+	close.offset_bottom = 0.0
+	panel.add_child(close)
+	var corner_close := _make_v2_action_icon(
+		"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
+		_close_settings, Vector2(280.0, 78.0), true)
+	corner_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner_close.offset_left = -280.0
+	corner_close.offset_top = 0.0
+	corner_close.offset_right = 0.0
+	corner_close.offset_bottom = 78.0
+	_align_action_face_right(corner_close)
+	panel.add_child(corner_close)
 	# Every option inside the gear window clicks with the same sound as the gear itself.
 	_connect_settings_clicks(overlay)
 
@@ -2584,9 +2575,12 @@ func _play_settings_click() -> void:
 
 # v2 Options frame: panel_options.png scaled to its own aspect, with a body margin that
 # keeps the rows on the painted stone, clear of the gold border and the top gem.
-func _make_settings_panel() -> Control:
+func _make_settings_panel(row_count := 4) -> Control:
 	var width := 351.0 if _is_landscape else 344.0
 	var height := width / V2_OPTIONS_PANEL_ASPECT
+	if not _is_landscape:
+		# Title + rows share the stone (70% of the height is body): grow the panel if they don't fit.
+		height = maxf(height, (32.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
 	var frame := Control.new()
 	frame.name = "SettingsPanel"
 	frame.custom_minimum_size = Vector2(width, height)
