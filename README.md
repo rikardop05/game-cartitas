@@ -154,6 +154,29 @@ O runner roda a suíte unitária completa, incluindo `test_level_boards.gd` e `t
 | `repro_hud_bounds.gd` | HUD inteiro dentro da tela em 9 views de campanha e Endless, retrato e paisagem; no retrato confere o HUD de tela cheia, o rodapé e o logo |
 | `repro_board_capture.gd` | tabuleiro da cena igual ao do gerador, em retrato (336×177) e paisagem (448×193) |
 
+### Simular tela de celular no PC (opção de desenvolvedor)
+
+No desktop o jogo encaixa a janela no maior 16:9 / 9:16 que cabe no monitor. Para simular o TAMANHO FÍSICO (polegadas) de um aparelho, passe um argumento de usuário depois de `--`:
+
+| Argumento | Janela (área cliente, retrato, a 96 ppi) |
+|---|---|
+| `--window=250x545` | exatamente 250×545 px (largura × altura; qualquer tamanho, também pequenos) |
+| `--window=phone20x9` | celular 6,5" 20:9 → 256×569 |
+| `--window=phone19_5x9` | celular 6,1" 19,5:9 → 245×532 |
+| `--window=phone16x9` | celular 5,5" 16:9 → 259×460 |
+| `--window=tablet4x3` | tablet 10" 4:3 → 576×768 |
+| `--window=<preset>:land` | o preset em paisagem (W e H trocados), ex. `phone20x9:land` = 569×256 |
+| `--window=<preset>@110` ou `--ppi=110` | o mesmo preset para um monitor de 110 ppi (`@N` vale só para aquela janela; `--ppi` para todos) |
+
+**Fórmula** (diagonal em polegadas, aspecto `w:h` em retrato): `largura = diag × ppi × w / √(w² + h²)` e `altura = diag × ppi × h / √(w² + h²)`. A tabela acima usa 96 ppi; use a densidade real do seu monitor: `ppi = √(largura_px² + altura_px²) / diagonal_pol` (27" 2560×1440 → 109; 24" 1920×1080 → 92). Ex.: `phone20x9` a 109 ppi = 291×646. O tamanho é em **pixels físicos** (`display/window/dpi/allow_hidpi` está ligado, padrão do Godot 4), então a escala do Windows (125%/150%) não muda a janela e não precisa de correção; medido num monitor 2560×1440 a 100%: `--window=phone20x9@109` → `window.size` 291×646, `screen_get_dpi` 96, `screen_get_scale` 1,0 (`tests/probe_dev_window_dpi.gd` repete essa medição).
+
+A orientação vem do tamanho (largura > altura = paisagem) e vira a orientação das configurações; o botão de orientação do jogo troca W e H em vez de encaixar a janela. Sem o argumento, e no celular, nada muda.
+
+- **Demo exportada:** `build/demo/` tem atalhos `Celular 6,5 20x9 retrato.cmd` / `paisagem.cmd`, `Celular 6,1 19,5x9 …`, `Celular 5,5 16x9 …` e `Tablet 10 4x3 …` (o número é a diagonal em polegadas), que chamam `ClawAndCrown-demo.exe -- --window=…` por caminho relativo. `tools/export_demo.sh` recria todos a cada export (`build/` não é versionado), com `--ppi=109` (monitor 27" 2560×1440). Para outro monitor: `DEMO_PPI=92 tools/export_demo.sh` ou mude a variável `DEMO_PPI` no topo do script.
+- **Linha de comando:** `ClawAndCrown-demo.exe -- --window=phone20x9` ou `godot --path . -- --window=250x545`.
+- **No editor:** em *Debug > Customize Run Instances…* marque *Enable Multiple Instances* e, em *Launch Arguments*, escreva `--window=phone20x9` (uma instância por tamanho). Desligue *Embed Game on Next Play* na aba **Game**, senão o jogo fica embutido e a janela não muda de tamanho.
+- Teste: `tests/smoke_dev_window.gd` (parse do argumento, tamanho exato sem o encaixe automático, troca de W e H, celular ignora).
+
 ### Capturas de QA (visual)
 
 As capturas abrem uma janela real e exigem GPU; rode **sem** `--headless`:

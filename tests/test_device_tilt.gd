@@ -27,6 +27,7 @@ func _run() -> void:
 	_test_dead_zone_and_smoothing_clamp()
 	_test_recentering()
 	_test_disabled_and_suspended_sampling()
+	_test_slow_sensor_is_interpolated_every_frame()
 	_test_game_setting_persistence()
 	for failure in _failures:
 		push_error("DEVICE TILT TEST FAIL: " + failure)
@@ -54,7 +55,8 @@ func _test_dead_zone_and_smoothing_clamp() -> void:
 		tilt._process(1.0 / 60.0)
 	_check(tilt.tilt().length() < EPSILON, "small sensor noise is removed by the dead zone")
 	samples["gravity"] = Vector3(-0.7, -0.1, 0.7)
-	tilt._process(1.0 / 60.0)
+	for _i in 6:
+		tilt._process(1.0 / 60.0)
 	_check(tilt.tilt().length() > 0.0 and tilt.tilt().length() < 1.0,
 		"tilt ramps through the low-pass smoothing instead of jumping immediately")
 	for _i in 120:
@@ -74,6 +76,38 @@ func _test_recentering() -> void:
 	for _i in 180:
 		tilt._process(1.0 / 60.0)
 	_check(tilt.tilt().length() < before_return, "returning the device near neutral recentres the baseline")
+	tilt.queue_free()
+
+# A sensor that delivers one new sample every 300 ms must still move the tilt a little on EVERY
+# 60 fps frame (no steps), and converge on the held value.
+func _test_slow_sensor_is_interpolated_every_frame() -> void:
+	var samples := {"gravity": Vector3(0.0, -1.0, 0.0), "gyroscope": Vector3.ZERO}
+	var tilt = _new_tilt(samples)
+	var dt := 1.0 / 60.0
+	tilt._process(dt)
+	var targets := [Vector3(-0.5, -0.8, 0.3), Vector3(-0.2, -0.9, -0.3), Vector3(0.3, -0.85, 0.4)]
+	var previous: Vector2 = tilt.tilt()
+	var frame := 0
+	var max_step := 0.0
+	var stalled := 0
+	for target in targets:
+		samples["gravity"] = target
+		for _i in 18:  # 300 ms at 60 fps, the sample is held between updates
+			tilt._process(dt)
+			frame += 1
+			var current: Vector2 = tilt.tilt()
+			max_step = maxf(max_step, current.distance_to(previous))
+			if frame > 24 and current.distance_to(previous) < 0.0005:
+				stalled += 1
+			previous = current
+	_check(max_step < 0.12, "slow sensor: no jump larger than 0.12 per frame (max %.3f)" % max_step)
+	_check(stalled <= 2, "slow sensor: the tilt keeps moving between samples (%d still frames)" % stalled)
+	for _i in 120:
+		tilt._process(dt)
+	var settled: Vector2 = tilt.tilt()
+	for _i in 10:
+		tilt._process(dt)
+	_check(tilt.tilt().distance_to(settled) < 0.002, "slow sensor: the tilt converges once the sensor holds still")
 	tilt.queue_free()
 
 func _test_disabled_and_suspended_sampling() -> void:

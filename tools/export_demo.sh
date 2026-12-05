@@ -6,6 +6,11 @@
 # (--quit-after 300) and fail on SCRIPT ERROR/ERROR lines -> print exe and pck sizes.
 set -u
 
+# Pixel density of the monitor the phone/tablet launchers (*.cmd) are made for:
+# ppi = sqrt(width_px^2 + height_px^2) / diagonal_inches (27" 2560x1440 = 109, 24" 1920x1080 = 92).
+# Override per run: DEMO_PPI=92 tools/export_demo.sh
+DEMO_PPI="${DEMO_PPI:-109}"
+
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PRESET="${1:-Windows Desktop}"
 GODOT="${GODOT_BIN:-$ROOT/Godot/Godot_v4.7-stable_win64_console.exe}"
@@ -53,6 +58,24 @@ fi
 echo "$run_log" | grep -E "leaked at exit|still in use at exit" | head -3 | sed 's/^/  (exit warning) /'
 echo "export_demo: boot check OK (no script errors)"
 [ -f "$PREV" ] && mv -f "$PREV" "$EXE.bak" && echo "export_demo: previous build kept as $(basename "$EXE").bak"
+
+# Developer launchers next to the exe: simulate phone/tablet screens on the desktop through
+# `-- --window=...` (see Game.DEV_WINDOW_PRESETS). build/ is not versioned, so they are rewritten on
+# every export. Relative path (%~dp0) so the folder can be moved or zipped.
+write_launcher() { # name, window argument
+	printf '@echo off\r\nstart "" "%%~dp0ClawAndCrown-demo.exe" -- --ppi=%s --window=%s\r\n' "$DEMO_PPI" "$2" > "$OUT_DIR/$1.cmd"
+}
+# Names carry the physical diagonal (inches); the game computes the window size from DEMO_PPI.
+rm -f "$OUT_DIR"/Celular*.cmd "$OUT_DIR"/Tablet*.cmd
+write_launcher "Celular 6,5 20x9 retrato" "phone20x9"
+write_launcher "Celular 6,5 20x9 paisagem" "phone20x9:land"
+write_launcher "Celular 6,1 19,5x9 retrato" "phone19_5x9"
+write_launcher "Celular 6,1 19,5x9 paisagem" "phone19_5x9:land"
+write_launcher "Celular 5,5 16x9 retrato" "phone16x9"
+write_launcher "Celular 5,5 16x9 paisagem" "phone16x9:land"
+write_launcher "Tablet 10 4x3 retrato" "tablet4x3"
+write_launcher "Tablet 10 4x3 paisagem" "tablet4x3:land"
+echo "export_demo: wrote the phone/tablet launchers (*.cmd)"
 
 size() { # human readable size of a file, or "-" when missing
 	[ -f "$1" ] && du -h "$1" | cut -f1 || echo "- (embedded or absent)"

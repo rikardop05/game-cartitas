@@ -113,12 +113,9 @@ func _check_case(case: Dictionary) -> void:
 		var corner_shadow := corner.find_child("Shadow", true, false) as Control
 		_check(corner_face != null and corner_face.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 			"%s: close badge uses mipmapped filtering" % tag)
-		if str(case["orientation"]) == "landscape":
-			_check(corner_face is NinePatchRect,
-				"%s: landscape close uses the oversampled 9-slice" % tag)
-		else:
-			_check(corner_face is TextureRect,
-				"%s: portrait close keeps its previous face rendering" % tag)
+		# Both orientations share the same corner X / bottom check pattern.
+		_check(corner_face is NinePatchRect,
+			"%s: close uses the oversampled 9-slice" % tag)
 		_check(corner_shadow != null and corner_shadow.get_parent() == corner,
 			"%s: close shadow follows its hit target" % tag)
 	var screen := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)

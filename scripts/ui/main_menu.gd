@@ -128,9 +128,15 @@ var _menu_background_path := ""
 var _menu_background_show_heroes := false
 var prewarm_only := false
 var prewarm_complete := false
+var _snap_controls_before := true
 
 func _ready() -> void:
 	theme = UiHelpers.warm_theme()
+	# The parallax layers move by fractions of a design pixel per frame. With the viewport's
+	# snap-controls-to-pixels on (default) Godot rounds each Control to a whole pixel and the
+	# parallax advances in a few visible steps instead of smoothly.
+	_snap_controls_before = get_viewport().gui_snap_controls_to_pixels
+	get_viewport().gui_snap_controls_to_pixels = false
 	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
 	_menu_background_path = _pick_session_menu_background()
 	resized.connect(_on_viewport_resized)
@@ -152,6 +158,9 @@ func finish_prewarm() -> void:
 
 # Menu music fades out here, but only if no other scene has claimed the audio already.
 func _exit_tree() -> void:
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.gui_snap_controls_to_pixels = _snap_controls_before
 	var audio := get_node_or_null("/root/Audio")
 	if audio != null:
 		audio.release(self)
@@ -779,18 +788,17 @@ func _build_options() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 6)
 	margin.add_child(col)
-	if not landscape:
-		col.add_child(_make_options_title(46.0))
-
-	# panel_options.png is the Options overlay background; the rows live inside its stone.
-	var panel := _make_options_panel(landscape)
+	# panel_options.png is the Options overlay background; the rows live inside its stone. The same
+	# pattern in both orientations: title plate inside the panel, red X at the top-right corner,
+	# green check on the bottom edge (no back arrow).
+	var row_height := 28 if landscape else 40
+	var row_count := 4 + (1 if DeviceTiltService.is_available() else 0)
+	var panel := _make_options_panel(landscape, row_count, row_height)
 	col.add_child(panel)
 	var vbox := panel.find_child("OptionsBody", true, false) as VBoxContainer
 	if vbox == null:
 		return
-	var row_height := 28 if landscape else 40
-	if landscape:
-		vbox.add_child(_make_options_title(20.0))
+	vbox.add_child(_make_options_title(20.0 if landscape else 26.0))
 	vbox.add_child(_make_option_row("LanguageButton", Localizer.t("language"), Localizer.t("language"), _on_toggle_language, row_height, CONFIG_ROW_ART[0]))
 	vbox.add_child(_make_option_row("OrientationButton", _orientation_label(), Localizer.t("orientation_label"), _on_toggle_orientation, row_height, CONFIG_ROW_ART[1]))
 	if DeviceTiltService.is_available():
@@ -803,28 +811,25 @@ func _build_options() -> void:
 		vbox.add_child(_make_reset_confirm(row_height))
 	else:
 		vbox.add_child(_make_option_row("ResetButton", Localizer.t("reset"), Localizer.t("reset"), _on_reset, row_height, CONFIG_ROW_ART[1]))
-	if landscape:
-		var confirm := _make_options_action_icon(
-			"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_back,
-			Vector2(317.04, 65.61))
-		confirm.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		confirm.offset_left = -158.52
-		confirm.offset_top = -65.61
-		confirm.offset_right = 158.52
-		confirm.offset_bottom = 0.0
-		panel.add_child(confirm)
-		var close := _make_options_action_icon(
-			"OptionsClose", CLOSE_V2_ART, Localizer.t("close"), _on_back,
-			Vector2(280.0, 78.0))
-		close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		close.offset_left = -280.0
-		close.offset_top = 0.0
-		close.offset_right = 0.0
-		close.offset_bottom = 78.0
-		_align_action_face_right(close)
-		panel.add_child(close)
-	else:
-		col.add_child(_make_overlay_back_button())
+	var confirm := _make_options_action_icon(
+		"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_back,
+		Vector2(317.04, 65.61))
+	confirm.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	confirm.offset_left = -158.52
+	confirm.offset_top = -65.61
+	confirm.offset_right = 158.52
+	confirm.offset_bottom = 0.0
+	panel.add_child(confirm)
+	var close := _make_options_action_icon(
+		"OptionsClose", CLOSE_V2_ART, Localizer.t("close"), _on_back,
+		Vector2(280.0, 78.0))
+	close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	close.offset_left = -280.0
+	close.offset_top = 0.0
+	close.offset_right = 0.0
+	close.offset_bottom = 78.0
+	_align_action_face_right(close)
+	panel.add_child(close)
 
 # v2 settings title plate, localized: "Configuração" (config_2) or "Settings" (Configu).
 func _make_options_title(height: float) -> Control:
@@ -854,9 +859,14 @@ func _make_options_title(height: float) -> Control:
 
 # The Options overlay: panel_options.png scaled to its own aspect, with a body margin that
 # keeps every row on the painted stone (clear of the emblem and of the gold frame).
-func _make_options_panel(landscape: bool) -> Control:
+func _make_options_panel(landscape: bool, row_count := 4, row_height := 40) -> Control:
 	var width := 351.0 if landscape else 344.0
 	var height := width / OPTIONS_PANEL_ASPECT
+	if not landscape:
+		# The title now lives inside the stone with the rows: grow the panel when they would not fit
+		# (the body is 66% of the height).
+		var needed := 26.0 + float(row_count) * float(row_height + 4) + 12.0
+		height = maxf(height, needed / 0.66)
 	var frame := Control.new()
 	frame.name = "OptionsPanel"
 	frame.custom_minimum_size = Vector2(width, height)
@@ -1232,7 +1242,10 @@ func _orientation_label() -> String:
 func _on_toggle_orientation() -> void:
 	var landscape := str(Game.settings.get("orientation", "portrait")) != "landscape"
 	Game.set_orientation(landscape)
-	_build()
+	# A handheld rotates a few frames later: lay the menu out against the rotated viewport.
+	await Game.await_orientation_settled()
+	if is_inside_tree():
+		_build()
 
 func _gyro_parallax_label() -> String:
 	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on") if Game.gyro_parallax_enabled() else Localizer.t("option_off")]

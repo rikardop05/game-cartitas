@@ -69,6 +69,7 @@ func _scenario(game) -> void:
 	var menu = await _wait_scene("MainMenu")
 	if menu == null:
 		return
+	_check(not menu.get_viewport().gui_snap_controls_to_pixels, "menu turns off control pixel snapping so the parallax moves smoothly")
 	var session_background := str(menu.get("_menu_background_path"))
 	if OS.get_name() != "Android":
 		_tilt_service.clear_availability_override_for_testing()

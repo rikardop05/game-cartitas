@@ -10,6 +10,8 @@ const RECENTER_RATE := 0.015
 const TILT_SENSITIVITY := 2.4
 const SMOOTHING_RATE := 9.0
 const SENSOR_EPSILON_SQUARED := 0.0001
+const MIN_SAMPLE_INTERVAL := 0.016
+const MAX_SAMPLE_INTERVAL := 0.5
 
 var _sensor_provider: Callable
 var _forced_availability: Variant = null
@@ -22,6 +24,12 @@ var _has_neutral_gravity := false
 var _neutral_gravity := Vector3.ZERO
 var _filtered_gravity := Vector3.ZERO
 var _tilt := Vector2.ZERO
+var _has_sample := false
+var _last_sample := Vector3.ZERO
+var _interp_from := Vector3.ZERO
+var _interp_to := Vector3.ZERO
+var _sample_age := 0.0
+var _sample_interval := 0.05
 
 func _ready() -> void:
 	_availability_checked = OS.get_name() != "Android"
@@ -89,6 +97,7 @@ func _notification(what: int) -> void:
 		_sync_processing()
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		_application_suspended = false
+		_has_sample = false
 		_sync_processing()
 
 func _sync_processing() -> void:
@@ -117,7 +126,7 @@ func _set_availability(available: bool) -> void:
 func _update_tilt(gravity: Vector3, delta: float) -> void:
 	if gravity.length_squared() <= 0.1:
 		return
-	var measured := gravity.normalized()
+	var measured := _interpolated_gravity(gravity.normalized(), delta)
 	var alpha := 1.0 - exp(-SMOOTHING_RATE * maxf(delta, 0.0))
 	if not _has_neutral_gravity:
 		_neutral_gravity = measured
@@ -132,6 +141,32 @@ func _update_tilt(gravity: Vector3, delta: float) -> void:
 	if raw_tilt.length() < RECENTER_TILT_LIMIT:
 		_neutral_gravity = _neutral_gravity.lerp(_filtered_gravity, RECENTER_RATE * maxf(delta, 0.0)).normalized()
 	_tilt = _tilt.lerp(raw_tilt, alpha).limit_length(1.0)
+
+# The phone's sensor may hand over a new sample only every 50-300 ms (Android sensor delay /
+# throttling) while the menu renders at 60 fps. Using the raw value (or only exp-smoothing it)
+# moves the parallax in steps. Instead, each new sample is reached by a linear ramp that lasts as
+# long as the measured sample interval (one sample of latency), so every frame moves a little.
+func _interpolated_gravity(sample: Vector3, delta: float) -> Vector3:
+	_sample_age += maxf(delta, 0.0)
+	if not _has_sample:
+		_has_sample = true
+		_interp_from = sample
+		_interp_to = sample
+		_last_sample = sample
+		_sample_age = 0.0
+		return sample
+	if not sample.is_equal_approx(_last_sample):
+		var interval := clampf(_sample_age, MIN_SAMPLE_INTERVAL, MAX_SAMPLE_INTERVAL)
+		_sample_interval = lerpf(_sample_interval, interval, 0.5)
+		_interp_from = _interp_value()
+		_interp_to = sample
+		_last_sample = sample
+		_sample_age = maxf(delta, 0.0)  # this frame already counts: the ramp starts moving at once
+	return _interp_value()
+
+func _interp_value() -> Vector3:
+	var progress := clampf(_sample_age / maxf(_sample_interval, MIN_SAMPLE_INTERVAL), 0.0, 1.0)
+	return _interp_from.lerp(_interp_to, progress)
 
 func _apply_dead_zone(value: Vector2) -> Vector2:
 	var magnitude := value.length()
