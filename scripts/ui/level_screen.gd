@@ -57,6 +57,9 @@ const FRAME_MARGIN := 7
 # use imported full-resolution art with mipmaps; decorative frames are oversampled 9-slices.
 const V2_KIT_DIR := "res://assets/ui/kit/v2/"
 const V2_BOARD_FRAME_ART := V2_KIT_DIR + "panel_board_frame.png"
+const BOARD_FRAME_HQ_ART := V2_KIT_DIR + "board_frame_hq.png"
+## Portrait header icons are drawn this far inside their 44 px touch areas (44 - 2*11 = 22 px, ~6% of the width).
+const PORTRAIT_HEADER_ICON_INSET := 11.0
 const V2_ZONE_BAR_ART := V2_KIT_DIR + "bar_zone.png"
 const V2_DECK_TABLE_ART := V2_KIT_DIR + "card_available_frame.png"
 const V2_GEAR_ART := V2_KIT_DIR + "Config_Icon.png"
@@ -298,6 +301,8 @@ var _help_shown := false
 var _settings_open := false
 var _level_id: String = ""
 var _card_size: float = 48.0
+var _zone_card_boost := 0.0
+const ZONE_CARD_BOARD_RATIO := 0.85
 var _fits_landscape := true
 var _scale_limited := false
 var _layout_warning: Label
@@ -496,13 +501,6 @@ func _on_resized() -> void:
 func _build_ui() -> void:
 	_is_landscape = _viewport_is_landscape()
 	_layout = LevelLayout.compute(get_viewport_rect().size)
-	if _is_landscape and _endless != null:
-		# Endless uses a score plate where campaign levels show stars. Place the
-		# bubble in the open header band between that plate and the logo instead.
-		var rects: Dictionary = _layout["rects"]
-		var bubble_left: float = rects["score_pill"].end.x + 4.0
-		var bubble_right: float = rects["logo"].position.x - 2.0
-		rects["instruction_area"] = Rect2(bubble_left, 3.0, maxf(36.0, bubble_right - bubble_left), 28.0)
 	_prewarm_layout_frames()
 	# The rebuild frees the help overlay too, so undo the pause it applied.
 	if _help_shown and controller != null:
@@ -573,10 +571,7 @@ func _build_ui() -> void:
 
 func _prewarm_layout_frames() -> void:
 	# Decode, crop and bake every layout-dependent painted panel before the first game render.
-	var board_rect := _rect("board_frame")
-	var board_path := V2_BOARD_FRAME_ART if _is_landscape else BOARD_FRAME_PORTRAIT_ART
-	UiHelpers.alpha_nine_patch(
-		UiHelpers.hires_texture(board_path), board_rect.size, BOARD_FRAME_BORDER_MAX)
+	UiHelpers.hires_texture(BOARD_FRAME_HQ_ART)
 	UiHelpers.trimmed_nine_patch(
 		UiHelpers.hires_texture(RESERVE_FIELD_ART), _rect("reserve").size,
 		RESERVE_FIELD_MARGINS, "", true)
@@ -645,12 +640,12 @@ func _place_mascot() -> void:
 		# Editor-tuned landscape box is local to BoardFrame. Mascot draws every base
 		# portrait, expression and the bunny rig into this same box, preserving the
 		# alpha-bound normalisation across all moods.
-		var hero_rect := LevelLayout.LANDSCAPE_HERO_RECT
-		mascot.position = hero_rect.position
+		var hero_rect: Rect2 = _layout.get("hero_rect", LevelLayout.LANDSCAPE_HERO_RECT)
 		mascot.size = hero_rect.size
-		mascot.free_bounds = Rect2()
-		# The clear header band above the frame keeps speech out of the dealt cards.
-		mascot.side_bubble_bounds = _rect("instruction_area")
+		mascot.global_position = hero_rect.position + get_global_rect().position
+		# The hero fills the left column: the bubble floats over the empty Clearing Zone bar instead.
+		mascot.free_bounds = _rect("instruction_area")
+		mascot.side_bubble_bounds = Rect2()
 	else:
 		# Portrait: the hero stands on the left edge (partly off-screen), in front of the board
 		# frame and behind the deck/powers/zone panels; the cards start to her right.
@@ -868,7 +863,11 @@ func _build_hud(parent: Control) -> void:
 	_place(hud, _layout["hud"])
 	parent.add_child(hud)
 
-	var back := _make_icon_button("BackButton", _back_arrow_texture(), _rect("back"), true, 2.0)
+	# Portrait header icons are small (the 44 px touch area stays); landscape keeps its badges.
+	# (Landscape too: small icons inside 44 px touch areas; its back arrow only has 26 px of width.)
+	var header_inset := PORTRAIT_HEADER_ICON_INSET if not _is_landscape else 10.0
+	var back_inset := header_inset if not _is_landscape else 11.0
+	var back := _make_icon_button("BackButton", _back_arrow_texture(), _rect("back"), true, back_inset)
 	(back.get_node("Icon") as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	back.pressed.connect(_on_back)
 	hud.add_child(back)
@@ -903,13 +902,13 @@ func _build_hud(parent: Control) -> void:
 
 	# The gear opens the in-game settings; it has the sound toggle's footprint and style.
 	var gear_texture := UiHelpers.hires_texture(V2_GEAR_ART)
-	var gear := _make_icon_button("SettingsButton", gear_texture, _rect("gear"), true, 3.0)
+	var gear := _make_icon_button("SettingsButton", gear_texture, _rect("gear"), true, header_inset if header_inset > 0.0 else 3.0)
 	gear.tooltip_text = Localizer.t("settings")
 	gear.pressed.connect(_on_settings)
 	hud.add_child(gear)
 
 	_sound_icon = null
-	var sound := _make_icon_button("SoundButton", _sound_texture(), _rect("sound"), true, 2.0)
+	var sound := _make_icon_button("SoundButton", _sound_texture(), _rect("sound"), true, header_inset if header_inset > 0.0 else 2.0)
 	_sound_icon = sound.get_node("Icon") as TextureRect
 	_sound_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sound.pressed.connect(_on_sound_toggle)
@@ -995,7 +994,7 @@ func _build_hud_pills(hud: Control) -> void:
 		clock_shadow.name = "ClockShadow"
 		hud.add_child(clock_shadow)
 	hud.add_child(clock_pill)
-	timer_label = _make_pill_label(clock_pill, "00:00", 12, TEXT_PRIMARY, false, float(_layout["clock_text_inset"]))
+	timer_label = _make_pill_label(clock_pill, "00:00", int(_layout.get("clock_font", 12)), TEXT_PRIMARY, false, float(_layout["clock_text_inset"]))
 	if _layout.has("clock_text_rect"):
 		_place(timer_label, _layout["clock_text_rect"])
 	clock_pill.add_child(_make_art("Stopwatch", UiHelpers.hud_texture("icon_stopwatch"), _rect("stopwatch_in_pill"), true))
@@ -1026,13 +1025,15 @@ func _build_board_frame(parent: Control) -> void:
 	var inner := _rect("board_inner")
 	inner.position -= rect.position
 	var frame_art: Control = null
-	var frame_path := V2_BOARD_FRAME_ART if _is_landscape else BOARD_FRAME_PORTRAIT_ART
-	var frame_data := UiHelpers.alpha_nine_patch(
-		UiHelpers.hires_texture(frame_path), rect.size, BOARD_FRAME_BORDER_MAX)
-	if not frame_data.is_empty():
-		frame_data = _ensure_frame_border(frame_data, rect.size, 12)
-		inner = frame_data["inner"]
-		frame_art = _make_nine_patch_art("BoardArt", frame_data, rect)
+	# The HQ frame (both orientations) keeps its corners and centre ornaments undistorted at any aspect;
+	# the painted hole is the layout's board_inner (see LevelLayout.LANDSCAPE_FRAME_HOLE).
+	var hq_texture := UiHelpers.hires_texture(BOARD_FRAME_HQ_ART)
+	if hq_texture != null:
+		var hq_art := BoardFrameArt.new()
+		hq_art.name = "BoardArt"
+		hq_art.texture = hq_texture
+		_place(hq_art, Rect2(Vector2.ZERO, rect.size))
+		frame_art = hq_art
 	# The shade and card viewport must stay inside the painted border at all aspect ratios.
 	var safe_inner := inner.intersection(Rect2(Vector2(6.0, 6.0), rect.size - Vector2(12.0, 12.0)))
 	if safe_inner.has_area():
@@ -1049,23 +1050,19 @@ func _build_board_frame(parent: Control) -> void:
 	shade.color = BOARD_SHADE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var shade_rect := Rect2(Vector2.ZERO, rect.size).intersection(inner.grow(BOARD_SHADE_OVERDRAW))
-	if not _is_landscape:
-		# Portrait: the shade fills exactly the painted frame's inner hole (measured on the render:
-		# the carved rim's inner edge sits ~6.7 px in at the sides/bottom and ~8.7 px in at the top),
-		# tucked 0.3 px under the rim. The cards stay further in (BOARD_PAD), leaving a visible gap.
+	if true:
+		# The dark backing fills the painted hole exactly, whatever the aspect (and orientation). The
+		# frame art is drawn over it, so it tucks under the bevel and never shows outside the frame or
+		# over the copper corners; cards stay in the stricter hole (board_inner).
+		var hole_left := BoardFrameArt.HOLE_LEFT - 0.5
+		var hole_top := BoardFrameArt.HOLE_TOP - 0.5
+		var hole_right := BoardFrameArt.HOLE_RIGHT - 0.5
+		var hole_bottom := BoardFrameArt.HOLE_BOTTOM - 0.5
 		shade_rect = Rect2(
-			BOARD_HOLE_INSET.position,
-			rect.size - BOARD_HOLE_INSET.position - BOARD_HOLE_INSET.size)
-	if _is_landscape:
-		# The dark backing fills the painted hole exactly, whatever the landscape aspect (the editor
-		# tuning in "board_shade_target" is a fixed 444 px wide and stops short of the right rim on
-		# wide phones). The frame art is drawn over it, so it tucks under the bevel and never shows
-		# outside the frame or over the copper corners; cards stay in the stricter hole below.
-		shade_rect = Rect2(
-			BOARD_HOLE_INSET_LANDSCAPE.position,
+			Vector2(hole_left, hole_top),
 			Vector2(
-				maxf(0.0, rect.size.x - BOARD_HOLE_INSET_LANDSCAPE.position.x - BOARD_HOLE_INSET_LANDSCAPE.size.x),
-				maxf(0.0, rect.size.y - BOARD_HOLE_INSET_LANDSCAPE.position.y - BOARD_HOLE_INSET_LANDSCAPE.size.y)))
+				maxf(0.0, rect.size.x - hole_left - hole_right),
+				maxf(0.0, rect.size.y - hole_top - hole_bottom)))
 	_place(shade, shade_rect)
 	frame.add_child(shade)
 	if frame_art != null:
@@ -1440,8 +1437,8 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(content_row)
 	content_row.add_child(icon_box)
-	if _is_landscape:
-		# The landscape cells are narrow: the stock is a badge on the icon's lower-right corner
+	if _is_landscape or button_size.x < 52.0:
+		# Narrow cells (landscape, and the compact portrait Powers between the big decks): the stock is a badge on the icon's lower-right corner
 		# (dark outline for legibility), so the icon alone is centred and the plate keeps its margin.
 		count_lbl.add_theme_font_size_override("font_size", 11)
 		count_lbl.add_theme_constant_override("outline_size", 4)
@@ -1450,6 +1447,8 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 		count_lbl.size = Vector2(22.0, 14.0)
 		count_lbl.position = Vector2(icon_size - 22.0 + 2.0, icon_size - 14.0 - 4.0)
 		icon_box.add_child(count_lbl)
+		# Centre the icon + badge group (the badge hangs ~12 px right of the icon art), not just the icon.
+		content_row.offset_right = -10.0
 	else:
 		content_row.add_child(count_lbl)
 	btn.set_meta("count_label", count_lbl)
@@ -1471,10 +1470,14 @@ func _make_deck_button(deck_id: String) -> Button:
 	return btn
 
 func _deck_card_size() -> Vector2:
-	return DECK_CARD_SIZE * (LANDSCAPE_DECK_CARD_SCALE if _is_landscape else 1.0)
+	return DECK_CARD_SIZE * _deck_card_scale()
 
 func _deck_pile_edge_step() -> float:
-	return PILE_EDGE_STEP * (LANDSCAPE_DECK_CARD_SCALE if _is_landscape else 1.0)
+	return PILE_EDGE_STEP * _deck_card_scale()
+
+# Both orientations size the pile from the layout (portrait: big decks near the thumbs).
+func _deck_card_scale() -> float:
+	return float(_layout.get("deck_card_scale", LANDSCAPE_DECK_CARD_SCALE if _is_landscape else 1.0))
 
 # The pile shows its back-card edges, but only the face card is the clickable hit area.
 func _deck_pile_size() -> Vector2:
@@ -1491,6 +1494,7 @@ func render() -> void:
 	var position_scale: Vector2 = layout["position_scale"]
 	var grid_positions: Dictionary = layout["grid_positions"]
 	var card_size := Vector2(_card_size, _card_size) * scale * BOARD_CARD_SCALE
+	_update_zone_card_boost(card_size.x)
 	_show_layout_warning_if_needed()
 
 	var depths := _blocked_depths()
@@ -1520,14 +1524,22 @@ func render() -> void:
 			_remove_cached_node(_board_nodes, card_id)
 
 	var zone_card_size := _zone_card_size()
+	# The tutorial/reaction bubble floats over the Clearing Zone bar: once cards land there it must not hide them.
+	if mascot != null and not controller.zone.cards.is_empty():
+		var bubble_rect := mascot.bubble_global_rect()
+		if not bubble_rect.has_area() and mascot.bubble_active():
+			bubble_rect = mascot.free_bounds  # still waiting to be placed: it will land inside the free band
+		if bubble_rect.has_area() and bubble_rect.intersects(Rect2(_rect("zone_cards").position + get_global_rect().position, _rect("zone_cards").size)):
+			mascot.hide_bubble(true)
 	# Fill the whole bar: distribute the leftover width into the slot step. When the seven
 	# larger cards do not fit, the step goes negative so they overlap and still occupy one
 	# row (the container's ALIGNMENT_CENTER keeps the overlapped row centred).
 	var slots := maxi(1, controller.clearing_capacity)
 	var gap := int(_layout["zone_h_separation"])
-	if _is_landscape and slots > 1:
+	var per_row := mini(slots, maxi(1, int(_layout.get("zone_columns", slots))))
+	if per_row > 1:
 		var usable: float = zone_container.size.x
-		gap = floori((usable - slots * zone_card_size.x) / float(slots - 1))
+		gap = floori((usable - per_row * zone_card_size.x) / float(per_row - 1))
 		if gap > 0:
 			gap = maxi(2, gap)
 	zone_container.add_theme_constant_override("h_separation", gap)
@@ -1930,7 +1942,25 @@ func _reserve_layout(count: int) -> Dictionary:
 	return {"size": Vector2(side, side), "positions": positions}
 
 func _zone_card_size() -> Vector2:
-	return _layout["zone_card_size"]
+	var base: Vector2 = _layout["zone_card_size"]
+	if _is_landscape and _zone_card_boost > base.x:
+		return Vector2(_zone_card_boost, _zone_card_boost)
+	return base
+
+# Landscape: zone cards track the Board's cards (>= ~88%) while the Board's are bigger than the zone's
+# base size, up to LevelLayout.LANDSCAPE_ZONE_CARD_SIDE_MAX; they float higher over the bar.
+func _update_zone_card_boost(board_card_px: float) -> void:
+	if not _is_landscape or zone_container == null:
+		_zone_card_boost = 0.0
+		return
+	var base: Vector2 = _layout["zone_card_size"]
+	_zone_card_boost = clampf(floorf(board_card_px * ZONE_CARD_BOARD_RATIO), base.x, LevelLayout.LANDSCAPE_ZONE_CARD_SIDE_MAX)
+	var side := maxf(base.x, _zone_card_boost)
+	var bar := _rect("zone")
+	var slots := _rect("zone_cards")
+	zone_container.custom_minimum_size = Vector2(0.0, side)
+	zone_container.position.y = (bar.size.y - side) * 0.5
+	zone_container.size = Vector2(slots.size.x, side)
 
 func _board_layout() -> Dictionary:
 	# Scale the whole set of square faces into the clipped interior. The frame's inner
@@ -4693,7 +4723,8 @@ func _play_intro() -> void:
 	await get_tree().create_timer(INSTRUCTION_SECONDS + 0.25).timeout
 	if _ended or not is_inside_tree() or mascot == null or not is_instance_valid(mascot):
 		return
-	if not mascot.bubble_global_rect().has_area():
+	# bubble_active() also covers a bubble that is still waiting to be placed (alpha 0 for a few frames).
+	if not mascot.bubble_active():
 		mascot.say("intro")
 
 func _show_error(msg: String) -> void:

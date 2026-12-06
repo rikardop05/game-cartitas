@@ -75,6 +75,13 @@ func _run_case(game, view: Dictionary, mascot_on: bool, locale: String, keys: Ar
 		_errors.append("%s: no LevelScreen" % tag)
 		return
 	await _frames(20)
+	# The level-name intro runs on wall-clock timers and then says the how-to line itself; wait for
+	# it so that line cannot replace the bubble this test is measuring (it did under heavy load).
+	for i in 600:
+		if scene.find_child("IntroOverlay", true, false) == null:
+			break
+		await process_frame
+	await _frames(8)
 	var viewport: Rect2 = scene.get_viewport_rect()
 	var inner: Rect2 = LevelLayout.compute(viewport.size)["rects"]["board_inner"]
 	var mascot = scene.get("mascot")

@@ -130,13 +130,17 @@ var prewarm_only := false
 var prewarm_complete := false
 var _snap_controls_before := true
 
-func _ready() -> void:
-	theme = UiHelpers.warm_theme()
-	# The parallax layers move by fractions of a design pixel per frame. With the viewport's
-	# snap-controls-to-pixels on (default) Godot rounds each Control to a whole pixel and the
-	# parallax advances in a few visible steps instead of smoothly.
+# The parallax layers move by fractions of a design pixel per frame. With the viewport's
+# snap-controls-to-pixels on (default) Godot rounds each Control to a whole pixel and the
+# parallax advances in a few visible steps instead of smoothly. This runs on EVERY enter: the
+# loading screen pre-warms the menu, removes it and adds it to the root again, and _exit_tree
+# restores the flag in between, so setting it only in _ready would leave the first menu snapped.
+func _enter_tree() -> void:
 	_snap_controls_before = get_viewport().gui_snap_controls_to_pixels
 	get_viewport().gui_snap_controls_to_pixels = false
+
+func _ready() -> void:
+	theme = UiHelpers.warm_theme()
 	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
 	_menu_background_path = _pick_session_menu_background()
 	resized.connect(_on_viewport_resized)

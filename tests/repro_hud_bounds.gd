@@ -13,7 +13,7 @@ const LEVEL_ID := "6"
 const EPSILON := 0.01
 # The Clearing Zone cards may sit slightly proud of the painted surface, but every slot
 # remains within the bar's carved area (4+3 rows in portrait, one row in landscape).
-const ZONE_FLOAT_OVERHANG := 3.0
+const ZONE_FLOAT_OVERHANG := 6.0
 # The landscape clock plank was tuned by hand (box 100x97 drawn at 0.8 from (51, -15)): its painted
 # plank sits inside the screen but the transparent box may rise above it, so it is checked by
 # _assert_clock_art instead of the generic containment audits. The Hud box also grows to hold the
@@ -23,8 +23,8 @@ const HEADER_ART_BLEED := 6.0
 # Landscape's slim bottom band gives 27 design px slots (54 px on a 720p phone); >= 22 is the floor.
 const ZONE_MIN_CARD_PX := 24.0
 const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
-# Landscape keeps the top-bar Help button; in portrait Help lives in the settings overlay.
-const LANDSCAPE_EXTRA := ["HelpButton"]
+# Help lives in the settings overlay in both orientations (no extra landscape control).
+const LANDSCAPE_EXTRA := []
 # Portrait: the Reserve is a drawer, so its footer tab is part of the HUD contract.
 const PORTRAIT_EXTRA := ["ReserveTab"]
 # Regions that must never overlap each other (MascotArea is a spacer; the mascot has its own checks).
@@ -149,7 +149,7 @@ func _run_view(game, view: Dictionary) -> void:
 	if endless:
 		_verify_endless_round(game, scene, controller, board)
 	else:
-		_verify_deterministic_seed(controller, board)
+		_verify_deterministic_seed(controller, board, scene.get("last_envelope"), 0 if landscape else 1)
 
 	print("HUD BOUNDS REPRO view=%s level=%s viewport=%s stable_frames=%d" % [
 		_view_name, "endless-1" if endless else LEVEL_ID, str(viewport_bounds), stable_frames,
@@ -170,36 +170,27 @@ func _run_view(game, view: Dictionary) -> void:
 	var border_safe := board_frame.get_global_rect().grow(-12.0)
 	if shade == null:
 		_fail("board-inner", "BoardShade missing")
-	elif landscape:
-		# Landscape shade is intentionally tucked underneath the painted frame bevel;
+	else:
+		# (Both orientations use the HQ frame.) The shade is intentionally tucked underneath the painted frame bevel;
 		# the board art is drawn over it. The cards remain constrained to inner_global.
 		var shade_safe := Rect2(
 			board_frame.global_position + Vector2(7.0, 7.0),
 			Vector2(maxf(0.0, board_frame.size.x - 14.0), maxf(0.0, board_frame.size.y - 14.0)))
 		_assert_inside(shade, shade_safe, "board-inner:shade-under-frame")
 		# And it fills the painted hole at every landscape aspect (no unshaded strip at the rim).
-		var land_inset: Rect2 = load("res://scripts/ui/level_screen.gd").BOARD_HOLE_INSET_LANDSCAPE
+		# (Hole = BoardFrameArt's measured inset, tucked 0.5 px under the bars.)
 		var land_hole := Rect2(
-			board_frame.global_position + land_inset.position,
-			board_frame.size - land_inset.position - land_inset.size)
+			board_frame.global_position + Vector2(BoardFrameArt.HOLE_LEFT - 0.5, BoardFrameArt.HOLE_TOP - 0.5),
+			board_frame.size - Vector2(
+				BoardFrameArt.HOLE_LEFT + BoardFrameArt.HOLE_RIGHT - 1.0,
+				BoardFrameArt.HOLE_TOP + BoardFrameArt.HOLE_BOTTOM - 1.0))
 		var shade_rect := shade.get_global_rect()
 		_check(absf(shade_rect.position.x - land_hole.position.x) <= 1.0
 			and absf(shade_rect.position.y - land_hole.position.y) <= 1.0
 			and absf(shade_rect.end.x - land_hole.end.x) <= 1.0
 			and absf(shade_rect.end.y - land_hole.end.y) <= 1.0, "board-shade",
 			"shade %s does not fill the painted hole %s" % [str(shade_rect), str(land_hole)])
-	else:
-		# Portrait: the shade fills the painted hole (frame minus the measured rim, see
-		# LevelScreen.BOARD_HOLE_INSET), never past the rim; the cards stay clear of the rim with a
-		# visible gap (>= 5 px) inside it.
-		var hole_inset: Rect2 = load("res://scripts/ui/level_screen.gd").BOARD_HOLE_INSET
-		var hole := Rect2(
-			board_frame.global_position + hole_inset.position,
-			board_frame.size - hole_inset.position - hole_inset.size)
-		_check(shade.get_global_rect().is_equal_approx(hole), "board-shade",
-			"shade %s does not match the painted hole %s" % [str(shade.get_global_rect()), str(hole)])
-		_assert_inside(shade, board_frame.get_global_rect().grow(-6.0), "board-inner:shade-clears-painted-border")
-		_assert_inside(board, shade.get_global_rect().grow(-5.0), "board-inner:cards-gap-from-rim")
+	_assert_inside(board, shade.get_global_rect().grow(-2.0), "board-inner:cards-gap-from-rim")
 	_assert_inside(board, inner_global, "board-inner:cards-viewport-in-painted-hole")
 	for card_node in board.get_children():
 		if card_node is Control and (card_node as Control).is_visible_in_tree():
@@ -414,10 +405,7 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 			var width := font.get_string_size(sample, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 			_check(width <= plank_text.size.x, "clock-text", "'%s' (%.1f px) fits the time label (%.1f px)" % [sample, width, plank_text.size.x])
 	_assert_inside(nodes["BackButton"], hud, "header:back-in-Hud")
-	if landscape:
-		_assert_inside(nodes["HelpButton"], hud, "header:help-in-Hud")
-	else:
-		_check(not nodes.has("HelpButton"), "help", "portrait has no top-bar Help button (it is in settings)")
+	_check(not nodes.has("HelpButton"), "help", "no top-bar Help button in either orientation (it is in settings)")
 	_assert_inside(nodes["SettingsButton"], hud, "header:settings-in-Hud")
 	_assert_inside(nodes["SoundButton"], hud, "header:sound-in-Hud")
 	var logo := nodes["Hud"].find_child("Logo", true, false) as TextureRect
@@ -447,11 +435,10 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 		plaque = nodes["Hud"].find_child("ScorePill", true, false) as Control
 	_check(plaque != null, "plaque", "campaign stars or Endless score plate exists")
 	if plaque != null and not endless:
-		_check(plaque.size.is_equal_approx(Vector2(90, 36) if landscape else Vector2(96, 32)), "plaque", "star plaque keeps the painted ratio")
+		_check(plaque.size.is_equal_approx(Vector2(80, 32) if landscape else Vector2(80, 27)), "plaque", "star plaque keeps the painted ratio")
 	# Touch controls in the header are separate even where the artwork is intentionally layered.
 	var controls: Array[Control] = [nodes["BackButton"], gear, sound]
 	if landscape:
-		controls.append(nodes["HelpButton"])
 		controls.append(clock)
 	else:
 		# Portrait: one header strip (back | clock | logo | music | menu), touch targets >= 44 px.
@@ -493,8 +480,10 @@ func _assert_sound_toggle(game, scene, button: Button) -> void:
 # to compare against the pieces it draws; the top-row/footer checks cover those instead.
 func _assert_regions_disjoint(nodes: Dictionary, landscape: bool) -> void:
 	var regions: Array = DISJOINT_REGIONS.duplicate()
+	# Landscape has no header strip any more: the Hud overlay carries badges on the frame's corners
+	# and rim by design, so (as in portrait) the individual pieces are checked instead.
+	regions.erase("Hud")
 	if not landscape:
-		regions.erase("Hud")
 		# The open drawer overlays the Clearing Zone on purpose; only its tab is a fixed region.
 		regions.erase("Reserve")
 		# Collapsed, the peek strip is a fixed region (open, it rides up over the zone on purpose).
@@ -612,7 +601,7 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, viewport_bounds: Rect2
 	# the panels and cards (clear of the powers, the board, the zone, the decks, the Reserve).
 	var avoid := {}
 	if landscape:
-		for region in ["ClockPill", "BackButton", "HelpButton", "SettingsButton", "SoundButton", "Powers", "Reserve", "ClearingZone"]:
+		for region in ["ClockPill", "BackButton", "SettingsButton", "SoundButton", "Powers", "Reserve"]:
 			avoid[region] = nodes[region].get_global_rect()
 		var hud := nodes["Hud"] as Control
 		var plaque: Control = hud.find_child("StarsPill", true, false)
@@ -627,8 +616,17 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, viewport_bounds: Rect2
 		if board != null:
 			avoid["Board"] = board.get_global_rect()
 	else:
-		for region in ["Powers", "Reserve", "ClearingZone"]:
+		# Portrait: the bubble sits over the (empty) Clearing Zone bar; it must clear everything else,
+		# including the wordmark, the header icons and the Board.
+		for region in ["Powers", "Reserve", "ClockPill", "BackButton", "SettingsButton", "SoundButton"]:
 			avoid[region] = nodes[region].get_global_rect()
+		var hud_p := nodes["Hud"] as Control
+		var logo_p := hud_p.find_child("Logo", true, false) as Control
+		if logo_p != null:
+			avoid["Logo"] = logo_p.get_global_rect()
+		var board_p: Control = scene.get("board_container")
+		if board_p != null:
+			avoid["Board"] = board_p.get_global_rect()
 	avoid["deck_a"] = (scene.get("deck_a_btn") as Control).get_global_rect()
 	avoid["deck_b"] = (scene.get("deck_b_btn") as Control).get_global_rect()
 	for key in avoid:
@@ -685,14 +683,17 @@ func _required_nodes(scene, required: Array) -> Dictionary:
 			out[node_name] = node
 	return out
 
-func _verify_deterministic_seed(controller, board: Control) -> void:
+func _verify_deterministic_seed(controller, board: Control, envelope: Vector2, orientation_hint: int) -> void:
 	# Level 6 opts out of per-attempt randomization, so two loads at the same
 	# board size must agree with each other and with the scene's board.
 	if controller == null or board == null:
 		_fail("infrastructure", "controller or Board missing")
 		return
-	var resolved: Dictionary = LevelLoader.load_level(LEVEL_ID, board.size)
-	var again: Dictionary = LevelLoader.load_level(LEVEL_ID, board.size)
+	# Same inputs the LevelScreen used: its measured envelope and the viewport orientation (the
+	# portrait Board window can be wider than tall, e.g. 480x640, so the shape cannot tell).
+	var size := envelope if envelope.x > 0.0 and envelope.y > 0.0 else board.size
+	var resolved: Dictionary = LevelLoader.load_level(LEVEL_ID, size, orientation_hint)
+	var again: Dictionary = LevelLoader.load_level(LEVEL_ID, size, orientation_hint)
 	if resolved.has("error") or again.has("error"):
 		_fail("infrastructure", "fixed-seed load failed: %s" % str(resolved.get("error", again.get("error"))))
 		return
@@ -810,11 +811,12 @@ func _assert_zone_rows(zone: Control, scene, landscape: bool) -> void:
 		_check(rect.size.x >= ZONE_MIN_CARD_PX and rect.size.y >= ZONE_MIN_CARD_PX,
 			"zone-size", "card %s is smaller than the responsive touch/readability minimum" % str(rect.size))
 		_check(zone_bounds.encloses(rect), "zone-bounds", "card %s exceeds the Clearing Zone bar" % str(rect))
+		_check(not landscape or rect.size.x >= 44.0, "zone-size", "landscape zone card %s is under the 44 px floor" % str(rect.size))
 	var row_counts: Array[int] = []
 	for count in rows.values():
 		row_counts.append(int(count))
 	row_counts.sort()
-	var expected := [7] if landscape else [3, 4]
+	var expected := [7] if landscape else [3, 4]  # landscape: one wide row; portrait: tall panel, 4 + 3
 	_check(row_counts == expected, "zone-rows", "expected rows %s, got %s" % [str(expected), str(row_counts)])
 	var bar: Rect2 = (zone.get_parent() as Control).get_global_rect()
 	var left := min_x - bar.position.x

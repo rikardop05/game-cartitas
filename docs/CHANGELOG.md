@@ -1,5 +1,11 @@
 # Changelog — Cartitas Infinity
 
+## Board preenche a moldura: teto de carta + espalhar — 2026-12
+
+- **Regra:** o Board cobre 100% da moldura (largura e altura) em paisagem e retrato. A carta tem teto por orientação (`BoardEnvelope.card_cap()`: 60 px paisagem, 50 px retrato, coerente com a carta da Clearing Zone); Levels cheios mantêm a maior carta possível, Levels com poucas cartas chegam ao teto e **espalham** grupos/pilhas pela moldura (`BoardSpread`), sem mudar nenhuma relação de bloqueio/apoio, solvabilidade, `free_ratio` nem cartas/tipos/objetivos. Sem condicional por Level.
+- **Derivação/geração:** varredura com cobertura da moldura (`_scan` com `require_fill`, `_sweep_capped`), crescimento da base guiado para tocar os quatro lados (`BoardSpec.span`), portão de cobertura no gerador (`FILL_GATE`), métricas `frame_fill` e `spread_factor`. Tempos < 1 s nos envelopes canônicos.
+- **Testes:** `test_board_spread`, `test_landscape_boards_cover_the_whole_frame`, contratos de carta por teto; `tests/probe_landscape_fill.gd` (tabela de preenchimento). Capturas `fill_*` em `docs/visual-reference/landscape_hud/`.
+
 ## Troca de assets: Loading, mapa e personagens — 2026-12
 
 - **Loading:** a animação do sapo (`frog_sheet.png`, removida) deu lugar a duas animações de 6 quadros a 10 fps (`loading_sheet.png` gata sacerdotisa e `loading_sheet2.png` coelha cavaleira, geradas de `Loading.gif`/`Loading2.gif` com alpha) e ao letreiro `loading_text.png`. Cinco composições da referência do usuário (paisagem: gata pequena no canto, gata média centralizada, coelha grande no canto; retrato: gata e coelha centralizadas com o letreiro abaixo) rotacionam por orientação, sem repetir a anterior. Os fundos pintados (`loading_bg_*`) continuam rotacionando como antes; o fundo cinza das referências só mostrava tamanho e posição (`LoadingScreen.USE_PAINTED_BACKGROUND = false` liga o fundo liso `#1b1b1b`). Capturas em `docs/visual-reference/loading/` (tiradas no fundo liso).

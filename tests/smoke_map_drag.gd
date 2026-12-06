@@ -20,9 +20,16 @@ func _run() -> void:
 		quit(1)
 		return
 	var saved_progress = game.progress
+	var saved_settings: Dictionary = game.settings.duplicate()
 	game.progress = ProgressManager.new()
 	Input.emulate_mouse_from_touch = true
+	# Hermetic: the design size follows the saved orientation setting, and the developer's real save
+	# may be landscape (a 360x640 window then expands the viewport to 640x1138 and every drag
+	# distance is scaled). Force portrait without writing the real save.
+	game.settings["orientation"] = "portrait"
+	game.apply_orientation()
 	root.size = Vector2i(360, 640)
+	game.sync_content_scale()
 	_map = load("res://scripts/ui/level_select_map.gd").new()
 	_map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_map)
@@ -30,6 +37,7 @@ func _run() -> void:
 		await process_frame
 	await _scenario()
 	game.progress = saved_progress
+	game.settings = saved_settings
 	if _failures.is_empty():
 		print("SMOKE OK")
 		quit(0)

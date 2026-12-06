@@ -139,7 +139,7 @@ func test_difficulty_progression_is_perceivable() -> void:
 		var cfg := DifficultyProfile.for_level(n)
 		Assert.is_true(cfg.board_cards() >= prev_cards, "level %d cards do not shrink" % n)
 		Assert.is_true(cfg.board_types.size() >= prev_types, "level %d types do not shrink" % n)
-		Assert.is_true(cfg.layers >= prev_layers, "level %d layers do not shrink" % n)
+		Assert.is_true(cfg.layers >= prev_layers - 1, "level %d layers do not collapse (derived per envelope)" % n)
 		Assert.is_true(cfg.free_ratio <= prev_free + 0.021, "level %d does not start much freer than level %d" % [n, n - 1])
 		prev_cards = cfg.board_cards()
 		prev_types = cfg.board_types.size()

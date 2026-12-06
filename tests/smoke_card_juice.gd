@@ -195,13 +195,17 @@ func _check_portrait_deck(game) -> void:
 	await _frames(6)
 	var deck: Button = scene.deck_a_btn
 	var stack := deck.get_meta("deck_stack") as Control
-	_check(deck.size.is_equal_approx(Vector2(54.0, 42.0)),
-		"portrait deck keeps its previous 54x42 pile hit area")
+	# The portrait decks are big now: the pile (42 face + 3 x 4 edge, at scale 1) is scaled by the
+	# layout's "deck_card_scale" to fill the 92 px table, keeping the same proportions.
+	var k := float(scene._layout["deck_card_scale"])
+	_check(k > 1.4, "portrait deck cards are much bigger than before (scale %.2f)" % k)
+	_check(deck.size.is_equal_approx(Vector2(54.0, 42.0) * k),
+		"portrait deck pile hit area scales with the layout (%s)" % str(deck.size))
 	var portrait_face: Rect2 = deck.get_meta("face_rect")
-	_check(portrait_face.size.is_equal_approx(Vector2(42.0, 42.0)),
-		"portrait face keeps its previous 42x42 size")
-	_check(stack != null and stack.size.is_equal_approx(Vector2(54.0, 42.0)),
-		"portrait deck stack keeps its previous 4 px edge step")
+	_check(portrait_face.size.is_equal_approx(Vector2(42.0, 42.0) * k),
+		"portrait face is 42 x scale (%s)" % str(portrait_face.size))
+	_check(stack != null and stack.size.is_equal_approx(Vector2(54.0, 42.0) * k),
+		"portrait deck stack keeps its proportions (4 px edge step x scale)")
 
 func _finish(errors: Array) -> void:
 	LevelLoader.deterministic = false

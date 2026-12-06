@@ -7,23 +7,54 @@ extends RefCounted
 
 const FRAME_MARGIN := 12.0
 const LAND_FRAME_ASPECT := 1.5
-# Landscape bottom band (slim Reserve plate + Clearing Zone bar), see _landscape.
-const LANDSCAPE_BOTTOM_BAND := 42.0
+# Landscape has no top HUD strip: clock/back sit left of the frame, stars on its top rim, logo/menu top
+# right. The Board frame spans from LANDSCAPE_FRAME_TOP down to LANDSCAPE_BOARD_BOTTOM_BAND px above
+# the screen bottom (the Clearing Zone cards float just below it).
+const LANDSCAPE_FRAME_TOP := 4.0
+const LANDSCAPE_FRAME_LEFT_RATIO := 0.13
+const LANDSCAPE_FRAME_LEFT_MIN := 92.0
+## The Board stops this far before the Powers column so the wordmark (100 px wide) never covers the window.
+const LANDSCAPE_LOGO_ROOM := 16.0
+const LANDSCAPE_LOGO_WIDTH := 92.0
+const LANDSCAPE_POWERS_GAP := 4.0
+## Painted hole of board_frame_hq.png at BoardFrameArt.SCALE, rounded outwards so cards clear the bars.
+const LANDSCAPE_FRAME_HOLE := Vector4(14.0, 17.0, 14.0, 17.0) # left, top, right, bottom
+# Landscape bottom band (Reserve plate + Clearing Zone bar side by side), see _landscape.
+## Top of the Reserve plate / bottom of the left deck table, measured up from the screen bottom.
+const LANDSCAPE_BOTTOM_BAND := 45.0
+## The Board frame ends this far above the screen bottom (just over the floating zone cards).
+const LANDSCAPE_BOARD_BOTTOM_BAND := 61.0
 const LANDSCAPE_BOARD_GAP := 4.0
 const LANDSCAPE_RESERVE_HEIGHT := 40.0
-const LANDSCAPE_RESERVE_WIDTH := 160.0
-const LANDSCAPE_ZONE_HEIGHT := 40.0
-const LANDSCAPE_ZONE_MAX_WIDTH := 372.0
+const LANDSCAPE_RESERVE_WIDTH := 118.0
+const LANDSCAPE_ZONE_HEIGHT := 52.0
+const LANDSCAPE_ZONE_LEFT_RATIO := 0.31
+const LANDSCAPE_ZONE_MAX_WIDTH := 420.0
 const LANDSCAPE_ZONE_BOTTOM_MARGIN := 4.0
 ## Zone cards are a little taller than the bar (they float over it, casting a shadow on the wood).
-const LANDSCAPE_ZONE_CARD_SIDE := 44.0
-const CLOCK_SCALE_LANDSCAPE := 0.8
+## Never smaller than 44 px; keep >= ~88% of the Board's card (see render() / the layout test).
+const LANDSCAPE_ZONE_CARD_SIDE := 50.0
+## Zone cards grow with the Board's cards (>= 90%) up to this side, floating higher over the bar.
+const LANDSCAPE_ZONE_CARD_SIDE_MAX := 60.0
+const CLOCK_SCALE_LANDSCAPE := 0.74
+## Landscape hero (screen coordinates, may bleed off the left/bottom edges): as tall as the screen,
+## her head in the left column and her cape reaching ~40 px into the Board frame (cards draw above her).
+const LANDSCAPE_HERO_ASPECT := 276.895 / 361.135
+const LANDSCAPE_HERO_FRAME_OVERLAP := 6.0
+## The face sits ~46%..74% across her box (measured on the wolf, rabbit and cat art): the box is narrow enough
+## that its left 46% (face edge) stays on screen: right edge (~112) - 0.54 * width >= ~10.
+const LANDSCAPE_HERO_WIDTH := 176.0
+const LANDSCAPE_HERO_FACE_LEFT := 0.46
+## The hero starts below the stacked back arrow + clock in the left column.
+const LANDSCAPE_HERO_TOP := 100.0
 const LANDSCAPE_BOARD_SHADE_TARGET := Vector2(444.055, 220.68)
-const LANDSCAPE_STOPWATCH_RECT := Rect2(-15.935, 19.125, 56.85, 53.695)
-const LANDSCAPE_HERO_RECT := Rect2(-207.835, -14.275, 276.895, 361.135)
+## The tuned stopwatch badge, enlarged 17% about its centre (bigger ring without a longer plank).
+const LANDSCAPE_STOPWATCH_RECT := Rect2(-23.9, 11.6, 72.8, 68.7)
+## Local to the Board frame; only its right ~118 px show beside the frame (the rest bleeds off-screen).
+const LANDSCAPE_HERO_RECT := Rect2(-243.0, -14.275, 276.895, 361.135)
 const LANDSCAPE_DECK_TABLE_SIZE := Vector2(71.0, 71.0)
-const LANDSCAPE_DECK_A_TABLE_OFFSET := Vector2(14.68, -2.15)
-const LANDSCAPE_DECK_B_TABLE_OFFSET := Vector2(-12.14, -7.22)
+const LANDSCAPE_DECK_A_TABLE_OFFSET := Vector2(4.0, -2.15)
+const LANDSCAPE_DECK_B_TABLE_OFFSET := Vector2(-10.0, -7.22)
 
 static func compute(viewport_size: Vector2) -> Dictionary:
 	var size := Vector2(maxf(1.0, viewport_size.x), maxf(1.0, viewport_size.y))
@@ -41,16 +72,36 @@ const RESERVE_ART_ASPECT := 1829.0 / 741.0
 const RESERVE_BOX_HEIGHT := 100.0
 const RESERVE_PEEK := 24.0
 const FOREGROUND_Z := 8
+## Portrait footer numbers (design px): wide low Clearing Zone, big decks with compact Powers between.
+const PORTRAIT_ZONE_ROW_INSET := 34.0
+const PORTRAIT_ZONE_CARD_MAX := 58.0
+const PORTRAIT_ZONE_HEIGHT := 120.0
+const PORTRAIT_ZONE_WIDTH_RATIO := 0.70
+const PORTRAIT_ZONE_LEFT_RATIO := 0.28
+## Gap between the zone bar and the deck/powers row below it.
+const PORTRAIT_ZONE_GAP := 12.0
+const PORTRAIT_BOARD_GAP := 4.0
+const PORTRAIT_DECK_SIDE := 92.0
+const PORTRAIT_POWERS_MIN_WIDTH := 150.0
+const PORTRAIT_POWERS_HEIGHT := 70.0
+const PORTRAIT_DECK_TABLE_MARGIN := 8.0
+const PORTRAIT_BOARD_TOP := 45.0
+## Wordmark art is 1748x866 (aspect ~2.02); it fills the header height left of the stars plaque.
+const PORTRAIT_LOGO_HEIGHT := 40.0
+const PORTRAIT_CLOCK_SIZE := Vector2(94.0, 40.0)
 
 static func _portrait(size: Vector2) -> Dictionary:
 	var w := size.x
 	var h := size.y
 	var edge := 8.0
-	var card_side := minf(58.0, maxf(32.0, (w - 48.0) / 4.0))
-	var zone_gap := 6.0
+	# Clearing Zone: ONE wide, low row (7 slots) under the Board; the cards float a little taller than
+	# the bar (like landscape) so the saved height goes to the Board and the decks.
+	var zone_gap := 2.0
 	var zone_cols := 4
-	var zone_row_width := zone_cols * card_side + (zone_cols - 1) * zone_gap
-	var zone_height := card_side * 2.0 + 18.0
+	var zone_height := PORTRAIT_ZONE_HEIGHT
+	var zone_width := floorf(w * PORTRAIT_ZONE_WIDTH_RATIO)
+	var card_side := clampf(floorf(minf((zone_width - 24.0) / float(zone_cols) - zone_gap, (zone_height - 6.0 - zone_gap) * 0.5)), 32.0, PORTRAIT_ZONE_CARD_MAX)
+	var zone_row_width := card_side * zone_cols + zone_gap * (zone_cols - 1)
 	# The Reserve is a drawer: collapsed, the top RESERVE_PEEK px of its painted box peek over the
 	# screen bottom (card count on it); open, the box slides up over the lower Clearing Zone row.
 	var reserve_height := RESERVE_BOX_HEIGHT
@@ -58,25 +109,31 @@ static func _portrait(size: Vector2) -> Dictionary:
 	var reserve_x := (w - reserve_width) * 0.5
 	var reserve_tab := Rect2(reserve_x, h - RESERVE_PEEK, reserve_width, RESERVE_PEEK)
 	var reserve := Rect2(reserve_x, h - reserve_height - 6.0, reserve_width, reserve_height)
-	var zone_height_bottom := h - 28.0
-	var zone := Rect2(edge, zone_height_bottom - zone_height, w - edge * 2.0, zone_height)
-	var power_height := 58.0
-	var powers := Rect2(edge, zone.position.y - power_height - 6.0, w - edge * 2.0, power_height)
+	# Footer (bottom up): the Reserve tab peeks at the very bottom, the deck/powers row sits on it, the
+	# zone bar floats over the row's top edge gap, and the Board takes everything above.
+	var deck_side := minf(PORTRAIT_DECK_SIDE, (w - edge * 2.0 - PORTRAIT_POWERS_MIN_WIDTH - 10.0) * 0.5)
+	var deck_y := h - RESERVE_PEEK - 4.0 - deck_side
+	# The tall wooden panel sits right of the hero's strip (reference: ~12%..89% of the width).
+	var zone := Rect2(floorf(w * PORTRAIT_ZONE_LEFT_RATIO), deck_y - PORTRAIT_ZONE_GAP - zone_height, zone_width, zone_height)
+	var power_height := PORTRAIT_POWERS_HEIGHT
+	var powers := Rect2()
 	# The clock lives in the header, left of the stars plaque (second header row).
 	# One header strip: back | clock | logo | music | menu. The stars plaque straddles the top rim of
 	# the Board frame, so the frame starts right under the strip (board_top = plaque centre).
-	var clock := Rect2(46.0, 6.0, 86.0, 34.0)
-	var plaque := Rect2((w - 96.0) * 0.5, 31.0, 96.0, 32.0)
-	var board_top := plaque.position.y + plaque.size.y * 0.5
-	var board_bottom := powers.position.y - 4.0
+	# Compact header (~6% of the height): small icons inside 44 px touch areas, the wordmark grouped
+	# with music and menu on the right. The frame starts at PORTRAIT_BOARD_TOP; the (smaller) stars
+	# plaque is centred on its top rim, just under the wordmark.
+	var clock := Rect2(44.0, 0.0, PORTRAIT_CLOCK_SIZE.x, PORTRAIT_CLOCK_SIZE.y)
+	var board_top := PORTRAIT_BOARD_TOP
+	var plaque := Rect2((w - 80.0) * 0.5, board_top - 5.0, 80.0, 27.0)
+	# The floating zone cards end up to (card - bar)/2 above the bar: the Board stops just over them.
+	var board_bottom := zone.position.y - PORTRAIT_BOARD_GAP
 	var board := Rect2(edge, board_top, w - edge * 2.0, maxf(80.0, board_bottom - board_top))
-	var deck_side := 58.0
-	var deck_y := powers.position.y
 	var deck_a := Rect2(edge, deck_y, deck_side, deck_side)
 	var deck_b := Rect2(w - edge - deck_side, deck_y, deck_side, deck_side)
-	var panel_left := deck_a.end.x + 7.0
-	var panel_right := deck_b.position.x - 7.0
-	powers = Rect2(panel_left, deck_y, maxf(64.0, panel_right - panel_left), power_height)
+	var panel_left := deck_a.end.x + 5.0
+	var panel_right := deck_b.position.x - 5.0
+	powers = Rect2(panel_left, deck_y + deck_side - power_height, maxf(64.0, panel_right - panel_left), power_height)
 	var powers_inner := powers.grow(-5.0)
 	var button_gap := 2.0
 	var button_width := (powers_inner.size.x - button_gap * 2.0) / 3.0
@@ -88,25 +145,30 @@ static func _portrait(size: Vector2) -> Dictionary:
 			button_width,
 			powers_inner.size.y))
 	var zone_cards := Rect2(
-		(w - zone_row_width) * 0.5,
-		zone.position.y + 8.0,
+		zone.position.x + (zone_width - zone_row_width) * 0.5,
+		zone.position.y + (zone_height - (card_side * 2.0 + zone_gap)) * 0.5,
 		zone_row_width,
 		card_side * 2.0 + zone_gap)
 	var reserve_inner := reserve.grow(-5.0)
-	var logo := Rect2((w - 88.0) * 0.5, 0.0, 88.0, 34.0)
-	var back := Rect2(1.0, 1.0, 44.0, 44.0)
-	var sound := Rect2(w - 94.0, 1.0, 44.0, 44.0)
+	# Header, right group (as in the reference): logo, music, menu - tight, with 44 px touch areas.
+	var logo_width := floorf(PORTRAIT_LOGO_HEIGHT * 2.02)
+	var logo := Rect2(w - 88.0 - logo_width, 0.0, logo_width, PORTRAIT_LOGO_HEIGHT)
+	var back := Rect2(0.0, 0.0, 44.0, 44.0)
+	var sound := Rect2(w - 88.0, 0.0, 44.0, 44.0)
 	# Help lives in the settings overlay in portrait (no top-bar button).
 	var help := Rect2()
-	var gear := Rect2(w - 47.0, 1.0, 44.0, 44.0)
+	var gear := Rect2(w - 44.0, 0.0, 44.0, 44.0)
 	var title := Rect2()
-	var stopwatch := Rect2(3.0, 1.0, 32.0, 32.0)
+	var stopwatch := Rect2(1.0, 0.0, 40.0, 40.0)
 	# Endless: the run score plate takes the stars plaque's place.
 	var score := plaque
 	# Speech bubbles live in the header, right of the clock (over the wordmark and music/menu
 	# icons, which are never needed while it shows): there is no free band beside the Board in
 	# portrait, and a bubble inside it covered playable cards.
-	var instruction := Rect2(clock.end.x + 4.0, 2.0, w - clock.end.x - 8.0, 28.0)
+	# (The header has no free band any more: the wordmark and icons fill it.) The bubble sits over the
+	# Clearing Zone bar: it shows at the start of a Level/Round, when the zone is empty, and never
+	# covers the Board, the wordmark or the icons.
+	var instruction := Rect2(zone.position.x, zone.position.y - 4.0, zone.size.x, zone.size.y + 8.0)
 	var mascot := Rect2(0.0, board.position.y + 12.0, minf(116.0, w * 0.32), maxf(80.0, board.size.y - 24.0))
 	# The hero stands on the left edge, partly off-screen, from mid-board down to the deck row;
 	# she is drawn in front of the board frame but behind the deck/powers/zone panels (see
@@ -114,10 +176,16 @@ static func _portrait(size: Vector2) -> Dictionary:
 	# the viewport on purpose.
 	# Small on purpose: she lives mostly in the deck row and only peeks into the board's bottom
 	# corner, so the cards (drawn above her) never read against her art.
-	var hero_height := minf(h * 0.30, 190.0)
+	# She stands behind the Clearing Zone bar at the left: head and shoulders rise above the bar over
+	# the Board's bottom-left corner (cards draw above her), the bar and decks cover her legs.
+	# Her face must stay outside the Board window: the figure starts right under the Board frame, in the
+	# column left of the zone panel (the panel, decks and Reserve cover her legs); box right = panel left + 6.
+	var hero_height := 240.0
 	var hero_width := hero_height / 1.62
-	var hero := Rect2(-w * 0.12, deck_a.end.y + 4.0 - hero_height, hero_width, hero_height)
-	var frame_inner := board.grow(-FRAME_MARGIN)
+	var hero := Rect2(zone.position.x + 6.0 - hero_width, board.end.y + 2.0, hero_width, hero_height)
+	var frame_inner := Rect2(
+		board.position + Vector2(LANDSCAPE_FRAME_HOLE.x, LANDSCAPE_FRAME_HOLE.y),
+		board.size - Vector2(LANDSCAPE_FRAME_HOLE.x + LANDSCAPE_FRAME_HOLE.z, LANDSCAPE_FRAME_HOLE.y + LANDSCAPE_FRAME_HOLE.w))
 	var rects := {
 		"back": back,
 		"sound": sound,
@@ -144,7 +212,8 @@ static func _portrait(size: Vector2) -> Dictionary:
 		"instruction_area": instruction,
 	}
 	# The open drawer is a transient overlay on the zone, so only its tab is a fixed target.
-	var interactive: Array[Rect2] = [back, sound, gear, deck_a, deck_b, reserve_tab, zone_cards, board]
+	# The header touch areas (44 px) may brush the frame's carved top rim, so the Board target is its window.
+	var interactive: Array[Rect2] = [back, sound, gear, deck_a, deck_b, reserve_tab, zone_cards, frame_inner]
 	interactive.append_array(power_buttons)
 	return {
 		"orientation": "portrait",
@@ -159,18 +228,21 @@ static func _portrait(size: Vector2) -> Dictionary:
 		"zone_card_size": Vector2(card_side, card_side),
 		"zone_h_separation": zone_gap,
 		"zone_v_separation": zone_gap,
+		# The deck pile (face + PILE_MAX_EDGES edges, 54 px at scale 1) fills its table minus a margin.
+		"deck_card_scale": (deck_side - PORTRAIT_DECK_TABLE_MARGIN) / 54.0,
 		# The text is centred on the free wood: stopwatch badge right edge (35) .. plank rim (~82).
-		"clock_text_inset": 36.0,
+		"clock_text_inset": 42.0,
+		"clock_font": 18,
 	}
 
 static func _landscape(size: Vector2) -> Dictionary:
 	var w := size.x
 	var h := size.y
 	var edge := 8.0
-	var header_height := 48.0
-	# Slim bottom band (Reserve plate + Clearing Zone bar side by side) so the Board gets the height.
-	# It is LANDSCAPE_BOTTOM_BAND px tall counting the screen-bottom margin; the Board ends
-	# LANDSCAPE_BOARD_GAP px above it.
+	# No HUD strip on top: the Board frame starts at LANDSCAPE_FRAME_TOP and runs down to
+	# LANDSCAPE_BOARD_BOTTOM_BAND above the screen bottom (the zone cards float just below it).
+	# The Reserve plate and the left deck table end LANDSCAPE_BOTTOM_BAND above the bottom.
+	var header_height := LANDSCAPE_FRAME_TOP
 	var reserve_height := LANDSCAPE_RESERVE_HEIGHT
 	var bottom_y := h - LANDSCAPE_BOTTOM_BAND
 	var reserve_width := LANDSCAPE_RESERVE_WIDTH
@@ -178,19 +250,33 @@ static func _landscape(size: Vector2) -> Dictionary:
 	var zone_height := LANDSCAPE_ZONE_HEIGHT
 	var powers_x := w - edge - 64.0
 	var deck_side := 58.0
-	var board_x := maxf(112.0, w * 0.22)
-	var board_right := powers_x - 12.0
+	var board_x := maxf(LANDSCAPE_FRAME_LEFT_MIN, w * LANDSCAPE_FRAME_LEFT_RATIO)
+	# The Board ends before the wordmark (top-right) so its bow never covers the frame's right post.
+	var board_right := minf(powers_x - LANDSCAPE_POWERS_GAP, w - 4.0 - LANDSCAPE_LOGO_WIDTH - 2.0)
 	var available_width := maxf(180.0, board_right - board_x)
-	var available_height := maxf(150.0, bottom_y - LANDSCAPE_BOARD_GAP - header_height)
+	var available_height := maxf(150.0, h - LANDSCAPE_BOARD_BOTTOM_BAND - header_height)
 	# More vertical viewport space should grow the play window instead of leaving a dead band.
-	# The 9-sliced painted border keeps its corners while the center adapts (square-ish at 4:3).
+	# BoardFrameArt keeps its corners and ornaments undistorted whatever the aspect (4:3 is squarer).
 	var aspect_progress := clampf((w / h - 4.0 / 3.0) / (16.0 / 9.0 - 4.0 / 3.0), 0.0, 1.0)
 	var frame_aspect := lerpf(1.0, LAND_FRAME_ASPECT, aspect_progress)
 	var board_height := minf(available_height, available_width / frame_aspect)
 	var board_width := available_width if board_height >= available_height - 0.01 else board_height * frame_aspect
 	var board := Rect2(board_x, header_height + (available_height - board_height) * 0.5, board_width, board_height)
-	var powers_height := minf(156.0, maxf(104.0, board.size.y * 0.72))
-	var powers := Rect2(powers_x, board.position.y + 8.0, 64.0, powers_height)
+	# Top-right: menu + music (small), then the logo over the corner of the Powers column.
+	# Small icons inside 44 px touch areas (level_screen insets the art), menu then music at the corner.
+	var gear := Rect2(w - 88.0, 0.0, 44.0, 44.0)
+	var sound := Rect2(w - 44.0, 0.0, 44.0, 44.0)
+	# The wordmark is as wide as the space above the Powers column allows (it may overlap the frame's
+	# empty top-right corner only when the Board is narrower than the viewport leaves room for).
+	# (it may cover the frame's carved top-right corner, as in the reference, but never the Board window)
+	var logo_width := LANDSCAPE_LOGO_WIDTH
+	# Menu + music sit in the very top corner row; the wordmark hangs right under them (no overlap).
+	var logo := Rect2(w - 4.0 - logo_width, 37.0, logo_width, logo_width * 0.48)
+	var powers_y := logo.end.y - 3.0
+	var deck_b_top_limit := h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height \
+		- maxf(0.0, (LANDSCAPE_ZONE_CARD_SIDE_MAX - zone_height) * 0.5) - 1.0 - LANDSCAPE_DECK_TABLE_SIZE.y
+	var powers_height := clampf(minf(156.0, maxf(104.0, board.size.y * 0.72)), 96.0, maxf(96.0, deck_b_top_limit - 4.0 - powers_y))
+	var powers := Rect2(powers_x, powers_y, 64.0, powers_height)
 	var powers_inner := powers.grow(-5.0)
 	var power_gap := 2.0
 	var power_height := (powers_inner.size.y - power_gap * 2.0) / 3.0
@@ -203,51 +289,60 @@ static func _landscape(size: Vector2) -> Dictionary:
 			power_height))
 	# The 71 px table bottoms at the top of the Reserve; keep its stack hit target
 	# clear of that strip after the round-two resize.
+	# Deck B (right) must also stay above the floating zone cards, which run under it.
+	var zone_card_top_y := h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height - maxf(0.0, (LANDSCAPE_ZONE_CARD_SIDE_MAX - zone_height) * 0.5)
 	var deck_y := minf(
 		board.end.y - deck_side,
-		bottom_y - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_A_TABLE_OFFSET.y)
+		minf(
+			bottom_y - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_A_TABLE_OFFSET.y,
+			zone_card_top_y - 1.0 - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_B_TABLE_OFFSET.y))
 	var deck_a_origin := Vector2(edge, deck_y) + LANDSCAPE_DECK_A_TABLE_OFFSET
 	var deck_b_origin := Vector2(w - edge - deck_side, deck_y) + LANDSCAPE_DECK_B_TABLE_OFFSET
 	var deck_a := Rect2(deck_a_origin, LANDSCAPE_DECK_TABLE_SIZE)
 	var deck_b := Rect2(deck_b_origin, LANDSCAPE_DECK_TABLE_SIZE)
 	# The Clearing Zone bar sits centred under the Board, beside the Reserve plate; its slots are
 	# fitted to the bar's wooden hole (render() spreads the leftover width into the gaps).
-	var zone_width := minf(LANDSCAPE_ZONE_MAX_WIDTH, maxf(100.0, board.size.x))
-	var zone_x := clampf(board.get_center().x - zone_width * 0.5, reserve.end.x + 8.0, maxf(reserve.end.x + 8.0, w - edge - zone_width))
+	# It is centred on the Board and as wide as the Reserve plate (left) and the deck B column allow.
+	# Reference: the bar runs from ~31% to ~98% of the width, under the Board and flush right.
+	var zone_x := maxf(w * LANDSCAPE_ZONE_LEFT_RATIO, 7.0 + reserve_width + 8.0)
+	var zone_width := maxf(100.0, w * 0.98 - zone_x)
 	# The bar grows down to the safe screen edge (LANDSCAPE_ZONE_BOTTOM_MARGIN) and up to a small gap
 	# under the Board frame; the cards are a little taller than the bar and float over its wood.
 	var zone := Rect2(zone_x, h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height, zone_width, zone_height)
 	var card_side := LANDSCAPE_ZONE_CARD_SIDE
 	var zone_gap := 2.0
 	var zone_row_width := zone_width - 30.0
+	# The slot rect is as tall as the biggest floating card (render() grows the cards with the Board's).
 	var zone_cards := Rect2(
 		zone.position.x + (zone.size.x - zone_row_width) * 0.5,
-		zone.position.y + (zone.size.y - card_side) * 0.5,
+		zone.position.y + (zone.size.y - LANDSCAPE_ZONE_CARD_SIDE_MAX) * 0.5,
 		zone_row_width,
-		card_side)
+		LANDSCAPE_ZONE_CARD_SIDE_MAX)
 	# Hand-tuned in the editor at 1280x720 (640x360 logical): the clock plank is a 100x97 box drawn
 	# at CLOCK_SCALE_LANDSCAPE from its top-left corner, and may poke above the viewport on purpose.
-	var clock := Rect2(51.0, -15.0, 100.0, 97.0)
-	var clock_text := Rect2(45.0, 28.0, 31.0, 40.0)
-	var plaque := Rect2((w - 90.0) * 0.5, 6.0, 90.0, 36.0)
-	var logo := Rect2(w - 240.0, 2.0, 110.0, 50.0)
-	# The Reserve plate is the slim left half of the bottom band (9-sliced to its box).
+	# Stacked under the back arrow, inside the left column (ring ~38 px, plank ends before the frame).
+	var clock := Rect2(18.0, 44.0, 100.0, 97.0)
+	var clock_text := Rect2(52.0, 28.0, 36.0, 40.0)
+	# The stars sit centred ON the frame's top rim (the bar's centre is ~12.5 px under the frame top).
+	var plaque := Rect2(board.get_center().x - 40.0, board.position.y + 12.5 - 16.0, 80.0, 32.0)
+	# The Reserve plate is the stone block in the bottom-left corner (9-sliced to its box).
 	reserve = Rect2(7.0, bottom_y, reserve_width, reserve_height)
-	var back := Rect2(6.0, 8.0, 32.0, 32.0)
-	var help := Rect2(w - 128.0, 8.0, 32.0, 32.0)
-	var gear := Rect2(w - 90.0, 6.0, 32.0, 32.0)
-	var sound := Rect2(w - 48.0, 6.0, 32.0, 32.0)
+	var back := Rect2(0.0, 0.0, 44.0, 44.0)
+	# Help lives in the settings overlay (as in portrait): no top-bar button.
+	var help := Rect2()
 	var title := Rect2()
 	var stopwatch := LANDSCAPE_STOPWATCH_RECT
-	var score := Rect2(clock.end.x + 6.0, 6.0, 84.0, 32.0)
-	# Use the clear strip between the stopwatch plank and stars plaque. It is just
-	# above the board's top-left corner, never over the cards or header controls.
-	var bubble_left := clock.position.x + clock.size.x * CLOCK_SCALE_LANDSCAPE + 2.0
-	var bubble_right := plaque.position.x - 2.0
-	var instruction := Rect2(
-		bubble_left, 3.0, maxf(36.0, bubble_right - bubble_left), 28.0)
+	# Endless: the score plate takes the stars' place on the rim.
+	var score := Rect2(plaque.position.x - 2.0, plaque.position.y + 2.0, plaque.size.x + 4.0, 28.0)
+	# Speech bubbles live in the free column left of the frame (below the clock, above the left
+	# deck): they may brush the frame's bar but never reach the Board's inner window.
+	# The hero fills that column now, so the bubble sits over the (still empty) Clearing Zone bar instead:
+	# it never covers the Board window, the hero or the icons (render() hides it once cards land there).
+	var instruction := Rect2(zone.position.x, zone.position.y - 4.0, zone.size.x, zone.size.y + 8.0)
 	var mascot := Rect2(0.0, board.position.y + 8.0, minf(148.0, board.position.x), maxf(80.0, board.size.y - 16.0))
-	var frame_inner := board.grow(-FRAME_MARGIN)
+	var frame_inner := Rect2(
+		board.position + Vector2(LANDSCAPE_FRAME_HOLE.x, LANDSCAPE_FRAME_HOLE.y),
+		board.size - Vector2(LANDSCAPE_FRAME_HOLE.x + LANDSCAPE_FRAME_HOLE.z, LANDSCAPE_FRAME_HOLE.y + LANDSCAPE_FRAME_HOLE.w))
 	var rects := {
 		"back": back,
 		"sound": sound,
@@ -272,12 +367,22 @@ static func _landscape(size: Vector2) -> Dictionary:
 		"mascot_area": mascot,
 		"instruction_area": instruction,
 	}
-	var interactive: Array[Rect2] = [back, help, gear, sound, deck_a, deck_b, reserve, zone_cards, board]
+	var interactive: Array[Rect2] = [back, gear, sound, deck_a, deck_b, reserve, zone_cards, board]
 	interactive.append_array(power_buttons)
+	var hero_width := LANDSCAPE_HERO_WIDTH
+	var hero_height := hero_width / LANDSCAPE_HERO_ASPECT
+	# Nothing of her may enter the Board window: the box ends at the window's left edge (the art's arm and
+	# sword stop short of the box edge) and she leans on the frame's left post.
+	var hero := Rect2(
+		frame_inner.position.x + LANDSCAPE_HERO_FRAME_OVERLAP - hero_width,
+		LANDSCAPE_HERO_TOP + maxf(0.0, h - 360.0) * 0.5,
+		hero_width,
+		hero_height)
 	return {
 		"orientation": "landscape",
+		"hero_rect": hero,
 		"viewport": size,
-		"hud": Rect2(0.0, 0.0, w, maxf(header_height, logo.end.y)),
+		"hud": Rect2(0.0, 0.0, w, maxf(header_height, maxf(logo.end.y, clock.position.y + clock.size.y * CLOCK_SCALE_LANDSCAPE))),
 		"header_height": header_height,
 		"rects": rects,
 		"board_shade_target": Rect2(Vector2(7.0, 7.0), LANDSCAPE_BOARD_SHADE_TARGET),
@@ -288,6 +393,8 @@ static func _landscape(size: Vector2) -> Dictionary:
 		"zone_h_separation": zone_gap,
 		"zone_v_separation": zone_gap,
 		"clock_text_inset": 42.0,
+		"clock_font": 13,
 		"clock_text_rect": clock_text,
 		"clock_scale": CLOCK_SCALE_LANDSCAPE,
+		"deck_card_scale": 1.15,
 	}

@@ -46,6 +46,7 @@ const NEIGHBOR_WEIGHT := 1.5
 const ASPECT_WEIGHT := 2.0
 const ASPECT_TARGET := 1.6
 const CENTER_WEIGHT := 1.0
+const SPAN_WEIGHT := 30.0
 const JITTER_WEIGHT := 2.5
 const BUDGET_FLOOR := 2000
 const BUDGET_PER_CARD := 200
@@ -116,6 +117,8 @@ const STARVED_FREE_SHARE := 0.07  # such a layer keeps at least this share of it
 # Base aspect (width / height) the growth steers toward and the band the base must land in.
 # These are the defaults; BoardSpec.aspect_target / aspect_min / aspect_max override them
 # (the shipped profiles ask for wide ~2:1 bases, see LevelConfig).
+var _span := false
+var _span_cells := Vector2i.ZERO
 var _aspect_target := ASPECT_TARGET
 var _aspect_min := ASPECT_MIN
 var _aspect_max := ASPECT_MAX
@@ -190,6 +193,8 @@ func _generate(spec: BoardSpec) -> BoardBuildResult:
 	# Even coordinates keep the base lattice flush with the board's left/top edge,
 	# so a board exactly N cards wide really holds N columns.
 	var center := Vector2i((cells_x / 2) - ((cells_x / 2) % 2), (cells_y / 2) - ((cells_y / 2) % 2))
+	_span = spec.span
+	_span_cells = Vector2i(cells_x, cells_y)
 	var targets_per_layer := _spec_layer_targets(spec)
 
 	var attempts := 0
@@ -970,7 +975,19 @@ func _candidate_score(cell: Vector2i, center: Vector2i, occupied: Dictionary, se
 	var neighbor_bonus := float(_occupied_neighbor_count(cell, occupied)) * NEIGHBOR_WEIGHT
 	var aspect_penalty := _aspect_penalty(cell, min_gx, max_gx, min_gy, max_gy, card_size) * ASPECT_WEIGHT
 	var centering := _centering_penalty(cell, center, min_gx, max_gx, min_gy, max_gy) * CENTER_WEIGHT
-	return jitter + neighbor_bonus - aspect_penalty - centering
+	return jitter + neighbor_bonus - aspect_penalty - centering - _span_penalty(cell, min_gx, max_gx, min_gy, max_gy)
+
+# Span steering: how far the occupied box would still be from the whole board area after adding
+# `cell` (a fraction of the area per axis, in half-card cells). Growth reaching for the sides keeps
+# the base covering the frame instead of a narrow blob.
+func _span_penalty(cell: Vector2i, min_gx: int, max_gx: int, min_gy: int, max_gy: int) -> float:
+	if not _span:
+		return 0.0
+	var width := float(maxi(max_gx, cell.x) - mini(min_gx, cell.x) + 1)
+	var height := float(maxi(max_gy, cell.y) - mini(min_gy, cell.y) + 1)
+	var missing_x := maxf(0.0, float(_span_cells.x) - width) / float(maxi(_span_cells.x, 1))
+	var missing_y := maxf(0.0, float(_span_cells.y) - height) / float(maxi(_span_cells.y, 1))
+	return (missing_x + missing_y) * SPAN_WEIGHT
 
 # Penalizes a candidate whose addition pushes the occupied bounding box aspect
 # away from the spec's aspect_target, so growth stays comfortably within the valid band.

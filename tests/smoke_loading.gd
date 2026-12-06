@@ -79,6 +79,34 @@ func _startup_to_menu() -> void:
 	_check(_game.last_loading_total_seconds >= TEST_MINIMUM_SECONDS - 0.05,
 		"startup loading stays visible for at least the test minimum")
 	_check_no_loader_nodes("after startup")
+	if menu != null:
+		await _check_first_menu_parallax(menu)
+
+# The menu the loading screen pre-warmed and re-parented (the FIRST menu of a session) must run
+# with control pixel snapping off and its layers must move a little on every frame.
+func _check_first_menu_parallax(menu) -> void:
+	_check(not root.gui_snap_controls_to_pixels, "first menu after loading has control pixel snapping off")
+	menu.set("_manual_pointer", true)  # _process keeps the goal we set instead of reading the mouse
+	menu.set("_pointer", Vector2.ZERO)
+	menu.set("_pointer_goal", Vector2(0.9, 0.5))
+	var bg = menu.get("_bg_layer")
+	var content = menu.get("_content")
+	await process_frame  # the first frame places the layers on their base offsets
+	var still := 0
+	var biggest := 0.0
+	var prev_bg: Vector2 = bg.position
+	var prev_content: Vector2 = content.position
+	for i in 30:
+		await process_frame
+		biggest = maxf(biggest, content.position.distance_to(prev_content))
+		if i < 12 and bg.position.distance_to(prev_bg) < 0.0001:
+			still += 1
+		prev_bg = bg.position
+		prev_content = content.position
+	_check(still == 0, "first menu: the background layer moves on every frame while the pointer eases (%d still frames)" % still)
+	# Headless frames can be long (the ease is delta based); a whole-pixel step would show as 1 px
+	# jumps with still frames in between, which the check above already rules out.
+	_check(biggest < 3.0, "first menu: no layer jump bigger than 3 design px per frame (%.2f)" % biggest)
 
 func _menu_to_level() -> void:
 	_game.start_level("1")

@@ -117,8 +117,10 @@ func test_generated_board_cards_within_bounds_and_unique() -> void:
 		ids[c["id"]] = true
 		Assert.is_true(c["x"] >= 0 and float(c["x"]) + cfg.card_size <= float(result["board_width"]) + 0.01, "x in bounds")
 		Assert.is_true(c["y"] >= 0 and float(c["y"]) + cfg.card_size <= float(result["board_height"]) + 0.01, "y in bounds")
-	Assert.is_true(float(result["board_width"]) <= cfg.board_width() and float(result["board_height"]) <= cfg.board_height(),
-		"the board never exceeds the profile's base grid")
+	# Landscape boards may be spread over their frame (BoardSpread), which is larger than the grid.
+	var spread: Vector2 = (result["metrics"] as Dictionary).get("spread_factor", Vector2.ONE)
+	Assert.is_true(not spread.is_equal_approx(Vector2.ONE) or (float(result["board_width"]) <= cfg.board_width() and float(result["board_height"]) <= cfg.board_height()),
+		"the board never exceeds the profile's base grid (unless spread over the frame)")
 
 func test_free_ratio_recorded_within_band() -> void:
 	LevelLoader.deterministic = true
@@ -170,7 +172,8 @@ func test_l6_is_a_three_layer_pyramid_inside_its_free_band() -> void:
 	var cfg := DifficultyProfile.for_level(6)
 	var result := cfg.generate()
 	var m: Dictionary = result["metrics"]
-	Assert.equals(cfg.layers, 3, "L6 has 3 layers")
+	# Layers are derived per envelope: the row prefers 3, one extra layer is allowed when 3 cannot cover the frame.
+	Assert.is_true(cfg.layers >= 3 and cfg.layers <= 4, "L6 has 3 layers (4 when the envelope needs it), got %d" % cfg.layers)
 	Assert.equals(m["cards_per_layer"], cfg.layer_targets(), "L6 cards follow the profile's pyramid")
 	Assert.is_true(float(m["free_ratio"]) >= cfg.free_ratio_min and float(m["free_ratio"]) <= cfg.free_ratio_max,
 		"L6 free ratio %.2f within %.2f-%.2f" % [float(m["free_ratio"]), cfg.free_ratio_min, cfg.free_ratio_max])
@@ -181,7 +184,7 @@ func test_every_level_board_is_grid_aligned_and_supported() -> void:
 		var cfg := DifficultyProfile.for_level(n)
 		var result := cfg.generate()
 		Assert.is_true(result["ok"], "level %d generates" % n)
-		var level := {"cards": result["cards"], "card_size": cfg.card_size, "board_width": result["board_width"], "board_height": result["board_height"]}
+		var level := {"cards": result["cards"], "card_size": cfg.card_size, "board_width": result["board_width"], "board_height": result["board_height"], "generation_metrics": result["metrics"]}
 		var problems := Checks.problems(level)
 		Assert.is_true(problems.is_empty(), "level %d board structure: %s" % [n, str(problems)])
 		Assert.equals(Checks.layer_counts(result["cards"]), cfg.layer_targets(), "level %d cards per layer" % n)

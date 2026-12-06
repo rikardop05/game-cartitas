@@ -75,6 +75,8 @@ var envelope: BoardEnvelope = null
 var derived: Dictionary = {}
 # Dense stacking for the upper layers (BoardPipeline); set by apply_envelope when the envelope needs it.
 var dense := false
+# Span steering (BoardPipeline): landscape Boards must cover their frame, see BoardSpec.span.
+var span := false
 var _pref_layers := 2
 var _pref_ratio := BoardPipeline.LAYER_RATIO
 var _pref_counts: Array[int] = []
@@ -158,6 +160,7 @@ func apply_envelope(env: BoardEnvelope) -> void:
 			derived["fallback"] = true
 	auto_geometry = true
 	dense = bool(derived.get("dense", false))
+	span = BoardEnvelope.fill_enabled
 	columns = int(derived["columns"])
 	rows = int(derived["rows"])
 	layers = int(derived["layers"])
@@ -325,6 +328,7 @@ func build_spec(geometry_seed: int, symbol_seed: int) -> BoardSpec:
 		"aspect_min": aspect_min,
 		"aspect_max": aspect_max,
 		"dense": dense,
+		"span": span,
 		"geometry_seed": geometry_seed,
 		"symbol_seed": symbol_seed,
 		"card_types": board_types,

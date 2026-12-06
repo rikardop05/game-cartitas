@@ -222,6 +222,36 @@ row's 3–4, which breaks `test_progression`, `test_board_scatter` and `test_dif
 (layer contract) and slows L8/L14 (up to 1.6 s). The two drops are −0.3 px roundings elsewhere
 (640×360 L9–L11, 740×360 L12).
 
+**Frame fill, card cap and spread (both orientations; decision "Limitar e espalhar").** The Board
+covers its whole frame (container = board_inner − 4 px) on both axes:
+- `BoardEnvelope.card_cap()` = `MAX_CARD_PX_LANDSCAPE` 60 design px in landscape (the Clearing Zone
+  card is 46..51 px; few-card Levels spread instead of growing). Portrait has no extra cap
+  (`MAX_CARD_PX` 96: L1 keeps ~78-96 px and covers the tall frame).
+- No Level renders smaller than the derivation without frame fill: `derive` keeps the plain scan's
+  grid when it gives a bigger card, `LevelBoardGenerator` generates a plain board first (baseline
+  card), spans only while the rendered card stays within `CARD_SHORTFALL_MAX` 2 % of it, and
+  `BoardSpread` spreads the pile to the frame at the card the unspread pile renders at.
+- No big holes: `BoardSpread.largest_hole` (largest empty rectangle, share of the pile box) must be
+  ≤ `HOLE_MAX` 0.08; the generator keeps the best of up to `FILL_TRIES_SMALL` 30 / `FILL_TRIES` 6
+  boards by `fill − 2·hole − 4·card shortfall`. Metric `largest_hole` (boards ≤ 70 cards).
+- `derive` first runs the *fill scan* (a grid only counts when its card, stretched to the largest
+  size at which the grid fits, covers `GRID_FILL_MIN` 0.92 of the frame on both axes; the portrait
+  scan accepts bases up to `FILL_BASE_FILL` 0.93 of the cells, landscape keeps `BASE_FILL` 0.85),
+  then `_sweep_capped` (few-card Levels: card = cap on the biggest grid whose base keeps
+  `SPAN_BASE_DENSITY` 0.55, spread by at most `SPREAD_NEED_MAX` 2.2 per axis), and only then the
+  plain scan. `BoardEnvelope.fill_enabled = false` restores the previous derivation (probe baseline).
+- `LevelConfig.span` makes `BoardPipeline` steer growth to touch the four sides of the grid
+  (`SPAN_WEIGHT` 30) for the first `SPAN_ATTEMPTS` 20 attempts.
+- `LevelBoardGenerator` retries valid boards whose frame fill is < `FILL_GATE` 0.93 (6 tries,
+  `FILL_TRIES_SMALL` 10 for ≤ 60 cards), keeps the best, then `BoardSpread.apply` opens gaps:
+  connected groups move rigidly away from the pile centre, then equal gaps between the clusters
+  of each axis. Every pair keeps its overlap state (blocking / support relations, solvability,
+  `free_ratio` and the 10 % rule are unchanged) and upper cards stay inside the base footprint.
+  Spread boards leave the base lattice across clusters (tests skip `off_grid` when
+  `generation_metrics.spread_factor != (1, 1)`). Metrics: `frame_fill`, `spread_factor`.
+- Probe: `tests/probe_landscape_fill.gd [-- --fast | --portrait | --nofill]` (fill table, exits 1
+  when a non-capped Level covers < 0.90).
+
 **Dense stacking (experimental, OFF):** `BoardEnvelope.DENSE_ENABLED = false`. The mode (upper
 layers on shifted full-card lattices, `BoardSpec.dense`) took L15 portrait from 30.6 to 38.3 px
 in the previous 320×306 envelope but never reached 44 px for L9–L15 (a 44 px base holds ~42

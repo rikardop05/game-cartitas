@@ -31,6 +31,8 @@ const CARD_FACE := Color("#fff1d2")
 const WORRIED_TINT := Color(0.84, 0.88, 0.99)
 const SAD_TINT := Color(0.72, 0.74, 0.80)
 const TIP_DELAY := Vector2(10.0, 14.0)
+# On-screen texel scale below which the portrait samples its mipmaps (see _sync_texture_filter).
+const MIPMAP_BELOW_SCALE := 0.5
 const BUBBLE_FONT_SIZE := 9
 const BUBBLE_TEXT_MAX_WIDTH := 108.0
 const BUBBLE_WIDE_MAX_WIDTH := 260.0
@@ -104,6 +106,8 @@ var _tip_in := 0.0
 var _bubble_left := 0.0
 var _layout_frames := 0
 var _mood_left := 0.0
+# Texel scale from which the portrait drops mipmaps; a probe sets INF to A/B the old filter.
+var mipmap_below_scale := MIPMAP_BELOW_SCALE
 
 # Portrait for a campaign Level or an Endless round (the original 9 heroes rotate from round 1).
 static func hero_for(level_id: String, endless_round: int = 0) -> String:
@@ -129,6 +133,8 @@ func _ready() -> void:
 	_build_bubble()
 	_arm_tip_timer()
 	resized.connect(_place_rig)
+	# A window resize changes the stretch (physical scale) without resizing the Mascot.
+	get_viewport().size_changed.connect(queue_redraw)
 
 # Shows the line for an event and sets the matching mood. Returns the Localizer
 # key that was shown, or "" when nothing was said (unknown event, cooldown,
@@ -175,13 +181,22 @@ func set_mood(new_mood: Mood, duration: float = 0.0) -> void:
 	_apply_mood_look()
 	queue_redraw()
 
-func hide_bubble() -> void:
+# True from the moment a bubble is requested until it is hidden (also while it still waits to be placed).
+func bubble_active() -> bool:
+	return _bubble_root != null and _bubble_root.visible
+
+func hide_bubble(immediate: bool = false) -> void:
 	_bubble_left = 0.0
 	_layout_frames = 0
 	if _bubble_root == null or not _bubble_root.visible:
 		return
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
+	if immediate:
+		# No fading ghost over whatever the bubble was covering (e.g. the Clearing Zone cards).
+		_bubble_root.visible = false
+		_bubble_root.modulate.a = 1.0
+		return
 	_fade_tween = create_tween()
 	_fade_tween.tween_property(_bubble_root, "modulate:a", 0.0, 0.2)
 	_fade_tween.tween_callback(func(): _bubble_root.visible = false)
@@ -307,7 +322,8 @@ func _bubble_text_max_width() -> float:
 		return BUBBLE_TEXT_MAX_WIDTH
 	# Room between the mascot and the band's right edge, minus the bubble's padding and border.
 	var room := side_bubble_bounds.end.x - (global_position.x + size.x + BUBBLE_SIDE_GAP) - 14.0
-	return maxf(BUBBLE_TEXT_MAX_WIDTH, room)
+	# A narrow side column (landscape, left of the frame) caps the width: wrap inside it.
+	return maxf(36.0, minf(maxf(BUBBLE_TEXT_MAX_WIDTH, room), side_bubble_bounds.size.x - 14.0))
 
 func _place_bubble() -> void:
 	var bounds := get_viewport_rect().size
@@ -364,15 +380,32 @@ func _draw() -> void:
 		shadow.append(shadow_center + Vector2(cos(a) * 13.0 * s.x, sin(a) * 2.2 * s.y))
 	draw_colored_polygon(shadow, Color(0, 0, 0, 0.22))
 	if _rig_active:
+		_sync_texture_filter(Rect2(), null)
 		return
 	if _expression_texture != null:
-		draw_texture_rect(_expression_texture, _expression_rect(_expression_texture), false)
+		var expression_rect := _expression_rect(_expression_texture)
+		_sync_texture_filter(expression_rect, _expression_texture)
+		draw_texture_rect(_expression_texture, expression_rect, false)
 		return
 	var rect := _sprite_rect()
 	if _texture != null:
+		_sync_texture_filter(rect, _texture)
 		draw_texture_rect(_texture, rect, false)
 	else:
 		_draw_placeholder(rect)
+
+# Physical screen pixels per texel of `texture` drawn into `rect` (canvas scale x the window's
+# stretch). Trilinear mipmapping only pays off below half size: between 0.5x and 1x it blends in
+# the half-resolution mip and visibly blurs this static, never-moving art, and above 1x the mips
+# are unused. So plain bilinear from MIPMAP_BELOW_SCALE up, mipmaps below it (and for the rig).
+func _sync_texture_filter(rect: Rect2, texture: Texture2D) -> void:
+	var wanted := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if texture != null and texture.get_height() > 0 and is_inside_tree():
+		var physical := get_global_transform_with_canvas().get_scale().y * get_viewport().get_final_transform().get_scale().y
+		if rect.size.y / float(texture.get_height()) * physical >= mipmap_below_scale:
+			wanted = CanvasItem.TEXTURE_FILTER_LINEAR
+	if texture_filter != wanted:
+		texture_filter = wanted
 
 # Bottom-centre, aspect preserved: the art is never squashed, whatever the control size.
 func _sprite_rect() -> Rect2:

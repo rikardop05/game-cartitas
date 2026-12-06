@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/bad_choice.png-57299249f8ca76f7ec06f2ae127c3e
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.85
 compress/uastc_level=0

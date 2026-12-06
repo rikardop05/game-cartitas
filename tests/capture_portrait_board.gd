@@ -23,6 +23,24 @@ func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
 
+# Captures show a Level in play: no hover tooltips (the Support Deck buttons carry one) and two cards
+# of different types already in the Clearing Zone.
+func _prepare(scene: Node) -> void:
+	for node in scene.find_children("*", "Control", true, false):
+		(node as Control).tooltip_text = ""
+	var controller = scene.get("controller")
+	var played_types := {}
+	for card in controller.board.cards:
+		if played_types.size() >= 2:
+			break
+		if played_types.has(card.type) or controller.board.is_blocked(card):
+			continue
+		# Through the screen's own tap handler so the Clearing Zone UI shows the card.
+		scene.call("_on_card", card.id)
+		played_types[card.type] = true
+		await _frames(30)
+	await _frames(45)
+
 func _shot(shot_name: String) -> void:
 	await _frames(2)
 	await RenderingServer.frame_post_draw
@@ -68,6 +86,8 @@ func _run() -> void:
 			if scene == null:
 				print("LEVEL FAIL ", lv, " ", view["tag"])
 				continue
+			await _shot("L%s_%s_full" % [lv, view["tag"]])  # the whole pile, before any card goes to the Clearing Zone
+			await _prepare(scene)
 			await _shot("L%s_%s" % [lv, view["tag"]])
 			if lv == "8" and scene.has_method("_set_reserve_open") and view["orientation"] == "portrait":
 				scene.call("_set_reserve_open", true, false)

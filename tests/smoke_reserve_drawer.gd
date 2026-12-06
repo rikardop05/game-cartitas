@@ -101,8 +101,9 @@ func _portrait(game, view: Dictionary) -> void:
 	_click(tab.get_global_rect().get_center())
 	await _wait(0.4)
 	_check(bool(scene.get("_reserve_open")), "%s: a tap on the tab opens the Reserve" % tag)
-	var zone_rect: Rect2 = (scene.find_child("ClearingZone", true, false) as Control).get_global_rect()
-	_check(panel.get_global_rect().intersects(zone_rect), "%s: the open drawer slides over the Clearing Zone" % tag)
+	# The one-row Clearing Zone stays visible; the open drawer slides over the deck/powers row.
+	var deck_rect: Rect2 = (scene.find_child("DeckA", true, false) as Control).get_global_rect()
+	_check(panel.get_global_rect().intersects(deck_rect), "%s: the open drawer slides over the deck row" % tag)
 	_check(panel.get_global_rect().end.y <= view_h + 0.5, "%s: the open drawer is fully on screen" % tag)
 	_click(tab.get_global_rect().get_center())
 	await _wait(0.4)

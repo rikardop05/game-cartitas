@@ -21,6 +21,22 @@ if [ ! -f "$GODOT" ]; then
 	echo "battery: Godot not found at '$GODOT'. Set GODOT_BIN." >&2
 	exit 2
 fi
+# Hermetic user data: Godot resolves user:// from APPDATA (Windows) / XDG_DATA_HOME (Linux, macOS
+# uses HOME), so the whole battery runs against an empty, throwaway user dir. The player's real
+# save (orientation, locale, progress...) can then neither change a result nor be modified by a
+# test, and the game starts from its known defaults (portrait, pt, gyro on). No game code changes.
+# BATTERY_REAL_USER_DATA=1 opts out (debugging only).
+SANDBOX=""
+if [ "${BATTERY_REAL_USER_DATA:-0}" != "1" ]; then
+	SANDBOX="$(mktemp -d -t cartitas-userdata.XXXXXX)"
+	trap 'rm -rf "$SANDBOX"' EXIT
+	if command -v cygpath >/dev/null 2>&1; then
+		SANDBOX_NATIVE="$(cygpath -w "$SANDBOX")"
+	else
+		SANDBOX_NATIVE="$SANDBOX"
+	fi
+	export APPDATA="$SANDBOX_NATIVE" XDG_DATA_HOME="$SANDBOX_NATIVE" XDG_CONFIG_HOME="$SANDBOX_NATIVE" XDG_CACHE_HOME="$SANDBOX_NATIVE"
+fi
 LOG="${BATTERY_LOG:-$(mktemp -t cartitas-battery.XXXXXX)}"
 TIMEOUT="${BATTERY_TIMEOUT:-1500}"
 : > "$LOG"
@@ -41,7 +57,7 @@ run() { # name, ok-regex, godot args...
 	fi
 }
 
-echo "battery: Godot=$GODOT log=$LOG"
+echo "battery: Godot=$GODOT log=$LOG userdata=${SANDBOX:-REAL}"
 run "run_tests" "RESULTS: [0-9]+ tests, 0 failed" --headless --script res://tests/run_tests.gd
 for smoke in "$ROOT"/tests/smoke_*.gd; do
 	n=$(basename "$smoke" .gd)

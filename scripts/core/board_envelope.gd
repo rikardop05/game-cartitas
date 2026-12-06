@@ -56,6 +56,26 @@ const PORTRAIT_SHAPE := 0.9
 const SNAP := 4.0
 const PORTRAIT_FRAME_PX := 4.0
 const CARD_STEP := 0.5
+## Landscape: a grid counts only when its card (stretched to the largest size that still fits the
+## grid) covers GRID_FILL_MIN of the frame on both axes; the stretched card snaps down to FILL_STEP.
+const GRID_FILL_MIN := 0.92
+const FILL_STEP := 0.25
+## A base that spans the whole grid needs at least this share of the grid cells (pipeline density gate).
+const SPAN_BASE_DENSITY := 0.55
+## Landscape card cap (design px): the Clearing Zone card (46..51 px) stays >= ~85% of the Board card.
+const MAX_CARD_PX_LANDSCAPE := 59.0  # the Clearing Zone card (~50.3 px at 640x360) stays >= 85% of it
+## Densest base (share of the grid cells) the PORTRAIT fill scan accepts (landscape keeps BASE_FILL:
+## its wide dense bases generate too slowly); span steering packs it compactly.
+const FILL_BASE_FILL := 0.93
+## Tuning/probe switch: false = the old derivation (no frame fill, no span, no spread) for before/after tables.
+static var fill_enabled := true
+## Portrait has no extra cap (the renderer's MAX_CARD_PX): few-card Levels keep their big cards
+## (L1 ~95 px) and still cover the tall frame.
+const MAX_CARD_PX_PORTRAIT := MAX_CARD_PX
+## A grid at the cap card covering less than 1 of the frame is accepted down to SPREAD_FILL_MIN (the
+## groups are spread over the rest); the sweep for compact bases allows SPREAD_NEED_MAX per axis.
+const SPREAD_FILL_MIN := 0.85
+const SPREAD_NEED_MAX := 2.2
 const ASPECT_LOW := 0.65
 const ASPECT_HIGH := 1.5
 const CANONICAL_PORTRAIT_VIEWPORT := Vector2(360.0, 640.0)
@@ -127,38 +147,30 @@ static func from_board_size(board_size: Vector2, orientation_hint: int = -1) -> 
 ##  the cards; the best-effort geometry is returned), meets_min_card.
 func derive(board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: Array = [], min_free_ratio: float = 0.0) -> Dictionary:
 	var area := snapped_size()
-	var top := floorf(minf(MAX_CARD_PX, minf(area.x, area.y) / MIN_SIDE_CELLS) / CARD_STEP) * CARD_STEP
-	var card := top
-	var best: Dictionary = {}
-	var anchor := 0.0  # the largest feasible card: the tolerance window hangs from it
-	var tolerance := CARD_TOLERANCE
-	var fewest := maxi(1, pref_layers)
-	while card >= HARD_MIN_CARD_PX:
-		if not best.is_empty() and card < ceilf(anchor * tolerance):
+	var cap := card_cap()
+	var top := floorf(minf(cap, minf(area.x, area.y) / MIN_SIDE_CELLS) / CARD_STEP) * CARD_STEP
+	# Landscape: only grids whose card (the largest one that fits the whole grid) covers the frame
+	# on both axes (a card at the cap may leave room: the groups are spread over it, see
+	# BoardSpread); when no grid does, a compact base at the cap card is spread, and only then the
+	# plain scan below runs.
+	# A stack more than one layer deeper than the row's own (L7: 6 layers instead of 3) is only accepted
+	# when no shallower geometry exists at all: first tier = the row's layers + 1.
+	var best := {}
+	for layer_limit in [maxi(1, pref_layers) + 1, MAX_LAYERS]:
+		if fill_enabled:
+			best = _scan(area, top, cap, board_cards, pref_layers, pref_ratio, pref_counts, min_free_ratio, true, layer_limit)
+			if best.is_empty():
+				best = _sweep_capped(area, cap, board_cards, pref_layers, pref_ratio, pref_counts)
+		var plain := _scan(area, top, cap, board_cards, pref_layers, pref_ratio, pref_counts, min_free_ratio, false, layer_limit)
+		if best.is_empty():
+			best = plain
+		elif not plain.is_empty() and float(plain["card"]) > float(best["card"]) + 0.25:
+			# A Level never gets a smaller card than the frame-agnostic scan gives (no regression): when
+			# covering the frame by grid shape would cost card size, the plain grid is kept and the
+			# span steering / spread cover the frame instead.
+			best = plain
+		if not best.is_empty():
 			break
-		var columns := floori(area.x / card)
-		var rows := floori(area.y / card)
-		if columns >= 1 and rows >= 1:
-			var base_cap := floori(BASE_FILL * float(columns * rows))
-			var fit := _fit(board_cards, base_cap, pref_layers, pref_ratio, pref_counts)
-			if fit.is_empty() and DENSE_ENABLED:
-				fit = _fit_dense(board_cards, columns, rows, pref_layers, pref_ratio, min_free_ratio)
-			if not fit.is_empty() and card > SAME_LAYERS_ABOVE_PX and int(fit["layers"]) > maxi(1, pref_layers):
-				fit = {}  # a card above the classic size must not cost an extra layer (tight bases generate slowly)
-			if not fit.is_empty():
-				if best.is_empty():
-					best = {"columns": columns, "rows": rows, "card": card, "fit": fit}
-					anchor = card
-					var targets := BoardPipeline.layer_targets(board_cards, int(fit["layers"]), float(fit["ratio"]))
-					var tight := not targets.is_empty() and board_cards >= TIGHT_CARDS \
-						and float(targets[0]) > TIGHT_FILL * float(columns * rows)
-					tolerance = CARD_TOLERANCE_TIGHT if tight else CARD_TOLERANCE
-				elif int(fit["layers"]) < int(best["fit"]["layers"]):
-					# A flatter stack inside the tolerance beats the larger card (the flattest one wins).
-					best = {"columns": columns, "rows": rows, "card": card, "fit": fit}
-				if int(best["fit"]["layers"]) <= fewest:
-					break  # cannot get flatter than the row's own layers
-		card -= CARD_STEP
 	if not best.is_empty():
 		return _result(int(best["columns"]), int(best["rows"]), float(best["card"]), best["fit"], true)
 	# Nothing fits: best effort at the hard floor with the deepest stack the pipeline accepts.
@@ -166,6 +178,94 @@ func derive(board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: 
 	var floor_rows := maxi(1, floori(area.y / HARD_MIN_CARD_PX))
 	var last := {"layers": MAX_LAYERS, "ratio": RATIO_CAP, "counts": []}
 	return _result(floor_columns, floor_rows, HARD_MIN_CARD_PX, last, false)
+
+# The card scan of `derive`. With `require_fill` (landscape) a candidate grid only counts when its
+# card, stretched to the largest size at which the grid still fits, covers GRID_FILL_MIN of the
+# area on both axes (no empty band); its card is that stretched size.
+func _scan(area: Vector2, top: float, cap: float, board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: Array, min_free_ratio: float, require_fill: bool, max_layers: int = MAX_LAYERS) -> Dictionary:
+	var step := top
+	var best: Dictionary = {}
+	var anchor := 0.0  # the largest feasible card: the tolerance window hangs from it
+	var tolerance := CARD_TOLERANCE
+	var fewest := maxi(1, pref_layers)
+	var last_grid := Vector2i.ZERO
+	while step >= HARD_MIN_CARD_PX:
+		var columns := floori(area.x / step)
+		var rows := floori(area.y / step)
+		var grid := Vector2i(columns, rows)
+		var card := step
+		step -= CARD_STEP
+		if grid == last_grid or columns < 1 or rows < 1:
+			continue  # same grid as the larger card before it: never better
+		last_grid = grid
+		if require_fill:
+			card = minf(cap, floorf(minf(area.x / columns, area.y / rows) / FILL_STEP) * FILL_STEP)
+			var grid_fill := minf(float(columns) * card / area.x, float(rows) * card / area.y)
+			if grid_fill < GRID_FILL_MIN and not (card >= cap - 0.01 and grid_fill >= SPREAD_FILL_MIN):
+				continue
+		if not best.is_empty() and card < ceilf(anchor * tolerance):
+			break
+		var base_cap := floori((FILL_BASE_FILL if require_fill and portrait else BASE_FILL) * float(columns * rows))
+		var fit := _fit(board_cards, base_cap, pref_layers, pref_ratio, pref_counts)
+		if fit.is_empty() and DENSE_ENABLED:
+			fit = _fit_dense(board_cards, columns, rows, pref_layers, pref_ratio, min_free_ratio)
+		if not fit.is_empty() and (card > SAME_LAYERS_ABOVE_PX or card >= cap - 0.01) and int(fit["layers"]) > maxi(1, pref_layers):
+			fit = {}  # a card above the classic size must not cost an extra layer (tight bases generate slowly)
+		if not fit.is_empty() and int(fit["layers"]) > max_layers:
+			fit = {}
+		if fit.is_empty():
+			continue
+		if require_fill:
+			# A base that must span the whole grid needs enough cards to stay compact (the pipeline's
+			# density gate): sparse bases (few-card Levels) cannot cover a big grid.
+			var base_cards := BoardPipeline.layer_targets(board_cards, int(fit["layers"]), float(fit["ratio"]))
+			var pref_base: int = int(pref_counts[0]) if pref_counts.size() == int(fit["layers"]) else (int(base_cards[0]) if not base_cards.is_empty() else 0)
+			if float(pref_base) < SPAN_BASE_DENSITY * float(columns * rows):
+				continue
+		if best.is_empty():
+			best = {"columns": columns, "rows": rows, "card": card, "fit": fit}
+			anchor = card
+			var targets := BoardPipeline.layer_targets(board_cards, int(fit["layers"]), float(fit["ratio"]))
+			var tight := not targets.is_empty() and board_cards >= TIGHT_CARDS \
+				and float(targets[0]) > TIGHT_FILL * float(columns * rows)
+			tolerance = CARD_TOLERANCE_TIGHT if tight else CARD_TOLERANCE
+		elif int(fit["layers"]) < int(best["fit"]["layers"]):
+			# A flatter stack inside the tolerance beats the larger card (the flattest one wins).
+			best = {"columns": columns, "rows": rows, "card": card, "fit": fit}
+		if int(best["fit"]["layers"]) <= fewest:
+			break  # cannot get flatter than the row's own layers
+	return best
+
+# Few-card Levels: the card is at the cap and no grid at that size covers the frame. A compact
+# base (density >= SPAN_BASE_DENSITY) on a smaller grid is spread over the frame instead: the
+# groups of cards are spaced by at most SPREAD_NEED_MAX per axis. Most compact base wins.
+func _sweep_capped(area: Vector2, cap: float, board_cards: int, pref_layers: int, pref_ratio: float, pref_counts: Array) -> Dictionary:
+	var best := {}
+	var best_key := Vector2(-1.0, 0.0)
+	for rows in range(1, 13):
+		for columns in range(1, 25):
+			var need := Vector2(area.x / (float(columns) * cap), area.y / (float(rows) * cap))
+			if need.x < 1.0 or need.y < 1.0 or maxf(need.x, need.y) > SPREAD_NEED_MAX:
+				continue
+			var fit := _fit(board_cards, floori(BASE_FILL * float(columns * rows)), pref_layers, pref_ratio, pref_counts)
+			if fit.is_empty() or int(fit["layers"]) > maxi(1, pref_layers):
+				continue
+			var targets := BoardPipeline.layer_targets(board_cards, int(fit["layers"]), float(fit["ratio"]))
+			var base := int(pref_counts[0]) if pref_counts.size() == int(fit["layers"]) else (int(targets[0]) if not targets.is_empty() else 0)
+			var density := float(base) / float(columns * rows)
+			if density < SPAN_BASE_DENSITY:
+				continue
+			# Least spreading first (a big grid at density >= SPAN_BASE_DENSITY), then the densest base.
+			var key := Vector2(-maxf(need.x, need.y), density)
+			if best.is_empty() or key.x > best_key.x + 0.0001 or (absf(key.x - best_key.x) <= 0.0001 and key.y > best_key.y):
+				best = {"columns": columns, "rows": rows, "card": cap, "fit": fit}
+				best_key = key
+	return best
+
+## The card a Board of this orientation may show at most (design px); fewer-card Levels spread
+## their groups over the frame instead of growing the card past it.
+func card_cap() -> float:
+	return MAX_CARD_PX_PORTRAIT if is_portrait() else MAX_CARD_PX_LANDSCAPE
 
 func _result(columns: int, rows: int, card: float, fit: Dictionary, feasible: bool) -> Dictionary:
 	var target := float(columns) / float(rows)
