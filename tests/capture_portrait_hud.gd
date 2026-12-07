@@ -7,6 +7,7 @@ extends SceneTree
 const SAVE := "user://capture_portrait_hud_save.json"
 const VIEWS := [
 	{"tag": "360x640", "design": Vector2i(360, 640), "scale": 2},
+	{"tag": "360x740", "design": Vector2i(360, 740), "scale": 2},
 	{"tag": "360x800", "design": Vector2i(360, 800), "scale": 2},
 ]
 

@@ -274,6 +274,10 @@ func _shadow_position() -> Vector2:
 
 func _load_target() -> void:
 	await get_tree().process_frame
+	# Runs after an await: the screen may already be detached, where "/root/Game" cannot resolve
+	# (the autoload global is not usable here: tests load this script before the autoloads exist).
+	if not is_inside_tree():
+		return
 	var game := get_node_or_null("/root/Game")
 	if game == null:
 		push_error("Game autoload is not available to the loading screen")

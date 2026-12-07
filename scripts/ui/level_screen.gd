@@ -129,7 +129,7 @@ const VICTORY_TITLE_ART := {"pt": "victory_title_pt.png", "en": "victory_title_e
 const VICTORY_RETRY_ART := {"pt": "victory_retry_pt.png", "en": "victory_retry_en.png"}
 # The zone row fills the whole bar: 7 large slots with a computed step. The cards float
 # slightly above the painted surface; when 7 do not fit, the step is negative (overlap).
-const LANDSCAPE_RESERVE_CARD_SIZE := Vector2(34.0, 34.0)
+const LANDSCAPE_RESERVE_CARD_SIZE := Vector2(48.0, 48.0)
 const PORTRAIT_RESERVE_CARD_SIZE := Vector2(42.0, 42.0)
 const DECK_CARD_SIZE := Vector2(42.0, 42.0)
 # The 71 px table's inset bevel limits the safe pile width. 1.15x grows the full
@@ -348,7 +348,9 @@ var _endless: EndlessRun
 
 func _ready() -> void:
 	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
-	var audio := get_node_or_null("/root/Audio")
+	# Autoloads are reached by their global name: an absolute /root/Audio node lookup logs "absolute
+	# paths from outside the active scene tree" whenever it runs on a node that is detached.
+	var audio := Audio
 	if audio != null and not prewarm_only:
 		audio.play_gameplay(self)
 	_level_id = Game.current_level_id
@@ -416,7 +418,7 @@ func finish_prewarm() -> void:
 	if not prewarm_only or not prewarm_complete:
 		return
 	prewarm_only = false
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.play_gameplay(self)
 	_play_deal()
@@ -426,7 +428,7 @@ func finish_prewarm() -> void:
 # crossfades over it. release() only mutes it if no scene has claimed the audio since.
 func _exit_tree() -> void:
 	Game.unlock_orientation_when_idle()
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.release(self)
 
@@ -3317,7 +3319,7 @@ func _finish_power_landing(state: Dictionary, palette: String, full: bool) -> vo
 	_power_landing_count += 1
 
 func _end_refresh_sound() -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null and audio.has_method("end_refresh_sound"):
 		_refresh_end_sound_called = true
 		audio.call("end_refresh_sound", 0.25)
@@ -3871,7 +3873,7 @@ func _end_deal() -> void:
 
 # Plays one of the real effects owned by the Audio autoload (Board, Deck, win, lose).
 func _play_effect(method_name: String, argument = null) -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio == null:
 		return
 	if argument == null:

@@ -207,7 +207,16 @@ func test_portrait_reserve_is_a_drawer_and_the_board_gains_the_room() -> void:
 			"%s: back then clock on the left, the wordmark clear of the clock" % str(size))
 		Assert.is_true(is_equal_approx(rects["logo"].end.x, rects["sound"].position.x) and is_equal_approx(rects["sound"].end.x, rects["gear"].position.x),
 			"%s: wordmark, music and menu are grouped on the right" % str(size))
-		Assert.is_false(rects["logo"].intersects(rects["plaque"]), "%s: the wordmark does not touch the stars plaque" % str(size))
+		# The wordmark is as tall as in landscape (44 px), so its bottom edge dips into the plaque's empty
+		# top margin (the painted stars start ~2.5 px below the plaque box); never more than that.
+		var logo_plaque: Rect2 = rects["logo"].intersection(rects["plaque"])
+		Assert.is_true(logo_plaque.size.y <= 4.5, "%s: the wordmark only brushes the stars plaque's empty top margin (%s)" % [str(size), str(logo_plaque)])
+		# One wordmark size for both orientations (the portrait one must not drift from landscape).
+		var land_logo: Rect2 = LevelLayout.compute(Vector2(640.0, 360.0))["rects"]["logo"]
+		Assert.is_true(is_equal_approx(rects["logo"].size.x, land_logo.size.x) and is_equal_approx(rects["logo"].size.y, land_logo.size.y),
+			"%s: portrait wordmark %s has the landscape size %s" % [str(size), str(rects["logo"].size), str(land_logo.size)])
+		Assert.is_true(is_equal_approx(rects["logo"].size.x / rects["logo"].size.y, 1.0 / LevelLayout.LOGO_ASPECT),
+			"%s: wordmark keeps one aspect" % str(size))
 		Assert.is_false(rects["instruction_area"].intersects(rects["board_inner"]) or rects["instruction_area"].intersects(rects["logo"]),
 			"%s: speech bubbles avoid the Board window and the wordmark" % str(size))
 		Assert.is_true(plaque.position.y < board.position.y and plaque.end.y > board.position.y,
@@ -230,3 +239,13 @@ func test_portrait_reserve_is_a_drawer_and_the_board_gains_the_room() -> void:
 		Assert.is_true(rects["powers"].position.x >= rects["deck_a"].end.x and rects["powers"].end.x <= rects["deck_b"].position.x,
 			"%s: the Powers sit between the two decks" % str(size))
 	Assert.is_false(LevelLayout.compute(Vector2(640, 360))["rects"].has("reserve_tab"), "landscape keeps the fixed Reserve")
+	# Landscape Reserve: centred in the free strip left of the Clearing Zone, as big as that strip allows.
+	for size in [Vector2(640, 360), Vector2(740, 360), Vector2(780, 360), Vector2(640, 480)]:
+		var land: Dictionary = LevelLayout.compute(size)["rects"]
+		var res: Rect2 = land["reserve"]
+		var strip_right: float = land["zone"].position.x
+		Assert.is_true(absf(res.get_center().x - strip_right * 0.5) <= 1.0 and res.end.x <= strip_right - 6.0,
+			"%s: the Reserve is centred between the left edge and the zone (%s)" % [str(size), str(res)])
+		Assert.is_true(res.size.x >= 150.0 and res.size.y >= 40.0 and res.end.y <= size.y,
+			"%s: the Reserve fills the strip (%s)" % [str(size), str(res.size)])
+		Assert.is_false(res.intersects(land["deck_a"]), "%s: the Reserve stays clear of deck A" % str(size))

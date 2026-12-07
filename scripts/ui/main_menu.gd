@@ -148,7 +148,7 @@ func _ready() -> void:
 	if prewarm_only:
 		prewarm_complete = true
 		return
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
 
@@ -156,7 +156,7 @@ func finish_prewarm() -> void:
 	if not prewarm_only or not prewarm_complete:
 		return
 	prewarm_only = false
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
 
@@ -165,7 +165,7 @@ func _exit_tree() -> void:
 	var viewport := get_viewport()
 	if viewport != null:
 		viewport.gui_snap_controls_to_pixels = _snap_controls_before
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.release(self)
 
@@ -270,7 +270,7 @@ func _connect_click_sounds(node: Node) -> void:
 		_connect_click_sounds(child)
 
 func _play_click() -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.play_ui_click()
 

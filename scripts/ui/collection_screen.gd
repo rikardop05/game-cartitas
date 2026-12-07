@@ -540,6 +540,6 @@ func _on_back() -> void:
 		Game.go_to_menu()
 
 func _play_click() -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.play_ui_click()

@@ -8,8 +8,10 @@ const SAVE := "user://capture_zone_save.json"
 const VIEWS := [
 	{"tag": "640x360", "design": Vector2i(640, 360), "scale": 2},
 	{"tag": "740x360", "design": Vector2i(740, 360), "scale": 2},
+	{"tag": "780x360", "design": Vector2i(780, 360), "scale": 2},
 	{"tag": "640x480", "design": Vector2i(640, 480), "scale": 2},
 ]
+var _reserve_cards := 0  # arg 5: cards parked in the Reserve (landscape Reserve captures)
 
 var _levels: Array = ["1", "10"]
 var _prefix := ""
@@ -48,6 +50,8 @@ func _run() -> void:
 		_prefix = args[2]
 	if args.size() > 3:
 		_cards = int(args[3])
+	if args.size() > 4:
+		_reserve_cards = int(args[4])
 	DirAccess.make_dir_recursive_absolute(_out)
 	LoadingScreen._test_minimum_seconds = 0.1
 	_game = root.get_node("Game")
@@ -80,6 +84,14 @@ func _run() -> void:
 				if card.location == Card.Location.BOARD and not card.is_removed():
 					controller.zone.add(card)
 					taken += 1
+			var parked := 0
+			for card in controller.board.cards:
+				if parked >= _reserve_cards:
+					break
+				if card.location == Card.Location.BOARD and not card.is_removed():
+					card.location = Card.Location.RESERVE
+					controller.reserve.append(card)
+					parked += 1
 			scene.render()
 			await _frames(6)
 			await _shot("L%s_%s" % [lv, view["tag"]])

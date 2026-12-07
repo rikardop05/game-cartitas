@@ -15,7 +15,7 @@ const LANDSCAPE_FRAME_LEFT_RATIO := 0.13
 const LANDSCAPE_FRAME_LEFT_MIN := 92.0
 ## The Board stops this far before the Powers column so the wordmark (100 px wide) never covers the window.
 const LANDSCAPE_LOGO_ROOM := 16.0
-const LANDSCAPE_LOGO_WIDTH := 92.0
+const LANDSCAPE_LOGO_WIDTH := LOGO_WIDTH
 const LANDSCAPE_POWERS_GAP := 4.0
 ## Painted hole of board_frame_hq.png at BoardFrameArt.SCALE, rounded outwards so cards clear the bars.
 const LANDSCAPE_FRAME_HOLE := Vector4(14.0, 17.0, 14.0, 17.0) # left, top, right, bottom
@@ -27,6 +27,7 @@ const LANDSCAPE_BOARD_BOTTOM_BAND := 61.0
 const LANDSCAPE_BOARD_GAP := 4.0
 const LANDSCAPE_RESERVE_HEIGHT := 40.0
 const LANDSCAPE_RESERVE_WIDTH := 118.0
+const LANDSCAPE_RESERVE_BOTTOM_MARGIN := 2.0
 const LANDSCAPE_ZONE_HEIGHT := 52.0
 const LANDSCAPE_ZONE_LEFT_RATIO := 0.31
 const LANDSCAPE_ZONE_MAX_WIDTH := 420.0
@@ -87,7 +88,9 @@ const PORTRAIT_POWERS_HEIGHT := 70.0
 const PORTRAIT_DECK_TABLE_MARGIN := 8.0
 const PORTRAIT_BOARD_TOP := 45.0
 ## Wordmark art is 1748x866 (aspect ~2.02); it fills the header height left of the stars plaque.
-const PORTRAIT_LOGO_HEIGHT := 40.0
+## The wordmark has the SAME on-screen size in both orientations (LOGO_WIDTH x LOGO_WIDTH*LOGO_ASPECT).
+const LOGO_WIDTH := 92.0
+const LOGO_ASPECT := 0.48
 const PORTRAIT_CLOCK_SIZE := Vector2(94.0, 40.0)
 
 static func _portrait(size: Vector2) -> Dictionary:
@@ -151,8 +154,7 @@ static func _portrait(size: Vector2) -> Dictionary:
 		card_side * 2.0 + zone_gap)
 	var reserve_inner := reserve.grow(-5.0)
 	# Header, right group (as in the reference): logo, music, menu - tight, with 44 px touch areas.
-	var logo_width := floorf(PORTRAIT_LOGO_HEIGHT * 2.02)
-	var logo := Rect2(w - 88.0 - logo_width, 0.0, logo_width, PORTRAIT_LOGO_HEIGHT)
+	var logo := Rect2(w - 88.0 - LOGO_WIDTH, 0.0, LOGO_WIDTH, LOGO_WIDTH * LOGO_ASPECT)
 	var back := Rect2(0.0, 0.0, 44.0, 44.0)
 	var sound := Rect2(w - 88.0, 0.0, 44.0, 44.0)
 	# Help lives in the settings overlay in portrait (no top-bar button).
@@ -271,7 +273,7 @@ static func _landscape(size: Vector2) -> Dictionary:
 	# (it may cover the frame's carved top-right corner, as in the reference, but never the Board window)
 	var logo_width := LANDSCAPE_LOGO_WIDTH
 	# Menu + music sit in the very top corner row; the wordmark hangs right under them (no overlap).
-	var logo := Rect2(w - 4.0 - logo_width, 37.0, logo_width, logo_width * 0.48)
+	var logo := Rect2(w - 4.0 - logo_width, 37.0, logo_width, logo_width * LOGO_ASPECT)
 	var powers_y := logo.end.y - 3.0
 	var deck_b_top_limit := h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height \
 		- maxf(0.0, (LANDSCAPE_ZONE_CARD_SIDE_MAX - zone_height) * 0.5) - 1.0 - LANDSCAPE_DECK_TABLE_SIZE.y
@@ -326,7 +328,11 @@ static func _landscape(size: Vector2) -> Dictionary:
 	# The stars sit centred ON the frame's top rim (the bar's centre is ~12.5 px under the frame top).
 	var plaque := Rect2(board.get_center().x - 40.0, board.position.y + 12.5 - 16.0, 80.0, 32.0)
 	# The Reserve plate is the stone block in the bottom-left corner (9-sliced to its box).
-	reserve = Rect2(7.0, bottom_y, reserve_width, reserve_height)
+	# It fills the free strip under deck A (full height from the deck table's bottom to the screen margin)
+	# and is centred between the screen's left edge and the Clearing Zone bar (no other piece moves).
+	var reserve_free_width := maxf(reserve_width, zone_x - 2.0 * 7.0)
+	var reserve_free_height := maxf(reserve_height, h - LANDSCAPE_RESERVE_BOTTOM_MARGIN - bottom_y)
+	reserve = Rect2((zone_x - reserve_free_width) * 0.5, bottom_y, reserve_free_width, reserve_free_height)
 	var back := Rect2(0.0, 0.0, 44.0, 44.0)
 	# Help lives in the settings overlay (as in portrait): no top-bar button.
 	var help := Rect2()
