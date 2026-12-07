@@ -33,12 +33,36 @@ const BOARD_FRAME_PORTRAIT_ART := "res://assets/ui/kit/panel_board_frame_portrai
 # texture and keep the carved corners/ornaments from being cut by the 9-slice.
 const RESERVE_FIELD_ART := "res://assets/ui/kit/panel_reserve_field.png"
 const RESERVE_FIELD_MARGINS := Rect2(0.07, 0.11, 0.07, 0.11)
+# Dedicated art per mode (assets/ui/kit/v2). The landscape strips are cut into horizontal slices
+# [src_x0, src_x1, fixed] in source px: end caps and carved diamonds stay at the native scale
+# (target height / art height), only the plain wood / stone between them stretches.
+const ZONE_LANDSCAPE_ART := "res://assets/ui/kit/v2/clearing_zone_landscape_2000x208.png"
+const ZONE_LANDSCAPE_SLICES := LevelLayout.ZONE_LANDSCAPE_SLICES  # defined in LevelLayout (no autoload deps)
+const RESERVE_LANDSCAPE_ART := "res://assets/ui/kit/v2/reserve_landscape_880x208.png"
+const RESERVE_LANDSCAPE_SLICES := LevelLayout.RESERVE_LANDSCAPE_SLICES
+const RESERVE_LANDSCAPE_CAP_SRC := 118.0
+const RESERVE_LANDSCAPE_ART_TRIM_HEIGHT := 139.0  # visible rows of the 208 px tall art
+const ZONE_PORTRAIT_ART := "res://assets/ui/kit/v2/clearing_zone_portrait_1008x480.png"
+const RESERVE_PORTRAIT_ART := "res://assets/ui/kit/v2/reserve_portrait_1829x741.png"
+## Cards live inside the Reserve's body, ~12% in from its border (portrait: fractions of the whole drawer box).
+const RESERVE_PORTRAIT_INNER := Rect2(0.09, 0.18, 0.82, 0.64)
+const RESERVE_LANDSCAPE_INNER_Y := 0.12
 const POWERS_BOARD_ART := "res://assets/ui/kit/panel_powers_board.png"
 const POWERS_BOARD_MARGINS := Rect2(0.09, 0.05, 0.09, 0.05)
 # The square wooden plate is the table under each Support Deck's pile.
 const DECK_TABLE_ART := "res://assets/ui/kit/v2/card_available_frame.png"
 const MATCH_BURST_ART := "res://assets/ui/fx/match_burst.png"
 const MATCH_SMOKE_ART := "res://assets/ui/fx/match_smoke.png"
+# Match explosion flipbook (gold ring -> burst of light and leaves -> dust): 8x2 frames of one
+# square cell each, every cell centred on the explosion (tools/clean_combo_burst.py).
+const COMBO_BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"
+const COMBO_BURST_GRID := Vector2i(8, 2)
+const COMBO_BURST_SECONDS := 0.62
+# Visible width of the peak frame over the cell width: sizes the flipbook so its peak covers
+# the footprint the old burst + smoke reached (end scale ~1.12-1.28 of the FX side).
+const COMBO_BURST_PEAK_SPAN := 0.66
+const COMBO_BURST_FOOTPRINT := 1.28
+const COMBO_BURST_ADDITIVE := false
 const MATCH_FX_CARD_SPAN := 2.0
 const MATCH_FX_SECONDS := 0.34
 # The Clearing Zone bar's painted body inside its file (the file has wide transparent margins)
@@ -540,7 +564,9 @@ func _build_ui() -> void:
 	# Any node held across rebuilds is gone now.
 	_layout_warning = null
 
-	add_child(UiHelpers.make_background(_is_landscape, _background_level()))
+	var background := UiHelpers.make_background(_is_landscape, _background_level())
+	add_child(background)
+	_attach_ambient(background)
 
 	# Every piece is positioned from the expanded logical viewport returned by LevelLayout.
 	var layout := Control.new()
@@ -574,10 +600,8 @@ func _build_ui() -> void:
 func _prewarm_layout_frames() -> void:
 	# Decode, crop and bake every layout-dependent painted panel before the first game render.
 	UiHelpers.hires_texture(BOARD_FRAME_HQ_ART)
-	UiHelpers.trimmed_nine_patch(
-		UiHelpers.hires_texture(RESERVE_FIELD_ART), _rect("reserve").size,
-		RESERVE_FIELD_MARGINS, "", true)
-	_zone_bar_data(_rect("zone"))
+	_reserve_art_node(_rect("reserve")).free()
+	_zone_art_node(_rect("zone")).free()
 	var powers_texture := UiHelpers.hires_texture(POWERS_BOARD_ART)
 	var powers_margins := POWERS_BOARD_MARGINS
 	if not _is_landscape:
@@ -608,6 +632,18 @@ func _prewarm_level_shadows() -> void:
 # Campaign Levels 1-3 use the meadow, later ones (and Endless) the autumn town.
 func _background_level() -> int:
 	return ENDLESS_BACKGROUND_LEVEL if _endless != null else _level_id.to_int()
+
+# Ambient weather of this scene (leaves, wind, small particles): its own node, right after the
+# background so it draws behind the Layout (Board, frame, HUD). It freezes with the game: an open
+# overlay (Settings, help) or a paused controller. The app going to the background is handled by
+# the layer itself.
+func _attach_ambient(background: Node) -> void:
+	var path := UiHelpers.background_path(_is_landscape, _background_level())
+	var layer := AmbientLayer.attach(self, path, background)
+	if layer != null:
+		layer.pause_source = func() -> bool:
+			return _settings_open or _help_shown \
+				or (controller != null and controller.status == GameController.Status.PAUSED)
 
 # The big hero lives inside BoardFrame so the layer order is frame < hero < cards.
 # It may overflow the frame (the frame does not clip); foreground panels (z>=8) and
@@ -834,6 +870,26 @@ func _zone_bar_data(rect: Rect2) -> Dictionary:
 	var margins := ZONE_BAR_MARGINS_LANDSCAPE if _is_landscape else ZONE_BAR_MARGINS
 	return UiHelpers.trimmed_nine_patch(
 		UiHelpers.hires_texture(ZONE_BAR_ART), rect.size, margins, "zone_bar", true)
+
+# Clearing Zone art: landscape = sliced strip (caps and diamonds undistorted), portrait = the whole
+# panel at its native proportion.
+func _zone_art_node(rect: Rect2) -> TextureRect:
+	if _is_landscape:
+		return UiHelpers.sliced_bar(UiHelpers.hires_texture(ZONE_LANDSCAPE_ART), rect.size, ZONE_LANDSCAPE_SLICES, "zone_landscape")
+	return UiHelpers.fitted_art(UiHelpers.hires_texture(ZONE_PORTRAIT_ART), rect.size, "zone_portrait")
+
+func _reserve_art_node(rect: Rect2) -> TextureRect:
+	if _is_landscape:
+		return UiHelpers.sliced_bar(UiHelpers.hires_texture(RESERVE_LANDSCAPE_ART), rect.size, RESERVE_LANDSCAPE_SLICES, "reserve_landscape")
+	return UiHelpers.fitted_art(UiHelpers.hires_texture(RESERVE_PORTRAIT_ART), rect.size, "reserve_portrait")
+
+# Where the Reserve's cards live inside its box (local coordinates): about 12% in from the painted border.
+func _reserve_inner_rect(rect: Rect2) -> Rect2:
+	if _is_landscape:
+		var cap := RESERVE_LANDSCAPE_CAP_SRC * rect.size.y / RESERVE_LANDSCAPE_ART_TRIM_HEIGHT * 0.6
+		return Rect2(cap, rect.size.y * RESERVE_LANDSCAPE_INNER_Y, maxf(8.0, rect.size.x - cap * 2.0), rect.size.y * (1.0 - 2.0 * RESERVE_LANDSCAPE_INNER_Y))
+	return Rect2(rect.size.x * RESERVE_PORTRAIT_INNER.position.x, rect.size.y * RESERVE_PORTRAIT_INNER.position.y,
+		rect.size.x * RESERVE_PORTRAIT_INNER.size.x, rect.size.y * RESERVE_PORTRAIT_INNER.size.y)
 
 # A flat button showing a picture at an exact size; it nudges down one pixel while pressed
 # and brightens on hover.
@@ -1128,17 +1184,13 @@ func _build_reserve_panel(parent: Control) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(panel, rect)
 	parent.add_child(panel)
-	var frame_data := UiHelpers.trimmed_nine_patch(
-		UiHelpers.hires_texture(RESERVE_FIELD_ART), rect.size, RESERVE_FIELD_MARGINS, "", true)
-	var inner := Rect2(8.0, 8.0, rect.size.x - 16.0, rect.size.y - 16.0)
-	if not frame_data.is_empty():
-		inner = frame_data["inner"]
-		panel.add_child(_make_nine_patch_art("ReserveArt", frame_data, rect))
+	var art := _reserve_art_node(rect)
+	art.name = "ReserveArt"
+	panel.add_child(art)
 	reserve_container = Control.new()
 	reserve_container.name = "ReserveCards"
 	reserve_container.clip_contents = true
-	# Use the painted hole, inset a little so cards never touch the ornaments.
-	_place(reserve_container, inner.grow(-3.0))
+	_place(reserve_container, _reserve_inner_rect(rect))
 	panel.add_child(reserve_container)
 	if _reserve_collapsible():
 		_reserve_panel = panel
@@ -1303,18 +1355,9 @@ func _build_zone_panel(parent: Control) -> void:
 	zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(zone, rect)
 	parent.add_child(zone)
-	var bar_data := _zone_bar_data(rect)
-	var inner := Rect2(8.0, 6.0, rect.size.x - 16.0, rect.size.y - 12.0)
-	if not bar_data.is_empty():
-		zone.add_child(_make_nine_patch_art("ZoneArt", bar_data, rect))
-		inner = bar_data["inner"]
-	else:
-		var fallback := ColorRect.new()
-		fallback.name = "ZoneArt"
-		fallback.color = Color("#b45f1d")
-		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_place(fallback, rect)
-		zone.add_child(fallback)
+	var zone_art := _zone_art_node(rect)
+	zone_art.name = "ZoneArt"
+	zone.add_child(zone_art)
 	var card := _zone_card_size()
 	var slots_rect := _rect("zone_cards")
 	slots_rect.position -= rect.position
@@ -1962,7 +2005,13 @@ func _update_zone_card_boost(board_card_px: float) -> void:
 	var slots := _rect("zone_cards")
 	zone_container.custom_minimum_size = Vector2(0.0, side)
 	zone_container.position.y = (bar.size.y - side) * 0.5
-	zone_container.size = Vector2(slots.size.x, side)
+	# The slots stay between the art's end caps (the miolo); only when the cards do not fit there may the
+	# first / last one overlap up to a third of a cap (the layout's zone_cards is that widest row).
+	var cols := maxi(1, int(_layout.get("zone_columns", 7)))
+	var needed := side * cols + 2.0 * (cols - 1)
+	var row_width := clampf(needed, minf(_rect("zone_miolo").size.x, slots.size.x), slots.size.x)
+	zone_container.position.x = slots.position.x - bar.position.x + (slots.size.x - row_width) * 0.5
+	zone_container.size = Vector2(row_width, side)
 
 func _board_layout() -> Dictionary:
 	# Scale the whole set of square faces into the clipped interior. The frame's inner
@@ -2505,7 +2554,7 @@ func _build_settings_overlay() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
-	var row_count := 2 + (1 if DeviceTiltService.is_available() else 0) \
+	var row_count := 3 + (1 if DeviceTiltService.is_available() else 0) \
 		+ (0 if _rect("help").has_area() else 1)
 	var panel := _make_settings_panel(row_count)
 	center.add_child(panel)
@@ -2515,10 +2564,14 @@ func _build_settings_overlay() -> void:
 	# The v2 settings plate is localised (config_2/Configu); the text Label is only
 	# a missing-art fallback. The close badge is positioned independently below.
 	var header := HBoxContainer.new()
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(header)
 	var title_art: String = str(V2_SETTINGS_TITLE_ART["pt" if Localizer.current == "pt" else "en"])
 	var title_texture := UiHelpers.hires_texture(V2_KIT_DIR + title_art)
-	if title_texture != null:
+	var plate_height := 28.0 if _is_landscape else 32.0
+	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
+		header.add_child(SettingsUi.title_plate("SettingsTitle", Localizer.t("settings"), plate_height, int(round(plate_height * 0.62)), Color.WHITE))
+	elif title_texture != null:
 		var heading_art := TextureRect.new()
 		heading_art.name = "SettingsTitle"
 		heading_art.texture = title_texture
@@ -2558,6 +2611,7 @@ func _build_settings_overlay() -> void:
 		rows = col
 	rows.add_child(_make_settings_row("LanguageButton", Localizer.t("language"), _on_settings_language, row_height, V2_CONFIG_ROW_ART[0]))
 	rows.add_child(_make_settings_row("OrientationButton", _settings_orientation_text(), _on_settings_orientation, row_height, V2_CONFIG_ROW_ART[1]))
+	rows.add_child(_make_settings_row("AmbientFxButton", _settings_ambient_fx_text(), _on_settings_ambient_fx, row_height, V2_CONFIG_ROW_ART[2]))
 	if DeviceTiltService.is_available():
 		rows.add_child(_make_settings_row("GyroParallaxButton", _settings_gyro_parallax_text(), _on_settings_gyro_parallax, row_height, V2_CONFIG_ROW_ART[2]))
 	if not _rect("help").has_area():
@@ -2566,9 +2620,13 @@ func _build_settings_overlay() -> void:
 	volume.changed.connect(_refresh_sound_icon)
 	volume.custom_minimum_size.x = 0
 	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	volume.add_theme_stylebox_override(
-		"panel", StyleBoxEmpty.new() if _is_landscape else _v2_row_style(
-			V2_CONFIG_ROW_ART[0], Color.WHITE, row_height))
+	var volume_backing: StyleBox = StyleBoxEmpty.new()
+	if not _is_landscape:
+		if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+			volume_backing = SettingsUi.row_style(SettingsUi.OPTION_ART, row_height)
+		else:
+			volume_backing = _v2_row_style(V2_CONFIG_ROW_ART[0], Color.WHITE, row_height)
+	volume.add_theme_stylebox_override("panel", volume_backing)
 	rows.add_child(volume)
 	# Same pattern in both orientations: red X at the panel's top-right corner, green check on the
 	# bottom edge.
@@ -2726,6 +2784,12 @@ func _make_settings_row(node_name: String, text: String, callback: Callable, hei
 	btn.add_theme_font_size_override("font_size", 16 if height >= 36 else 13)
 	btn.tooltip_text = text
 	btn.pressed.connect(callback)
+	if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+		var kind := SettingsUi.Kind.VARIANT if art_path == V2_CONFIG_ROW_ART[1] else SettingsUi.Kind.OPTION
+		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
+		SettingsUi.apply_font(btn, 16 if height >= 36 else 13)
+		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
+		return btn
 	_apply_v2_row_style(btn, art_path, height)
 	return btn
 
@@ -2738,6 +2802,13 @@ func _settings_gyro_parallax_text() -> String:
 
 func _on_settings_language() -> void:
 	Game.set_locale("en" if Localizer.current == "pt" else "pt")
+	_rebuild_for_settings()
+
+func _settings_ambient_fx_text() -> String:
+	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("option_on") if Game.ambient_fx_enabled() else Localizer.t("option_off")]
+
+func _on_settings_ambient_fx() -> void:
+	Game.set_ambient_fx_enabled(not Game.ambient_fx_enabled())
 	_rebuild_for_settings()
 
 func _on_settings_gyro_parallax() -> void:
@@ -3675,10 +3746,44 @@ func _play_match(group: MatchGroup) -> void:
 # Kept short and entirely on the FX layer so rapid taps never wait for it.
 func _play_match_burst(center: Vector2, card_side: float) -> void:
 	var side := maxf(72.0, card_side * MATCH_FX_CARD_SPAN)
-	# Burst and its blue smoke keep their timing/colour and share the card centre;
-	# both visible layers are reduced together so the effect's final footprint halves.
+	if _spawn_combo_burst(center, side * MATCH_FX_VISUAL_SCALE * COMBO_BURST_FOOTPRINT):
+		return
+	# Fallback (atlas missing): the old blue burst + smoke.
 	_spawn_match_fx(MATCH_BURST_ART, center, side * MATCH_FX_VISUAL_SCALE, 0.15, 1.08)
 	_spawn_match_fx(MATCH_SMOKE_ART, center, side * 1.14 * MATCH_FX_VISUAL_SCALE, 0.15, 1.12)
+
+# Plays the 16-frame explosion once, centred on `center`, its peak frame `peak_width` wide.
+# A TextureRect over an AtlasTexture whose region steps through the grid; frees itself.
+func _spawn_combo_burst(center: Vector2, peak_width: float) -> bool:
+	var texture := UiHelpers.hires_texture(COMBO_BURST_ART)
+	if texture == null:
+		return false
+	var cell := texture.get_size() / Vector2(COMBO_BURST_GRID)
+	var drawn := Vector2.ONE * (peak_width / COMBO_BURST_PEAK_SPAN)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = texture
+	atlas.region = Rect2(Vector2.ZERO, cell)
+	var node := TextureRect.new()
+	node.texture = atlas
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_SCALE
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.size = drawn
+	if COMBO_BURST_ADDITIVE:
+		var material := CanvasItemMaterial.new()
+		material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		node.material = material
+	_fx().add_child(node)
+	node.global_position = center - drawn * 0.5
+	var frames := COMBO_BURST_GRID.x * COMBO_BURST_GRID.y
+	var step := func(t: float) -> void:
+		var f := mini(frames - 1, int(t))
+		atlas.region = Rect2(Vector2(f % COMBO_BURST_GRID.x, f / COMBO_BURST_GRID.x) * cell, cell)
+	var tween := node.create_tween()
+	tween.tween_method(step, 0.0, float(frames) - 0.001, COMBO_BURST_SECONDS)
+	tween.tween_callback(node.queue_free)
+	return true
 
 # The painted FX files carry wide transparent margins, so centring the whole texture rect
 # made the visible puff sit visibly above the card. This returns the alpha bounding box

@@ -254,6 +254,8 @@ func _build() -> void:
 			# Options is an overlay on the menu's already-picked painting, not a new scene.
 			background.material = null
 		add_child(background)
+		if _screen == Screen.OPTIONS:
+			AmbientLayer.attach(self, background_path, background)
 		match _screen:
 			Screen.HELP:
 				_build_help()
@@ -343,6 +345,9 @@ func _build_menu() -> void:
 	# background filter's fullscreen samples while moving the parallax layers.
 	background.material = null
 	_bg_layer.add_child(background)
+	# Ambient weather (leaves, wind, small particles) of this painting, right after it so it rides
+	# the background's parallax and stays behind the sign, logo and buttons.
+	AmbientLayer.attach(_bg_layer, _menu_background_path, background)
 
 	_board_layer = Control.new()
 	_board_layer.name = "BoardLayer"
@@ -796,15 +801,17 @@ func _build_options() -> void:
 	# pattern in both orientations: title plate inside the panel, red X at the top-right corner,
 	# green check on the bottom edge (no back arrow).
 	var row_height := 28 if landscape else 40
-	var row_count := 4 + (1 if DeviceTiltService.is_available() else 0)
+	var row_count := 5 + (1 if DeviceTiltService.is_available() else 0)
 	var panel := _make_options_panel(landscape, row_count, row_height)
 	col.add_child(panel)
 	var vbox := panel.find_child("OptionsBody", true, false) as VBoxContainer
 	if vbox == null:
 		return
-	vbox.add_child(_make_options_title(20.0 if landscape else 26.0))
+	vbox.add_child(_make_options_title(24.0 if landscape else 30.0))
 	vbox.add_child(_make_option_row("LanguageButton", Localizer.t("language"), Localizer.t("language"), _on_toggle_language, row_height, CONFIG_ROW_ART[0]))
 	vbox.add_child(_make_option_row("OrientationButton", _orientation_label(), Localizer.t("orientation_label"), _on_toggle_orientation, row_height, CONFIG_ROW_ART[1]))
+	var ambient_label := _ambient_fx_label()
+	vbox.add_child(_make_option_row("AmbientFxButton", ambient_label, ambient_label, _on_toggle_ambient_fx, row_height, CONFIG_ROW_ART[2]))
 	if DeviceTiltService.is_available():
 		var gyro_label := _gyro_parallax_label()
 		vbox.add_child(_make_option_row("GyroParallaxButton", gyro_label, gyro_label, _on_toggle_gyro_parallax, row_height, CONFIG_ROW_ART[2]))
@@ -837,6 +844,8 @@ func _build_options() -> void:
 
 # v2 settings title plate, localized: "Configuração" (config_2) or "Settings" (Configu).
 func _make_options_title(height: float) -> Control:
+	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
+		return SettingsUi.title_plate("OptionsTitle", Localizer.t("settings"), height, int(round(height * 0.62)), Color.WHITE)
 	var art: String = OPTIONS_TITLE_ART["pt" if Localizer.current == "pt" else "en"]
 	var texture := _v2_texture(art)
 	if texture == null:
@@ -922,6 +931,16 @@ func _make_option_row(node_name: String, text: String, tooltip: String, callback
 	btn.add_theme_font_size_override("font_size", 16 if height >= 36 else 12)
 	btn.tooltip_text = tooltip
 	btn.pressed.connect(callback)
+	if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+		var kind := SettingsUi.Kind.OPTION
+		if node_name == "ResetButton":
+			kind = SettingsUi.Kind.RESET
+		elif art_name == CONFIG_ROW_ART[1]:
+			kind = SettingsUi.Kind.VARIANT
+		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
+		SettingsUi.apply_font(btn, 16 if height >= 36 else 13)
+		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
+		return btn
 	_apply_v2_row_style(btn, art_name, height)
 	return btn
 
@@ -971,9 +990,13 @@ func _v2_row_style(art_name: String, tint := Color.WHITE, row_height: int = 36) 
 func _style_v2_volume_row(row: Control, art_name: String, row_height: int, landscape: bool) -> void:
 	row.custom_minimum_size.x = 0
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_stylebox_override("panel",
-		StyleBoxEmpty.new() if landscape else _v2_row_style(art_name, Color.WHITE, row_height))
-	_apply_v2_volume_handle(row)
+	var skinned := SettingsUi.texture(SettingsUi.OPTION_ART) != null
+	var backing: StyleBox = StyleBoxEmpty.new()
+	if not landscape:
+		backing = SettingsUi.row_style(SettingsUi.OPTION_ART, row_height) if skinned else _v2_row_style(art_name, Color.WHITE, row_height)
+	row.add_theme_stylebox_override("panel", backing)
+	if not skinned:
+		_apply_v2_volume_handle(row)
 
 func _make_options_action_icon(node_name: String, art_name: String, tooltip: String, callback: Callable, button_size: Vector2) -> Button:
 	var texture := _v2_texture(art_name)
@@ -1015,7 +1038,10 @@ func _make_reset_confirm(height: int) -> PanelContainer:
 	panel.name = "ResetConfirmRow"
 	panel.custom_minimum_size = Vector2(0, height)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _v2_row_style(CONFIG_ROW_ART[1], Color.WHITE, height))
+	if SettingsUi.texture(SettingsUi.RESET_ART) != null:
+		panel.add_theme_stylebox_override("panel", SettingsUi.row_style(SettingsUi.RESET_ART, height))
+	else:
+		panel.add_theme_stylebox_override("panel", _v2_row_style(CONFIG_ROW_ART[1], Color.WHITE, height))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	panel.add_child(row)
@@ -1026,6 +1052,8 @@ func _make_reset_confirm(height: int) -> PanelContainer:
 	warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warning.add_theme_font_size_override("font_size", 11 if height >= 36 else 10)
+	if SettingsUi.texture(SettingsUi.RESET_ART) != null:
+		SettingsUi.apply_font(warning, 11 if height >= 36 else 10)
 	row.add_child(warning)
 	row.add_child(_make_v2_action_icon("ResetConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_reset, height))
 	row.add_child(_make_v2_action_icon("ResetCancel", CLOSE_V2_ART, Localizer.t("cancel"), _on_reset_cancel, height))
@@ -1250,6 +1278,13 @@ func _on_toggle_orientation() -> void:
 	await Game.await_orientation_settled()
 	if is_inside_tree():
 		_build()
+
+func _ambient_fx_label() -> String:
+	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("option_on") if Game.ambient_fx_enabled() else Localizer.t("option_off")]
+
+func _on_toggle_ambient_fx() -> void:
+	Game.set_ambient_fx_enabled(not Game.ambient_fx_enabled())
+	_build()
 
 func _gyro_parallax_label() -> String:
 	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on") if Game.gyro_parallax_enabled() else Localizer.t("option_off")]

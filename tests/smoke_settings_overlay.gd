@@ -68,14 +68,14 @@ func _check_case(case: Dictionary) -> void:
 	_check(panel_art.texture != null and panel_art.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 		"%s: panel_options uses linear + mipmaps" % tag)
 	var rows := [
-		["LanguageButton", "config_row_1.png"],
-		["OrientationButton", "config_row_2.png"],
+		["LanguageButton", "option_normal.png"],
+		["OrientationButton", "option_variant_2.png"],
 	]
 	var gyro_button := panel.find_child("GyroParallaxButton", true, false) as Button
 	_check((gyro_button != null) == _tilt_service.is_available(),
 		"%s: gyro row visibility follows sensor availability" % tag)
 	if gyro_button != null:
-		rows.append(["GyroParallaxButton", "config_row_3.png"])
+		rows.append(["GyroParallaxButton", "option_normal.png"])
 		_check(gyro_button.text.contains(Localizer.t("gyro_parallax_label")),
 			"%s: gyro row is localized" % tag)
 	_check(panel.find_child("MascotButton", true, false) == null,
@@ -94,7 +94,7 @@ func _check_case(case: Dictionary) -> void:
 		_check(volume_style is StyleBoxEmpty, "%s: VolumeRow has no plank backing" % tag)
 	else:
 		_check(volume_style is StyleBoxTexture and
-			str(volume_style.get_meta("source_path", "")).ends_with("config_row_1.png"),
+			str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
 			"%s: portrait VolumeRow keeps its previous backing" % tag)
 	var rows_center := panel.find_child("SettingsRowsCenter", true, false) as HBoxContainer
 	if str(case["orientation"]) == "landscape":

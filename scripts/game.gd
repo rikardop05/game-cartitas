@@ -3,6 +3,8 @@ extends Node
 # Emitted whenever the player changes the sound volume/mute (Options slider, HUD button,
 # set_sound). AudioManager listens to it instead of polling the mix every frame.
 signal volume_changed(volume: float, enabled: bool)
+# Emitted when the "Ambient effects" option (falling leaves, wind, small particles) is toggled.
+signal ambient_fx_changed(enabled: bool)
 
 var progress: ProgressManager
 var settings: Dictionary = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
@@ -286,6 +288,15 @@ func set_gyro_parallax_enabled(enabled: bool) -> void:
 	var tilt_service = get_node_or_null("/root/DeviceTiltService")
 	if tilt_service != null:
 		tilt_service.set_enabled(enabled)
+	save_progress()
+
+# Ambient weather layers (AmbientLayer). On by default; saves from before the option have no key.
+func ambient_fx_enabled() -> bool:
+	return bool(settings.get("ambient_fx", true))
+
+func set_ambient_fx_enabled(enabled: bool) -> void:
+	settings["ambient_fx"] = enabled
+	ambient_fx_changed.emit(enabled)
 	save_progress()
 
 # Sound effects volume, 0..1. Saves from before the slider only had settings["sound"].

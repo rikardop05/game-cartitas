@@ -230,15 +230,15 @@ func _scenario(game) -> void:
 	# Options: v2 title plate, painted back arrow, volume row (painted bar, handle, mute glyph).
 	_press(menu, "OptionsButton")
 	await _frames(3)
-	var title := menu.find_child("OptionsTitle", true, false) as TextureRect
-	_check(title != null and title.texture != null, "options screen shows the v2 title plate")
-	if title != null and title.texture != null:
-		if Localizer.current == "pt":
-			_check(str(title.get_meta("source_path", "")).ends_with("config_2.png"),
-				"PT options title uses config_2.png")
-		else:
-			_check(str(title.get_meta("source_path", "")).ends_with("Configu.png"),
-				"EN options title uses Configu.png")
+	var title := menu.find_child("OptionsTitle", true, false) as Control
+	var title_art := title.find_child("TitleArt", true, false) if title != null else null
+	_check(title_art != null, "options screen shows the settings_header plate")
+	if title_art != null:
+		_check(str(title_art.get_meta("source_path", "")).ends_with("settings_header.png"),
+			"options title uses settings_header.png")
+		var title_text := title.find_child("TitleText", true, false) as Label
+		_check(title_text != null and title_text.text == Localizer.t("settings"),
+			"options title text is localized by the Localizer (no text baked in the art)")
 	_check(menu.find_child("OptionsPanel", true, false) != null, "options sit on the v2 panel_options overlay")
 	var panel_art := menu.find_child("PanelArt", true, false) as TextureRect
 	_check(panel_art != null and str(panel_art.get_meta("source_path", "")).ends_with("panel_options.png"),
@@ -254,10 +254,10 @@ func _scenario(game) -> void:
 	# The config_row plates are the real skins of the language/orientation rows
 	# The volume row intentionally has no backing plate.
 	var row_arts := {
-		"LanguageButton": "config_row_1.png",
-		"OrientationButton": "config_row_2.png",
-		"GyroParallaxButton": "config_row_3.png",
-		"ResetButton": "config_row_2.png",
+		"LanguageButton": "option_normal.png",
+		"OrientationButton": "option_variant_2.png",
+		"GyroParallaxButton": "option_normal.png",
+		"ResetButton": "reset_progress.png",
 	}
 	for node_name in row_arts:
 		var row := menu.find_child(node_name, true, false) as Button
@@ -285,7 +285,7 @@ func _scenario(game) -> void:
 			_check(volume_style is StyleBoxEmpty, "landscape volume row has no backing plank")
 		else:
 			_check(volume_style is StyleBoxTexture and
-				str(volume_style.get_meta("source_path", "")).ends_with("config_row_1.png"),
+				str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
 				"portrait volume row keeps its previous backing")
 	var options_close := menu.find_child("OptionsClose", true, false) as Button
 	var options_confirm := menu.find_child("OptionsConfirm", true, false) as Button
@@ -309,10 +309,12 @@ func _scenario(game) -> void:
 	if mute == null or slider == null:
 		return
 	var v2_handle := slider.find_child("Handle", true, false) as TextureRect
-	_check(v2_handle != null and str(v2_handle.get_meta("source_path", "")).ends_with("Regulagem_botton.png"),
-		"volume handle uses Regulagem_botton.png")
+	_check(v2_handle != null and str(v2_handle.get_meta("source_path", "")).ends_with("slider_knob.png"),
+		"volume handle uses slider_knob.png")
+	_check(menu.find_child("MinusButton", true, false) != null and menu.find_child("PlusButton", true, false) != null,
+		"volume row has the pack's minus / plus buttons")
 	_check(is_equal_approx(game.volume(), 1.0) and game.sound_enabled(), "sound starts at full volume")
-	_check(_sound_icon_is(menu, "icon_sound_on.png"), "volume row shows the 'on' glyph")
+	_check(_sound_icon_is(menu, "music_on.png"), "volume row shows the 'on' glyph")
 	var handle := slider.find_child("Handle", true, false) as Control
 	var full_x := handle.position.x if handle != null else -1.0
 	# Clicking the painted bar sets the volume and moves the handle left.
@@ -324,7 +326,7 @@ func _scenario(game) -> void:
 	_click_volume(slider, 0.0)
 	await _frames(2)
 	_check(is_zero_approx(game.volume()) and not game.sound_enabled(), "clicking the left end mutes")
-	_check(_sound_icon_is(menu, "icon_sound_off.png"), "muted shows the 'off' glyph")
+	_check(_sound_icon_is(menu, "music_off.png"), "muted shows the 'off' glyph")
 	_check(is_zero_approx(float(SaveManager.load(THROWAWAY_SAVE).get("settings", {}).get("volume", -1.0))), "mute is saved to the throwaway file")
 	# The glyph unmutes back to the last volume; a click at the right end brings it to full.
 	mute.pressed.emit()
@@ -333,7 +335,7 @@ func _scenario(game) -> void:
 	_click_volume(slider, 1.0)
 	await _frames(2)
 	_check(is_equal_approx(game.volume(), 1.0), "clicking the right end raises the volume back to 1.0")
-	_check(_sound_icon_is(menu, "icon_sound_on.png"), "unmuted shows the 'on' glyph")
+	_check(_sound_icon_is(menu, "music_on.png"), "unmuted shows the 'on' glyph")
 
 	# Reset progress: needs the confirm step, and Cancel keeps the progress.
 	game.progress.levels["1"] = {"completed": true, "stars": 3}

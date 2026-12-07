@@ -1,0 +1,146 @@
+{
+ "texture": "res://assets/fx/ambient/mist.png",
+ "hframes": 3,
+ "vframes": 2,
+ "frame_count": 6,
+ "cell_size": [
+  1024,
+  192
+ ],
+ "anim_offset_min": 0.0,
+ "anim_offset_max": 0.9999,
+ "frames": [
+  {
+   "frame": 0,
+   "cell": [
+    0,
+    0,
+    1024,
+    192
+   ],
+   "content": [
+    12,
+    21,
+    999,
+    149
+   ],
+   "source": "mist/mist_01.png",
+   "source_bbox": [
+    5,
+    7,
+    999,
+    149
+   ]
+  },
+  {
+   "frame": 1,
+   "cell": [
+    1024,
+    0,
+    1024,
+    192
+   ],
+   "content": [
+    1037,
+    24,
+    997,
+    144
+   ],
+   "source": "mist/mist_02.png",
+   "source_bbox": [
+    5,
+    6,
+    997,
+    144
+   ]
+  },
+  {
+   "frame": 2,
+   "cell": [
+    2048,
+    0,
+    1024,
+    192
+   ],
+   "content": [
+    2060,
+    26,
+    999,
+    139
+   ],
+   "source": "mist/mist_03.png",
+   "source_bbox": [
+    6,
+    5,
+    999,
+    139
+   ]
+  },
+  {
+   "frame": 3,
+   "cell": [
+    0,
+    192,
+    1024,
+    192
+   ],
+   "content": [
+    11,
+    219,
+    1001,
+    137
+   ],
+   "source": "mist/mist_04.png",
+   "source_bbox": [
+    4,
+    8,
+    1001,
+    137
+   ]
+  },
+  {
+   "frame": 4,
+   "cell": [
+    1024,
+    192,
+    1024,
+    192
+   ],
+   "content": [
+    1038,
+    220,
+    996,
+    136
+   ],
+   "source": "mist/mist_05.png",
+   "source_bbox": [
+    5,
+    6,
+    996,
+    136
+   ]
+  },
+  {
+   "frame": 5,
+   "cell": [
+    2048,
+    192,
+    1024,
+    192
+   ],
+   "content": [
+    2059,
+    223,
+    1001,
+    130
+   ],
+   "source": "mist/mist_06.png",
+   "source_bbox": [
+    4,
+    2,
+    1001,
+    130
+   ]
+  }
+ ]
+}

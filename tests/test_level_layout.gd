@@ -69,8 +69,8 @@ func test_responsive_rects_fit_and_controls_do_not_overlap() -> void:
 				Assert.is_true(zone_cards.size.y > zone.size.y and zone_cards.size.y <= zone.size.y + 14.0,
 					"%s: zone cards are a little taller than the bar (%s vs %s)" % [str(size), str(zone_cards.size.y), str(zone.size.y)])
 			else:
-				Assert.is_true(zone_cards.size.y <= zone.size.y and zone_cards.size.y >= zone.size.y * 0.85,
-					"%s: the two zone rows fill the tall panel (%s vs %s)" % [str(size), str(zone_cards.size.y), str(zone.size.y)])
+				Assert.is_true(zone_cards.size.y <= zone.size.y and zone_cards.size.y >= zone.size.y * 0.75,
+					"%s: the two zone rows fill the panel's miolo (%s vs %s)" % [str(size), str(zone_cards.size.y), str(zone.size.y)])
 			Assert.is_true(zone_cards.position.y >= board_frame.end.y - 0.01 and zone_cards.end.y <= size.y,
 				"%s: zone cards never touch the Board frame rect and stay on screen" % str(size))
 			Assert.is_true(zone.position.y >= board_frame.end.y + 1.0 and zone.end.y <= size.y,
@@ -105,7 +105,7 @@ func test_landscape_hand_tuned_hud_and_deck_tables() -> void:
 		var expected_y := minf(
 			board.end.y - 58.0,
 			minf(
-				size.y - LevelLayout.LANDSCAPE_BOTTOM_BAND - 71.0 - LevelLayout.LANDSCAPE_DECK_A_TABLE_OFFSET.y,
+				size.y - LevelLayout.LANDSCAPE_ZONE_BOTTOM_MARGIN - LevelLayout.LANDSCAPE_ZONE_HEIGHT - 71.0 - LevelLayout.LANDSCAPE_DECK_A_TABLE_OFFSET.y,
 				zone_card_top - 1.0 - 71.0 - LevelLayout.LANDSCAPE_DECK_B_TABLE_OFFSET.y))
 		var deck_a: Rect2 = rects["deck_a"]
 		var deck_b: Rect2 = rects["deck_b"]
@@ -182,6 +182,8 @@ func test_portrait_reserve_is_a_drawer_and_the_board_gains_the_room() -> void:
 		var rects: Dictionary = layout["rects"]
 		var tab: Rect2 = rects["reserve_tab"]
 		var drawer: Rect2 = rects["reserve"]
+		Assert.is_true(absf(drawer.size.x / drawer.size.y - LevelLayout.RESERVE_ART_ASPECT) <= 0.01,
+			"%s: the drawer box keeps the art's native aspect (%.3f vs %.3f), so the painting is never flattened" % [str(size), drawer.size.x / drawer.size.y, LevelLayout.RESERVE_ART_ASPECT])
 		var zone: Rect2 = rects["zone"]
 		var clock: Rect2 = rects["clock_pill"]
 		var plaque: Rect2 = rects["plaque"]
@@ -226,7 +228,7 @@ func test_portrait_reserve_is_a_drawer_and_the_board_gains_the_room() -> void:
 		Assert.is_false(clock.intersects(plaque), "%s: the clock does not touch the stars plaque" % str(size))
 		var zone_cards: Rect2 = rects["zone_cards"]
 		Assert.is_true(board.end.y <= zone_cards.position.y, "%s: the board ends above the floating zone cards" % str(size))
-		Assert.is_true(board.end.y >= zone_cards.position.y - 10.0, "%s: no dead band between the board and the zone" % str(size))
+		Assert.is_true(board.end.y >= rects["zone"].position.y - 10.0, "%s: no dead band between the board and the zone panel" % str(size))
 		Assert.is_true(zone.end.y <= powers_top, "%s: the zone sits right above the decks and powers row" % str(size))
 		Assert.equals(int(layout["zone_columns"]), 4, "%s: the zone panel holds 4 + 3 cards" % str(size))
 		Assert.is_true(zone.size.x >= size.x * 0.65 and zone.size.y >= 100.0, "%s: the zone is a tall panel (%s)" % [str(size), str(zone.size)])
@@ -249,3 +251,52 @@ func test_portrait_reserve_is_a_drawer_and_the_board_gains_the_room() -> void:
 		Assert.is_true(res.size.x >= 150.0 and res.size.y >= 40.0 and res.end.y <= size.y,
 			"%s: the Reserve fills the strip (%s)" % [str(size), str(res.size)])
 		Assert.is_false(res.intersects(land["deck_a"]), "%s: the Reserve stays clear of deck A" % str(size))
+		Assert.is_true(is_equal_approx(res.position.y, land["zone"].position.y) and is_equal_approx(res.end.y, land["zone"].end.y),
+			"%s: the Reserve shares the Clearing Zone's top and bottom edges" % str(size))
+
+# Zone slots stay inside the painted hole: landscape between the end caps (first / last card may enter
+# at most a third of a cap), portrait inside the wood panel's real miolo, in every supported size.
+func test_zone_slots_stay_inside_the_art_miolo() -> void:
+	for size in [Vector2(640, 360), Vector2(740, 360), Vector2(780, 360), Vector2(840, 360), Vector2(640, 480)]:
+		var rects: Dictionary = LevelLayout.compute(size)["rects"]
+		var zone: Rect2 = rects["zone"]
+		var cap := LevelLayout.LANDSCAPE_ZONE_CAP_SRC * zone.size.y / LevelLayout.LANDSCAPE_ZONE_ART_HEIGHT
+		var slots: Rect2 = rects["zone_cards"]
+		Assert.is_true(slots.position.x >= zone.position.x + cap - cap / 3.0 - 0.01 and slots.end.x <= zone.end.x - cap + cap / 3.0 + 0.01,
+			"%s: landscape zone slots %s sit between the caps (cap %.1f, zone %s)" % [str(size), str(slots), cap, str(zone)])
+	for size in [Vector2(360, 640), Vector2(360, 740), Vector2(360, 800)]:
+		var layout: Dictionary = LevelLayout.compute(size)
+		var zone: Rect2 = layout["rects"]["zone"]
+		var miolo: Rect2 = layout["rects"]["zone_miolo"]
+		var cards: Rect2 = layout["rects"]["zone_cards"]
+		Assert.is_true(zone.encloses(miolo) and miolo.encloses(cards),
+			"%s: portrait zone cards %s sit inside the panel's miolo %s" % [str(size), str(cards), str(miolo)])
+		var side: float = layout["zone_card_size"].x
+		Assert.is_true(side >= 50.0, "%s: portrait zone cards are >= 50 px (%.0f)" % [str(size), side])
+		Assert.is_true(zone.end.y <= layout["rects"]["deck_a"].position.y, "%s: the taller panel stays above the decks" % str(size))
+		Assert.is_true(side * 2.0 + 2.0 <= cards.size.y + 0.01 and side * 4.0 <= cards.size.x,
+			"%s: the 4+3 cards (%.0f px) fit the miolo" % [str(size), side])
+
+# The landscape zone / reserve strips are sliced: end caps and carved diamonds keep their native scale
+# (target height / art height) at every width; only the plain slices stretch.
+func test_landscape_strips_keep_caps_and_diamonds_undistorted() -> void:
+	var cases := [
+		{"slices": LevelLayout.ZONE_LANDSCAPE_SLICES, "art_h": 200.0},
+		{"slices": LevelLayout.RESERVE_LANDSCAPE_SLICES, "art_h": 139.0},
+	]
+	for size in [Vector2(640, 360), Vector2(740, 360), Vector2(780, 360), Vector2(840, 360), Vector2(640, 480)]:
+		var layout: Dictionary = LevelLayout.compute(size)["rects"]
+		for index in cases.size():
+			var rect: Rect2 = layout["zone"] if index == 0 else layout["reserve"]
+			var slices: Array = cases[index]["slices"]
+			var scale := rect.size.y / float(cases[index]["art_h"])
+			var edges := UiHelpers.sliced_bar_edges(slices, scale, rect.size.x)
+			Assert.is_true(is_equal_approx(edges[edges.size() - 1], rect.size.x), "%s strip %d: slices cover the whole width" % [str(size), index])
+			for i in slices.size():
+				var dest := edges[i + 1] - edges[i]
+				if bool(slices[i][2]):
+					var native := (float(slices[i][1]) - float(slices[i][0])) * scale
+					Assert.is_true(absf(dest - native) <= 0.01, "%s strip %d: fixed slice %d stays at native scale (%.2f vs %.2f)" % [str(size), index, i, dest, native])
+				else:
+					var native := (float(slices[i][1]) - float(slices[i][0])) * scale
+					Assert.is_true(dest / native >= 0.3 and dest / native <= 2.5, "%s strip %d: plain slice %d stretches %.2fx" % [str(size), index, i, dest / native])

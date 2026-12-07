@@ -75,13 +75,18 @@ func _scenario() -> void:
 	_check(l1.find_child("NewBadge", true, false) != null, "unseen earned card shows the New badge")
 	_check(l1.custom_minimum_size.x >= 56.0, "slot keeps the minimum touch width")
 	_check(str(l2.get_meta("state")) == "locked", "L2 (2 stars, no card) is locked")
-	var l2_stars := l2.find_child("StarsLabel", true, false) as Label
-	_check(l2_stars != null and int(l2_stars.get_meta("stars")) == 2 and l2_stars.text == "★★☆", "locked slot shows the Level's current stars")
+	var l2_stars := l2.find_child("StarsRow", true, false)
+	var l2_filled := 0
+	if l2_stars != null:
+		for star in l2_stars.get_children():
+			if bool(star.get_meta("filled", false)):
+				l2_filled += 1
+	_check(l2_stars != null and l2_stars.get_child_count() == 3 and int(l2_stars.get_meta("stars")) == 2 and l2_filled == 2, "locked slot shows the Level's current stars (2 of 3 star textures filled)")
 	_check(l2.find_child("LevelLabel", true, false) != null and (l2.find_child("LevelLabel", true, false) as Label).text == "Level 2", "locked slot names its Level")
 	_check(l2.find_child("NewBadge", true, false) == null, "locked slot has no New badge")
 	_check(str(l3.get_meta("state")) == "locked" and l3.find_child("LockMark", true, false) == null, "L3 is reachable: stars, not padlock")
 	_check(str(l4.get_meta("state")) == "level_locked" and l4.find_child("LockMark", true, false) != null, "L4 is not unlocked: padlock only")
-	_check(l4.find_child("StarsLabel", true, false) == null, "padlocked slot hides the stars")
+	_check(l4.find_child("StarsRow", true, false) == null and l4.find_child("StarsLabel", true, false) == null, "padlocked slot hides the stars")
 	var scroll := screen.find_child("CollectionScroll", true, false) as ScrollContainer
 	_check(scroll != null, "grid lives in a scroll container")
 

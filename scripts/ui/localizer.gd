@@ -67,6 +67,7 @@ const STRINGS := {
 	"language": {"en": "Language: English", "pt": "Idioma: Português"},
 	"orientation_label": {"en": "Orientation", "pt": "Orientação"},
 	"gyro_parallax_label": {"en": "Gyroscope parallax", "pt": "Paralaxe do giroscópio"},
+	"ambient_fx_label": {"en": "Ambient effects", "pt": "Efeitos de ambiente"},
 	"option_on": {"en": "On", "pt": "Ligada"},
 	"option_off": {"en": "Off", "pt": "Desligada"},
 	"portrait": {"en": "Portrait", "pt": "Retrato"},

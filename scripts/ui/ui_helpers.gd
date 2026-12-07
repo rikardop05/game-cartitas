@@ -353,6 +353,92 @@ static func trimmed_nine_patch(texture: Texture2D, target_size: Vector2, margin_
 	_cache_store(_frame_cache, _frame_cache_lru, key, result, FRAME_CACHE_LIMIT)
 	return result
 
+# Horizontally sliced painted bar (the Clearing Zone / Reserve strips of the landscape layout).
+# `slices` is a list of [x0, x1, fixed] in SOURCE pixels, left to right, covering the art width:
+# a fixed slice (end caps, carved diamonds) is drawn at the art's native scale for the target height
+# (target_h / source_h), so ornaments are never stretched; only the plain slices share the leftover
+# width. The picture is cropped vertically to its visible alpha when `trim_y`, baked at the window's
+# oversample factor and drawn 1:1 (TextureRect, STRETCH_SCALE), so it stays sharp on 2x+ windows.
+static func sliced_bar(texture: Texture2D, target_size: Vector2, slices: Array, cache_key: String, trim_y: bool = true) -> TextureRect:
+	var factor := ui_oversample()
+	var key := "slicebar|%s|%.0fx%.0f|%s|x%.2f|%s" % [cache_key, target_size.x, target_size.y, str(slices), factor, str(trim_y)]
+	var baked: Texture2D = null
+	if _frame_cache.has(key):
+		_cache_touch(_frame_cache_lru, key)
+		baked = _frame_cache[key]["texture"]
+	else:
+		baked = _bake_sliced_bar(texture, target_size, slices, cache_key, trim_y, factor)
+		if baked != null:
+			_cache_store(_frame_cache, _frame_cache_lru, key, {"texture": baked}, FRAME_CACHE_LIMIT)
+	var art := TextureRect.new()
+	art.texture = baked
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.size = target_size
+	return art
+
+# Destination x edges (design px) of each slice for a bar `target_w` wide made of `slices` drawn at
+# `scale`: fixed slices keep source width * scale, the rest share what is left (never negative).
+static func sliced_bar_edges(slices: Array, scale: float, target_w: float) -> PackedFloat32Array:
+	var fixed_w := 0.0
+	var plain_src := 0.0
+	for slice in slices:
+		var width := float(slice[1]) - float(slice[0])
+		if bool(slice[2]):
+			fixed_w += width * scale
+		else:
+			plain_src += width
+	var plain_scale := 0.0
+	if plain_src > 0.0:
+		plain_scale = maxf(0.0, target_w - fixed_w) / plain_src
+	var edges := PackedFloat32Array([0.0])
+	var x := 0.0
+	for slice in slices:
+		var width := float(slice[1]) - float(slice[0])
+		x += width * (scale if bool(slice[2]) else plain_scale)
+		edges.append(x)
+	# Too narrow even for the fixed pieces: squeeze everything to fit instead of overflowing.
+	if edges[edges.size() - 1] > target_w + 0.01 and edges[edges.size() - 1] > 0.0:
+		var squeeze := target_w / edges[edges.size() - 1]
+		for i in edges.size():
+			edges[i] *= squeeze
+	return edges
+
+static func _bake_sliced_bar(texture: Texture2D, target_size: Vector2, slices: Array, cache_key: String, trim_y: bool, factor: float) -> Texture2D:
+	var image := _editable_image(texture)
+	if image == null or target_size.x <= 0.0 or target_size.y <= 0.0 or slices.is_empty():
+		return null
+	var crop := image
+	if trim_y:
+		var used := _visible_alpha_rect(image, cache_key)
+		if used.size.y >= 4:
+			crop = image.get_region(Rect2i(0, used.position.y, image.get_width(), used.size.y))
+	var scale := target_size.y / float(crop.get_height())
+	var edges := sliced_bar_edges(slices, scale, target_size.x)
+	var out_w := maxi(2, roundi(target_size.x * factor))
+	var out_h := maxi(2, roundi(target_size.y * factor))
+	var out := Image.create(out_w, out_h, false, Image.FORMAT_RGBA8)
+	for i in slices.size():
+		var src_x0 := clampi(int(slices[i][0]), 0, crop.get_width() - 1)
+		var src_x1 := clampi(int(slices[i][1]), src_x0 + 1, crop.get_width())
+		var dest_x0 := roundi(edges[i] * factor)
+		var dest_x1 := roundi(edges[i + 1] * factor)
+		if i == slices.size() - 1:
+			dest_x1 = out_w
+		if dest_x1 <= dest_x0:
+			continue
+		var piece := crop.get_region(Rect2i(src_x0, 0, src_x1 - src_x0, crop.get_height()))
+		piece.resize(dest_x1 - dest_x0, out_h, Image.INTERPOLATE_LANCZOS)
+		out.blit_rect(piece, Rect2i(0, 0, piece.get_width(), piece.get_height()), Vector2i(dest_x0, 0))
+	out.generate_mipmaps()
+	return ImageTexture.create_from_image(out)
+
+# Whole picture, uniformly fitted into `target_size` (native proportion; used for the portrait panels).
+static func fitted_art(texture: Texture2D, target_size: Vector2, cache_key: String) -> TextureRect:
+	return sliced_bar(texture, target_size, [[0, texture.get_width() if texture != null else 1, false]], cache_key, false)
+
 # How many real pixels one design pixel covers right now: the window is drawn with the
 # canvas_items stretch, so a 64 px design panel is 128+ real px on a 2x window. Painted
 # 9-slices baked at design size would be upscaled by the GPU (blurry), so they are also

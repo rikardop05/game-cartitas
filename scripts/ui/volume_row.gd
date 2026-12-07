@@ -10,25 +10,25 @@ extends PanelContainer
 
 signal changed
 
-const SLIDER_TRACK_PX := 64
-const SLIDER_TRACK_WIDTH := SLIDER_TRACK_PX * 2  # 128 px design width of the painted bar
+const SLIDER_TRACK_PX := 56
+const SLIDER_TRACK_WIDTH := SLIDER_TRACK_PX * 2  # 112 px design width of the track
 const V2_KIT_DIR := "res://assets/ui/kit/v2/"
-const V2_VOLUME_TRACK_ART := V2_KIT_DIR + "Bar_adjust.png"
-const V2_VOLUME_HANDLE_ART := V2_KIT_DIR + "Regulagem_botton.png"
-# Regulagem_botton.png is 52x119: the TextureRect keeps its aspect inside a 16x16 box drawn
-# at 2x, so the visible handle is ~14 x 32 design px centred in a 32 x 32 box.
-const HANDLE_ART_WIDTH := 52.0
-const HANDLE_ART_HEIGHT := 119.0
-const HANDLE_BOX_SIZE := 16.0
+const V2_VOLUME_TRACK_ART := SettingsUi.TRACK_ART
+const V2_VOLUME_HANDLE_ART := SettingsUi.KNOB_ART
+const BUTTON_PX := 24.0  # minus / plus
+# slider_knob.png is 140x195: the TextureRect keeps its aspect inside a 14x14 box drawn at 2x, so the
+# visible knob is ~20 x 28 design px centred in a 28 x 28 box.
+const HANDLE_ART_WIDTH := 140.0
+const HANDLE_ART_HEIGHT := 195.0
+const HANDLE_BOX_SIZE := 14.0
 const HANDLE_SCALE := 2.0
 const HANDLE_BOX_PX := HANDLE_BOX_SIZE * HANDLE_SCALE
 const HANDLE_DRAWN_WIDTH := HANDLE_BOX_PX * (HANDLE_ART_WIDTH / HANDLE_ART_HEIGHT)
 const HANDLE_INSET := (HANDLE_BOX_PX - HANDLE_DRAWN_WIDTH) * 0.5
-# Inner groove of Bar_adjust.png (841x152), measured by pixel analysis: the dark-brown
-# hole spans x=218..651, between the painted '-' (right edge ~177) and '+' (left edge ~694).
-# Stored as fractions of the art width so the mapping always follows the art.
-const GROOVE_LEFT := 218.0 / 841.0
-const GROOVE_RIGHT := 651.0 / 841.0
+# The pack's slider_track has straight-cut ends: the knob travels the whole track (minus / plus
+# buttons sit outside it). Stored as fractions of the track width.
+const GROOVE_LEFT := 0.0
+const GROOVE_RIGHT := 1.0
 # A press this close (fraction of the travel) to an end snaps to 0 / 1. It also absorbs the
 # float32 rounding of the input position: a click exactly on the mute boundary would
 # otherwise land a hair above zero and read as "sound on" at volume ~0.
@@ -49,9 +49,11 @@ func _init(height: int = 42) -> void:
 	add_theme_stylebox_override("panel", style)
 	var box := HBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 4)
 	add_child(box)
+	box.add_child(_make_step_button("MinusButton", SettingsUi.MINUS_ART, 0.0))
 	box.add_child(_make_slider())
+	box.add_child(_make_step_button("PlusButton", SettingsUi.PLUS_ART, 1.0))
 	var mute := _make_kit_icon_button("SoundButton", _sound_icon_name(), _on_toggle_sound)
 	mute.tooltip_text = Localizer.t("sound_label")
 	box.add_child(mute)
@@ -59,12 +61,39 @@ func _init(height: int = 42) -> void:
 func _sound_icon_name() -> String:
 	return "icon_sound_on" if _game.sound_enabled() else "icon_sound_off"
 
+# The glyph: the pack's music_on / music_off (kit icons when the pack is missing).
+func _sound_texture() -> Texture2D:
+	var path := SettingsUi.MUSIC_ON_ART if _game.sound_enabled() else SettingsUi.MUSIC_OFF_ART
+	var tex := UiHelpers.hires_texture(path)
+	if tex != null:
+		return tex
+	return UiHelpers.kit_texture(_sound_icon_name())
+
+# Minus / plus: the volume goes to its end (the old painted '-' / '+' did the same on tap).
+func _make_step_button(node_name: String, art: String, target: float) -> TextureButton:
+	var btn := TextureButton.new()
+	btn.name = node_name
+	btn.texture_normal = UiHelpers.hires_texture(art)
+	btn.set_meta("source_path", art)
+	btn.ignore_texture_size = true
+	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	btn.custom_minimum_size = Vector2(BUTTON_PX, BUTTON_PX)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.tooltip_text = Localizer.t("sound_label")
+	btn.pressed.connect(func():
+		_game.set_volume(target, true)
+		_sync())
+	btn.button_down.connect(func(): btn.modulate = Color(0.8, 0.8, 0.8))
+	btn.button_up.connect(func(): btn.modulate = Color.WHITE)
+	return btn
+
 func _make_kit_icon_button(node_name: String, kit_name: String, callback: Callable) -> TextureButton:
 	var btn := TextureButton.new()
 	btn.name = node_name
-	btn.texture_normal = UiHelpers.kit_texture(kit_name)
+	btn.texture_normal = _sound_texture()
 	btn.ignore_texture_size = true
-	btn.stretch_mode = TextureButton.STRETCH_SCALE
+	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	btn.custom_minimum_size = Vector2(32, 32)
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -85,10 +114,15 @@ func _make_slider() -> Control:
 	var track_texture := UiHelpers.hires_texture(V2_VOLUME_TRACK_ART)
 	var bar: Control
 	if track_texture != null:
-		var track_data := UiHelpers.trimmed_nine_patch(
-			track_texture, Vector2(SLIDER_TRACK_PX * 2.0, 32.0),
-			Rect2(0.06, 0.10, 0.06, 0.10), "volume_track")
-		var v2_bar := UiHelpers.nine_patch_rect(track_data, Vector2(SLIDER_TRACK_PX * 2.0, 32.0))
+		# The pack's track (ends cut straight) is stretched whole, at its own aspect, centred on the row.
+		var track_h := float(SLIDER_TRACK_WIDTH) * float(track_texture.get_height()) / float(maxi(1, track_texture.get_width()))
+		var v2_bar := TextureRect.new()
+		v2_bar.texture = track_texture
+		v2_bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		v2_bar.stretch_mode = TextureRect.STRETCH_SCALE
+		v2_bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		v2_bar.size = Vector2(float(SLIDER_TRACK_WIDTH), track_h)
+		v2_bar.position = Vector2(0.0, (32.0 - track_h) * 0.5)
 		v2_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v2_bar.set_meta("source_path", V2_VOLUME_TRACK_ART)
 		bar = v2_bar
@@ -179,5 +213,5 @@ func _sync() -> void:
 		handle.position.x = _handle_x(_game.volume())
 	var mute := find_child("SoundButton", true, false) as TextureButton
 	if mute != null:
-		mute.texture_normal = UiHelpers.kit_texture(_sound_icon_name())
+		mute.texture_normal = _sound_texture()
 	changed.emit()

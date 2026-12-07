@@ -15,6 +15,7 @@ var _levels: Array = ["1", "8", "15"]
 var _prefix := ""
 var _out := ""
 var _cards := 6
+var _reserve_cards := 0  # arg 5: cards parked in the Reserve (opens the drawer for the shot)
 var _game: Node
 
 func _init() -> void:
@@ -48,6 +49,8 @@ func _run() -> void:
 		_prefix = args[2]
 	if args.size() > 3:
 		_cards = int(args[3])
+	if args.size() > 4:
+		_reserve_cards = int(args[4])
 	DirAccess.make_dir_recursive_absolute(_out)
 	LoadingScreen._test_minimum_seconds = 0.1
 	_game = root.get_node("Game")
@@ -80,7 +83,18 @@ func _run() -> void:
 				if card.location == Card.Location.BOARD and not card.is_removed():
 					controller.zone.add(card)
 					taken += 1
+			var parked := 0
+			for card in controller.board.cards:
+				if parked >= _reserve_cards:
+					break
+				if card.location == Card.Location.BOARD and not card.is_removed():
+					card.location = Card.Location.RESERVE
+					controller.reserve.append(card)
+					parked += 1
 			scene.render()
+			if _reserve_cards > 0:
+				scene.call("_set_reserve_open", true)  # drawer open over the Clearing Zone
+				await _frames(30)
 			await _frames(6)
 			await _shot("L%s_%s" % [lv, view["tag"]])
 	LevelLoader.deterministic = false

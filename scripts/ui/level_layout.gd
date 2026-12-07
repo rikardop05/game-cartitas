@@ -75,6 +75,25 @@ const RESERVE_PEEK := 24.0
 const FOREGROUND_Z := 8
 ## Portrait footer numbers (design px): wide low Clearing Zone, big decks with compact Powers between.
 const PORTRAIT_ZONE_ROW_INSET := 34.0
+## The hole of the portrait Clearing Zone art as fractions of its box (x, y, w, h): cards stay inside it.
+const PORTRAIT_ZONE_MIOLO := Rect2(0.0955, 0.11, 0.809, 0.78)
+## The portrait panel is drawn at the art's native proportion (1008x480): PORTRAIT_ZONE_ART_HEIGHT tall (it grows
+## down into the gap above the decks; its top, the Board and everything else stay put), its painted right
+## edge (966 of 1008 px) flush with the Board frame's right edge.
+const PORTRAIT_ZONE_ART_HEIGHT := 131.0
+const PORTRAIT_ZONE_ART_ASPECT := 1008.0 / 480.0
+const PORTRAIT_ZONE_ART_RIGHT := 966.0 / 1008.0
+## Landscape Clearing Zone art: the end caps (with the vines) are LANDSCAPE_ZONE_CAP_SRC of the art's
+## LANDSCAPE_ZONE_ART_HEIGHT visible rows, drawn at the native scale; slots live between them (the first
+## and last card may overlap at most a third of a cap).
+const LANDSCAPE_ZONE_CAP_SRC := 180.0
+## Horizontal slices [src_x0, src_x1, fixed] of the landscape strips' art (see UiHelpers.sliced_bar).
+const ZONE_LANDSCAPE_SLICES := [
+	[0, 180, true], [180, 460, false], [460, 620, true], [620, 920, false], [920, 1080, true],
+	[1080, 1380, false], [1380, 1540, true], [1540, 1820, false], [1820, 2000, true],
+]
+const RESERVE_LANDSCAPE_SLICES := [[0, 118, true], [118, 762, false], [762, 880, true]]
+const LANDSCAPE_ZONE_ART_HEIGHT := 200.0
 const PORTRAIT_ZONE_CARD_MAX := 58.0
 const PORTRAIT_ZONE_HEIGHT := 120.0
 const PORTRAIT_ZONE_WIDTH_RATIO := 0.70
@@ -101,9 +120,13 @@ static func _portrait(size: Vector2) -> Dictionary:
 	# the bar (like landscape) so the saved height goes to the Board and the decks.
 	var zone_gap := 2.0
 	var zone_cols := 4
-	var zone_height := PORTRAIT_ZONE_HEIGHT
-	var zone_width := floorf(w * PORTRAIT_ZONE_WIDTH_RATIO)
-	var card_side := clampf(floorf(minf((zone_width - 24.0) / float(zone_cols) - zone_gap, (zone_height - 6.0 - zone_gap) * 0.5)), 32.0, PORTRAIT_ZONE_CARD_MAX)
+	var zone_height := PORTRAIT_ZONE_ART_HEIGHT
+	# (wider portrait screens keep the old 70% width; only the 360-wide phones get the native proportion)
+	var zone_width := maxf(floorf(zone_height * PORTRAIT_ZONE_ART_ASPECT), floorf(w * PORTRAIT_ZONE_WIDTH_RATIO))
+	# The cards live in the REAL hole of the painted panel (clearing_zone_portrait_1008x480.png): the carved
+	# wood rim and the corner vines take ~9% of the width and ~11.5% of the height on every side.
+	var zone_miolo_size := Vector2(zone_width * PORTRAIT_ZONE_MIOLO.size.x, zone_height * PORTRAIT_ZONE_MIOLO.size.y)
+	var card_side := clampf(floorf(minf((zone_miolo_size.x - zone_gap * (zone_cols - 1)) / float(zone_cols), (zone_miolo_size.y - zone_gap) * 0.5)), 32.0, PORTRAIT_ZONE_CARD_MAX)
 	var zone_row_width := card_side * zone_cols + zone_gap * (zone_cols - 1)
 	# The Reserve is a drawer: collapsed, the top RESERVE_PEEK px of its painted box peek over the
 	# screen bottom (card count on it); open, the box slides up over the lower Clearing Zone row.
@@ -117,7 +140,10 @@ static func _portrait(size: Vector2) -> Dictionary:
 	var deck_side := minf(PORTRAIT_DECK_SIDE, (w - edge * 2.0 - PORTRAIT_POWERS_MIN_WIDTH - 10.0) * 0.5)
 	var deck_y := h - RESERVE_PEEK - 4.0 - deck_side
 	# The tall wooden panel sits right of the hero's strip (reference: ~12%..89% of the width).
-	var zone := Rect2(floorf(w * PORTRAIT_ZONE_LEFT_RATIO), deck_y - PORTRAIT_ZONE_GAP - zone_height, zone_width, zone_height)
+	var zone := Rect2(
+		minf(floorf((w - edge) - zone_width * PORTRAIT_ZONE_ART_RIGHT), w - zone_width),
+		deck_y - PORTRAIT_ZONE_GAP - PORTRAIT_ZONE_HEIGHT,
+		zone_width, zone_height)
 	var power_height := PORTRAIT_POWERS_HEIGHT
 	var powers := Rect2()
 	# The clock lives in the header, left of the stars plaque (second header row).
@@ -147,10 +173,13 @@ static func _portrait(size: Vector2) -> Dictionary:
 			powers_inner.position.y,
 			button_width,
 			powers_inner.size.y))
+	var zone_miolo := Rect2(
+		zone.position + Vector2(zone_width * PORTRAIT_ZONE_MIOLO.position.x, zone_height * PORTRAIT_ZONE_MIOLO.position.y),
+		zone_miolo_size)
 	var zone_cards := Rect2(
-		zone.position.x + (zone_width - zone_row_width) * 0.5,
-		zone.position.y + (zone_height - (card_side * 2.0 + zone_gap)) * 0.5,
-		zone_row_width,
+		zone_miolo.position.x,
+		zone_miolo.position.y + (zone_miolo.size.y - (card_side * 2.0 + zone_gap)) * 0.5,
+		zone_miolo.size.x,
 		card_side * 2.0 + zone_gap)
 	var reserve_inner := reserve.grow(-5.0)
 	# Header, right group (as in the reference): logo, music, menu - tight, with 44 px touch areas.
@@ -184,7 +213,9 @@ static func _portrait(size: Vector2) -> Dictionary:
 	# column left of the zone panel (the panel, decks and Reserve cover her legs); box right = panel left + 6.
 	var hero_height := 240.0
 	var hero_width := hero_height / 1.62
-	var hero := Rect2(zone.position.x + 6.0 - hero_width, board.end.y + 2.0, hero_width, hero_height)
+	# (anchored on the column left of where the panel used to start, so the hero does not move)
+	var hero_anchor_x := floorf(w * PORTRAIT_ZONE_LEFT_RATIO)
+	var hero := Rect2(hero_anchor_x + 6.0 - hero_width, board.end.y + 2.0, hero_width, hero_height)
 	var frame_inner := Rect2(
 		board.position + Vector2(LANDSCAPE_FRAME_HOLE.x, LANDSCAPE_FRAME_HOLE.y),
 		board.size - Vector2(LANDSCAPE_FRAME_HOLE.x + LANDSCAPE_FRAME_HOLE.z, LANDSCAPE_FRAME_HOLE.y + LANDSCAPE_FRAME_HOLE.w))
@@ -210,6 +241,7 @@ static func _portrait(size: Vector2) -> Dictionary:
 		"reserve_inner": reserve_inner,
 		"zone": zone,
 		"zone_cards": zone_cards,
+		"zone_miolo": zone_miolo,
 		"mascot_area": mascot,
 		"instruction_area": instruction,
 	}
@@ -246,7 +278,9 @@ static func _landscape(size: Vector2) -> Dictionary:
 	# The Reserve plate and the left deck table end LANDSCAPE_BOTTOM_BAND above the bottom.
 	var header_height := LANDSCAPE_FRAME_TOP
 	var reserve_height := LANDSCAPE_RESERVE_HEIGHT
-	var bottom_y := h - LANDSCAPE_BOTTOM_BAND
+	# The Reserve strip is as tall as the Clearing Zone bar and shares its top and bottom edges; deck A's table
+	# ends right above it.
+	var bottom_y := h - LANDSCAPE_ZONE_BOTTOM_MARGIN - LANDSCAPE_ZONE_HEIGHT
 	var reserve_width := LANDSCAPE_RESERVE_WIDTH
 	var reserve := Rect2(edge, bottom_y, reserve_width, reserve_height)
 	var zone_height := LANDSCAPE_ZONE_HEIGHT
@@ -313,10 +347,15 @@ static func _landscape(size: Vector2) -> Dictionary:
 	var zone := Rect2(zone_x, h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height, zone_width, zone_height)
 	var card_side := LANDSCAPE_ZONE_CARD_SIDE
 	var zone_gap := 2.0
-	var zone_row_width := zone_width - 30.0
+	# The end caps (vines) are drawn at the art's native scale; the slots go between them ("zone_miolo"),
+	# and "zone_cards" is the miolo widened by a third of a cap per side: the most the first / last card may
+	# overlap a cap (render() only uses that extra room when the cards do not fit the miolo).
+	var zone_cap := LANDSCAPE_ZONE_CAP_SRC * zone_height / LANDSCAPE_ZONE_ART_HEIGHT
+	var zone_miolo := Rect2(zone.position.x + zone_cap, zone.position.y, maxf(40.0, zone.size.x - zone_cap * 2.0), zone.size.y)
+	var zone_row_width := zone_miolo.size.x + zone_cap * 2.0 / 3.0
 	# The slot rect is as tall as the biggest floating card (render() grows the cards with the Board's).
 	var zone_cards := Rect2(
-		zone.position.x + (zone.size.x - zone_row_width) * 0.5,
+		zone_miolo.get_center().x - zone_row_width * 0.5,
 		zone.position.y + (zone.size.y - LANDSCAPE_ZONE_CARD_SIDE_MAX) * 0.5,
 		zone_row_width,
 		LANDSCAPE_ZONE_CARD_SIDE_MAX)
@@ -331,8 +370,7 @@ static func _landscape(size: Vector2) -> Dictionary:
 	# It fills the free strip under deck A (full height from the deck table's bottom to the screen margin)
 	# and is centred between the screen's left edge and the Clearing Zone bar (no other piece moves).
 	var reserve_free_width := maxf(reserve_width, zone_x - 2.0 * 7.0)
-	var reserve_free_height := maxf(reserve_height, h - LANDSCAPE_RESERVE_BOTTOM_MARGIN - bottom_y)
-	reserve = Rect2((zone_x - reserve_free_width) * 0.5, bottom_y, reserve_free_width, reserve_free_height)
+	reserve = Rect2((zone_x - reserve_free_width) * 0.5, zone.position.y, reserve_free_width, zone.size.y)
 	var back := Rect2(0.0, 0.0, 44.0, 44.0)
 	# Help lives in the settings overlay (as in portrait): no top-bar button.
 	var help := Rect2()
@@ -370,6 +408,7 @@ static func _landscape(size: Vector2) -> Dictionary:
 		"reserve_inner": reserve.grow(-5.0),
 		"zone": zone,
 		"zone_cards": zone_cards,
+		"zone_miolo": zone_miolo,
 		"mascot_area": mascot,
 		"instruction_area": instruction,
 	}

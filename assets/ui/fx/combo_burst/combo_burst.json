@@ -1,0 +1,19 @@
+{
+ "texture": "res://assets/ui/fx/combo_burst/combo_burst.png",
+ "hframes": 8,
+ "vframes": 2,
+ "frame_count": 16,
+ "cell_size": [
+  256,
+  256
+ ],
+ "explosion_centre_in_cell": [
+  128.0,
+  128.0
+ ],
+ "source_px_per_cell_px": 1.6532,
+ "row_offset_corrected_source_px": [
+  12.1,
+  -40.3
+ ]
+}

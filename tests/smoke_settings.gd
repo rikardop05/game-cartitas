@@ -254,6 +254,9 @@ func _heading(scene) -> String:
 		return ""
 	# The v2 overlay paints its heading (SettingsTitle art, one per locale) instead of a Label.
 	var title: Node = panel.find_child("SettingsTitle", true, false)
+	if title != null and title.find_child("TitleArt", true, false) != null:
+		# Settings UI pack plate: the text is a localized Label on the painted header.
+		return str(title.get_meta("label", ""))
 	if title != null:
 		return "%s|%s" % [str(title.get_meta("locale", "")), str(title.get_meta("source_path", ""))]
 	for label in panel.find_children("*", "Label", true, false):
