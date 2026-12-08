@@ -2,7 +2,7 @@ extends SceneTree
 
 ## Windowed capture of every loading composition (preview, no scene change): landscape 640x360
 ## (3 compositions) and portrait 360x640 (2), each shown at 1.5x. Usage:
-##   godot --path . --script tests/capture_loading.gd -- <out_dir_absolute> <prefix>
+##   godot --path . --script tests/capture_loading.gd -- <out_dir_absolute> <prefix> [pt|en]
 
 const VIEWS := [
 	{"tag": "landscape_640x360", "orientation": "landscape", "window": Vector2i(960, 540), "count": 3},
@@ -20,6 +20,9 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out: String = args[0] if args.size() > 0 else "E:/tmp_audit/loading"
 	var prefix: String = args[1] if args.size() > 1 else "loading"
+	var saved_language := Localizer.current
+	if args.size() > 2:
+		Localizer.current = str(args[2])  # optional language ("pt" / "en") of the lettering
 	DirAccess.make_dir_recursive_absolute(out)
 	var game = root.get_node("Game")
 	for view in VIEWS:
@@ -40,4 +43,5 @@ func _run() -> void:
 			preview.queue_free()
 			await process_frame
 	LoadingScreen._test_composition = -1
+	Localizer.current = saved_language
 	quit(0)

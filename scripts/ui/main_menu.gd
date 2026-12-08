@@ -1078,29 +1078,6 @@ func _make_v2_action_icon(node_name: String, art_name: String, tooltip: String, 
 	btn.pressed.connect(callback)
 	return btn
 
-# Stone/gold dialog window of the Help overlay (the Options overlay uses panel_options.png).
-func _make_v2_window() -> PanelContainer:
-	var window := PanelContainer.new()
-	window.name = "Window"
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#392e27")
-	style.border_color = Color("#d9a441")
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	style.shadow_color = Color(0, 0, 0, 0.35)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 4)
-	window.add_theme_stylebox_override("panel", style)
-	return window
-
-# Options/help return button: the gold arrow fills a larger touch target than the header arrow.
-func _make_overlay_back_button() -> Button:
-	return _make_back_button(Vector2(48.0, 48.0))
-
 # Replaces the shared VolumeRow handle with the v2 green gem (kept vertical, centred in
 # the 32 px hit box). The row itself keeps working untouched for the in-game settings.
 func _apply_v2_volume_handle(row: Control) -> void:
@@ -1116,37 +1093,14 @@ func _apply_v2_volume_handle(row: Control) -> void:
 
 # Help overlay reached from the menu "?" badge: the localized rules and a v2 return plate.
 func _build_help() -> void:
-	var margin := _make_margin(self)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	margin.add_child(col)
-	var icon := TextureRect.new()
-	icon.name = "HelpIcon"
-	icon.texture = _v2_texture(HELP_ART)
-	icon.set_meta("source_path", V2_DIR + HELP_ART)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.custom_minimum_size = Vector2(56, 56)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(icon)
+	# The same Fantasy Collection pack panel as the Level's Help (HelpPanel): veil, plaque, description
+	# board and the red X. A tap outside, the X, Esc and Back all return to the menu.
+	add_child(HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _on_back))
 
-	var window := _make_v2_window()
-	window.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(window)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	window.add_child(scroll)
-	var text := Label.new()
-	text.name = "HelpText"
-	text.text = Localizer.t("help_text")
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size", 15)
-	scroll.add_child(text)
-
-	col.add_child(_make_overlay_back_button())
+func _unhandled_input(event: InputEvent) -> void:
+	if _screen == Screen.HELP and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_back()
 
 # Gold painted back arrow. Keep the full rectangular hit target independent of the icon's
 # visible alpha bounds; only the atlas region is cropped so the imported mipmaps stay intact.

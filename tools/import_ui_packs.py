@@ -11,7 +11,7 @@ asset takes the pack resolution closest to >= 4x its on-screen size:
 - card frames (slots 63-97 logical px wide -> 252-390 px): @2x (384 wide).
 - back/close buttons (44 px touch targets -> 176 px): @2x (234-256).
 - detail popup, description board, title plaque (most of the screen width): @2x.
-- level_tile_locked, stars, and the whole Settings pack: only one resolution exists.
+- stars and the whole Settings pack: only one resolution exists.
 
 Alpha clean-up (the packs were keyed from a board; checked on dark, light and magenta):
 - invisible leftovers (components apart from the art with alpha <= 8, the cut tails of the soft
@@ -36,7 +36,6 @@ COLLECTION = {
     "card_frame_standard": "cards/card_frame_standard@2x.png",
     "card_frame_selected": "cards/card_frame_selected@2x.png",
     "card_frame_locked": "cards/card_frame_locked@2x.png",
-    "level_tile_locked": "cards/level_tile_locked.png",
     "description_board": "popup/description_board@2x.png",
     "title_plaque_empty": "popup/title_plaque_empty@2x.png",
     "button_close_icon_red": "buttons/button_close_icon_red@2x.png",

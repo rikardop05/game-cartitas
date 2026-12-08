@@ -114,7 +114,7 @@ func _scenario() -> void:
 	_map.set_process(true)
 	await process_frame
 	await process_frame
-	var node_center: Vector2 = node.position + node.size * 0.5
+	var node_center: Vector2 = viewport.global_position + node.position + node.size * 0.5   # the map sits below the top bar
 	await _touch(true, node_center)
 	_check(is_zero_approx(float(_map.get("_fling_velocity"))), "touching the map stops the glide")
 	var frozen := _pan()
@@ -128,7 +128,7 @@ func _scenario() -> void:
 	_set_pan(0.0)
 	_map.call("_layout_map_at_current_offset")
 	await process_frame
-	node_center = node.position + node.size * 0.5
+	node_center = viewport.global_position + node.position + node.size * 0.5
 	await _touch(true, node_center)
 	await _touch_drag(node_center + Vector2(-70.0, 0.0), Vector2(-70.0, 0.0))
 	var dragged := _pan()
@@ -141,7 +141,7 @@ func _scenario() -> void:
 	_set_pan(0.0)
 	_map.call("_layout_map_at_current_offset")
 	await process_frame
-	node_center = node.position + node.size * 0.5
+	node_center = viewport.global_position + node.position + node.size * 0.5
 	await _touch(true, node_center)
 	await _touch(false, node_center)
 	_check(_opened == 1, "a simple tap on a Level node opens it exactly once (%d)" % _opened)
@@ -150,7 +150,7 @@ func _scenario() -> void:
 	_check(_opened == 2, "a simple mouse click opens it exactly once (%d)" % _opened)
 	# A tap on a locked node does nothing.
 	var locked := _map.find_child("LevelNode02", true, false) as Button
-	var locked_center: Vector2 = locked.position + locked.size * 0.5
+	var locked_center: Vector2 = viewport.global_position + locked.position + locked.size * 0.5
 	await _touch(true, locked_center)
 	await _touch(false, locked_center)
 	_check(_opened == 2, "tapping a locked node opens nothing")

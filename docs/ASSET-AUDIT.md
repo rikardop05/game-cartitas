@@ -145,7 +145,8 @@ These are deliberately **not** in the UNUSED table.
 | Path | Change |
 | --- | --- |
 | `assets/ui/loading/frog_sheet.png` (+ `.import`) | **Removed.** Nothing else referenced it (`loading_screen.gd` now reads the sheets below). |
-| `assets/ui/loading/loading_sheet.png`, `loading_sheet2.png`, `loading_text.png` | **New** (from `Loading.gif`, `Loading2.gif`, `image (36).png`): 6-frame RGBA strips at 10 fps (332x537 per frame) and the cropped lettering; lossy WebP (`compress/mode=1`, `lossy_quality=0.85`). |
+| `assets/ui/loading/loading_sheet.png`, `loading_sheet2.png` | **New** (from `Loading.gif`, `Loading2.gif`): 6-frame RGBA strips at 10 fps (332x537 per frame); lossy WebP (`compress/mode=1`, `lossy_quality=0.85`). |
+| `assets/ui/loading/font/PirataOne-Regular.ttf` (+ `OFL.txt`) | **New** (Google Fonts, SIL OFL 1.1; chosen over UnifrakturMaguntia and Grenze Gotisch for legibility: straight L, plain C, separate dots, full pt accents): blackletter of the localized "Loading..." / "Carregando..." Label, which replaced the English-only baked `loading_text.png` (removed). |
 | `assets/ui/loading/loading_bg_tavern.png`, `loading_bg_council.png` | Used: they rotate behind the animated character (`LoadingScreen.USE_PAINTED_BACKGROUND = true`). |
 | `assets/ui/map/world_map.png` | **Replaced** by `Wmap_.png` (1920x1080); same path/importer settings. |
 | `assets/ui/heroes/expressions/<id>/{thinking,sequence,bad_choice,defeat}.png` | **Replaced** for cat, wolf_ranger, boar, mouse, owl, frog, knight, wolf_knight, cat_mage, rhino, sacer, whale, duck (13 of 14 heroes). `bunny` unchanged. `EXPRESSION_BOUNDS` (`hero_roster.gd`) recomputed. The `hero_<id>.png` base portraits were **not** replaced (they are the framing reference that fixes the on-screen size). |

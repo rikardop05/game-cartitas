@@ -109,14 +109,13 @@ func _scenario(game) -> void:
 		str(map_art.get_meta("source_path", "")).ends_with("world_map.png"), "level select uses the painted world map")
 	_check(map.find_child("MapTitle", true, false) != null, "map shows its heading")
 	var map_back := map.find_child("BackButton", true, false) as Button
-	var map_back_icon := map.find_child("BackIcon", true, false) as TextureRect
-	_check(map_back != null and str(map_back.get_meta("source_path", "")).ends_with("icon_back.png") and
-		map_back_icon != null and map_back_icon.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
-		"map BackButton uses the cropped, mipmapped gold arrow")
-	if map_back_icon != null:
-		var map_back_crop := map_back_icon.texture as AtlasTexture
-		_check(map_back_crop != null and map_back_crop.region.size.x < 900.0 and map_back_crop.region.size.y < 1150.0,
-			"map arrow is cropped to its visible alpha instead of fitting the faint halo")
+	var map_bar := map.find_child("TopBarArt", true, false) as TextureRect
+	_check(map_back != null and str(map_back.get_meta("source_path", "")).ends_with("top_bar.png") and
+		map_bar != null and map_bar.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
+		"map BackButton is the round ring of the painted top bar")
+	_check(map_back != null and map_back.size.x >= 44.0 and map_back.size.y >= 44.0, "map BackButton touch area >= 44 px")
+	_check(map.find_child("TotalStars", true, false) is Label and (map.find_child("TotalStars", true, false) as Label).text.contains("/"),
+		"top bar shows the earned/total star counter")
 	var map_viewport := map.find_child("MapViewport", true, false) as Control
 	if map_viewport != null:
 		var original_map_view_size := map_viewport.size
@@ -385,12 +384,32 @@ func _scenario(game) -> void:
 	_press(menu, "HelpButton")
 	await _frames(3)
 	_check(_find_label(menu, Localizer.t("help_text")) != null, "help overlay shows the localized rules")
-	var help_icon := menu.find_child("HelpIcon", true, false) as TextureRect
-	_check(help_icon != null and str(help_icon.get_meta("source_path", "")).ends_with("interrog.png"),
-		"help overlay uses interrog.png")
-	_press(menu, "BackButton")
+	_check(menu.find_child("HelpBoard", true, false) != null and menu.find_child("HelpPlaque", true, false) != null,
+		"help overlay uses the Collection pack board and plaque")
+	var help_close_icon := menu.find_child("CloseIcon", true, false) as Control
+	_check(help_close_icon != null and str(help_close_icon.get_meta("source_path", "")).ends_with("button_close_icon_red.png"),
+		"help closes with the pack's red X")
+	_press(menu, "HelpClose")
 	await _frames(3)
-	_check(menu.find_child("PlayButton", true, false) != null, "help plate returns to the main menu")
+	_check(menu.find_child("PlayButton", true, false) != null, "the red X returns to the main menu")
+	_press(menu, "HelpButton")
+	await _frames(3)
+	var help_esc := InputEventAction.new()
+	help_esc.action = "ui_cancel"
+	help_esc.pressed = true
+	menu._unhandled_input(help_esc)
+	await _frames(3)
+	_check(menu.find_child("PlayButton", true, false) != null, "Esc / Back returns from the help to the main menu")
+	_press(menu, "HelpButton")
+	await _frames(3)
+	var help_shade := menu.find_child("Shade", true, false) as Control
+	var help_tap := InputEventMouseButton.new()
+	help_tap.button_index = MOUSE_BUTTON_LEFT
+	help_tap.pressed = true
+	if help_shade != null:
+		help_shade.gui_input.emit(help_tap)
+	await _frames(3)
+	_check(menu.find_child("PlayButton", true, false) != null, "a tap outside returns from the help to the main menu")
 	_check(menu.find_child("ContinueButton", true, false) == null,
 		"a fresh profile does not show the Continue plate")
 	game.progress.levels["1"] = {"completed": true, "stars": 1}

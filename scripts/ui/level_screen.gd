@@ -2425,62 +2425,12 @@ func _on_help() -> void:
 		controller.pause()
 	if mascot != null:
 		mascot.hide_bubble()
-	var overlay := Control.new()
+	# The Fantasy Collection pack panel, built by the same helper as the main menu's Help (HelpPanel):
+	# veil (a tap outside closes), plaque, description board and the red X; Esc / Back close it too.
+	var overlay := HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _close_help)
 	overlay.name = "HelpOverlay"
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.z_index = 900
 	add_child(overlay)
-	# Tapping the shade also closes, so the overlay can never trap the player.
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	shade.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
-			_close_help()
-	)
-	overlay.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(center)
-	var panel := _make_kit_panel(18, 14, 16)
-	panel.theme = UiHelpers.warm_theme()
-	center.add_child(panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	panel.add_child(col)
-	# Kit close icon in the panel's top-right corner, next to the Close button below.
-	var header := HBoxContainer.new()
-	header.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(header)
-	var corner_close := TextureButton.new()
-	corner_close.name = "HelpCornerClose"
-	corner_close.texture_normal = UiHelpers.kit_texture("icon_close_green")
-	corner_close.ignore_texture_size = true
-	corner_close.stretch_mode = TextureButton.STRETCH_SCALE
-	corner_close.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	corner_close.custom_minimum_size = Vector2(24, 24)
-	corner_close.tooltip_text = Localizer.t("close")
-	corner_close.pressed.connect(_close_help)
-	header.add_child(corner_close)
-	# Width follows the viewport so the panel always fits, in both orientations.
-	var viewport_size := get_viewport_rect().size
-	var text_width := minf(400.0, viewport_size.x - 64.0)
-	var txt := Label.new()
-	txt.text = Localizer.t("help_text")
-	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt.custom_minimum_size = Vector2(text_width, 0)
-	txt.add_theme_font_size_override("font_size", 10 if _is_landscape else 11)
-	txt.add_theme_color_override("font_color", TEXT_PRIMARY)
-	col.add_child(txt)
-	var close := Button.new()
-	close.name = "HelpClose"
-	close.text = Localizer.t("close")
-	close.custom_minimum_size = Vector2(120, 32)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(_close_help)
-	col.add_child(close)
 
 func _close_help() -> void:
 	var overlay := get_node_or_null("HelpOverlay")
@@ -4779,6 +4729,46 @@ func _reveal_plaque(plaque: Control) -> void:
 	t.tween_property(plaque, "modulate", Color.WHITE, 0.2)
 	t.tween_property(plaque, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+# The level-name plaque of the intro: title_plaque_empty (Collection pack, native aspect) centred on the
+# screen with the localized name on it. A Control so the pop-in tween scales plaque and text together.
+func _make_intro_plaque(text: String, view: Vector2) -> Control:
+	var plaque_w := minf(view.x * 0.62, 320.0)
+	var plaque_h := plaque_w / HelpPanel.PLAQUE_ASPECT
+	var holder := Control.new()
+	holder.name = "IntroPlaque"
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.size = Vector2(plaque_w, plaque_h)
+	holder.position = (view - holder.size) * 0.5
+	holder.pivot_offset = holder.size * 0.5
+	var art := TextureRect.new()
+	art.name = "PlaqueArt"
+	art.texture = UiHelpers.hires_texture(HelpPanel.PLAQUE_ART)
+	art.set_meta("source_path", HelpPanel.PLAQUE_ART)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.size = holder.size
+	holder.add_child(art)
+	var label := Label.new()
+	label.name = "IntroText"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color", GOLD)
+	UiHelpers.add_text_shadow(label)
+	# Below the plaque's gem, as the Collection's name label; the type shrinks to fit the stone.
+	label.position = Vector2(holder.size.x * 0.2, holder.size.y * 0.16)
+	label.size = Vector2(holder.size.x * 0.6, holder.size.y * 0.72)
+	var font_size := int(minf(34.0, holder.size.y * 0.5))
+	var face := label.get_theme_font("font")
+	while face != null and font_size > 10 and face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > label.size.x:
+		font_size -= 1
+	label.add_theme_font_size_override("font_size", font_size)
+	holder.add_child(label)
+	return holder
+
 func _play_intro() -> void:
 	_play_effect("play_level_start")
 	var overlay := Control.new()
@@ -4788,34 +4778,21 @@ func _play_intro() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
 
-	var center := get_viewport_rect().size * 0.5
-	var burst := UiHelpers.symbol_label("✦", 120)
-	burst.position = center - Vector2(60, 60)
-	burst.size = Vector2(120, 120)
-	burst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	burst.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	burst.modulate = Color(1, 0.84, 0.3, 0.9)
-	burst.pivot_offset = Vector2(60, 60)
-	burst.scale = Vector2(0.4, 0.4)
-	overlay.add_child(burst)
-
-	var title := Label.new()
+	# The level name rides on the Fantasy Collection pack's title_plaque_empty (the same pattern as the Help and
+	# the Collection detail); no code-drawn glyph. The plaque pops in and fades with its text.
+	var intro_text: String
 	if _endless != null:
-		title.text = Localizer.t("round_title") % _endless.current_round
+		intro_text = Localizer.t("round_title") % _endless.current_round
 	else:
-		title.text = "%s %s" % [Localizer.t("level"), controller.level_id]
-	title.set_anchors_preset(Control.PRESET_FULL_RECT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", TEXT_PRIMARY)
+		intro_text = "%s %s" % [Localizer.t("level"), controller.level_id]
+	var title := _make_intro_plaque(intro_text, get_viewport_rect().size)
 	title.modulate = Color(1, 1, 1, 0)
+	title.scale = Vector2(0.7, 0.7)
 	overlay.add_child(title)
 
 	var t := create_tween()
 	t.set_parallel(true)
-	t.tween_property(burst, "scale", Vector2(1.6, 1.6), 0.45)
-	t.tween_property(burst, "modulate:a", 0.0, 0.5)
+	t.tween_property(title, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(title, "modulate", Color.WHITE, 0.25)
 	await get_tree().create_timer(0.7).timeout
 	# A rebuild (settings change) during the intro frees the overlay with everything else.

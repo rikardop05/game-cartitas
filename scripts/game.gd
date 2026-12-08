@@ -29,6 +29,7 @@ func _ready() -> void:
 	progress = ProgressManager.new()
 	dev_window_size = parse_window_arg(OS.get_cmdline_user_args())
 	get_tree().root.size_changed.connect(sync_content_scale)
+	TouchTooltips.install(get_tree())  # no tooltips on touch devices (see TouchTooltips)
 	load_save()
 	var tilt_service = get_node_or_null("/root/DeviceTiltService")
 	if tilt_service != null:

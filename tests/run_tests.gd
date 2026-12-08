@@ -37,6 +37,7 @@ const SUITE_PATHS := [
 	"res://tests/test_window_sizing.gd",
 	"res://tests/test_nine_patch_sharpness.gd",
 	"res://tests/test_volume_row.gd",
+	"res://tests/test_help_panel.gd",
 	"res://tests/test_hero_card_art.gd",
 	"res://tests/test_board_envelope.gd",
 	"res://tests/test_board_spread.gd",

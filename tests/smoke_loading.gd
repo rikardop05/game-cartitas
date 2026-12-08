@@ -167,11 +167,13 @@ func _check_loading_visuals(loading: Node, context: String) -> void:
 # both centred, lettering right below. Both pieces always inside the screen.
 func _check_composition_layout(loading: Node, context: String) -> void:
 	var character := loading.find_child("LoadingCharacter", true, false) as TextureRect
-	var text := loading.find_child("LoadingText", true, false) as TextureRect
+	var text := loading.find_child("LoadingText", true, false) as Label
 	var view: Rect2 = loading.get_viewport_rect()
-	if text == null or text.texture == null or character == null:
+	if text == null or text.text.is_empty() or character == null:
 		_fail("%s has no character or lettering" % context)
 		return
+	_check(text.text == Localizer.t("loading_text") and text.label_settings != null and text.label_settings.font_size > 0,
+		"%s letters 'Loading...' in the current language (%s)" % [context, Localizer.current])
 	var screen := Rect2(Vector2.ZERO, view.size)
 	_check(screen.encloses(Rect2(text.position, text.size)) and screen.encloses(Rect2(character.position, character.size)),
 		"%s keeps the character and 'Loading...' inside the screen" % context)

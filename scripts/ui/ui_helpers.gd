@@ -435,6 +435,66 @@ static func _bake_sliced_bar(texture: Texture2D, target_size: Vector2, slices: A
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)
 
+# A painted panel that grows in BOTH directions (the Help board): `h_slices` as in sliced_bar, plus a fixed
+# top band and a fixed bottom band (source px of the alpha-cropped art) around a plain middle that
+# stretches vertically. Every fixed piece is drawn at `scale` (design px per source px), so the leafy
+# corners, the gem and the carved lines are never stretched whatever the panel's size. Baked at the
+# window's oversample factor and drawn 1:1, like sliced_bar.
+static func sliced_panel(texture: Texture2D, target_size: Vector2, h_slices: Array, fixed_top: float, fixed_bottom: float, scale: float, cache_key: String) -> TextureRect:
+	var factor := ui_oversample()
+	var key := "slicepanel|%s|%.0fx%.0f|%s|%.0f/%.0f|%.3f|x%.2f" % [cache_key, target_size.x, target_size.y, str(h_slices), fixed_top, fixed_bottom, scale, factor]
+	var baked: Texture2D = null
+	if _frame_cache.has(key):
+		_cache_touch(_frame_cache_lru, key)
+		baked = _frame_cache[key]["texture"]
+	else:
+		baked = _bake_sliced_panel(texture, target_size, h_slices, fixed_top, fixed_bottom, scale, cache_key, factor)
+		if baked != null:
+			_cache_store(_frame_cache, _frame_cache_lru, key, {"texture": baked}, FRAME_CACHE_LIMIT)
+	var art := TextureRect.new()
+	art.texture = baked
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.size = target_size
+	return art
+
+static func _bake_sliced_panel(texture: Texture2D, target_size: Vector2, h_slices: Array, fixed_top: float, fixed_bottom: float, scale: float, cache_key: String, factor: float) -> Texture2D:
+	var image := _editable_image(texture)
+	if image == null or target_size.x <= 0.0 or target_size.y <= 0.0 or h_slices.is_empty():
+		return null
+	var crop := image
+	var used := _visible_alpha_rect(image, cache_key)
+	if used.size.y >= 4:
+		crop = image.get_region(Rect2i(0, used.position.y, image.get_width(), used.size.y))
+	var src_h := crop.get_height()
+	var v_slices := [[0, int(fixed_top), true], [int(fixed_top), src_h - int(fixed_bottom), false], [src_h - int(fixed_bottom), src_h, true]]
+	var x_edges := sliced_bar_edges(h_slices, scale, target_size.x)
+	var y_edges := sliced_bar_edges(v_slices, scale, target_size.y)
+	var out_w := maxi(2, roundi(target_size.x * factor))
+	var out_h := maxi(2, roundi(target_size.y * factor))
+	var out := Image.create(out_w, out_h, false, Image.FORMAT_RGBA8)
+	for row in v_slices.size():
+		var sy0 := clampi(int(v_slices[row][0]), 0, src_h - 1)
+		var sy1 := clampi(int(v_slices[row][1]), sy0 + 1, src_h)
+		var dy0 := roundi(y_edges[row] * factor)
+		var dy1 := out_h if row == v_slices.size() - 1 else roundi(y_edges[row + 1] * factor)
+		if dy1 <= dy0:
+			continue
+		for col in h_slices.size():
+			var sx0 := clampi(int(h_slices[col][0]), 0, crop.get_width() - 1)
+			var sx1 := clampi(int(h_slices[col][1]), sx0 + 1, crop.get_width())
+			var dx0 := roundi(x_edges[col] * factor)
+			var dx1 := out_w if col == h_slices.size() - 1 else roundi(x_edges[col + 1] * factor)
+			if dx1 <= dx0:
+				continue
+			var piece := crop.get_region(Rect2i(sx0, sy0, sx1 - sx0, sy1 - sy0))
+			piece.resize(dx1 - dx0, dy1 - dy0, Image.INTERPOLATE_LANCZOS)
+			out.blit_rect(piece, Rect2i(0, 0, piece.get_width(), piece.get_height()), Vector2i(dx0, dy0))
+	out.generate_mipmaps()
+	return ImageTexture.create_from_image(out)
+
 # Whole picture, uniformly fitted into `target_size` (native proportion; used for the portrait panels).
 static func fitted_art(texture: Texture2D, target_size: Vector2, cache_key: String) -> TextureRect:
 	return sliced_bar(texture, target_size, [[0, texture.get_width() if texture != null else 1, false]], cache_key, false)

@@ -11,7 +11,25 @@ const SHEET_PATHS: Array[String] = [
 ]
 const FRAME_COUNT := 6
 const FRAME_SECONDS := 0.1
-const TEXT_PATH := "res://assets/ui/loading/loading_text.png"
+# "Loading..." / "Carregando..." (Localizer.current): white blackletter with a soft dark shadow,
+# matching the old baked loading_text.png, which only existed in English. Pirata One (OFL, see
+# OFL.txt) reads at a glance: straight L, plain C, separate dots, every pt accent.
+const TEXT_FONT_PATH := "res://assets/ui/loading/font/PirataOne-Regular.ttf"
+const TEXT_KEY := "loading_text"
+const TEXT_COLOR := Color.WHITE
+# Thin dark edge on the letters, so they hold on the light paintings without a hard second copy.
+const TEXT_EDGE_COLOR := Color(0.025, 0.018, 0.035, 0.55)
+const TEXT_EDGE := 0.025  # x font size
+# Soft shadow: stacked copies of the word in the shadow colour, each with a wider outline, so the
+# alpha builds up in the middle and fades at the rim (a cheap blur; Label shadows are hard-edged).
+# Peak alpha 1 - (1 - a)^layers ~ 0.74, the old shadow's.
+const TEXT_SHADOW_COLOR := Color(0.025, 0.018, 0.035, 0.74)
+const TEXT_SHADOW_LAYERS := 6
+const TEXT_SHADOW_SPREAD := 0.022  # outline growth per layer, x font size
+# Letter size is set so that the English "Loading..." spans the composition's text_w (the width the
+# old image had); longer languages keep the letter size and grow, shrinking only if out of room.
+const TEXT_REFERENCE := "Loading..."
+const TEXT_MAX_WIDTH := 0.92
 const LOADING_BACKGROUNDS: Array[String] = [
 	"res://assets/ui/loading/loading_bg_tavern.png",
 	"res://assets/ui/loading/loading_bg_council.png",
@@ -63,8 +81,9 @@ var _composition_landscape := true
 var _text_target := Rect2()
 var _shadow: TextureRect
 var _character: TextureRect
-var _text: TextureRect
-var _text_shadow: TextureRect
+var _text: Label
+var _text_settings: LabelSettings
+var _text_shadows: Array[Label] = []
 var _prewarmed_scene: Control
 var frame_size := Vector2i.ZERO
 var _frame_textures: Array[Texture2D] = []
@@ -177,29 +196,55 @@ func _build_character() -> void:
 	_character.texture = _frame_textures[0]
 	add_child(_character)
 
-# The white "Loading..." lettering, over a soft dark shadow so it reads on both paintings.
+# The white "Loading..." lettering in the current language, over a soft dark shadow so it reads
+# on both paintings.
 func _build_text() -> void:
-	var texture := load(TEXT_PATH) as Texture2D
-	if texture == null:
-		push_error("Loading text image missing: %s" % TEXT_PATH)
-		return
-	_text_shadow = TextureRect.new()
-	_text_shadow.name = "LoadingTextShadow"
-	_text_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_text_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_text_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_text_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text_shadow.texture = texture
-	_text_shadow.material = _build_shadow_material()
-	add_child(_text_shadow)
-	_text = TextureRect.new()
-	_text.name = "LoadingText"
-	_text.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_text.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_text.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text.texture = texture
+	var font := load(TEXT_FONT_PATH) as Font
+	if font == null:
+		push_error("Loading font missing: %s" % TEXT_FONT_PATH)
+		font = ThemeDB.fallback_font
+	var word := Localizer.t(TEXT_KEY)
+	var layer_alpha := 1.0 - pow(1.0 - TEXT_SHADOW_COLOR.a, 1.0 / float(TEXT_SHADOW_LAYERS))
+	_text_shadows.clear()
+	for index in TEXT_SHADOW_LAYERS:
+		var settings := LabelSettings.new()
+		settings.font = font
+		settings.font_color = Color(TEXT_SHADOW_COLOR, layer_alpha)
+		settings.outline_color = Color(TEXT_SHADOW_COLOR, layer_alpha)
+		var layer := _new_text_label("LoadingTextShadow%d" % index, word, settings)
+		_text_shadows.append(layer)
+		add_child(layer)
+	_text_settings = LabelSettings.new()
+	_text_settings.font = font
+	_text_settings.font_color = TEXT_COLOR
+	_text_settings.outline_color = TEXT_EDGE_COLOR
+	_text = _new_text_label("LoadingText", word, _text_settings)
 	add_child(_text)
+
+func _new_text_label(node_name: String, word: String, settings: LabelSettings) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.text = word
+	label.label_settings = settings
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.clip_text = false
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+# Font size and box of the lettering: the size that makes the reference word span text_w, reduced
+# only if the localized word would not fit in max_width.
+func _text_box(text_w: float, max_width: float) -> Vector2:
+	var font := _text_settings.font
+	var probe := 100
+	var reference_w := maxf(1.0, font.get_string_size(TEXT_REFERENCE, HORIZONTAL_ALIGNMENT_LEFT, -1, probe).x)
+	var word_w := maxf(1.0, font.get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, probe).x)
+	var font_size := float(probe) * text_w / reference_w
+	font_size = minf(font_size, float(probe) * maxf(1.0, max_width) / word_w)
+	_text_settings.font_size = maxi(1, int(font_size))
+	var measured := font.get_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _text_settings.font_size)
+	return Vector2(ceilf(measured.x), ceilf(font.get_height(_text_settings.font_size)))
 
 func _build_shadow_material() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -238,21 +283,26 @@ func _layout_block() -> void:
 			_shadow.texture = _frame_textures[0]
 	var short_side := minf(size.x, size.y)
 	var aspect := float(frame_size.x) / float(maxi(1, frame_size.y))
-	var text_aspect := 3.64
-	if _text != null and _text.texture != null:
-		text_aspect = float(_text.texture.get_width()) / float(maxi(1, _text.texture.get_height()))
 	var char_h: float = short_side * float(composition["char_h"])
 	var char_w := char_h * aspect
 	var text_w: float = short_side * float(composition["text_w"])
-	var text_h := text_w / text_aspect
+	var text_h := text_w / 3.64
 	if bool(composition["corner"]):
 		var bottom := size.y - short_side * CORNER_MARGIN_Y
 		_character.size = Vector2(char_w, char_h)
 		_character.position = Vector2(size.x - short_side * CORNER_MARGIN_X - char_w, bottom - char_h)
+		if _text != null:
+			var box := _text_box(text_w, _character.position.x - short_side * (CORNER_TEXT_GAP + CORNER_MARGIN_X))
+			text_w = box.x
+			text_h = box.y
 		_text_target = Rect2(
 			Vector2(_character.position.x - short_side * CORNER_TEXT_GAP - text_w, bottom - text_h),
 			Vector2(text_w, text_h))
 	else:
+		if _text != null:
+			var box := _text_box(text_w, size.x * TEXT_MAX_WIDTH)
+			text_w = box.x
+			text_h = box.y
 		var gap := short_side * CENTER_TEXT_GAP
 		var top := size.y * CENTER_BLOCK_Y - (char_h + gap + text_h) * 0.5
 		_character.size = Vector2(char_w, char_h)
@@ -264,8 +314,15 @@ func _layout_block() -> void:
 	if _text != null:
 		_text.size = _text_target.size
 		_text.position = _text_target.position
-		_text_shadow.size = _text.size
-		_text_shadow.position = _text.position + Vector2(short_side * 0.006, short_side * 0.008)
+		var font_size := _text_settings.font_size
+		_text_settings.outline_size = maxi(1, int(round(font_size * TEXT_EDGE)))
+		var offset := Vector2(short_side * 0.006, short_side * 0.008)
+		for index in _text_shadows.size():
+			var layer := _text_shadows[index]
+			layer.label_settings.font_size = font_size
+			layer.label_settings.outline_size = maxi(1, int(round(font_size * TEXT_SHADOW_SPREAD * float(index + 1))))
+			layer.size = _text.size
+			layer.position = _text.position + offset
 
 func _shadow_position() -> Vector2:
 	var short_side := minf(size.x, size.y)
