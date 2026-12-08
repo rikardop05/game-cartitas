@@ -197,6 +197,20 @@ static func kit_panel(name: String, margin: int = 5) -> NinePatchRect:
 static func _editable_image(texture: Texture2D) -> Image:
 	if texture == null:
 		return null
+	# An AtlasTexture over a VRAM-compressed sheet cannot crop it (Image.get_region blits, which
+	# compressed formats refuse): decode the sheet first, then cut the region out of the RGBA copy.
+	if texture is AtlasTexture and (texture as AtlasTexture).atlas != null:
+		var atlas_tex := texture as AtlasTexture
+		var sheet := atlas_tex.atlas.get_image()
+		if sheet == null:
+			return null
+		sheet = sheet.duplicate()
+		if sheet.is_compressed():
+			sheet.decompress()
+		var bounds := Rect2i(Vector2i.ZERO, sheet.get_size()).intersection(Rect2i(atlas_tex.region))
+		if bounds.size.x <= 0 or bounds.size.y <= 0:
+			return null
+		return sheet.get_region(bounds)
 	var image := texture.get_image()
 	if image == null:
 		return null

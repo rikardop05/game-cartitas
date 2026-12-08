@@ -16,3 +16,16 @@ Veredito: DESVIOS (2 a corrigir, 3 nits). Capturas: docs/visual-reference/gamepl
 
 ## OK
 - Veu com recorte no alvo, pata na carta/Desfazer/Zona, placa de fala nova (sem rabicho) fora do alvo na maioria dos passos e fora das cartas da Zona; estrelas, relogio, logo e linha "3 por mais" ocultos; despedida "Muito bem! Vamos a primeira fase." / "Well done!" ok; PT e EN sem texto cortado; poderes nao usados esmaecidos; so Desfazer ativo no passo 8.
+
+---
+# Reenvio (18:15) — Lupa: APROVADO (2 nits; conferencia final no aparelho fica para quando o usuario voltar)
+Conferi os 10 quadros de 640x360 PT e 360x640 PT, e os quadros 1 (zoom) de 740x360 EN e 360x800 EN (as capturas em gameplay_w41/ tem data de arquivo antiga, mas o conteudo e o novo: placa nova, sem linha Restam, balao novo).
+- Desvio 1 (Pular cortada em paisagem): RESOLVIDO. 640x360 PT e 740x360 EN: placa inteira dentro da coluna do logo, ~8 dp da borda direita e ~6 dp abaixo da pausa; nao cobre a moldura nem o painel de Poderes. Texto PT "Pular"; EN "Skip tutorial" cabe.
+- Desvio 2 (placa x icone de musica em retrato): RESOLVIDO. 360x640 PT e 360x800 EN: banner direito da placa a ~17 dp do icone de musica (>=6).
+- Decisao 3 (placa do passo 2 sobre a proxima coruja em 360x640): RESOLVIDO. "Agora ache mais duas iguais!" sobe para a faixa superior direita, sem cobrir nenhum alvo; os baloes dos demais passos tambem ficam fora das cartas alvo e das da Zona nos 10 quadros (alguns cobrem cartas escurecidas nao alvo, aceito pela regra).
+- Nit 5 (linha Restam/livres no tutorial): RESOLVIDO, oculta em todos os quadros.
+- Anel dourado: agora visivel (brilho verde-dourado pulsando ao redor da carta/Zona/Desfazer nos passos 1,2,5,6,7).
+Nits restantes:
+a. Recorte do veu: borda mais suave, mas ainda se ve um retangulo ligeiramente mais claro em volta da carta alvo (passos 2, 5, 6 em 360x640). Aceitavel; avaliar no aparelho.
+b. 740x360 EN: "Skip tutorial" encosta nos banners da placa (folga ~1 dp de cada lado, vs ~6 px prometidos); sem corte. Se o rotulo estiver medido a 60% da arte, reduzir para ~54% ou cair para "Skip" a partir de 740 EN.
+Pendente no aparelho (usuario ausente): toque na placa Pular, anel pulsando e veu em movimento, tutorial completo no Note9.

@@ -82,6 +82,12 @@ func _check_friendly_error() -> void:
 		_check(screen.find_child("BoardErrorRetry", true, false) != null, "[%s] there is a Try again button" % locale)
 		var leave := screen.find_child("BoardErrorLeave", true, false) as Button
 		_check(leave != null, "[%s] there is a way out" % locale)
+		# Touch targets: >= 30 dp tall (design units), inside the board window.
+		for button_name in ["BoardErrorRetry", "BoardErrorLeave"]:
+			var btn := screen.find_child(button_name, true, false) as Button
+			_check(btn != null and btn.size.y >= 30.0, "[%s] %s is a touch target >= 30 dp (%s)" % [locale, button_name, str(btn.size if btn != null else Vector2.ZERO)])
+		var clock := screen.find_child("ClockPill", true, false) as CanvasItem
+		_check(clock != null and not clock.visible, "[%s] the stuck clock is hidden" % locale)
 		if leave != null and locale == "en":
 			# The Android back is the same way out: the world map.
 			var old_id: int = screen.get_instance_id()

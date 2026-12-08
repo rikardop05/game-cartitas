@@ -7,15 +7,15 @@ const EPS := 0.0001
 
 # --- Combo window ------------------------------------------------------------------------
 
-func test_combo_window_chains_matches_and_resets() -> void:
-	Assert.equals(ScreenShake.next_combo(0, INF), 1, "the first match starts combo 1")
-	Assert.equals(ScreenShake.next_combo(0, 0.0), 1, "a fresh instance is still combo 1")
-	Assert.equals(ScreenShake.next_combo(1, 0.2), 2, "a match right after the previous one chains")
-	Assert.equals(ScreenShake.next_combo(4, ScreenShake.COMBO_WINDOW_S), 5,
-		"the window is inclusive at its edge")
-	Assert.equals(ScreenShake.next_combo(4, ScreenShake.COMBO_WINDOW_S + 0.01), 1,
-		"a match after the window starts a new combo")
-	Assert.equals(ScreenShake.next_combo(9, 30.0), 1, "a long pause always restarts the combo")
+func test_combo_level_comes_from_the_tracker() -> void:
+	# W4.4: the window moved to ComboTracker (7 s of game time); the shake takes the level it is given.
+	var host := Node.new()
+	var shake := ScreenShake.attach(host, null)
+	shake.add_match(4)
+	Assert.equals(shake.combo_level(), 4, "the shake shows the level the tracker gave it")
+	shake.add_match(0)
+	Assert.equals(shake.combo_level(), 1, "a level below 1 is a single match")
+	host.queue_free()
 
 # --- Trauma ladder, ceiling and decay ----------------------------------------------------
 
@@ -39,7 +39,7 @@ func test_stacked_matches_never_pass_the_ceiling() -> void:
 	var shake := ScreenShake.attach(host, null)
 	var seen := 0
 	for i in 12:
-		shake.add_match()
+		shake.add_match(i + 1)
 		seen += 1
 		Assert.is_true(shake.trauma <= ScreenShake.TRAUMA_CEILING + EPS,
 			"a 12-match combo stays under the ceiling (%.3f)" % shake.trauma)
@@ -74,23 +74,20 @@ func test_amplitude_grows_with_trauma_and_stays_within_the_maxima() -> void:
 
 # --- Signal (the future combo-SFX hook) --------------------------------------------------
 
-func test_combo_signal_reports_each_level_and_the_expiry() -> void:
+func test_combo_signal_reports_each_level() -> void:
 	var host := Node.new()
 	var shake := ScreenShake.attach(host, null)
 	var levels: Array[int] = []
 	shake.combo_changed.connect(func(level: int) -> void: levels.append(level))
-	shake.add_match()
+	shake.add_match(1)
 	shake.advance(0.4)
-	shake.add_match()
+	shake.add_match(2)
 	shake.advance(0.4)
-	shake.add_match()
-	Assert.equals(levels, [1, 2, 3] as Array[int], "each match reports its combo level")
+	shake.add_match(3)
+	Assert.equals(levels, [1, 2, 3] as Array[int], "each match reports the level it was given")
 	Assert.equals(shake.combo_level(), 3, "combo level 3 is running")
-	shake.advance(ScreenShake.COMBO_WINDOW_S + 0.1)
-	Assert.equals(levels, [1, 2, 3, 0] as Array[int], "the combo expiring reports level 0 once")
-	Assert.equals(shake.combo_level(), 0, "the combo is cleared after the window")
-	shake.advance(1.0)
-	Assert.equals(levels, [1, 2, 3, 0] as Array[int], "level 0 is not repeated every frame")
+	shake.advance(30.0)
+	Assert.equals(levels, [1, 2, 3] as Array[int], "time alone reports nothing: the tracker owns the window")
 	host.queue_free()
 
 # --- Transform on the content container --------------------------------------------------
@@ -136,8 +133,8 @@ func test_rest_transform_is_restored_exactly() -> void:
 
 	# A held combo keeps shaking: the trauma of the next match starts from the ceiling.
 	var combo_before := shake.combo_level()
-	shake.add_match()
-	shake.add_match()
+	shake.add_match(combo_before + 1)
+	shake.add_match(combo_before + 2)
 	Assert.equals(shake.combo_level(), combo_before + 2, "two quick matches extend the combo")
 	Assert.is_true(shake.trauma > ScreenShake.trauma_for(1), "the second match adds to the first")
 	host.queue_free()

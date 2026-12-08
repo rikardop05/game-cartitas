@@ -75,6 +75,18 @@ func test_replay_three_stars_with_card_gives_medal_once() -> void:
 	Assert.is_false(p.grant_medal("2", 2, CARD, true), "2 stars never give a medal")
 	Assert.is_false(p.grant_medal("3", 3, {}, true), "a Level without a hero card has no medal")
 
+func test_result_summary_bonuses() -> void:
+	Assert.equals(ResultSummary.bonuses(0, 0, 3, 7), ["no_powers", "first_try", "zone_calm"], "clean run earns all three")
+	Assert.equals(ResultSummary.bonuses(1, 0, 3, 7), ["first_try", "zone_calm"], "a power spent loses the first")
+	Assert.equals(ResultSummary.bonuses(0, 1, 3, 7), ["no_powers", "zone_calm"], "a previous loss or restart loses first try")
+	Assert.equals(ResultSummary.bonuses(0, 0, 6, 7), ["no_powers", "first_try"], "the zone at the warning (6 of 7) loses the third")
+	Assert.equals(ResultSummary.bonuses(0, 0, 5, 7), ["no_powers", "first_try", "zone_calm"], "5 of 7 is still calm")
+	Assert.equals(ResultSummary.format_time(42.9), "00:42", "time format")
+	Assert.equals(ResultSummary.format_time(3725.0), "62:05", "minutes pass 59")
+	Assert.is_true(ResultSummary.is_new_record(50.0, 40.0), "faster than the saved best")
+	Assert.is_false(ResultSummary.is_new_record(-1.0, 40.0), "no saved best is not a record")
+	Assert.is_false(ResultSummary.is_new_record(40.0, 40.0), "a tie is not a record")
+
 func test_final_art_needs_the_threshold_and_shows_once() -> void:
 	var p := ProgressManager.new()
 	var rule := {"id": "final_art_1", "medals_required": 2}

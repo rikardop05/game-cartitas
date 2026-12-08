@@ -65,6 +65,20 @@ Proposta (não implementada; `collection_screen.gd` é da Vitral e a decisão é
 
 Sem esse corte, o fundo do menu não é problema: cada fundo de menu comprimido pesa ~1,5–3 MB no aparelho e só um fica carregado por vez.
 
+## Silhuetas dos cartões bloqueados (O-34, 08/12): PC medido, Note9 PENDENTE
+
+- **PC** (`tests/probe_texture_memory.gd`, conteúdo idêntico ao APK): `texture_mem` da Coleção no fim da sequência **111,6 → 58,0 MB (−53,6 MB)**; os 8 retratos de heróis bloqueados saíram do cache e entraram 10 silhuetas de 0,5–1,0 MB. Visual: `docs/visual-reference/silhouettes/` (antes/depois, PT/EN, 360×640 e 640×360, diferença média 0,24/255, máx. 32, só borda; Lupa aprovou).
+- **Note9: medição NÃO conclusiva, repetir.** APK `ClawAndCrown-w31-sil.apk` (com silhuetas) mediu Coleção 144,8 MB Graphics / 362 MB PSS, e o Level 9 com Native Heap 179 MB (antes 127). Na mesma sessão, o APK anterior `diag2` (sem silhuetas) mediu Coleção 125,8 / 341,8 e Native Heap do Level 127. O `EGL mtrack` varia entre aberturas do app (84–100 MB) e o tronco mudou entre os dois APKs (trabalho de outros agentes), então o ganho no aparelho não está provado nem refutado: refazer o A/B com o mesmo tronco (APK com e sem as silhuetas exportados do mesmo estado) e 2 aberturas cada. Antes de concluir, conferir também por que o Native Heap do Level subiu no APK novo (não é da silhueta: o Level não a usa).
+
+## Subida de ~52 MB no Native Heap do Level (investigação no PC, 08/12) — sem culpado no código
+
+Sintoma (Note9): Level 9 com Native Heap 179 MB (e 199 MB no mapa depois de sair) no APK `sil`, contra 127/122 MB no `diag2` medido na mesma sessão.
+
+- **Diferença de conteúdo entre os dois APKs** (CRC de todos os arquivos do zip): só as 14 silhuetas (+ `.import`/cache) e 4 scripts: `collection_screen`, `hero_card_art`, `level_screen` (`.gdc` +141 bytes) e `level_select_map`. Nenhum asset, áudio, fase ou preset mudou. Tutorial, HowToPlay, MascotHints, fallback do tabuleiro e a pausa já estavam nos dois APKs.
+- **PC, memória estática do engine (`tests/probe_level_static.gd`, menu → Level 9 → menu):** tronco atual 58,4 → 74,0–76,4 → 69,2 MB; `373ec49` (sem nenhum trabalho de W1–W4) 57,7 → 75,0 → 67,5 MB. Ou seja, **todo o trabalho novo (tutorial, hints, HowToPlay, fallback, pausa, silhuetas) soma ±2 MB de memória estática no Level**, nada perto de 52 MB. (O 373ec49 ainda retém 119 MB de textura no menu por não ter a limpeza de caches; o tronco volta a 31 MB.)
+- **Gerador de tabuleiro/fallback W3.6** (`tests/probe_level_gen.gd`, Level 9, 20 cargas com sementes aleatórias): 58–550 ms, +0,2 MB, nenhuma usou o fallback. Não é o gerador.
+- **Conclusão:** não é código. O `EGL mtrack` já varia 84–100 MB entre aberturas, o Graphics do Level 9 também variou entre sessões do mesmo APK (155 → 137 MB) e o aparelho estava sob pressão de memória (o lmkd matou apps do sistema durante a sessão). Hipótese mais provável: variância do alocador/driver do Note9 entre sessões (o Native Heap guarda cópias do driver e não devolve ao sistema). **Para fechar: repetir no aparelho 2 aberturas por APK (com e sem silhuetas, mesmo tronco) e comparar a mediana, sem trocar a orientação entre as medições.**
+
 ## Como repetir
 
 ```bash

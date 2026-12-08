@@ -299,11 +299,14 @@ func place_skip(logo: Rect2) -> void:
 	face.size = Vector2(art_w, art_h)
 	var label := _skip.get_node("SkipText") as Label
 	label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	label.position = Vector2(art_w * 0.2, face.position.y + art_h * 0.2)
+	# Only the stone between the banners (20.5%..78% of the art) with 4 px of air each side (W4.1 review nit).
+	var stone_l := art_w * 0.205 + 4.0
+	var stone_r := art_w * 0.78 - 4.0
+	label.position = Vector2(stone_l, face.position.y + art_h * 0.2)
 	label.clip_text = true  # no minimum width from the text: the measuring below is the only fit
 	label.custom_minimum_size = Vector2.ZERO
-	label.size = Vector2(art_w * 0.6, art_h * 0.6)
-	var fit_w := art_w * 0.6 - 2.0
+	label.size = Vector2(stone_r - stone_l, art_h * 0.6)
+	var fit_w := label.size.x - 2.0
 	# The language may have changed in the settings. A column too narrow for the full text gets the short word.
 	var font := label.get_theme_font("font")  # the font the Label really draws with
 	label.add_theme_constant_override("outline_size", 2)

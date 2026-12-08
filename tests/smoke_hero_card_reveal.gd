@@ -95,7 +95,10 @@ func _case(orientation: String) -> void:
 	scene.call("_show_end", true)
 	await _frames(5)
 	_check(scene.find_child("HeroCardReveal", true, false) == null, "%s: the reveal waits for the stars plaque" % tag)
-	await _wait_ms(1100)
+	# W4.5: the reveal now waits for the result tally (~1.6 s) plus a beat, so the two never overlap.
+	var deadline := Time.get_ticks_msec() + 4000
+	while Time.get_ticks_msec() < deadline and scene.find_child("HeroCardReveal", true, false) == null:
+		await process_frame
 	var reveal = scene.find_child("HeroCardReveal", true, false)
 	_check(reveal != null, "%s: 3 stars opens the reveal" % tag)
 	if reveal == null:
@@ -139,7 +142,9 @@ func _case(orientation: String) -> void:
 	scene.controller.stars = 3
 	_game.progress = ProgressManager.new()
 	scene.call("_show_end", true)
-	await _wait_ms(1100)
+	var again_deadline := Time.get_ticks_msec() + 4000  # after the result tally (W4.5)
+	while Time.get_ticks_msec() < again_deadline and scene.find_child("HeroCardReveal", true, false) == null:
+		await process_frame
 	reveal = scene.find_child("HeroCardReveal", true, false)
 	_check(reveal != null, "%s: reveal opens again on a fresh save" % tag)
 	if reveal == null:

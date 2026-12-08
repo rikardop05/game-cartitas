@@ -15,7 +15,7 @@ const DEFAULT_CHARACTER := "bear"
 # Every playable hero speaks with this neutral family: the hero id only changes the
 # portrait (see Mascot), never the voice, so no proper names leak into the game.
 const HERO_CHARACTER := "hero"
-const EVENTS := ["intro", "idle_tip", "idle_tip_endless", "match", "zone_warning", "power_used", "win", "lose", "round_intro"]
+const EVENTS := ["intro", "idle_tip", "idle_tip_endless", "match", "combo", "zone_warning", "power_used", "win", "lose", "round_intro"]
 
 const POOLS := {
 	# Gruff mobster boss: short, threatening-but-friendly.
@@ -26,6 +26,7 @@ const POOLS := {
 		"idle_tip": ["npc_bear_tip_1", "npc_bear_tip_2", "npc_bear_tip_3", "npc_bear_tip_4"],
 		"idle_tip_endless": ["npc_bear_tip_1", "npc_bear_tip_2", "npc_bear_tip_3"],
 		"match": ["npc_bear_match_1", "npc_bear_match_2", "npc_bear_match_3"],
+		"combo": ["npc_bear_combo_1", "npc_bear_combo_2", "npc_bear_combo_3"],
 		"zone_warning": ["npc_bear_warn_1", "npc_bear_warn_2", "npc_bear_warn_3"],
 		"power_used": ["npc_bear_power_1", "npc_bear_power_2", "npc_bear_power_3"],
 		"win_1": ["npc_bear_win1_1", "npc_bear_win1_2", "npc_bear_win1_3"],
@@ -41,6 +42,7 @@ const POOLS := {
 		"idle_tip": ["npc_whale_tip_1", "npc_whale_tip_2", "npc_whale_tip_3", "npc_whale_tip_4"],
 		"idle_tip_endless": ["npc_whale_tip_1", "npc_whale_tip_2", "npc_whale_tip_3"],
 		"match": ["npc_whale_match_1", "npc_whale_match_2", "npc_whale_match_3"],
+		"combo": ["npc_whale_combo_1", "npc_whale_combo_2", "npc_whale_combo_3"],
 		"zone_warning": ["npc_whale_warn_1", "npc_whale_warn_2", "npc_whale_warn_3"],
 		"power_used": ["npc_whale_power_1", "npc_whale_power_2", "npc_whale_power_3"],
 		"win_1": ["npc_whale_win1_1", "npc_whale_win1_2", "npc_whale_win1_3"],
@@ -56,6 +58,7 @@ const POOLS := {
 		"idle_tip": ["npc_duck_tip_1", "npc_duck_tip_2", "npc_duck_tip_3", "npc_duck_tip_4"],
 		"idle_tip_endless": ["npc_duck_tip_1", "npc_duck_tip_2", "npc_duck_tip_3"],
 		"match": ["npc_duck_match_1", "npc_duck_match_2", "npc_duck_match_3"],
+		"combo": ["npc_duck_combo_1", "npc_duck_combo_2", "npc_duck_combo_3"],
 		"zone_warning": ["npc_duck_warn_1", "npc_duck_warn_2", "npc_duck_warn_3"],
 		"power_used": ["npc_duck_power_1", "npc_duck_power_2", "npc_duck_power_3"],
 		"win_1": ["npc_duck_win1_1", "npc_duck_win1_2", "npc_duck_win1_3"],
@@ -79,6 +82,7 @@ const POOLS := {
 			"mascot_tip_9", "mascot_tip_10",
 		],
 		"match": ["mascot_match_1", "mascot_match_2", "mascot_match_3", "mascot_match_4"],
+		"combo": ["mascot_combo_1", "mascot_combo_2", "mascot_combo_3"],
 		"zone_warning": ["mascot_warn_1", "mascot_warn_2", "mascot_warn_3", "mascot_warn_4"],
 		"power_used": ["mascot_power_1", "mascot_power_2", "mascot_power_3", "mascot_power_4"],
 		"win_1": ["mascot_win1_1", "mascot_win1_2", "mascot_win1_3"],

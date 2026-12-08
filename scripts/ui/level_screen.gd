@@ -67,6 +67,16 @@ const MATCH_SMOKE_ART := "res://assets/ui/fx/match_smoke.png"
 # Match explosion flipbook (gold ring -> burst of light and leaves -> dust): 8x2 frames of one
 # square cell each, every cell centred on the explosion (tools/clean_combo_burst.py).
 const COMBO_BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"
+# W4.4 combo plate (asset A-3, 1499x384). The label goes in its dark stone centre (fractions of the plate).
+const COMBO_PLATE_ART := "res://assets/ui/fx/combo_plate.png"
+const COMBO_PLATE_TEXT_RECT := Rect2(0.18, 0.32, 0.64, 0.46)
+const COMBO_PLATE_TEXT_MARGIN := 6.0
+const COMBO_PLATE_WIDTH_LANDSCAPE := 120.0
+const COMBO_PLATE_WIDTH_PORTRAIT := 110.0
+const COMBO_POPUP_SECONDS := 0.8
+# From which combo level the mascot speaks its own line and the vibration is the longer one.
+const COMBO_SPEECH_FROM := 3
+const COMBO_HAPTIC_FROM := 3
 const COMBO_BURST_GRID := Vector2i(8, 2)
 const COMBO_BURST_SECONDS := 0.62
 # Visible width of the peak frame over the cell width: sizes the flipbook so its peak covers
@@ -271,6 +281,7 @@ class MatchGroup extends RefCounted:
 	var nodes: Array = []
 	var rects: Array = []
 	var shifts: Array = []
+	var combo_level := 1
 
 # One card of the zone drawn on its way to the slot it now owns: the insertion slides the
 # cards after the gap to the right, a match hops the survivors to the left.
@@ -386,6 +397,10 @@ var _blocker_cache_signature := ""
 var match_flashes := 0
 # Combo trauma shake on the level content (scripts/ui/fx/screen_shake.gd).
 var _shake: ScreenShake
+# W4.4: combo by speed, counted in game time (_play_clock). The result screen reads best_level.
+var _combo := ComboTracker.new()
+# The "COMBO xN" plate on screen (a new one replaces it, never stacks).
+var _combo_popup: Control = null
 # The Endless run being played, or null for a campaign Level.
 var _endless: EndlessRun
 
@@ -546,6 +561,7 @@ func _process(delta: float) -> void:
 	_update_gyro_card_material()
 	if controller.status == GameController.Status.PLAYING:
 		_play_clock += delta
+		_zone_peak = maxi(_zone_peak, controller.zone.size())
 		_hint_tick()
 		controller.check_timeout()
 		var shown_second := floori(controller.time_remaining()) if controller.time_limit > 0.0 else floori(controller.timer.elapsed_seconds())
@@ -3344,6 +3360,9 @@ func _hint_covered_card() -> void:
 # ---- Mascot hints (W4.3): MascotHints decides when and which; this feeds it the play clock and the state.
 var _hints := MascotHints.new()
 var _play_clock := 0.0  # seconds spent PLAYING (pause, Help and Settings freeze it)
+# W4.5: what the result screen's precision bonuses read.
+var _powers_used := 0   # powers spent in this attempt
+var _zone_peak := 0     # most cards the Clearing Zone held at once
 
 # No hint while the tutorial, an overlay or the end is on screen, or without a visible mascot.
 func _hint_blocked() -> bool:
@@ -3467,8 +3486,11 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 		# Deferred: the step's next target is picked once render() has placed the new state.
 		_tutorial.call_deferred("on_move", result)
 	var matched: Array = result["matched_ids"]
+	# W4.4: the combo is counted in game time the moment the trio is made; the feedback (popup,
+	# pitch, shake) plays when the trio lands, with the level stored on its MatchGroup.
+	var combo_level := _combo.register_match(_play_clock) if not matched.is_empty() else 0
 	# Score right away: a winning move ends the round once its flash has played.
-	_record_endless_match(matched.size())
+	_record_endless_match(matched.size(), combo_level)
 	var snap_ids: Array = snap["ids"]
 	var snap_rects: Array = snap["rects"]
 	var target_index := int(result.get("zone_index", -1))
@@ -3480,6 +3502,7 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 	var group: MatchGroup = null
 	if not matched.is_empty():
 		group = MatchGroup.new()
+		group.combo_level = combo_level
 		for id in matched:
 			var matched_id := str(id)
 			if matched_id == card_id:
@@ -3559,6 +3582,7 @@ func _on_power(power: String) -> void:
 	if _endless == null:
 		Game.save_progress()
 	_say("power_used")
+	_powers_used += 1
 	render()
 	if _tutorial != null:
 		_tutorial.call_deferred("on_power", power)
@@ -4205,13 +4229,23 @@ func _zone_slot_rect(rects: Array, index: int) -> Rect2:
 # of the three has landed, as an overlay: the zone underneath is already updated.
 func _play_match(group: MatchGroup) -> void:
 	match_flashes += 1
-	_play_effect("play_match")
-	# W2.9: a light vibration on every trio (handhelds only, option in Settings).
-	Game.vibrate(Game.HAPTIC_TRIO_MS)
-	_say("match")
-	# Phase Q combo shake: trauma stacks per match, combo_changed is the future combo-SFX hook.
+	var combo_level := maxi(group.combo_level, 1)
+	_play_effect("play_match", combo_level)
+	# W2.9: a light vibration on every trio, a bit longer from x3 (handhelds only, Settings option).
+	Game.vibrate(Game.HAPTIC_COMBO_MS if combo_level >= COMBO_HAPTIC_FROM else Game.HAPTIC_TRIO_MS)
+	var speech := "combo" if combo_level >= COMBO_SPEECH_FROM else "match"
+	if combo_level >= 2:
+		# The plate and the speech bubble share the area over the Zone: the bubble steps aside
+		# while the plate is up and the line is said right after it.
+		if mascot != null:
+			mascot.hide_bubble(true)
+		get_tree().create_timer(COMBO_POPUP_SECONDS).timeout.connect(_say.bind(speech))
+	else:
+		_say(speech)
+	_show_combo_popup(combo_level, group.rects)
+	# Phase Q combo shake: the trauma follows the combo level the tracker gave.
 	if _shake != null:
-		_shake.add_match()
+		_shake.add_match(combo_level)
 	for rect: Rect2 in group.rects:
 		var flash := Panel.new()
 		flash.size = rect.size
@@ -4578,13 +4612,20 @@ func _show_end(win: bool) -> void:
 		_show_endless_end(win)
 		return
 	if win:
-		Game.complete_level(controller.stars, controller.rewards)
+		# The best combo comes from the screen's ComboTracker (W4.4); x1 until it exists.
+		var combo_tracker = get("_combo")
+		var best_combo := int(combo_tracker.best_level) if combo_tracker != null else 1
+		_zone_peak = maxi(_zone_peak, controller.zone.size())
+		Game.complete_level(controller.stars, controller.rewards, {
+			"seconds": controller.timer.elapsed_seconds(), "combo": best_combo,
+			"powers_used": _powers_used, "zone_peak": _zone_peak, "zone_capacity": controller.clearing_capacity})
 		_show_victory_screen(false, {})
-		if not Game.last_hero_card.is_empty():
-			_schedule_hero_card_reveal(Game.last_hero_card.duplicate())
+		_queue_victory_rewards()
 		return
 	else:
-		# Powers spent during a lost attempt are already gone from the inventory.
+		# Powers spent during a lost attempt are already gone from the inventory; the loss counts as an
+		# attempt (the "first try" bonus needs none before the win).
+		Game.progress.record_failed_attempt(Game.current_level_id)
 		Game.save_progress()
 		# A campaign defeat has its own composition: the stage stays visible behind the
 		# stone window and the HUD remains available for menu/help.
@@ -5005,6 +5046,42 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		end_buttons.append(btn)
 		by += size.y + gap * shrink
 	_arm_end_buttons(end_buttons)
+	if not endless and not Game.last_result.is_empty():
+		_add_result_panel(overlay, screen, board_rect)
+
+# W4.5: the detail card (time, best combo, seals, medal) goes beside the victory window in landscape
+# (over the hero's legs, bottom-left) and under it in portrait when the screen has the room, else above it.
+func _add_result_panel(overlay: Control, screen: Vector2, board_rect: Rect2) -> void:
+	var margin := 8.0
+	var card := ResultPanel.card_size(Game.last_result, screen.x - 2.0 * margin)
+	var pos: Vector2
+	if _is_landscape:
+		card.x = minf(card.x, board_rect.position.x - 2.0 * margin)
+		pos = Vector2(margin, screen.y - card.y - margin)
+	else:
+		var below := screen.y - board_rect.end.y
+		if below >= card.y + 2.0 * margin:
+			pos = Vector2((screen.x - card.x) * 0.5, board_rect.end.y + (below - card.y) * 0.5)
+		else:
+			pos = Vector2((screen.x - card.x) * 0.5, margin)
+	var result := ResultPanel.create(Game.last_result, Rect2(pos, card))
+	result.z_index = 3
+	overlay.add_child(result)
+	result.play()
+
+# Hero Card reveal (when this win gave one) waits for the result tally to end, so the two never overlap.
+func _queue_victory_rewards() -> void:
+	if Game.last_hero_card.is_empty():
+		return
+	var card: Dictionary = Game.last_hero_card.duplicate()
+	var panel := find_child("ResultPanel", true, false) as ResultPanel
+	if panel != null and not panel.is_finished():
+		await panel.tally_finished
+		await get_tree().create_timer(0.3).timeout
+		if is_inside_tree() and find_child("HeroCardReveal", true, false) == null:
+			_show_hero_card_reveal(card)
+		return
+	_schedule_hero_card_reveal(card)
 
 # The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
 const HERO_CARD_REVEAL_DELAY := 0.8
@@ -5525,6 +5602,10 @@ func _on_pause_restart() -> void:
 				_finish_endless_run()
 			Game.start_endless(false)
 		else:
+			# A restart mid-attempt counts as an attempt (the "first try" bonus).
+			if _tutorial == null and not _ended:
+				Game.progress.record_failed_attempt(Game.current_level_id)
+				Game.save_progress()
 			Game.restart_level())
 
 func _on_pause_leave() -> void:
@@ -5656,10 +5737,10 @@ func _finish_endless_run() -> Dictionary:
 	Game.save_progress()
 	return result
 
-func _record_endless_match(card_count: int) -> void:
+func _record_endless_match(card_count: int, combo_level: int = 1) -> void:
 	if _endless == null or card_count <= 0:
 		return
-	var points := _endless.record_match(card_count)
+	var points := _endless.record_match(card_count, ComboTracker.multiplier_for(combo_level))
 	_refresh_score()
 	_pop_score(points)
 
@@ -5669,6 +5750,66 @@ func _score_text() -> String:
 func _refresh_score() -> void:
 	if score_label != null and _endless != null:
 		score_label.text = _score_text()
+
+# W4.4: the "COMBO xN" plate (from x2), over the matched trio, popping up and fading. One at a time.
+func _show_combo_popup(level: int, rects: Array) -> void:
+	if level < 2 or rects.is_empty():
+		return
+	var texture := UiHelpers.hires_texture(COMBO_PLATE_ART)
+	if texture == null:
+		return
+	if is_instance_valid(_combo_popup):
+		# Leaves the tree at once, so the new plate keeps the "ComboPopup" name and never stacks.
+		_combo_popup.get_parent().remove_child(_combo_popup)
+		_combo_popup.queue_free()
+	var area: Rect2 = rects[0]
+	for rect: Rect2 in rects:
+		area = area.merge(rect)
+	var view := get_viewport_rect().size
+	var width := COMBO_PLATE_WIDTH_LANDSCAPE if view.x >= view.y else COMBO_PLATE_WIDTH_PORTRAIT
+	var plate_size := Vector2(width, width * texture.get_size().y / texture.get_size().x)
+	var plate := TextureRect.new()
+	plate.texture = texture
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	plate.name = "ComboPopup"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.size = plate_size
+	plate.pivot_offset = plate_size / 2.0
+	plate.z_index = 2100  # over the match bursts (FxLayer is 2000)
+	# The label sits in the dark stone centre of the plate and shrinks until it fits.
+	var label := Label.new()
+	label.text = Localizer.t("combo_popup") % mini(level, ComboTracker.MAX_MULTIPLIER)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.position = plate_size * COMBO_PLATE_TEXT_RECT.position
+	label.size = plate_size * COMBO_PLATE_TEXT_RECT.size
+	var font_size := int(label.size.y * 0.75)
+	var font := label.get_theme_default_font()
+	# Fits inside the stone with the outline (3 px a side) and a small margin accounted for.
+	var room := label.size.x - 2.0 * COMBO_PLATE_TEXT_MARGIN
+	while font_size > 8 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+		font_size -= 1
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", GOLD)
+	label.add_theme_color_override("font_outline_color", Color(0.16, 0.10, 0.08))
+	label.add_theme_constant_override("outline_size", 3)
+	plate.add_child(label)
+	add_child(plate)
+	_combo_popup = plate
+	# Centred on the trio, kept inside the screen.
+	var top_left := area.get_center() - plate_size / 2.0
+	top_left.x = clampf(top_left.x, 2.0, maxf(2.0, view.x - plate_size.x - 2.0))
+	top_left.y = clampf(top_left.y, 2.0, maxf(2.0, view.y - plate_size.y - 2.0))
+	plate.global_position = top_left
+	plate.scale = Vector2.ONE * 0.7
+	var tween := plate.create_tween()
+	tween.tween_property(plate, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(plate, "global_position:y", top_left.y - 16.0, COMBO_POPUP_SECONDS)
+	tween.parallel().tween_property(plate, "modulate:a", 0.0, COMBO_POPUP_SECONDS * 0.4).set_delay(COMBO_POPUP_SECONDS * 0.6)
+	tween.tween_callback(plate.queue_free)
 
 # Small "+30" that floats up from the score pill and fades.
 func _pop_score(points: int) -> void:
@@ -5866,6 +6007,13 @@ func _play_intro() -> void:
 # or the menu during the tutorial). The Android back does the same as the way-out button.
 func _show_error(raw_message: String) -> void:
 	push_warning("Level could not be prepared: %s" % raw_message)
+	# Nothing is playing: the clock and the star plaque would only show a stuck 00:00 and 3 stars.
+	for hud_name in ["ClockPill", "ClockShadow", "StarsPill"]:
+		var hud_part := find_child(hud_name, true, false)
+		if hud_part != null:
+			hud_part.visible = false
+	if stars_row != null and is_instance_valid(stars_row):
+		stars_row.visible = false
 	var holder := CenterContainer.new()
 	holder.name = "BoardErrorPanel"
 	holder.z_index = 100

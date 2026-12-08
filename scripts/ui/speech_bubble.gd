@@ -17,6 +17,7 @@ const TEXT_X_SRC := 200.0                  # parchment, clear of the rubies, on 
 const TEXT_TOP_SRC := 268.0
 const TEXT_BOTTOM_SRC := 502.0
 const MAX_LINES := 2
+const TEXT_PAD := 10.0                     # extra air (design px, both sides together) between text and rubies
 const INK := Color("#3a2410")
 
 var font_size := 10
@@ -37,6 +38,7 @@ func _init() -> void:
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.add_theme_color_override("font_color", INK)
 	add_child(_label)
+	_label.resized.connect(_recenter_label)
 
 static func art_available() -> bool:
 	return ResourceLoader.exists(ART)
@@ -45,7 +47,8 @@ static func art_available() -> bool:
 # art box (transparent margins included); visible_rect() is the plate itself.
 func set_text(text: String, max_width: float, preferred_font: int = 10, min_font: int = 8) -> void:
 	_label.text = text
-	var font := _label.get_theme_default_font()
+	# The font the Label really draws with (its theme chain), not the engine default: once in a tree the two differ.
+	var font := _label.get_theme_font("font")
 	var size_px := preferred_font
 	var lines := 1
 	var text_w := 0.0
@@ -54,13 +57,13 @@ func set_text(text: String, max_width: float, preferred_font: int = 10, min_font
 		# Plate scale for this line count, then the text width that scale leaves inside the parchment.
 		var k_try := (line_h * 1.0 + 4.0) / (TEXT_BOTTOM_SRC - TEXT_TOP_SRC)
 		var one_line := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px).x
-		var room := max_width - 2.0 * TEXT_X_SRC * k_try
+		var room := max_width - 2.0 * TEXT_X_SRC * k_try - TEXT_PAD
 		if one_line <= room:
 			lines = 1
 			text_w = one_line
 			break
 		k_try = (line_h * float(MAX_LINES) + 4.0) / (TEXT_BOTTOM_SRC - TEXT_TOP_SRC)
-		room = max_width - 2.0 * TEXT_X_SRC * k_try
+		room = max_width - 2.0 * TEXT_X_SRC * k_try - TEXT_PAD
 		var wrapped := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, size_px)
 		if wrapped.y <= line_h * float(MAX_LINES) + 1.0 or size_px <= min_font:
 			lines = MAX_LINES
@@ -70,15 +73,29 @@ func set_text(text: String, max_width: float, preferred_font: int = 10, min_font
 	font_size = size_px
 	var line_height := font.get_height(size_px)
 	_k = (line_height * float(lines) + 4.0) / (TEXT_BOTTOM_SRC - TEXT_TOP_SRC)
-	var width := maxf(text_w + 2.0 * TEXT_X_SRC * _k + 2.0, 2.0 * CAP_SRC * _k + 4.0)
+	var width := maxf(minf(text_w + 2.0 * TEXT_X_SRC * _k + TEXT_PAD + 2.0, max_width), 2.0 * CAP_SRC * _k + 4.0)
 	# The minimum size goes first: set after `size`, a previous (longer) text's minimum would clamp a
 	# shorter plate back to the old width and height while the label lays out for the new one.
 	custom_minimum_size = Vector2(width, SRC.y * _k)
 	size = custom_minimum_size
 	_label.add_theme_font_size_override("font_size", size_px)
 	_label.position = Vector2(TEXT_X_SRC * _k, TEXT_TOP_SRC * _k)
-	_label.size = Vector2(width - 2.0 * TEXT_X_SRC * _k, (TEXT_BOTTOM_SRC - TEXT_TOP_SRC) * _k)
+	# The text was assigned while the label still had its previous (or a tiny) width, so its wrapped
+	# minimum height may be several lines: forget that size first, or the box stays taller than the
+	# parchment line and the text sits low on the gold rim.
+	_label.custom_minimum_size = Vector2.ZERO
+	var label_w := width - 2.0 * TEXT_X_SRC * _k
+	_label.size = Vector2(label_w, 0.0)  # settles the wrapped minimum height at the FINAL width...
+	_label.size = Vector2(label_w, (TEXT_BOTTOM_SRC - TEXT_TOP_SRC) * _k)  # ...then the parchment line
+	_recenter_label()
 	queue_redraw()
+
+# The Label may end up taller than the parchment line (its wrapped minimum height can outlive the
+# size we set), and a tall box centres the text low, onto the gold rim. Keep the box centred on
+# the parchment line whatever its height turns out to be.
+func _recenter_label() -> void:
+	var center_y := (TEXT_TOP_SRC + TEXT_BOTTOM_SRC) * 0.5 * _k
+	_label.position.y = center_y - _label.size.y * 0.5
 
 func text() -> String:
 	return _label.text

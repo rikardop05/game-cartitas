@@ -494,8 +494,59 @@ func go_to_map() -> void:
 # none was granted. The reveal overlay reads it; Endless never calls complete_level.
 var last_hero_card: Dictionary = {}
 
-func complete_level(stars: int, rewards: Array) -> Array:
-	var granted := progress.record_victory(current_level_id, stars, rewards)
-	last_hero_card = progress.grant_hero_card(current_level_id, stars, LevelLoader.hero_card_for_level(current_level_id))
+# The medal won by the last complete_level call (a repeat 3-star win on a Level whose Hero Card was
+# already owned), the final art it unlocked ({} when none, or when its file does not exist yet) and the
+# numbers the result panel shows ({seconds, combo, bonuses, new_record, medal, medal_owned, medal_count,
+# medal_total}). Endless never calls complete_level.
+var last_medal := false
+var last_final_art: Dictionary = {}
+var last_result: Dictionary = {}
+const REWARDS_PATH := "res://data/rewards.json"
+
+# `result` (optional, from the Level screen): {seconds, combo, powers_used, zone_peak, zone_capacity}.
+func complete_level(stars: int, rewards: Array, result: Dictionary = {}) -> Array:
+	var level_id := current_level_id
+	var card := LevelLoader.hero_card_for_level(level_id)
+	# Order matters: whether the card was already owned is read BEFORE grant_hero_card, so the first
+	# 3-star win gives the card and never the medal in the same win.
+	var had_card := progress.has_hero_card(str(card.get("id", "")))
+	var attempts_before := progress.attempts(level_id)
+	var previous_best := progress.best_time(level_id)
+	var granted := progress.record_victory(level_id, stars, rewards)
+	last_hero_card = progress.grant_hero_card(level_id, stars, card)
+	last_medal = progress.grant_medal(level_id, stars, card, had_card)
+	last_result = {}
+	if not result.is_empty():
+		var seconds := float(result.get("seconds", 0.0))
+		var combo := maxi(1, int(result.get("combo", 1)))
+		var earned := ResultSummary.bonuses(int(result.get("powers_used", 0)), attempts_before,
+			int(result.get("zone_peak", 0)), int(result.get("zone_capacity", 7)))
+		progress.record_result(level_id, seconds, combo, earned)
+		last_result = {
+			"seconds": seconds, "combo": combo, "bonuses": earned,
+			"new_record": ResultSummary.is_new_record(previous_best, seconds),
+			"medal": last_medal, "medal_owned": progress.has_medal(level_id),
+			"medal_count": progress.medal_count(), "medal_total": _medal_total(),
+		}
+	last_final_art = _final_art_if_ready()
 	save_progress()
 	return granted
+
+# Levels that can give a medal (the ones with a Hero Card): the denominator of "N/15".
+func _medal_total() -> int:
+	return LevelLoader.hero_cards_by_level().size()
+
+# The final art (data/rewards.json) when the medal total reached its threshold, it was not shown yet and
+# its file exists; the id is marked shown only when the reveal is actually displayed.
+func _final_art_if_ready() -> Dictionary:
+	if not FileAccess.file_exists(REWARDS_PATH):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
+	if not (data is Dictionary) or not ((data as Dictionary).get("final_art") is Dictionary):
+		return {}
+	var rule: Dictionary = (data as Dictionary)["final_art"]
+	if not progress.final_art_ready(rule, _medal_total()):
+		return {}
+	if not ResourceLoader.exists(str(rule.get("art", ""))):
+		return {}
+	return rule.duplicate()

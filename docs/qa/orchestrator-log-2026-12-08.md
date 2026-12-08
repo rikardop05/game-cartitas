@@ -50,16 +50,25 @@ O usuário autorizou seguir todas as etapas possíveis na direção já definida
 | O-32 | retomada | W3.8: build de 32 bits | Não incluir armeabi-v7a | Somaria de 76 a 83 MB no APK universal. Só faria sentido com AAB dividido, se o alcance justificar (docs/qa/armeabi-v7a-evaluation-2026-12.md) |
 | O-33 | retomada | Dica de cadeado no mapa (W2.8) | Quando não houver espaço livre junto do nó, a dica vai para uma posição fixa na borda inferior da área segura do mapa, com a mesma arte de placa | Na segunda rodada, a dica flutuante ainda cobria o próprio cadeado ou a placa do Infinito. Na posição fixa nunca cobre |
 | O-34 | retomada | Os ~6 MB restantes | Cartões bloqueados da Coleção e da revelação passam a usar uma silhueta gerada da própria arte (só alfa, ~384 px), em vez do retrato lossless escurecido. A Forja faz o script em tools/, a Vitral faz a troca na tela, e o visual tem de ficar idêntico | Cada herói bloqueado carregava ~5,5 MB para mostrar uma sombra preta. A economia estimada é de 35 a 45 MB, sem tocar na arte desbloqueada (D1) |
+| O-35 | retomada | Dono do W4.4 (combos) | Passa para o Ponte, se a Trinca ainda não tiver começado. A Trinca fica com o W4.3 e o W4.5 | O Ponte fechou o W3.6. Assim a Wave 4 corre em paralelo, seguindo a spec dela |
+| O-36 | final | Erro "blit_rect in compressed image" depois do W3.1 | A Forja corrige o `UiHelpers._editable_image`: quando a textura é um AtlasTexture, descomprime o atlas antes de recortar | Era só a sombra da seta Voltar no HUD do Level que tinha sumido. Voltar o ícone para lossless custaria ~5 MB de VRAM, e a correção no helper protege atlases futuros |
 
 ## Testes no aparelho para quando o Note9 voltar
 O usuário saiu com o celular. Daqui até o fim, só testes no PC.
-- Forja: medir a memória com as silhuetas (O-34).
+- Forja:
+  - Medir a memória com e sem as silhuetas (O-34). Os dois APKs saem do mesmo tronco, com 2 aberturas cada. A primeira medição deu inconclusiva: o tronco mudou entre os APKs e o EGL varia de 84 a 100 MB.
+  - Entender os +52 MB de Native Heap no Level do APK novo.
+  - Arrumar o aparelho: devolver a orientação para paisagem (ficou em retrato) e desligar o `svc power stayon` (ficou ligado).
 - Lupa:
   - cintilação do W3.1 em movimento;
   - fim de fase;
   - carta de herói;
   - vibração na trinca;
   - tutorial e itens W4.x no aparelho.
+  - W4.4 (combos):
+    - sentir a janela de 7 s (ajustável entre 6 e 8 s), a vibração e o pitch;
+    - conferir se a lasca do balão some em 740x360 no x5;
+    - conferir o contraste do rótulo sobre a explosão em retrato.
 
 ## Pendências para o usuário
 - **Pedido de asset:** placa de título da pausa **sem a engrenagem desenhada** (o `settings_header.png` tem a engrenagem).
