@@ -33,5 +33,9 @@ test_err.txt
 assets/cards/legacy/
 assets/ui/npc/
 
-# Exported builds (demo .exe)
+# Exported builds (PC .exe, APK)
 build/
+
+# Android signing keys: they live outside the repo (docs/android-release-signing.md)
+*.jks
+*.keystore

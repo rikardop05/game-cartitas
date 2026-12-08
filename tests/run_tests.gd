@@ -11,6 +11,7 @@ const SUITE_PATHS := [
 	"res://tests/test_move_result.gd",
 	"res://tests/test_level_snapshot.gd",
 	"res://tests/test_progress.gd",
+	"res://tests/test_save_versioning.gd",
 	"res://tests/test_hero_cards.gd",
 	"res://tests/test_level.gd",
 	"res://tests/test_integration.gd",
