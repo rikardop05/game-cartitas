@@ -1,0 +1,194 @@
+Board fill - frame metric (largest EMPTY rectangle inside the frame + lone cards), tests/probe_landscape_fill.gd [-- --portrait] [-- --nofill]
+Columns: level | rendered card px (^ = at the card cap: landscape 59, portrait L1 96) | base | layers | fill_w | fill_h | fill_area | ms | hole = largest empty rectangle / FRAME | lone = cards with no neighbour within 0.5 card.
+Gate: hole <= 12% of the frame, lone = 0 (the generator aims at 0.45 card for a margin). The old metric looked only inside the pile's bounding box and hid the empty block of the rejected L1 (16%).
+Frames (final layout): landscape 422x261 (640x360), 518x261 (740x360), 422x381 (640x480); portrait 316x305 (360x640), 316x465 (360x800), 436x305 (480x640).
+
+PORTRAIT card px BEFORE (unfilled derivation, same frame) -> AFTER: 360x640 L1 77->77 L3 59.4->59.2 L8 42.4->42.4 L12 33->33 L15 29.7->30.8 | 360x800 L1 96->96 L13 41.5->38.5* | 480x640 L3 74.3->71.3* L12/L13 38.9->37.1*
+(*) -1.7..-3.3 px, only from the taller Clearing Zone panel (smaller frame).
+L1 360x640 (frame container 312x301, inner 308x297): 15 cards = 10 base + 5 upper, 2 layers. A 4-column base is 4 x 48 = 192 nominal wide -> card = 48 * 308/192 = 77.0 px (width limited). 79 px would need an inner width of 316 (= the whole board_inner, with no padding). A 3-column base needs 4 rows: 48 * 297/192 = 74.3 px. A 3x3 base has 9 cells < 10 base cards. 77.0 is the maximum for this frame.
+before_L1_360x640.png (81.5 px) was taken with the OLD frame (~340x347 design px); the unfilled derivation in today's frame gives the same 77.0 px.
+
+L1 wide / 4:3 landscape: every upper rests on >= 2 base cards (MIN_SUPPORTS = 2), so the 5 uppers of L1 leave at most 5-6 rigid groups of >= 3 cards. Brute force (3000 hops x 60 boards): best hole 10% at 740x360 (about 2 s), 13.8% at 640x480 (floor, not reachable <= 12%).
+
+######## LANDSCAPE
+== 640x360  container 418.0x257.0  inner 414.0x253.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  59.0^ | 5x3 | 2 | 1.00 | 1.00 | 0.99 | 164 | hole 0.12 | lone 0
+L2 |  59.0^ | 7x4 | 2 | 1.00 | 1.00 | 1.00 | 10 | hole 0.08 | lone 0
+L3 |  59.0^ | 7x4 | 3 | 1.00 | 1.00 | 1.00 | 15 | hole 0.10 | lone 0
+L4 |  59.0^ | 7x4 | 3 | 1.00 | 1.00 | 1.00 | 19 | hole 0.07 | lone 0
+L5 |  50.6 | 8x5 | 3 | 0.98 | 1.00 | 0.98 | 53 | hole 0.08 | lone 0
+L6 |  50.6 | 8x5 | 4 | 1.00 | 1.00 | 1.00 | 62 | hole 0.09 | lone 0
+L7 |  46.0 | 9x6 | 3 | 1.00 | 1.00 | 1.00 | 49 | hole 0.03 | lone 0
+L8 |  46.0 | 9x6 | 4 | 1.00 | 1.00 | 1.00 | 81 | hole 0.05 | lone 0
+L9 |  36.1 | 11x7 | 4 | 1.00 | 1.00 | 1.00 | 151 | hole 0.08 | lone 0
+L10 |  36.1 | 11x7 | 4 | 0.96 | 1.00 | 0.96 | 290 | hole 0.07 | lone 0
+L11 |  36.1 | 11x7 | 4 | 0.96 | 1.00 | 0.96 | 379 | hole 0.09 | lone 0
+L12 |  36.1 | 12x7 | 4 | 0.96 | 1.00 | 0.96 | 138 | hole 0.04 | lone 0
+L13 |  31.6 | 13x8 | 4 | 0.99 | 1.00 | 0.99 | 215 | hole 0.11 | lone 0
+L14 |  31.6 | 13x8 | 4 | 0.99 | 1.00 | 0.99 | 628 | hole 0.05 | lone 0
+L15 |  31.6 | 13x8 | 4 | 0.99 | 1.00 | 0.99 | 463 | hole 0.08 | lone 0
+== 720x360  container 496.4x257.0  inner 492.4x253.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  59.0^ | 6x3 | 2 | 1.00 | 1.00 | 1.00 | 688 | hole 0.12 | lone 0
+L2 |  59.0^ | 8x4 | 2 | 1.00 | 1.00 | 1.00 | 13 | hole 0.09 | lone 0
+L3 |  59.0^ | 8x4 | 3 | 1.00 | 1.00 | 1.00 | 26 | hole 0.10 | lone 0
+L4 |  59.0^ | 8x4 | 3 | 0.96 | 1.00 | 0.95 | 38 | hole 0.08 | lone 0
+L5 |  50.4 | 9x5 | 3 | 1.00 | 1.00 | 1.00 | 81 | hole 0.10 | lone 0
+L6 |  50.4 | 9x5 | 3 | 1.00 | 1.00 | 1.00 | 36 | hole 0.08 | lone 0
+L7 |  50.4 | 11x5 | 3 | 1.00 | 1.00 | 1.00 | 220 | hole 0.08 | lone 0
+L8 |  50.6 | 10x5 | 4 | 0.92 | 1.00 | 0.92 | 338 | hole 0.05 | lone 0
+L9 |  42.2 | 12x6 | 4 | 0.94 | 1.00 | 0.94 | 74 | hole 0.04 | lone 0
+L10 |  42.2 | 12x6 | 4 | 0.94 | 1.00 | 0.94 | 77 | hole 0.04 | lone 0
+L11 |  42.2 | 12x6 | 4 | 0.94 | 1.00 | 0.94 | 80 | hole 0.04 | lone 0
+L12 |  36.1 | 13x7 | 4 | 0.95 | 1.00 | 0.95 | 343 | hole 0.09 | lone 0
+L13 |  36.1 | 13x7 | 4 | 0.95 | 1.00 | 0.95 | 412 | hole 0.10 | lone 0
+L14 |  36.1 | 13x7 | 4 | 0.95 | 1.00 | 0.95 | 460 | hole 0.04 | lone 0
+L15 |  36.1 | 14x7 | 4 | 0.95 | 1.00 | 0.95 | 130 | hole 0.03 | lone 0
+== 740x360  container 513.8x257.0  inner 509.8x253.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  59.0^ | 6x3 | 2 | 1.00 | 1.00 | 0.99 | 702 | hole 0.16 | lone 0
+L2 |  59.0^ | 8x4 | 2 | 1.00 | 1.00 | 0.99 | 11 | hole 0.09 | lone 0
+L3 |  59.0^ | 8x4 | 3 | 1.00 | 1.00 | 0.99 | 30 | hole 0.10 | lone 0
+L4 |  59.0^ | 8x4 | 3 | 1.00 | 1.00 | 0.99 | 162 | hole 0.07 | lone 0
+L5 |  50.6 | 10x5 | 3 | 0.99 | 1.00 | 0.99 | 49 | hole 0.06 | lone 0
+L6 |  50.6 | 10x5 | 3 | 0.99 | 1.00 | 0.99 | 64 | hole 0.05 | lone 0
+L7 |  50.6 | 11x5 | 3 | 1.00 | 1.00 | 1.00 | 38 | hole 0.10 | lone 0
+L8 |  50.6 | 10x5 | 4 | 1.00 | 1.00 | 1.00 | 94 | hole 0.06 | lone 0
+L9 |  42.1 | 12x6 | 4 | 1.00 | 1.00 | 1.00 | 136 | hole 0.05 | lone 0
+L10 |  42.2 | 12x6 | 4 | 0.99 | 1.00 | 0.99 | 162 | hole 0.08 | lone 0
+L11 |  42.2 | 12x6 | 4 | 0.99 | 1.00 | 0.99 | 225 | hole 0.04 | lone 0
+L12 |  36.1 | 14x7 | 4 | 0.99 | 1.00 | 0.99 | 320 | hole 0.10 | lone 0
+L13 |  36.1 | 14x7 | 4 | 0.99 | 1.00 | 0.99 | 496 | hole 0.05 | lone 0
+L14 |  36.1 | 14x7 | 4 | 0.99 | 1.00 | 0.99 | 429 | hole 0.07 | lone 0
+L15 |  36.1 | 14x7 | 4 | 0.99 | 1.00 | 0.99 | 657 | hole 0.04 | lone 0
+== 780x360  container 548.6x257.0  inner 544.6x253.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  59.0^ | 6x3 | 2 | 1.00 | 1.00 | 0.99 | 223 | hole 0.13 | lone 0
+L2 |  59.0^ | 9x4 | 2 | 1.00 | 1.00 | 0.99 | 78 | hole 0.09 | lone 0
+L3 |  59.0^ | 9x4 | 3 | 1.00 | 0.93 | 0.93 | 163 | hole 0.12 | lone 0
+L4 |  59.0^ | 9x4 | 3 | 0.98 | 0.93 | 0.91 | 35 | hole 0.10 | lone 0
+L5 |  59.0^ | 10x4 | 3 | 0.98 | 1.00 | 0.97 | 29 | hole 0.03 | lone 0
+L6 |  50.6 | 10x5 | 3 | 0.93 | 1.00 | 0.93 | 198 | hole 0.06 | lone 0
+L7 |  49.5 | 11x5 | 3 | 1.00 | 0.98 | 0.98 | 89 | hole 0.11 | lone 0
+L8 |  50.5 | 10x5 | 4 | 1.00 | 1.00 | 1.00 | 81 | hole 0.06 | lone 0
+L9 |  42.0 | 12x6 | 4 | 1.00 | 1.00 | 1.00 | 135 | hole 0.08 | lone 0
+L10 |  45.4 | 12x6 | 4 | 1.00 | 0.90 | 0.90 | 575 | hole 0.06 | lone 0
+L11 |  42.2 | 12x6 | 4 | 0.93 | 1.00 | 0.93 | 837 | hole 0.04 | lone 0
+L12 |  41.9 | 14x6 | 4 | 1.00 | 0.99 | 0.99 | 91 | hole 0.03 | lone 0
+L13 |  36.1 | 15x7 | 4 | 1.00 | 1.00 | 1.00 | 441 | hole 0.10 | lone 0
+L14 |  36.1 | 15x7 | 4 | 1.00 | 1.00 | 1.00 | 424 | hole 0.06 | lone 0
+L15 |  36.1 | 15x7 | 4 | 1.00 | 1.00 | 1.00 | 341 | hole 0.05 | lone 0
+== 840x360  container 600.8x257.0  inner 596.8x253.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  59.0^ | 6x3 | 2 | 1.00 | 1.00 | 0.99 | 878 | hole 0.15 | lone 0
+L2 |  59.0^ | 9x4 | 2 | 1.00 | 1.00 | 0.99 | 95 | hole 0.10 | lone 0
+L3 |  59.0^ | 9x4 | 3 | 1.00 | 0.93 | 0.93 | 39 | hole 0.12 | lone 0
+L4 |  59.0^ | 10x4 | 3 | 1.00 | 1.00 | 0.99 | 92 | hole 0.07 | lone 0
+L5 |  59.0^ | 10x4 | 3 | 1.00 | 1.00 | 0.99 | 28 | hole 0.11 | lone 0
+L6 |  59.0^ | 11x4 | 3 | 1.00 | 1.00 | 0.99 | 123 | hole 0.04 | lone 0
+L7 |  50.5 | 11x5 | 3 | 1.00 | 1.00 | 1.00 | 90 | hole 0.07 | lone 0
+L8 |  50.5 | 11x5 | 4 | 1.00 | 1.00 | 1.00 | 163 | hole 0.09 | lone 0
+L9 |  49.7 | 14x6 | 4 | 1.00 | 0.98 | 0.98 | 71 | hole 0.03 | lone 0
+L10 |  49.7 | 14x6 | 4 | 1.00 | 0.98 | 0.98 | 90 | hole 0.03 | lone 0
+L11 |  49.7 | 14x6 | 4 | 1.00 | 0.98 | 0.98 | 2481 | hole 0.03 | lone 0
+L12 |  42.2 | 14x6 | 4 | 0.99 | 1.00 | 0.99 | 189 | hole 0.04 | lone 0
+L13 |  39.8 | 15x6 | 4 | 1.00 | 0.94 | 0.94 | 336 | hole 0.08 | lone 0
+L14 |  39.8 | 16x6 | 4 | 1.00 | 0.94 | 0.94 | 305 | hole 0.05 | lone 0
+L15 |  39.8 | 16x6 | 4 | 1.00 | 0.94 | 0.94 | 342 | hole 0.05 | lone 0
+== 640x480  container 418.0x377.0  inner 414.0x373.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  59.0^ | 4x4 | 2 | 1.00 | 1.00 | 0.99 | 944 | hole 0.18 | lone 0
+L2 |  59.0^ | 6x6 | 2 | 1.00 | 1.00 | 0.99 | 219 | hole 0.10 | lone 0
+L3 |  59.0^ | 6x6 | 3 | 1.00 | 0.95 | 0.94 | 144 | hole 0.11 | lone 0
+L4 |  59.0^ | 7x6 | 3 | 1.00 | 0.95 | 0.95 | 134 | hole 0.12 | lone 0
+L5 |  59.0^ | 7x6 | 3 | 1.00 | 0.95 | 0.95 | 55 | hole 0.09 | lone 0
+L6 |  59.0^ | 7x6 | 3 | 1.00 | 1.00 | 1.00 | 77 | hole 0.05 | lone 0
+L7 |  53.3 | 8x7 | 3 | 1.00 | 1.00 | 1.00 | 168 | hole 0.06 | lone 0
+L8 |  53.3 | 7x7 | 4 | 1.00 | 1.00 | 1.00 | 89 | hole 0.10 | lone 0
+L9 |  46.0 | 9x8 | 4 | 1.00 | 0.99 | 0.99 | 144 | hole 0.05 | lone 0
+L10 |  46.0 | 9x8 | 4 | 1.00 | 0.99 | 0.99 | 231 | hole 0.06 | lone 0
+L11 |  46.0 | 9x8 | 4 | 1.00 | 0.99 | 0.99 | 364 | hole 0.06 | lone 0
+L12 |  41.4 | 10x9 | 4 | 1.00 | 1.00 | 1.00 | 272 | hole 0.11 | lone 0
+L13 |  41.4 | 10x9 | 4 | 1.00 | 1.00 | 1.00 | 323 | hole 0.05 | lone 0
+L14 |  41.4 | 11x10 | 4 | 1.00 | 1.00 | 1.00 | 113 | hole 0.02 | lone 0
+L15 |  37.3 | 11x10 | 4 | 0.99 | 1.00 | 0.99 | 391 | hole 0.06 | lone 0
+FILL FAIL: 720x360 L1: a 12% empty block of the frame (limit 12%)
+FILL FAIL: 740x360 L1: a 16% empty block of the frame (limit 12%)
+FILL FAIL: 780x360 L1: a 13% empty block of the frame (limit 12%)
+FILL FAIL: 780x360 L10: fills only 1.00 x 0.90 of the frame
+FILL FAIL: 840x360 L1: a 15% empty block of the frame (limit 12%)
+FILL FAIL: 640x480 L1: a 18% empty block of the frame (limit 12%)
+FILL RESULT: 6 problem(s)
+
+######## PORTRAIT
+== 360x640  container 312.0x301.0  inner 308.0x297.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  77.0 | 4x3 | 2 | 1.00 | 1.00 | 1.00 | 5 | hole 0.10 | lone 0
+L2 |  59.2 | 5x5 | 2 | 1.00 | 1.00 | 1.00 | 10 | hole 0.04 | lone 0
+L3 |  59.2 | 5x5 | 3 | 1.00 | 1.00 | 1.00 | 15 | hole 0.11 | lone 0
+L4 |  59.2 | 5x5 | 3 | 1.00 | 1.00 | 1.00 | 32 | hole 0.03 | lone 0
+L5 |  49.5 | 6x6 | 3 | 0.96 | 1.00 | 0.96 | 41 | hole 0.05 | lone 0
+L6 |  49.5 | 6x6 | 4 | 0.96 | 1.00 | 0.96 | 32 | hole 0.03 | lone 0
+L7 |  42.3 | 7x7 | 3 | 1.00 | 1.00 | 1.00 | 37 | hole 0.06 | lone 0
+L8 |  42.4 | 7x7 | 4 | 0.96 | 1.00 | 0.96 | 48 | hole 0.05 | lone 0
+L9 |  37.1 | 8x8 | 4 | 0.96 | 1.00 | 0.96 | 96 | hole 0.02 | lone 0
+L10 |  34.2 | 9x8 | 4 | 1.00 | 0.92 | 0.92 | 715 | hole 0.06 | lone 0
+L11 |  34.2 | 9x8 | 4 | 1.00 | 0.92 | 0.92 | 852 | hole 0.06 | lone 0
+L12 |  33.0 | 9x9 | 4 | 0.96 | 1.00 | 0.96 | 74 | hole 0.02 | lone 0
+L13 |  33.0 | 9x9 | 4 | 0.96 | 1.00 | 0.96 | 197 | hole 0.02 | lone 0
+L14 |  30.8 | 10x9 | 4 | 1.00 | 0.93 | 0.93 | 118 | hole 0.03 | lone 0
+L15 |  30.8 | 10x9 | 4 | 1.00 | 0.93 | 0.93 | 119 | hole 0.03 | lone 0
+== 360x800  container 312.0x461.0  inner 308.0x457.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  96.0^ | 3x4 | 2 | 1.00 | 1.00 | 1.00 | 6 | hole 0.07 | lone 0
+L2 |  77.0 | 4x6 | 2 | 1.00 | 1.00 | 1.00 | 12 | hole 0.04 | lone 0
+L3 |  76.2 | 4x6 | 3 | 0.99 | 1.00 | 0.99 | 24 | hole 0.04 | lone 0
+L4 |  65.1 | 4x7 | 3 | 1.00 | 1.00 | 1.00 | 20 | hole 0.09 | lone 0
+L5 |  61.6 | 5x7 | 3 | 1.00 | 0.94 | 0.94 | 25 | hole 0.04 | lone 0
+L6 |  57.0 | 5x8 | 3 | 1.00 | 1.00 | 1.00 | 38 | hole 0.03 | lone 0
+L7 |  50.8 | 6x9 | 3 | 0.99 | 1.00 | 0.99 | 45 | hole 0.03 | lone 0
+L8 |  51.3 | 6x8 | 4 | 1.00 | 0.90 | 0.90 | 331 | hole 0.06 | lone 0
+L9 |  44.0 | 7x10 | 4 | 1.00 | 0.96 | 0.96 | 155 | hole 0.04 | lone 0
+L10 |  44.0 | 7x10 | 4 | 1.00 | 0.96 | 0.96 | 157 | hole 0.09 | lone 0
+L11 |  44.0 | 7x10 | 4 | 1.00 | 0.96 | 0.96 | 333 | hole 0.11 | lone 0
+L12 |  41.5 | 7x11 | 4 | 0.94 | 1.00 | 0.94 | 386 | hole 0.04 | lone 0
+L13 |  38.5 | 8x11 | 4 | 1.00 | 0.93 | 0.93 | 1021 | hole 0.04 | lone 0
+L14 |  38.5 | 8x11 | 4 | 1.00 | 0.93 | 0.93 | 1060 | hole 0.04 | lone 0
+L15 |  38.5 | 8x11 | 4 | 1.00 | 0.93 | 0.93 | 1418 | hole 0.04 | lone 0
+== 360x780  container 312.0x441.0  inner 308.0x437.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  96.0^ | 3x4 | 2 | 1.00 | 1.00 | 1.00 | 7 | hole 0.08 | lone 0
+L2 |  72.7 | 4x6 | 2 | 1.00 | 1.00 | 1.00 | 11 | hole 0.08 | lone 0
+L3 |  72.8 | 4x6 | 3 | 0.95 | 1.00 | 0.95 | 15 | hole 0.06 | lone 0
+L4 |  61.6 | 5x7 | 3 | 1.00 | 1.00 | 1.00 | 75 | hole 0.08 | lone 0
+L5 |  61.6 | 5x7 | 3 | 1.00 | 0.99 | 0.99 | 25 | hole 0.03 | lone 0
+L6 |  51.3 | 6x8 | 3 | 1.00 | 1.00 | 1.00 | 34 | hole 0.08 | lone 0
+L7 |  51.3 | 6x8 | 3 | 1.00 | 0.94 | 0.94 | 48 | hole 0.06 | lone 0
+L8 |  51.3 | 6x8 | 4 | 1.00 | 0.94 | 0.94 | 51 | hole 0.05 | lone 0
+L9 |  43.7 | 7x10 | 4 | 0.99 | 1.00 | 0.99 | 159 | hole 0.03 | lone 0
+L10 |  43.7 | 7x10 | 4 | 0.99 | 1.00 | 0.99 | 161 | hole 0.09 | lone 0
+L11 |  43.7 | 7x10 | 4 | 0.99 | 1.00 | 0.99 | 332 | hole 0.10 | lone 0
+L12 |  38.5 | 8x11 | 4 | 1.00 | 0.97 | 0.97 | 97 | hole 0.03 | lone 0
+L13 |  38.5 | 8x11 | 4 | 1.00 | 0.97 | 0.97 | 202 | hole 0.04 | lone 0
+L14 |  38.5 | 8x11 | 4 | 1.00 | 0.97 | 0.97 | 238 | hole 0.03 | lone 0
+L15 |  38.5 | 8x11 | 4 | 1.00 | 0.97 | 0.97 | 230 | hole 0.04 | lone 0
+== 480x640  container 432.0x301.0  inner 428.0x297.0
+lvl | card px | base | layers | fill_w | fill_h | fill_area | ms
+L1 |  96.0^ | 4x3 | 2 | 1.00 | 1.00 | 1.00 | 5 | hole 0.10 | lone 0
+L2 |  74.0 | 6x4 | 2 | 1.00 | 1.00 | 1.00 | 27 | hole 0.04 | lone 0
+L3 |  71.3 | 6x4 | 3 | 1.00 | 1.00 | 1.00 | 14 | hole 0.05 | lone 0
+L4 |  61.1 | 7x4 | 3 | 1.00 | 1.00 | 1.00 | 30 | hole 0.08 | lone 0
+L5 |  59.2 | 7x5 | 3 | 1.00 | 1.00 | 1.00 | 32 | hole 0.05 | lone 0
+L6 |  59.2 | 7x5 | 4 | 1.00 | 1.00 | 1.00 | 36 | hole 0.04 | lone 0
+L7 |  49.3 | 8x6 | 3 | 1.00 | 1.00 | 1.00 | 144 | hole 0.07 | lone 0
+L8 |  49.5 | 8x6 | 4 | 0.93 | 1.00 | 0.93 | 393 | hole 0.05 | lone 0
+L9 |  42.4 | 10x7 | 4 | 0.99 | 1.00 | 0.99 | 211 | hole 0.10 | lone 0
+L10 |  42.4 | 10x7 | 4 | 0.99 | 1.00 | 0.99 | 176 | hole 0.03 | lone 0
+L11 |  42.4 | 10x7 | 4 | 0.99 | 1.00 | 0.99 | 566 | hole 0.03 | lone 0
+L12 |  37.1 | 11x8 | 4 | 0.95 | 1.00 | 0.95 | 77 | hole 0.03 | lone 0
+L13 |  37.1 | 11x8 | 4 | 0.95 | 1.00 | 0.95 | 110 | hole 0.03 | lone 0
+L14 |  37.1 | 11x8 | 4 | 0.95 | 1.00 | 0.95 | 88 | hole 0.03 | lone 0
+L15 |  37.1 | 11x8 | 4 | 0.95 | 1.00 | 0.95 | 118 | hole 0.03 | lone 0
+FILL FAIL: 360x800 L8: fills only 1.00 x 0.90 of the frame
+FILL RESULT: 1 problem(s)

@@ -3,8 +3,8 @@ extends Control
 
 # A full-body hero portrait (assets/ui/heroes/) plus a speech bubble that floats
 # above or beside it. The portrait is fixed per Level / Endless round by hero_for().
-# Heroes with a delivered expression set (HeroRoster.EXPRESSIONS) swap the frame by mood;
-# the others keep one portrait and vary by tint. The voice is always the neutral "hero"
+# Every active hero has a delivered expression set (HeroRoster.EXPRESSIONS) and swaps its
+# frame by mood. The voice is always the neutral "hero"
 # line family, so the same lines fit every portrait. Everything ignores the mouse so
 # it never steals taps.
 #
@@ -31,8 +31,11 @@ const CARD_FACE := Color("#fff1d2")
 const WORRIED_TINT := Color(0.84, 0.88, 0.99)
 const SAD_TINT := Color(0.72, 0.74, 0.80)
 const TIP_DELAY := Vector2(10.0, 14.0)
+# On-screen texel scale below which the portrait samples its mipmaps (see _sync_texture_filter).
+const MIPMAP_BELOW_SCALE := 0.5
 const BUBBLE_FONT_SIZE := 9
 const BUBBLE_TEXT_MAX_WIDTH := 108.0
+const BUBBLE_WIDE_MAX_WIDTH := 260.0
 const BUBBLE_GAP := 6.0
 const BUBBLE_TAIL_INSET := 14.0
 const BUBBLE_SIDE_GAP := 5.0
@@ -79,11 +82,11 @@ var character := DEFAULT_CHARACTER:
 
 var _rng := RandomNumberGenerator.new()
 var _level_id := ""
-# File stem of the portrait/frame currently drawn ("thinking", "hero_bunny_sequence",
-# "hero_menu_wolf", ...), for checks.
+# File stem of the portrait/frame currently drawn ("thinking", "hero_bunny_sequence", ...),
+# for checks.
 var frame_id := ""
 var _texture_ready := false
-# Base portrait: the framing reference and the art for heroes without an expression set.
+# Base portrait: the framing reference for each hero's expression set.
 var _texture: Texture2D
 var _base_frame_id := ""
 # Frame for the current mood when the hero has a delivered set (null otherwise).
@@ -103,9 +106,10 @@ var _tip_in := 0.0
 var _bubble_left := 0.0
 var _layout_frames := 0
 var _mood_left := 0.0
+# Texel scale from which the portrait drops mipmaps; a probe sets INF to A/B the old filter.
+var mipmap_below_scale := MIPMAP_BELOW_SCALE
 
-# Portrait for a campaign Level (L1..L9 map directly; L10/L11 and unknown ids use
-# the menu wolf) or an Endless round (the 9 heroes rotate from round 1).
+# Portrait for a campaign Level or an Endless round (the original 9 heroes rotate from round 1).
 static func hero_for(level_id: String, endless_round: int = 0) -> String:
 	return HeroRoster.hero_for(level_id, endless_round)
 
@@ -129,6 +133,8 @@ func _ready() -> void:
 	_build_bubble()
 	_arm_tip_timer()
 	resized.connect(_place_rig)
+	# A window resize changes the stretch (physical scale) without resizing the Mascot.
+	get_viewport().size_changed.connect(queue_redraw)
 
 # Shows the line for an event and sets the matching mood. Returns the Localizer
 # key that was shown, or "" when nothing was said (unknown event, cooldown,
@@ -175,13 +181,22 @@ func set_mood(new_mood: Mood, duration: float = 0.0) -> void:
 	_apply_mood_look()
 	queue_redraw()
 
-func hide_bubble() -> void:
+# True from the moment a bubble is requested until it is hidden (also while it still waits to be placed).
+func bubble_active() -> bool:
+	return _bubble_root != null and _bubble_root.visible
+
+func hide_bubble(immediate: bool = false) -> void:
 	_bubble_left = 0.0
 	_layout_frames = 0
 	if _bubble_root == null or not _bubble_root.visible:
 		return
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
+	if immediate:
+		# No fading ghost over whatever the bubble was covering (e.g. the Clearing Zone cards).
+		_bubble_root.visible = false
+		_bubble_root.modulate.a = 1.0
+		return
 	_fade_tween = create_tween()
 	_fade_tween.tween_property(_bubble_root, "modulate:a", 0.0, 0.2)
 	_fade_tween.tween_callback(func(): _bubble_root.visible = false)
@@ -302,11 +317,13 @@ func _bubble_text_max_width() -> float:
 	if not _side_mode():
 		if free_bounds.has_area():
 			# Narrow free band: wrap inside it (minus the bubble's padding and border).
-			return clampf(free_bounds.size.x - 14.0, 36.0, BUBBLE_TEXT_MAX_WIDTH)
+			# (A wide header band keeps most lines on one row: up to BUBBLE_WIDE_MAX_WIDTH.)
+			return clampf(free_bounds.size.x - 14.0, 36.0, BUBBLE_WIDE_MAX_WIDTH if free_bounds.size.x > BUBBLE_TEXT_MAX_WIDTH + 14.0 else BUBBLE_TEXT_MAX_WIDTH)
 		return BUBBLE_TEXT_MAX_WIDTH
 	# Room between the mascot and the band's right edge, minus the bubble's padding and border.
 	var room := side_bubble_bounds.end.x - (global_position.x + size.x + BUBBLE_SIDE_GAP) - 14.0
-	return maxf(BUBBLE_TEXT_MAX_WIDTH, room)
+	# A narrow side column (landscape, left of the frame) caps the width: wrap inside it.
+	return maxf(36.0, minf(maxf(BUBBLE_TEXT_MAX_WIDTH, room), side_bubble_bounds.size.x - 14.0))
 
 func _place_bubble() -> void:
 	var bounds := get_viewport_rect().size
@@ -363,19 +380,46 @@ func _draw() -> void:
 		shadow.append(shadow_center + Vector2(cos(a) * 13.0 * s.x, sin(a) * 2.2 * s.y))
 	draw_colored_polygon(shadow, Color(0, 0, 0, 0.22))
 	if _rig_active:
+		_sync_texture_filter(Rect2(), null)
 		return
 	if _expression_texture != null:
-		draw_texture_rect(_expression_texture, _expression_rect(_expression_texture), false)
+		var expression_rect := _expression_rect(_expression_texture)
+		_sync_texture_filter(expression_rect, _expression_texture)
+		draw_texture_rect(_expression_texture, expression_rect, false)
 		return
 	var rect := _sprite_rect()
 	if _texture != null:
+		_sync_texture_filter(rect, _texture)
 		draw_texture_rect(_texture, rect, false)
 	else:
 		_draw_placeholder(rect)
 
-# Bottom-centre, aspect preserved: the art is never squashed, whatever the control size.
+# Physical screen pixels per texel of `texture` drawn into `rect` (canvas scale x the window's
+# stretch). Trilinear mipmapping only pays off below half size: between 0.5x and 1x it blends in
+# the half-resolution mip and visibly blurs this static, never-moving art, and above 1x the mips
+# are unused. So plain bilinear from MIPMAP_BELOW_SCALE up, mipmaps below it (and for the rig).
+func _sync_texture_filter(rect: Rect2, texture: Texture2D) -> void:
+	var wanted := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	if texture != null and texture.get_height() > 0 and is_inside_tree():
+		var physical := get_global_transform_with_canvas().get_scale().y * get_viewport().get_final_transform().get_scale().y
+		if rect.size.y / float(texture.get_height()) * physical >= mipmap_below_scale:
+			wanted = CanvasItem.TEXTURE_FILTER_LINEAR
+	if texture_filter != wanted:
+		texture_filter = wanted
+
+# The hero's figure box, shared by the base portrait, every expression and the bunny rig: as tall
+# as the control (x the hero's framing height), aspect preserved, foot on the bottom edge, centred.
+# A figure wider than the control spills to the LEFT only: the control's right edge is the limit
+# the level layout keeps clear of the Board. Sizing by height (not by fitting the base portrait's
+# aspect) keeps squat heroes from standing lower than the tall ones.
 func _sprite_rect() -> Rect2:
-	return _fit_rect(_texture.get_size() if _texture != null else Vector2(3.0, 4.0))
+	var source := _texture.get_size() if _texture != null else Vector2(3.0, 4.0)
+	var framing := HeroRoster.framing(character)
+	var height := size.y * float(framing["height"])
+	var width := height * source.x / maxf(1.0, source.y)
+	var x := (size.x - width) * 0.5 + size.x * float(framing["dx"])
+	x = minf(x, size.x - width)
+	return Rect2(Vector2(x, size.y - height), Vector2(width, height))
 
 func _fit_rect(source: Vector2) -> Rect2:
 	var k := minf(size.x / source.x, size.y / source.y)
@@ -394,12 +438,14 @@ func _expression_rect(texture: Texture2D) -> Rect2:
 	var target := Vector2(
 		base_rect.get_center().x - visible.size.x * k * 0.5,
 		base_rect.end.y - visible.size.y * k)
+	# Same rule as the figure box: a wide pose spills left, never past the control's right edge.
+	target.x = minf(target.x, maxf(base_rect.end.x, size.x) - visible.size.x * k)
 	var origin := target - Vector2(visible.position) * k
 	return Rect2(origin, texture.get_size() * k)
 
 func _load_texture() -> void:
-	# The base portrait is the framing reference and the art for heroes without a set.
-	# Missing art falls back to the menu wolf and then to any delivered hero, never blank.
+	# The base portrait is the framing reference and remains visible if a mood frame fails.
+	# Missing art falls back to the wolf knight and then to any delivered hero, never blank.
 	var order: Array = ["hero_%s" % character, "hero_%s" % FALLBACK_HERO]
 	for id in HEROES:
 		order.append("hero_%s" % id)
@@ -483,7 +529,8 @@ func _place_rig() -> void:
 	var rect := _sprite_rect()
 	var k := rect.size.y / box.size.y
 	_rig.scale = Vector2(k, k)
-	_rig.position = Vector2(rect.get_center().x - box.get_center().x * k, rect.end.y - box.end.y * k)
+	var left := minf(rect.get_center().x - box.size.x * k * 0.5, maxf(rect.end.x, size.x) - box.size.x * k)
+	_rig.position = Vector2(left - box.position.x * k, rect.end.y - box.end.y * k)
 
 # Union of every visible Polygon2D of the rig, in rig-local coordinates (rest pose).
 func _rig_bounds() -> Rect2:

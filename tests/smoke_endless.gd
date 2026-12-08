@@ -18,6 +18,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	LoadingScreen._test_minimum_seconds = 0.1
 	_save_before = _snapshot_save()
 	LevelLoader.deterministic = true
 	var game = root.get_node_or_null("Game")

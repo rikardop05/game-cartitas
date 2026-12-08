@@ -1,0 +1,190 @@
+{
+ "texture": "res://assets/fx/ambient/leaves_summer.png",
+ "hframes": 4,
+ "vframes": 2,
+ "frame_count": 8,
+ "cell_size": [
+  256,
+  256
+ ],
+ "anim_offset_min": 0.0,
+ "anim_offset_max": 0.9999,
+ "frames": [
+  {
+   "frame": 0,
+   "cell": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    4,
+    60,
+    248,
+    136
+   ],
+   "source": "leaves/summer_01.png",
+   "source_bbox": [
+    11,
+    67,
+    248,
+    136
+   ]
+  },
+  {
+   "frame": 1,
+   "cell": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    259,
+    44,
+    249,
+    168
+   ],
+   "source": "leaves/summer_02.png",
+   "source_bbox": [
+    11,
+    54,
+    249,
+    168
+   ]
+  },
+  {
+   "frame": 2,
+   "cell": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    517,
+    34,
+    246,
+    187
+   ],
+   "source": "leaves/summer_03.png",
+   "source_bbox": [
+    12,
+    44,
+    246,
+    187
+   ]
+  },
+  {
+   "frame": 3,
+   "cell": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    771,
+    39,
+    249,
+    178
+   ],
+   "source": "leaves/summer_04.png",
+   "source_bbox": [
+    9,
+    50,
+    249,
+    178
+   ]
+  },
+  {
+   "frame": 4,
+   "cell": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    6,
+    301,
+    244,
+    166
+   ],
+   "source": "leaves/summer_05.png",
+   "source_bbox": [
+    15,
+    55,
+    244,
+    166
+   ]
+  },
+  {
+   "frame": 5,
+   "cell": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    261,
+    297,
+    245,
+    174
+   ],
+   "source": "leaves/summer_06.png",
+   "source_bbox": [
+    14,
+    51,
+    245,
+    174
+   ]
+  },
+  {
+   "frame": 6,
+   "cell": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    516,
+    311,
+    248,
+    145
+   ],
+   "source": "leaves/summer_07.png",
+   "source_bbox": [
+    11,
+    66,
+    248,
+    145
+   ]
+  },
+  {
+   "frame": 7,
+   "cell": [
+    768,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    778,
+    317,
+    236,
+    134
+   ],
+   "source": "leaves/summer_08.png",
+   "source_bbox": [
+    18,
+    70,
+    236,
+    134
+   ]
+  }
+ ]
+}

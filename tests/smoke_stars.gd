@@ -74,7 +74,7 @@ func _run() -> void:
 		_finish(_errors)
 		return
 	_check(base.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS and overlay.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "the plaque art is drawn with mipmaps + trilinear filtering")
-	_check(plaque.size.is_equal_approx(Vector2(90, 36)), "landscape plaque is 90x36 (got %s)" % plaque.size)
+	_check(plaque.size.is_equal_approx(Vector2(80, 32)), "landscape plaque is 80x32 (got %s)" % plaque.size)
 	var three: float = float(c.time_thresholds["three_stars"])
 	var two: float = float(c.time_thresholds["two_stars"])
 
@@ -143,7 +143,7 @@ func _run() -> void:
 		_check(false, "portrait level did not load")
 	else:
 		var pplaque = portrait.get("stars_row")
-		_check(pplaque != null and pplaque.size.is_equal_approx(Vector2(90, 36)), "portrait plaque is 90x36")
+		_check(pplaque != null and pplaque.size.is_equal_approx(Vector2(80, 27)), "portrait plaque is 80x27 (mounted on the board's top rim)")
 		portrait.controller.timer.set_elapsed_seconds(float(portrait.controller.time_thresholds["three_stars"]) + 1.0)
 		await _frames(3)
 		_check(portrait.get("stars_base").texture == _stars_texture(2), "portrait: the base switches to stars_2")

@@ -1,5 +1,12 @@
 # Hero expression sets (from Miro)
 
+> **2026-12 asset swap:** 13 of the 14 sets (all but `bunny`) were replaced by higher-resolution art
+> (`chars/` delivery: Idle = `thinking`, Sequence, Bad_Choice, Defeat). Mapping: cat=LobinhaHunter,
+> wolf_ranger=Lobinha, cat_mage=Mercenaria, boar=Java, mouse=Rat, owl=Coruja_00 (its Defeat is
+> `Coruja_0000.png`), frog=Frog, knight=Bunnet (blonde rabbit in blue armour; NOT the yellow `bunny`),
+> wolf_knight=Wolf, rhino=Rhino, sacer=Sacer, whale=Whale, duck=Passaro. The size table below is the
+> OLD art; the current visible bounds live in `HeroRoster.EXPRESSION_BOUNDS`.
+
 Source: Miro board `uXjVEUSSdkE=`, section "Expressions" (downloaded 2026-11-02, original-resolution PNGs).
 Layout: `<hero_id>/<expression>.png`. Expressions follow the board columns left to right:
 `thinking` (Normal Thinking), `sequence` (Sequence), `bad_choice` (Bad Choice), `defeat` (Defeat).
@@ -41,7 +48,7 @@ around the figure. All other files have alpha up to 255.
   The in-game files are tighter crops of these 1024x1536 board originals (about 940-1012 x 1506-1518). The existing files were not changed.
 - **R7 / L7** (rhino, duck) are in the panels at y 18924, which were not in the original id list. Image ids:
   R7 = 3458764689178042286 / ...287 / ...284 / ...289. L7 = 3458764689173053683 / ...684 / ...685 / ...682.
-- **whale** and **duck** are NPC/board types (`difficulty_profile.gd` board_types), not playable heroes in `HeroRoster`.
+- **whale** and **duck** are campaign heroes at L10 and L11 respectively; their thinking frames are the base portraits.
 
 ## Extras (not copied into the project)
 Kept in the scratch dir only: `miro_expr/raw/X_extra1.png`, `X_extra2.png`.
@@ -51,7 +58,7 @@ Kept in the scratch dir only: `miro_expr/raw/X_extra1.png`, `X_extra2.png`.
 ## Unidentified panels
 None. Every panel in the section matched a game id.
 
-## Heroes without an expression set
-- `menu_wolf`, the `HeroRoster` fallback/default hero. It has no panel on the board.
+## Campaign expression coverage
+- The 14 heroes in `HeroRoster.EXPRESSIONS` all appear in the campaign; L15 reuses `wolf_knight`.
 All 9 `HEROES` (cat, wolf_ranger, boar, mouse, owl, frog, knight, bunny, wolf_knight) and the campaign
-overrides (cat_mage, rhino, sacer) have a full 4-expression set.
+overrides (whale, duck, cat_mage, rhino, sacer) have a full 4-expression set.

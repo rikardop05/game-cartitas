@@ -1,5 +1,61 @@
 # Changelog — Cartitas Infinity
 
+## Board preenche a moldura: teto de carta + espalhar — 2026-12
+
+- **Regra:** o Board cobre 100% da moldura (largura e altura) em paisagem e retrato. A carta tem teto por orientação (`BoardEnvelope.card_cap()`: 60 px paisagem, 50 px retrato, coerente com a carta da Clearing Zone); Levels cheios mantêm a maior carta possível, Levels com poucas cartas chegam ao teto e **espalham** grupos/pilhas pela moldura (`BoardSpread`), sem mudar nenhuma relação de bloqueio/apoio, solvabilidade, `free_ratio` nem cartas/tipos/objetivos. Sem condicional por Level.
+- **Derivação/geração:** varredura com cobertura da moldura (`_scan` com `require_fill`, `_sweep_capped`), crescimento da base guiado para tocar os quatro lados (`BoardSpec.span`), portão de cobertura no gerador (`FILL_GATE`), métricas `frame_fill` e `spread_factor`. Tempos < 1 s nos envelopes canônicos.
+- **Testes:** `test_board_spread`, `test_landscape_boards_cover_the_whole_frame`, contratos de carta por teto; `tests/probe_landscape_fill.gd` (tabela de preenchimento). Capturas `fill_*` em `docs/visual-reference/landscape_hud/`.
+
+## Troca de assets: Loading, mapa e personagens — 2026-12
+
+- **Loading:** a animação do sapo (`frog_sheet.png`, removida) deu lugar a duas animações de 6 quadros a 10 fps (`loading_sheet.png` gata sacerdotisa e `loading_sheet2.png` coelha cavaleira, geradas de `Loading.gif`/`Loading2.gif` com alpha) e ao letreiro `loading_text.png`. Cinco composições da referência do usuário (paisagem: gata pequena no canto, gata média centralizada, coelha grande no canto; retrato: gata e coelha centralizadas com o letreiro abaixo) rotacionam por orientação, sem repetir a anterior. Os fundos pintados (`loading_bg_*`) continuam rotacionando como antes; o fundo cinza das referências só mostrava tamanho e posição (`LoadingScreen.USE_PAINTED_BACKGROUND = false` liga o fundo liso `#1b1b1b`). Capturas em `docs/visual-reference/loading/` (tiradas no fundo liso).
+- **Mapa:** `assets/ui/map/world_map.png` agora é `Wmap_.png` (1920×1080, sem a barra lateral). `MAP_SOURCE_SIZE`, `NODE_CENTERS` (medidos nos discos azuis da arte nova), `ENDLESS_SOURCE_CENTER`, o diâmetro do cadeado e o remendo do ícone solto foram recalibrados. Arraste com inércia e um único caminho de ponteiro (ver Mapa de Levels). Capturas em `docs/visual-reference/assets_swap/`.
+- **Personagens em alta resolução:** os quatro estados (`thinking`, `sequence`, `bad_choice`, `defeat`) de 13 heróis foram substituídos em `assets/ui/heroes/expressions/<id>/` (o `bunny` amarelo ficou como estava: o arquivo `Bunnet` é a arte do `knight`). `EXPRESSION_BOUNDS` recalculado com a nova caixa visível; como o Mascot normaliza pela altura da caixa visível contra o retrato-base `hero_<id>.png` (não trocado), a figura mantém a mesma altura e o mesmo pé na tela. Capturas antes/depois em `docs/visual-reference/characters/`.
+
+## Paisagem: Board mais alto (+32 px) — 2026-12
+
+- **Layout (Lantern):** banda inferior encolhida (`LANDSCAPE_BOTTOM_BAND = 42`); `board_inner` em 640×360 passa de 391×210 para 391×242 (container de cartas 387×238), 4:3 de 387×326 para 387×358.
+- **Derivação:** `BoardEnvelope.derive` varre a janela de tolerância atrás da pilha MAIS rasa (antes parava na primeira mais rasa). Janela de 0,88 da maior carta, alargada para 0,82 quando a maior carta deixa base apertada (> 0,80 da grade) em Board de ≥ 80 cartas (o caso lento); regra por contagem de cartas/geometria, nunca por nº de Level. Pior caso 0,28 s nos 3 envelopes medidos; varredura 640–890×360 ≤ 0,85 s (L14 em 790–830 px), o resto ≤ 0,6 s (antes até 1,5 s).
+- **Carta real, antes → depois (px):** 640×360: L1 67,3 → 78,0; L4 50,5 → 54,7; L5–L6 40,4 → 46,8; L7–L8 → 42,6; L12 28,9 → 33,4; L13–L15 28,9 → 29,5; 740×360: L1 → 78,0, L5 50,5 → 58,5, L11 33,7 → 39,0, L13–L15 → 33,4; 4:3: L2 64,4 → 76,6, L8 47,9 → 50,6, L12–L14 → 38–39. Quedas: arredondamento 640×360 L9–L11 −0,3 e 740×360 L12 −0,3 (aceitas); EM ABERTO 740×360 L6 −3,7 e 4:3 L7 −3,1 (manter a carta maior exigiria mais layers que a linha do Level e quebra os testes de progressão/justiça; ver "Open gap" no schema).
+- **Profundidade (Lantern):** `DEPTH_*`/`ART_DEPTH_*` em `level_screen.gd` estendidos a 6 entradas (pilhas mais fundas, até `MAX_LAYERS`), senão o escurecimento saturava em depth 3 e `repro_hud_bounds` falhava. Tabela completa em `docs/LEVEL-CONFIG-SCHEMA.md`.
+- Testes: `test_difficulty_profile` / `test_level_boards` ajustados à caixa de paisagem mais alta (base do L1 4×3, "larga" ≥ 1,2; rodadas do Endless com o envelope da própria rodada).
+
+## Paisagem larga: Board preenche a moldura — 2026-12
+
+- **Problema (celular 1480×720 ≈ 20,5:9):** em Levels avançados as cartas ficavam pequenas e o Board concentrado no meio, com faixas vazias dos dois lados. Causa: a derivação do envelope largo (L6–L8, L14) caía no *fallback* para a geometria canônica 391×210 e o renderer só reescalava.
+- **Correção 1:** um envelope pelo menos tão grande quanto o canônico nas duas dimensões (celulares largos 720–840×360, retrato alto) nunca cai no fallback pela regra de "mais layers": mantém a geometria própria (mais colunas). Fallback continua para envelopes menores (4:3 480×360).
+- **Correção 2:** o envelope paisagem passou a ser o container real do LevelScreen (`board_inner` − 4 px: 387×206 em 640×360, 465×206 em 740×360), como já era no retrato; antes a grade era derivada para uma caixa 4 px maior que a que renderiza.
+- **Resultado (carta px real renderizada, antes → depois):** 740×360: L4 50,5 → 57,7; L6 40,4 → 50,5; L7/L8 40,4 → 46,1; L14 28,9 → 30,7; demais iguais. 640×360 e 4:3 (640×480) inalterados, nenhum Level menor em nenhum envelope. Geração ≤ ~350 ms em 640/720/740/760; picos isolados de ~0,9–1,5 s em larguras específicas (780–800, 840–850, L14/L11) e 0,8 s no L14 em 640×480.
+- Teste da faixa de aspect mais estreita (`ASPECT_LOW` 0,8–0,85) descartado: geração de L5/L12 passou de 40 s ou falhou. A altura de 206 px é o limite (≥ 44 px só até ~L4 em paisagem); proposta de altura na tabela do `LEVEL-CONFIG-SCHEMA.md`.
+- `tests/capture_landscape_board.gd` (capturas 640×360 e 740×360), probe com 720/740/840×360, teste `test_wide_landscape_envelopes_never_get_smaller_cards_than_the_canonical_one`.
+
+## Cartas maiores nos Levels iniciais — 2026-12
+
+- **Problema (feedback no APK):** no L1 e nos primeiros Levels havia poucas cartas, pequenas, sobrando espaço no Board. O teto era `MAX_CARD_PX = 60`.
+- **Mudança:** `BoardEnvelope.MAX_CARD_PX` = 96 (também o teto do renderer, `LevelConfig.MAX_BOARD_CARD_PX`), limitado a `lado menor / 3` (`MIN_SIDE_CELLS`); acima de 60 px só vale a geometria com as camadas da própria linha (`SAME_LAYERS_ABOVE_PX`), para uma carta grande não custar um layer extra nem gerar devagar. Sem condicional por Level.
+- **Resultado (carta px, antes → depois):** L1 retrato 360×640 60 → 83,8; 360×800 60 → 96; paisagem 60 → 70. L2–L4 retrato 60 → 63,2 (360×800: 60 → 79 / 70,7); L5–L6 em 360×800 60 → 63,2 / 61,9. L9–L15 inalterados; paisagem L2–L4 inalterada (a altura de 210 px limita as linhas). Geração ≤ 150 ms nos Levels 1–8; todos solucionáveis, `free_ratio` na banda.
+- Capturas antes/depois de L1–L4 (360×640, 360×800, 640×360): `docs/visual-reference/portrait_board/smallcards_{before,after}_*.png`. `tests/capture_portrait_board.gd` aceita lista de Levels e prefixo.
+
+## Board adaptado à tela — 2026-12 (spec: `docs/spec-portrait-board.md`; implementado)
+
+- **Números finais (probe, envelope retrato 360×640 = 316×335):** carta 60 px em L1–L4, 47,9 em L5–L6, 45,1 em L7–L8 (**44 px garantidos até L8**), 37,2 em L9–L11, 35,1 em L12–L13, 33,5 em L14–L15; em 360×800: 60 px até L8 e 39,5–45,1 em L9–L15; paisagem 16:9: L15 = 30 px (antes 27,6). Todos solucionáveis, `free_ratio` dentro da banda, geração ≤ 542 ms nos envelopes canônicos. **Empilhamento denso:** implementado em `BoardPipeline`/`BoardSpec.dense`, mas experimental e desligado (`BoardEnvelope.DENSE_ENABLED = false`): não levou L9–L15 a 44 px e quebrou a geração de alguns boards. Tabela por Level em `docs/LEVEL-CONFIG-SCHEMA.md`.
+- **Envelope canônico do retrato:** `board_inner` menos 4 px do quadro = 316×335 (era 320×306 antes do HUD superior em faixa).
+
+- **Geometria derivada do Board Envelope:** o Board deixa de ter colunas, linhas e aspect fixos por linha do `DifficultyProfile`. A base, os layers e o `layer_ratio` são derivados do espaço real do Board (`board_inner` do `LevelLayout`) por `BoardEnvelope` (`scripts/core/board_envelope.gd`): carta alvo até 60 px, mínimo de 44 px no retrato, `MAX_LAYERS` sobe para 6 e `layer_ratio` até 0,6. Mesmas cartas, tipos, Decks, tempos de estrela e gate de `free_ratio`; solvabilidade inalterada. Envelopes canônicos: retrato 320×306, paisagem 391×210. Seed estável por envelope (degraus de 4 px).
+- **API:** `LevelLoader.load_level(id, board_size, orientation_hint)`, `resolve(...)` e `DifficultyProfile.for_level(n, envelope)`; `Vector2.ZERO` = envelope canônico paisagem. Métricas novas em `generation_metrics`: `envelope_size`, `envelope_orientation`, `envelope_signature`, `envelope_card_px`, `meets_min_card`.
+- **Fluxo do Level:** `LevelScreen` mede o envelope no início do Level, no retry e a cada Round do Endless. No celular a orientação fica travada durante o Level e volta ao sensor ao sair. O botão de orientação dentro do Level avisa ("O Level vai recomeçar") e, confirmado, reinicia o Level na nova geometria (no Endless o Round recomeça e o score volta ao do início do Round). Redimensionar a janela no desktop só reescala. `LevelSnapshot` guarda a geometria gerada.
+- **Testes novos:** `smoke_level_flow.gd`, `test_board_envelope.gd`, `probe_portrait_envelopes.gd` (varredura dos 15 Levels em 4 envelopes, com tempo de geração), `capture_portrait_board.gd`; `smoke_settings.gd` ajustado (o toque de orientação no Level só avisa).
+- **Pendente:** layout de retrato (Reserve recolhível, Board maior, relógio no header), tabela de carta px por Level (`docs/LEVEL-CONFIG-SCHEMA.md`), capturas em `docs/visual-reference/portrait_board/`.
+
+## Hero Cards e Coleção — 2026-11-26
+
+- **Recompensa por 3★:** a primeira vitória com 3 estrelas num Level concede a *Hero Card* daquele Level (`hero_card` em `levels/level_N.json`: `id`, `hero`, `art`). Uma por Level (L9 e L15 têm cartas diferentes; a do L15 é a cena final). Endless não concede. Spec: `docs/spec-hero-cards.md`.
+- **Save:** `ProgressManager.collection` (`{id: {level, seen}}`), `grant_hero_card`, `mark_seen`, `has_unseen`, `migrate_collection`; `Game.last_hero_card` após `complete_level`. Saves antigos com 3★ recebem as cartas como não vistas (selo "Novo", sem revelação). `record_victory` não mudou.
+- **Revelação** (`scripts/ui/hero_card_reveal.gd`): ~0,8 s depois da placa de estrelas, o verso sobe com brilho, gira e revela a face com halo dourado, nome e frase; toque pula. Continuar (placa do kit) volta à vitória; Ver coleção abre a Coleção com a carta destacada. Em paisagem com arte final, o Hero comemora ao lado.
+- **Coleção** (`scenes/collection.tscn`, `scripts/ui/collection_screen.gd`): grade 5×3 / 3×5 com contador, cartas conquistadas, silhuetas com Level e estrelas, cadeado nos Levels bloqueados, detalhe ampliado que marca a carta como vista. Botão no menu com ponto vermelho enquanto houver carta não vista.
+- **Arte provisória:** `HeroCardArt` usa o retrato do Hero até chegar `assets/ui/hero_cards/card_<id>.png`; moldura, verso, selo e botões desenhados em código. Arte pendente listada em `docs/ASSET-AUDIT.md`. Nomes e frases dos Heroes no Localizer são provisórios.
+- Testes novos: `test_hero_cards.gd`, `test_hero_card_art.gd`, `smoke_hero_cards_game.gd`, `smoke_hero_card_reveal.gd`, `smoke_collection.gd`; views de revelação e Coleção no `repro_hud_bounds.gd`; capturas em `docs/visual-reference/hero_cards/`.
+
 ## Queda e impacto das cartas (Fase M) — 2026-11-03
 
 - **Efeito de impacto** (`scenes/fx/card_impact_fx.tscn` + `scripts/ui/fx/card_impact_fx.gd`, `CardImpactFx.play(parent, carta, config)`): squash/bounce da carta, flash no contato, anel de choque suave, halo verde aditivo grande, faíscas vermelho-brasa/brancas, motes dourados subindo e poeira bege (atrás e na frente da borda de baixo, espalhando para os lados). Tudo some em ~1,1 s e se libera sozinho (tweens + `CPUParticles2D` pequenos; nada roda por frame depois). Cores/intensidade/duração por `config` (padrão verde + dourado).
@@ -142,7 +198,7 @@
 
 ### Pendente
 - Arte final de `crystal` (ainda placeholder).
-- L10/L11 sem herói próprio (usam `hero_menu_wolf`).
+- L10 agora usa whale e L11 duck, ambos com quatro expressões; o retrato placeholder foi aposentado.
 
 ## Rodada de polimento — 2026-10-28 / 29 (branch `feat/connected-board-generation`)
 

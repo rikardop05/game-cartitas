@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/sequence.png-7be0e75287f12fd2bb7f77c0ab506094
 
 compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

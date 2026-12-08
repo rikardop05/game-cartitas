@@ -35,6 +35,20 @@ nível.
 > poderes) e a seed por tentativa (`randomize_per_attempt`, `LevelLoader.deterministic`)
 > não mudaram. Detalhes em `docs/LEVEL-CONFIG-SCHEMA.md`.
 
+> **Atualização (2026-12) — Board Envelope medido (`docs/spec-portrait-board.md`).** A decisão
+> (sem condicional por número de nível) **continua valendo**, e agora a expansão estrutural tem
+> a capability explícita que este ADR exigia: `BoardEnvelope` (`scripts/core/board_envelope.gd`).
+> Colunas, linhas, layers, `layer_ratio` e a faixa de aspect deixam de ser constantes da linha de
+> `DifficultyProfile` e são **derivados** do `board_inner` real do `LevelLayout` + `board_cards`;
+> `MAX_LAYERS` = 6, carta alvo até 60 px (`MAX_BOARD_CARD_PX`), `layer_ratio` até 0,6. Os
+> guardrails de `LevelConfig.validate()` passam a validar contra os envelopes canônicos
+> (retrato 316×335 em 360×640, paisagem 391×210), não mais contra `PORTRAIT/LANDSCAPE_BOARD_ENVELOPE`
+> (removidos). Resultado medido (`tests/probe_portrait_envelopes.gd`): **44 px garantidos até L8 no
+> retrato 360×640** (60 px em L1–L4); **L9–L15 ficam em ~33–37 px** (39–45 px em 360×800);
+> paisagem 16:9 L15 = 30 px (antes 27,6). O empilhamento denso (`BoardSpec.dense`) é
+> **experimental e está desligado** (`BoardEnvelope.DENSE_ENABLED = false`): não levou L9–L15 a
+> 44 px e fez alguns boards deixarem de gerar. Números por Level em `docs/LEVEL-CONFIG-SCHEMA.md`.
+
 ## Context
 
 A progressão é data-driven: cada nível é um JSON com `difficulty` apontando para uma
@@ -164,6 +178,39 @@ Substituir asserções hard-coded (contagem 10, faixas fixas) por expectativas d
 6. **Não-regressão de dificuldade ao adicionar perfil** — assertar monotonicidade entre
    níveis consecutivos: `complexity` crescente, `free_ratio` não-crescente, `overlap`
    não-decrescente. Falha = o novo nível não avança a curva (alerta cedo de "variação de L10").
+
+> **Atualização (Board adaptado à tela) — geometria derivada do Board Envelope.**
+> A decisão (sem condicional por número de nível; expansão estrutural só por capability
+> explícita) **continua valendo**; o `BoardEnvelope` (`scripts/core/board_envelope.gd`) é essa
+> capability. O que mudou:
+>
+> - **O envelope é medido, não constante.** É o retângulo `board_inner` do `LevelLayout`, em
+>   px de design, passado por `LevelScreen` até `LevelLoader.load_level(id, board_size,
+>   orientation_hint)` e `LevelBoardGenerator` (o Endless usa o mesmo caminho a cada Round, via
+>   `EndlessRun.build_round_level` → `LevelLoader.resolve`). As constantes
+>   `PORTRAIT_BOARD_ENVELOPE` / `LANDSCAPE_BOARD_ENVELOPE` deixam de ser usadas na geração.
+> - **Colunas, linhas e aspect saíram das linhas do `DifficultyProfile`.** `columns`, `rows`,
+>   `aspect_target/min/max` agora são **derivados** de `board_cards` + envelope
+>   (`BoardEnvelope.derive`), partindo da maior carta (até `MAX_CARD_PX = 60`) e descendo até
+>   achar a grade que comporta as cartas com o menor número de layers. Linhas que ainda
+>   declaram `columns`/`rows` explícitos continuam valendo (`auto_geometry = false`).
+> - **`layers` e `layer_ratio` viram piso/ponto de partida.** O envelope pode subir os layers
+>   até `MAX_LAYERS = 6` (antes 4) e o `layer_ratio` até `RATIO_CAP = 0,6`.
+> - **Envelopes canônicos** (testes, `LevelLoader.deterministic`, `Vector2.ZERO`): retrato
+>   **320×306** (viewport 360×640) e paisagem **391×210** (viewport 640×360), recalculados do
+>   `LevelLayout`. O `board_inner` do retrato é quase quadrado, então a orientação **não** se
+>   infere bem pela forma: quem sabe passa `orientation_hint` (1 retrato, 0 paisagem); ela só
+>   muda a meta de carta mínima (44 px no retrato, 24 px no paisagem; piso duro 24 px).
+> - **Determinismo:** a seed é derivada de (seed da linha, geometria derivada); o envelope é
+>   arredondado para baixo em degraus de 4 px (`BoardEnvelope.signature()`), então mesmo
+>   aparelho e orientação geram o mesmo Board.
+> - **Dificuldade comparável:** mesmos tipos, quantidades, Decks e tempos de estrela; o gate
+>   `free_ratio_min/max` e o `SolvabilityChecker` não mudam.
+> - **Fluxo:** a orientação fica travada no celular durante o Level; o botão de orientação no
+>   Level reinicia o Level na nova geometria; redimensionar a janela no desktop só reescala; o
+>   `LevelSnapshot` guarda a geometria gerada (`board_width/height`, `card_size`, métricas).
+>
+> Spec: `docs/spec-portrait-board.md`. Esquema e métricas: `docs/LEVEL-CONFIG-SCHEMA.md`.
 
 ## BoardEnvelopeProfile (contrato futuro)
 

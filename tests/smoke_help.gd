@@ -73,10 +73,24 @@ func _run_view(game, view: Dictionary) -> void:
 		if overlay == null:
 			return
 		_check(scene.controller.status == GameController.Status.PAUSED, "%s: help pauses the clock" % tag)
-		var panel := overlay.find_children("*", "PanelContainer", true, false)
-		_check(panel.size() == 1, "%s: one help panel" % tag)
-		if panel.size() == 1:
-			_check(viewport.encloses((panel[0] as Control).get_global_rect()), "%s: help panel %s fits viewport %s" % [tag, str((panel[0] as Control).get_global_rect()), str(viewport)])
+		# The Fantasy Collection pack pieces (no code-drawn PanelContainer): board, plaque, localized text.
+		var drawn_panels := 0
+		for panel_node in overlay.find_children("*", "PanelContainer", true, false):
+			if not (panel_node.get_parent() is ScrollContainer):  # the scroll's own focus frame is internal
+				drawn_panels += 1
+		_check(drawn_panels == 0, "%s: no code-drawn panel" % tag)
+		var board := overlay.find_child("HelpBoard", true, false) as Control
+		var plaque := overlay.find_child("HelpPlaque", true, false) as Control
+		var scroll := overlay.find_child("HelpScroll", true, false) as Control
+		_check(board != null and plaque != null and scroll != null, "%s: help has board, plaque and scroll" % tag)
+		if board != null and plaque != null and scroll != null:
+			_check(viewport.encloses(board.get_global_rect()), "%s: help board %s fits viewport %s" % [tag, str(board.get_global_rect()), str(viewport)])
+			_check(viewport.encloses(plaque.get_global_rect()), "%s: help plaque fits viewport" % tag)
+			_check(board.get_global_rect().encloses(scroll.get_global_rect()), "%s: the text stays inside the board" % tag)
+		var title := overlay.find_child("HelpTitle", true, false) as Label
+		_check(title != null and title.text == Localizer.t("help"), "%s: plaque title is the localized Help" % tag)
+		var body := overlay.find_child("HelpText", true, false) as Label
+		_check(body != null and body.text == Localizer.t("help_text"), "%s: help text is the localized rules" % tag)
 		var close := overlay.find_child("HelpClose", true, false) as Button
 		_check(close != null and close.is_visible_in_tree(), "%s: close button visible" % tag)
 		if close != null:

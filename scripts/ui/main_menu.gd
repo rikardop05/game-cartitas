@@ -73,24 +73,26 @@ const VOLUME_HANDLE_ART := "Regulagem_botton.png"
 # New Atele additions: the Options overlay frame, its row plates and the confirm/close badges.
 const OPTIONS_PANEL_ART := "panel_options.png"
 const OPTIONS_PANEL_ASPECT := 1227.0 / 1202.0
-const CONFIG_ROW_ART := ["config_row_1.png", "config_row_2.png", "config_row_3.png"]
+const OPTIONS_TITLE_HEIGHT_LANDSCAPE := 38.0
+const OPTIONS_TITLE_HEIGHT_PORTRAIT := 46.0
+const OPTIONS_TITLE_MAX_WIDTH := 255.0  # the panel body is ~263 px wide in portrait
+const CONFIG_ROW_ART :=["config_row_1.png", "config_row_2.png", "config_row_3.png"]
 const ACCEPT_V2_ART := "icon_accept_v2.png"
 const CLOSE_V2_ART := "icon_close_v2.png"
 
-# Branding and the decorative hero behind the sign.
+# Branding shown over the selected menu painting.
 const LOGO_ART := "res://assets/ui/branding/logo_claw_and_crown.png"
-const HERO_ART := "res://assets/ui/heroes/hero_menu_wolf.png"
 const BACK_ICON_ART := "res://assets/ui/kit/v2/icon_back.png"
 const LOGO_HEIGHT_LANDSCAPE := 84.0
 const LOGO_HEIGHT_PORTRAIT := 92.0
 const MENU_BACKGROUNDS: Array[Dictionary] = [
 	# Every supplied scene has at least one painted character, so separate character sprites stay off.
-	{"path": "res://assets/ui/menu_backgrounds/menu_bg_harbor.png", "show_heroes": false},
-	{"path": "res://assets/ui/menu_backgrounds/menu_bg_training.png", "show_heroes": false},
+	{"path": "res://assets/ui/menu_backgrounds/menu_bg_harbor.png", "show_heroes": false, "mirror": true},
+	{"path": "res://assets/ui/menu_backgrounds/menu_bg_training.png", "show_heroes": false, "mirror": true},
 	{"path": "res://assets/ui/menu_backgrounds/menu_bg_cathedral.png", "show_heroes": false},
-	{"path": "res://assets/ui/menu_backgrounds/menu_bg_library.png", "show_heroes": false},
+	{"path": "res://assets/ui/menu_backgrounds/menu_bg_library.png", "show_heroes": false, "mirror": true},
 	{"path": "res://assets/ui/menu_backgrounds/menu_bg_castle.png", "show_heroes": false},
-	{"path": "res://assets/ui/menu_backgrounds/menu_bg_forest.png", "show_heroes": false},
+	{"path": "res://assets/ui/menu_backgrounds/menu_bg_forest.png", "show_heroes": false, "mirror": true},
 ]
 static var _session_menu_background := ""
 static var _back_icon_texture_cache: Texture2D = null
@@ -122,23 +124,51 @@ var _content_base := Vector2.ZERO
 var _pointer := Vector2.ZERO
 var _pointer_goal := Vector2.ZERO
 var _manual_pointer := false
+var _prefer_device_tilt_for_testing := false
 var _clock := 0.0
 var _resize_queued := false
 var _menu_background_path := ""
 var _menu_background_show_heroes := false
+var prewarm_only := false
+var prewarm_complete := false
+var _snap_controls_before := true
+
+# The parallax layers move by fractions of a design pixel per frame. With the viewport's
+# snap-controls-to-pixels on (default) Godot rounds each Control to a whole pixel and the
+# parallax advances in a few visible steps instead of smoothly. This runs on EVERY enter: the
+# loading screen pre-warms the menu, removes it and adds it to the root again, and _exit_tree
+# restores the flag in between, so setting it only in _ready would leave the first menu snapped.
+func _enter_tree() -> void:
+	_snap_controls_before = get_viewport().gui_snap_controls_to_pixels
+	get_viewport().gui_snap_controls_to_pixels = false
 
 func _ready() -> void:
 	theme = UiHelpers.warm_theme()
+	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
 	_menu_background_path = _pick_session_menu_background()
 	resized.connect(_on_viewport_resized)
 	_build()
-	var audio := get_node_or_null("/root/Audio")
+	if prewarm_only:
+		prewarm_complete = true
+		return
+	var audio := Audio
+	if audio != null:
+		audio.play_menu(self)
+
+func finish_prewarm() -> void:
+	if not prewarm_only or not prewarm_complete:
+		return
+	prewarm_only = false
+	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
 
 # Menu music fades out here, but only if no other scene has claimed the audio already.
 func _exit_tree() -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var viewport := get_viewport()
+	if viewport != null:
+		viewport.gui_snap_controls_to_pixels = _snap_controls_before
+	var audio := Audio
 	if audio != null:
 		audio.release(self)
 
@@ -147,7 +177,11 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	if not _manual_pointer:
-		_pointer_goal = _mouse_pointer()
+		var tilt_available := Game.gyro_parallax_enabled() and DeviceTiltService.is_available()
+		if tilt_available and (OS.get_name() == "Android" or _prefer_device_tilt_for_testing or not _is_mouse_driving()):
+			_pointer_goal = DeviceTiltService.tilt()
+		else:
+			_pointer_goal = _mouse_pointer()
 	# Frame-rate independent smoothing; snap the last sub-pixel so the menu never trembles.
 	_pointer = _pointer.lerp(_pointer_goal, 1.0 - exp(-PARALLAX_LERP * delta))
 	if _pointer.distance_squared_to(_pointer_goal) < 0.000001:
@@ -170,6 +204,16 @@ func set_parallax(value: Vector2) -> void:
 	_manual_pointer = true
 	_pointer = value.limit_length(1.0)
 	_pointer_goal = _pointer
+
+func set_device_tilt_priority_for_testing(prefer: bool) -> void:
+	_prefer_device_tilt_for_testing = prefer
+	_manual_pointer = false
+
+func _is_mouse_driving() -> bool:
+	var window := get_window()
+	if window == null or not window.has_focus():
+		return false
+	return Rect2i(window.position, window.size).has_point(DisplayServer.mouse_get_position())
 
 func _mouse_pointer() -> Vector2:
 	var window := get_window()
@@ -208,10 +252,13 @@ func _build() -> void:
 	else:
 		var background_path := _menu_background_path if _screen == Screen.OPTIONS else ""
 		var background := UiHelpers.make_background(_landscape(), 0, background_path)
+		_apply_menu_background_mirror(background)
 		if _screen == Screen.OPTIONS:
 			# Options is an overlay on the menu's already-picked painting, not a new scene.
 			background.material = null
 		add_child(background)
+		if _screen == Screen.OPTIONS:
+			AmbientLayer.attach(self, background_path, background)
 		match _screen:
 			Screen.HELP:
 				_build_help()
@@ -228,7 +275,7 @@ func _connect_click_sounds(node: Node) -> void:
 		_connect_click_sounds(child)
 
 func _play_click() -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio != null:
 		audio.play_ui_click()
 
@@ -264,6 +311,12 @@ func _menu_background_spec(path: String) -> Dictionary:
 			return spec
 	return {}
 
+func _apply_menu_background_mirror(background: Control) -> void:
+	var texture_rect := background as TextureRect
+	if texture_rect != null:
+		texture_rect.flip_h = _landscape() and bool(
+			_menu_background_spec(_menu_background_path).get("mirror", false))
+
 func _on_viewport_resized() -> void:
 	if _resize_queued or not is_inside_tree():
 		return
@@ -290,10 +343,14 @@ func _build_menu() -> void:
 	_bg_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_bg_layer)
 	var background := UiHelpers.make_background(landscape, 0, _menu_background_path)
+	_apply_menu_background_mirror(background)
 	# The painted menu scenes already have their own legibility; avoid the gameplay
 	# background filter's fullscreen samples while moving the parallax layers.
 	background.material = null
 	_bg_layer.add_child(background)
+	# Ambient weather (leaves, wind, small particles) of this painting, right after it so it rides
+	# the background's parallax and stays behind the sign, logo and buttons.
+	AmbientLayer.attach(_bg_layer, _menu_background_path, background)
 
 	_board_layer = Control.new()
 	_board_layer.name = "BoardLayer"
@@ -325,6 +382,7 @@ func _build_menu() -> void:
 	_content.add_child(_stars)
 	# v2 shortcuts: the gear opens Options and the "?" opens the help overlay.
 	_menu_icons.clear()
+	_menu_icons.append(_make_collection_button())
 	_menu_icons.append(_make_v2_icon_button("ConfigButton", GEAR_ART, Localizer.t("options"), _on_options))
 	_menu_icons.append(_make_v2_icon_button("HelpButton", HELP_ART, Localizer.t("help"), _on_help))
 	for icon in _menu_icons:
@@ -351,6 +409,52 @@ func _make_v2_icon_button(node_name: String, art_name: String, label: String, ca
 	btn.mouse_entered.connect(func(): btn.modulate = Color(1.12, 1.12, 1.12))
 	btn.mouse_exited.connect(func(): btn.modulate = Color.WHITE)
 	return btn
+
+# Hero Card Collection shortcut. No dedicated icon art yet (pending, see ASSET-AUDIT): it
+# reuses the v2 stone card frame with a hero portrait inside, and a red dot while the
+# Collection holds a card the player has not seen.
+const COLLECTION_ICON_FRAME := "card_available_frame.png"
+const COLLECTION_ICON_HERO := "res://assets/ui/heroes/hero_cat.png"
+
+func _make_collection_button() -> TextureButton:
+	var label := Localizer.t("menu_collection")
+	var btn := _make_v2_icon_button("CollectionButton", COLLECTION_ICON_FRAME, label, _on_collection)
+	var portrait := UiHelpers.hires_texture(COLLECTION_ICON_HERO)
+	if portrait != null:
+		var hero := TextureRect.new()
+		hero.name = "CollectionIconHero"
+		hero.texture = portrait
+		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hero.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hero.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hero.offset_left = 5.0
+		hero.offset_top = 3.0
+		hero.offset_right = -5.0
+		hero.offset_bottom = -3.0
+		btn.add_child(hero)
+	var dot := Panel.new()
+	dot.name = "UnseenBadge"
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dot.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	dot.offset_left = -9.0
+	dot.offset_right = 3.0
+	dot.offset_top = -3.0
+	dot.offset_bottom = 9.0
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#d9402e")
+	style.border_color = Color("#ffe9a8")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	dot.add_theme_stylebox_override("panel", style)
+	dot.visible = Game.progress.has_unseen()
+	btn.add_child(dot)
+	return btn
+
+func _on_collection() -> void:
+	# Deferred like _on_play: the click sound (connected after this callback) still needs the tree.
+	Game.call_deferred("open_collection", "", "menu")
 
 # Loads a texture straight from the v2 kit (mipmapped/cached), or null when missing.
 func _v2_texture(art_name: String) -> Texture2D:
@@ -696,53 +800,59 @@ func _build_options() -> void:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 6)
 	margin.add_child(col)
-	if not landscape:
-		col.add_child(_make_options_title(46.0))
-
-	# panel_options.png is the Options overlay background; the rows live inside its stone.
-	var panel := _make_options_panel(landscape)
+	# panel_options.png is the Options overlay background; the rows live inside its stone. The same
+	# pattern in both orientations: title plate inside the panel, red X at the top-right corner,
+	# green check on the bottom edge (no back arrow).
+	var row_height := 32 if landscape else 40
+	# Landscape: the reset plate is as wide as the option bars (native aspect), so it is taller than a row.
+	# Portrait: the option bars are limited by the panel body (~263 px); the reset takes 90% of that.
+	var reset_height := SettingsUi.reset_row_height(row_height) if landscape else SettingsUi.reset_row_height(row_height, 263.0, 0.9)
+	var row_count := 5 + (1 if DeviceTiltService.is_available() else 0)
+	var panel := _make_options_panel(landscape, row_count, row_height)
 	col.add_child(panel)
 	var vbox := panel.find_child("OptionsBody", true, false) as VBoxContainer
 	if vbox == null:
 		return
-	var row_height := 28 if landscape else 40
-	if landscape:
-		vbox.add_child(_make_options_title(20.0))
+	vbox.add_child(_make_options_title(OPTIONS_TITLE_HEIGHT_LANDSCAPE if landscape else OPTIONS_TITLE_HEIGHT_PORTRAIT))
 	vbox.add_child(_make_option_row("LanguageButton", Localizer.t("language"), Localizer.t("language"), _on_toggle_language, row_height, CONFIG_ROW_ART[0]))
 	vbox.add_child(_make_option_row("OrientationButton", _orientation_label(), Localizer.t("orientation_label"), _on_toggle_orientation, row_height, CONFIG_ROW_ART[1]))
-	vbox.add_child(_make_option_row("MascotButton", _mascot_label(), Localizer.t("mascot_label"), _on_toggle_mascot, row_height, CONFIG_ROW_ART[2]))
+	var ambient_label := _ambient_fx_label()
+	vbox.add_child(_make_option_row("AmbientFxButton", ambient_label, ambient_label, _on_toggle_ambient_fx, row_height, CONFIG_ROW_ART[2]))
+	if DeviceTiltService.is_available():
+		var gyro_label := _gyro_parallax_label()
+		vbox.add_child(_make_option_row("GyroParallaxButton", gyro_label, gyro_label, _on_toggle_gyro_parallax, row_height, CONFIG_ROW_ART[2]))
 	var volume := VolumeRow.new(row_height)
 	_style_v2_volume_row(volume, CONFIG_ROW_ART[0], row_height, landscape)
 	vbox.add_child(volume)
 	if _reset_armed:
-		vbox.add_child(_make_reset_confirm(row_height))
+		vbox.add_child(_make_reset_confirm(reset_height))
 	else:
-		vbox.add_child(_make_option_row("ResetButton", Localizer.t("reset"), Localizer.t("reset"), _on_reset, row_height, CONFIG_ROW_ART[1]))
-	if landscape:
-		var confirm := _make_options_action_icon(
-			"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_back,
-			Vector2(317.04, 65.61))
-		confirm.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		confirm.offset_left = -158.52
-		confirm.offset_top = -65.61
-		confirm.offset_right = 158.52
-		confirm.offset_bottom = 0.0
-		panel.add_child(confirm)
-		var close := _make_options_action_icon(
-			"OptionsClose", CLOSE_V2_ART, Localizer.t("close"), _on_back,
-			Vector2(280.0, 78.0))
-		close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		close.offset_left = -280.0
-		close.offset_top = 0.0
-		close.offset_right = 0.0
-		close.offset_bottom = 78.0
-		_align_action_face_right(close)
-		panel.add_child(close)
-	else:
-		col.add_child(_make_overlay_back_button())
+		vbox.add_child(_make_option_row("ResetButton", Localizer.t("reset"), Localizer.t("reset"), _on_reset, reset_height, CONFIG_ROW_ART[1]))
+	SettingsUi.unify_fonts(vbox)
+	var confirm := _make_options_action_icon(
+		"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_back,
+		Vector2(317.04, 65.61))
+	confirm.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	confirm.offset_left = -158.52
+	confirm.offset_top = -65.61
+	confirm.offset_right = 158.52
+	confirm.offset_bottom = 0.0
+	panel.add_child(confirm)
+	var close := _make_options_action_icon(
+		"OptionsClose", CLOSE_V2_ART, Localizer.t("close"), _on_back,
+		Vector2(280.0, 78.0))
+	close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	close.offset_left = -280.0
+	close.offset_top = 0.0
+	close.offset_right = 0.0
+	close.offset_bottom = 78.0
+	_align_action_face_right(close)
+	panel.add_child(close)
 
 # v2 settings title plate, localized: "Configuração" (config_2) or "Settings" (Configu).
 func _make_options_title(height: float) -> Control:
+	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
+		return SettingsUi.title_plate("OptionsTitle", Localizer.t("settings"), height, int(round(height * 0.62)), Color.WHITE, OPTIONS_TITLE_MAX_WIDTH)
 	var art: String = OPTIONS_TITLE_ART["pt" if Localizer.current == "pt" else "en"]
 	var texture := _v2_texture(art)
 	if texture == null:
@@ -769,9 +879,14 @@ func _make_options_title(height: float) -> Control:
 
 # The Options overlay: panel_options.png scaled to its own aspect, with a body margin that
 # keeps every row on the painted stone (clear of the emblem and of the gold frame).
-func _make_options_panel(landscape: bool) -> Control:
+func _make_options_panel(landscape: bool, row_count := 4, row_height := 40) -> Control:
 	var width := 351.0 if landscape else 344.0
 	var height := width / OPTIONS_PANEL_ASPECT
+	if not landscape:
+		# The title now lives inside the stone with the rows: grow the panel when they would not fit
+		# (the body is 66% of the height).
+		var needed := OPTIONS_TITLE_HEIGHT_PORTRAIT + float(row_count) * float(row_height + 4) + 12.0 + 14.0  # + taller reset
+		height = maxf(height, needed / 0.66)
 	var frame := Control.new()
 	frame.name = "OptionsPanel"
 	frame.custom_minimum_size = Vector2(width, height)
@@ -823,6 +938,18 @@ func _make_option_row(node_name: String, text: String, tooltip: String, callback
 	btn.add_theme_font_size_override("font_size", 16 if height >= 36 else 12)
 	btn.tooltip_text = tooltip
 	btn.pressed.connect(callback)
+	if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+		var kind := SettingsUi.Kind.OPTION
+		if node_name == "ResetButton":
+			kind = SettingsUi.Kind.RESET
+		elif art_name == CONFIG_ROW_ART[1]:
+			kind = SettingsUi.Kind.VARIANT
+		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
+		var base_size := 16 if height >= 36 else 14
+		SettingsUi.apply_font(btn, base_size)
+		SettingsUi.fit_text(btn, kind, height, base_size, 260.0)
+		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
+		return btn
 	_apply_v2_row_style(btn, art_name, height)
 	return btn
 
@@ -872,9 +999,13 @@ func _v2_row_style(art_name: String, tint := Color.WHITE, row_height: int = 36) 
 func _style_v2_volume_row(row: Control, art_name: String, row_height: int, landscape: bool) -> void:
 	row.custom_minimum_size.x = 0
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_theme_stylebox_override("panel",
-		StyleBoxEmpty.new() if landscape else _v2_row_style(art_name, Color.WHITE, row_height))
-	_apply_v2_volume_handle(row)
+	var skinned := SettingsUi.texture(SettingsUi.OPTION_ART) != null
+	var backing: StyleBox = StyleBoxEmpty.new()
+	if not landscape:
+		backing = SettingsUi.row_style(SettingsUi.OPTION_ART, row_height) if skinned else _v2_row_style(art_name, Color.WHITE, row_height)
+	row.add_theme_stylebox_override("panel", backing)
+	if not skinned:
+		_apply_v2_volume_handle(row)
 
 func _make_options_action_icon(node_name: String, art_name: String, tooltip: String, callback: Callable, button_size: Vector2) -> Button:
 	var texture := _v2_texture(art_name)
@@ -916,7 +1047,10 @@ func _make_reset_confirm(height: int) -> PanelContainer:
 	panel.name = "ResetConfirmRow"
 	panel.custom_minimum_size = Vector2(0, height)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _v2_row_style(CONFIG_ROW_ART[1], Color.WHITE, height))
+	if SettingsUi.texture(SettingsUi.RESET_ART) != null:
+		panel.add_theme_stylebox_override("panel", SettingsUi.row_style(SettingsUi.RESET_ART, height))
+	else:
+		panel.add_theme_stylebox_override("panel", _v2_row_style(CONFIG_ROW_ART[1], Color.WHITE, height))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	panel.add_child(row)
@@ -927,6 +1061,8 @@ func _make_reset_confirm(height: int) -> PanelContainer:
 	warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warning.add_theme_font_size_override("font_size", 11 if height >= 36 else 10)
+	if SettingsUi.texture(SettingsUi.RESET_ART) != null:
+		SettingsUi.apply_font(warning, 11 if height >= 36 else 10)
 	row.add_child(warning)
 	row.add_child(_make_v2_action_icon("ResetConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_reset, height))
 	row.add_child(_make_v2_action_icon("ResetCancel", CLOSE_V2_ART, Localizer.t("cancel"), _on_reset_cancel, height))
@@ -941,29 +1077,6 @@ func _make_v2_action_icon(node_name: String, art_name: String, tooltip: String, 
 	btn.set_meta("label", tooltip)
 	btn.pressed.connect(callback)
 	return btn
-
-# Stone/gold dialog window of the Help overlay (the Options overlay uses panel_options.png).
-func _make_v2_window() -> PanelContainer:
-	var window := PanelContainer.new()
-	window.name = "Window"
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#392e27")
-	style.border_color = Color("#d9a441")
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 12
-	style.content_margin_right = 12
-	style.content_margin_top = 10
-	style.content_margin_bottom = 10
-	style.shadow_color = Color(0, 0, 0, 0.35)
-	style.shadow_size = 8
-	style.shadow_offset = Vector2(0, 4)
-	window.add_theme_stylebox_override("panel", style)
-	return window
-
-# Options/help return button: the gold arrow fills a larger touch target than the header arrow.
-func _make_overlay_back_button() -> Button:
-	return _make_back_button(Vector2(48.0, 48.0))
 
 # Replaces the shared VolumeRow handle with the v2 green gem (kept vertical, centred in
 # the 32 px hit box). The row itself keeps working untouched for the in-game settings.
@@ -980,37 +1093,14 @@ func _apply_v2_volume_handle(row: Control) -> void:
 
 # Help overlay reached from the menu "?" badge: the localized rules and a v2 return plate.
 func _build_help() -> void:
-	var margin := _make_margin(self)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
-	margin.add_child(col)
-	var icon := TextureRect.new()
-	icon.name = "HelpIcon"
-	icon.texture = _v2_texture(HELP_ART)
-	icon.set_meta("source_path", V2_DIR + HELP_ART)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.custom_minimum_size = Vector2(56, 56)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(icon)
+	# The same Fantasy Collection pack panel as the Level's Help (HelpPanel): veil, plaque, description
+	# board and the red X. A tap outside, the X, Esc and Back all return to the menu.
+	add_child(HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _on_back))
 
-	var window := _make_v2_window()
-	window.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(window)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	window.add_child(scroll)
-	var text := Label.new()
-	text.name = "HelpText"
-	text.text = Localizer.t("help_text")
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_font_size_override("font_size", 15)
-	scroll.add_child(text)
-
-	col.add_child(_make_overlay_back_button())
+func _unhandled_input(event: InputEvent) -> void:
+	if _screen == Screen.HELP and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_back()
 
 # Gold painted back arrow. Keep the full rectangular hit target independent of the icon's
 # visible alpha bounds; only the atlas region is cropped so the imported mipmaps stay intact.
@@ -1147,11 +1237,25 @@ func _orientation_label() -> String:
 func _on_toggle_orientation() -> void:
 	var landscape := str(Game.settings.get("orientation", "portrait")) != "landscape"
 	Game.set_orientation(landscape)
+	# A handheld rotates a few frames later: lay the menu out against the rotated viewport.
+	await Game.await_orientation_settled()
+	if is_inside_tree():
+		_build()
+
+func _ambient_fx_label() -> String:
+	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("ambient_fx_on") if Game.ambient_fx_enabled() else Localizer.t("ambient_fx_off")]
+
+func _on_toggle_ambient_fx() -> void:
+	Game.set_ambient_fx_enabled(not Game.ambient_fx_enabled())
 	_build()
 
-func _mascot_label() -> String:
-	return "%s: %s" % [Localizer.t("mascot_label"), Localizer.t("option_on" if Game.mascot_enabled() else "option_off")]
+func _gyro_parallax_label() -> String:
+	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on") if Game.gyro_parallax_enabled() else Localizer.t("option_off")]
 
-func _on_toggle_mascot() -> void:
-	Game.set_mascot(not Game.mascot_enabled())
+func _on_toggle_gyro_parallax() -> void:
+	Game.set_gyro_parallax_enabled(not Game.gyro_parallax_enabled())
 	_build()
+
+func _on_device_tilt_availability_changed(_available: bool) -> void:
+	if _screen == Screen.OPTIONS and is_inside_tree():
+		_build()

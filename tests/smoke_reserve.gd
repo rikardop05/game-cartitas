@@ -67,6 +67,13 @@ func _run_view(game, view: Dictionary) -> void:
 	_setup_softlock(scene)
 	await _frames(5)
 
+	# Portrait keeps the Reserve folded into a footer tab: open it with a real tap on the tab.
+	if view["orientation"] == "portrait":
+		_check(scene.get("_reserve_tab") != null, "%s: the Reserve has a footer tab" % tag)
+		_click(scene, scene.get("_reserve_tab"))
+		await create_timer(0.35).timeout
+		_check(bool(scene.get("_reserve_open")), "%s: tapping the tab opens the Reserve" % tag)
+
 	# 1. Every Reserve card is a visible, tappable button.
 	var buttons := _reserve_buttons(scene)
 	_check(buttons.size() == RESERVE_TYPES.size(), "%s: all %d Reserve cards are buttons (got %d)" % [tag, RESERVE_TYPES.size(), buttons.size()])
@@ -83,7 +90,10 @@ func _run_view(game, view: Dictionary) -> void:
 	_check(c.status == GameController.Status.PLAYING, "%s: full-zone Reserve tap keeps playing" % tag)
 	_check(c.zone.size() == 7 and c.reserve.size() == RESERVE_TYPES.size(), "%s: full-zone Reserve tap changes nothing" % tag)
 
-	# 3. Hold through the real power button frees 3 slots.
+	# 3. Hold through the real power button frees 3 slots. (A portrait drawer left open covers the
+	# deck/powers row, so close it first, as a player would.)
+	scene.call("_set_reserve_open", false, false)
+	await _frames(2)
 	_click(scene, scene.power_buttons["hold"])
 	await _frames(6)
 	_check(c.zone.size() == 4 and c.reserve.size() == 8, "%s: Hold moves 3 cards (zone=%d reserve=%d)" % [tag, c.zone.size(), c.reserve.size()])

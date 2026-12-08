@@ -1,7 +1,7 @@
 extends SceneTree
 
-# In-game settings (gear in the top bar): opening pauses the clock; language, orientation and
-# mascot apply at once without touching the level state (zone, board, clock); the volume row
+# In-game settings (gear in the top bar): opening pauses the clock; language and orientation
+# apply without touching the level state (zone, board, clock); the volume row
 # changes Game.volume(); closing (button, corner icon, shade tap, ui_cancel) resumes the clock.
 # Works in a campaign Level and in Endless. Settings are saved through Game.save_path, which is
 # pointed at a throwaway file before anything runs (the player's save is never written).
@@ -27,6 +27,7 @@ func _wait_ms(ms: int) -> void:
 		await process_frame
 
 func _run() -> void:
+	LoadingScreen._test_minimum_seconds = 0.1
 	var game = root.get_node_or_null("Game")
 	if game == null:
 		printerr("SMOKE SETTINGS FAIL: Game autoload missing")
@@ -34,9 +35,17 @@ func _run() -> void:
 		return
 	# First thing: nothing below may write to the real save.
 	game.save_path = THROWAWAY_SAVE
+	game.progress = ProgressManager.new()
+	var legacy_save := {
+		"progress": game.progress.to_dict(),
+		"settings": {"locale": "en", "orientation": "landscape", "mascot": false},
+	}
+	_check(SaveManager.save(legacy_save, THROWAWAY_SAVE), "legacy save with mascot=false is written")
+	game.load_save()
+	_check(not game.settings.has("mascot"), "loading a legacy save removes the mascot setting key")
+	_check(game.mascot_enabled(), "a legacy mascot=false save still enables the hero")
 	LevelLoader.deterministic = true
 	game.settings["orientation"] = "landscape"
-	game.settings["mascot"] = true
 	game.settings["locale"] = "en"
 	game.settings["volume"] = 1.0
 	game.settings["sound"] = true
@@ -128,12 +137,17 @@ func _campaign(game) -> void:
 	if overlay == null:
 		return
 	_check(c.status == GameController.Status.PAUSED, "campaign: the gear pauses the clock")
+	if OS.get_name() != "Android":
+		_check(overlay.find_child("GyroParallaxButton", true, false) == null,
+			"campaign: gyro option stays hidden when the desktop has no sensor")
 	# Taken once paused, so the clock reading is exact.
 	var before := _state(c)
 	_check(before["zone"].size() > 0, "campaign: there is a state to protect")
 	var viewport := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
-	for node_name in ["LanguageButton", "OrientationButton", "MascotButton", "VolumeRow", "VolumeSlider", "SoundButton", "SettingsClose", "SettingsCornerClose"]:
+	for node_name in ["LanguageButton", "OrientationButton", "VolumeRow", "VolumeSlider", "SoundButton", "SettingsClose", "SettingsCornerClose"]:
 		_check(overlay.find_child(node_name, true, false) != null, "campaign: the overlay has %s" % node_name)
+	_check(overlay.find_child("MascotButton", true, false) == null, "campaign: settings have no Mascot row")
+	_check(scene.mascot != null and scene.mascot.visible, "campaign: legacy mascot=false save keeps the hero visible")
 	var panel := overlay.find_child("SettingsPanel", true, false) as Control
 	_check(panel != null and viewport.encloses(panel.get_global_rect()), "campaign: the panel fits the viewport (%s in %s)" % [str(panel.get_global_rect()) if panel != null else "-", str(viewport)])
 	await _wait_ms(300)
@@ -151,48 +165,25 @@ func _campaign(game) -> void:
 		_check(scene.get_node_or_null("SettingsOverlay") != null and c.status == GameController.Status.PAUSED, "campaign: the overlay stays open and the clock paused")
 		_check(_same_state(before, _state(c)), "campaign: zone, board and clock are unchanged by the language")
 		_check(scene.board_container.get_child_count() == before["board"].size(), "campaign: the board is redrawn (%d cards)" % scene.board_container.get_child_count())
-		_check(SaveManager.load(THROWAWAY_SAVE).get("settings", {}).get("locale", "") == "pt", "campaign: the language is saved")
+		var saved_settings: Dictionary = SaveManager.load(THROWAWAY_SAVE).get("settings", {})
+		_check(saved_settings.get("locale", "") == "pt", "campaign: the language is saved")
+		_check(not saved_settings.has("mascot"), "campaign: saved settings no longer contain the legacy mascot key")
 	# ...and back to English.
 	if _press(scene, "LanguageButton", "campaign"):
 		await _frames(4)
 		_check(Localizer.current == "en", "campaign: language toggles back")
 
-	# Orientation: the screen re-lays out and the level goes on.
+	# Orientation inside a Level: the first tap only warns that the Level will restart (the Board
+	# geometry belongs to the orientation); the confirmed restart is covered by smoke_level_flow.
 	if _press(scene, "OrientationButton", "campaign"):
-		for i in 30:
-			await process_frame
-			if scene.get_viewport_rect().size.x < scene.get_viewport_rect().size.y:
-				break
-		if scene.get_viewport_rect().size.x >= scene.get_viewport_rect().size.y:
-			# A headless window does not resize by itself: do what the OS would.
-			root.size = Vector2i(360, 640)
-		await _wait_ms(400)
-		var size: Vector2 = scene.get_viewport_rect().size
-		_check(size.x < size.y, "campaign: the viewport turns portrait (%s)" % str(size))
-		_check(game.settings["orientation"] == "portrait", "campaign: the orientation is stored")
-		_check(not bool(scene.get("_is_landscape")), "campaign: the screen re-laid out as portrait")
-		_check(scene.controller == c, "campaign: the same controller after the orientation change")
-		_check(_same_state(before, _state(c)), "campaign: zone, board and clock are unchanged by the orientation")
-		var hud := scene.find_child("Hud", true, false) as Control
-		_check(hud != null and absf(hud.size.x - 360.0) < 0.5, "campaign: the HUD follows the new width")
+		await _frames(3)
+		var orientation_button := scene.find_child("OrientationButton", true, false) as Button
+		_check(game.settings["orientation"] == "landscape", "campaign: the first orientation tap does not switch yet")
+		_check(orientation_button != null and orientation_button.text == Localizer.t("orientation_restart_warning"),
+			"campaign: the orientation button warns that the Level restarts")
+		_check(scene.controller == c and _same_state(before, _state(c)), "campaign: the warning leaves the Level untouched")
 		overlay = scene.get_node_or_null("SettingsOverlay")
-		_check(overlay != null and c.status == GameController.Status.PAUSED, "campaign: the overlay survives the re-layout, clock paused")
-		if overlay != null:
-			var pp := overlay.find_child("SettingsPanel", true, false) as Control
-			var vp := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
-			_check(pp != null and vp.encloses(pp.get_global_rect()), "campaign: the panel fits the portrait viewport")
-		_check(scene.board_container.get_child_count() == before["board"].size(), "campaign: the board is redrawn in portrait")
-
-	# Mascot off hides Ace; on brings it back.
-	_check(scene.mascot != null, "campaign: Ace is there before")
-	if _press(scene, "MascotButton", "campaign"):
-		await _frames(4)
-		_check(scene.mascot == null and not game.mascot_enabled(), "campaign: mascot off removes Ace")
-		_check(scene.find_child("Mascot", true, false) == null, "campaign: no Mascot node is left")
-		_check(_same_state(before, _state(c)), "campaign: the state is unchanged by the mascot toggle")
-	if _press(scene, "MascotButton", "campaign"):
-		await _wait_ms(300)
-		_check(scene.mascot != null and game.mascot_enabled(), "campaign: mascot on brings Ace back")
+		_check(overlay != null and c.status == GameController.Status.PAUSED, "campaign: the overlay stays open, clock paused")
 
 	# Volume: the painted bar sets the volume, the glyph follows, the HUD icon too.
 	var volume_before: float = game.volume()
@@ -263,6 +254,9 @@ func _heading(scene) -> String:
 		return ""
 	# The v2 overlay paints its heading (SettingsTitle art, one per locale) instead of a Label.
 	var title: Node = panel.find_child("SettingsTitle", true, false)
+	if title != null and title.find_child("TitleArt", true, false) != null:
+		# Settings UI pack plate: the text is a localized Label on the painted header.
+		return str(title.get_meta("label", ""))
 	if title != null:
 		return "%s|%s" % [str(title.get_meta("locale", "")), str(title.get_meta("source_path", ""))]
 	for label in panel.find_children("*", "Label", true, false):
@@ -280,7 +274,6 @@ func _heading_matches_locale(scene) -> bool:
 func _endless(game) -> void:
 	game.progress = ProgressManager.new()
 	game.settings["orientation"] = "landscape"
-	game.settings["mascot"] = true
 	game.apply_orientation()
 	root.size = Vector2i(640, 360)
 	await _frames(3)

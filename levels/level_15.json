@@ -5,5 +5,6 @@
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem", "gem", "cat_mage", "cat_mage", "rhino", "rhino", "sacer"],
   "time_thresholds": { "three_stars": 300, "two_stars": 515 },
   "time_limit": 1080,
-  "rewards": [{ "type": "hold", "quantity": 3 }]
+  "rewards": [{ "type": "hold", "quantity": 3 }],
+  "hero_card": { "id": "l15_finale", "hero": "wolf_knight", "art": "card_l15_finale", "bg": "kingdom" }
 }

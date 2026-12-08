@@ -18,3 +18,8 @@ var time_remaining: float = INF
 var stars: int = 0
 var current_stars: int = 0
 var legal_actions: Array = []
+# Generated Board geometry (px of design) and metrics: a restore keeps it instead of regenerating.
+var board_width: float = 0.0
+var board_height: float = 0.0
+var card_size: float = 0.0
+var generation_metrics: Dictionary = {}

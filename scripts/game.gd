@@ -3,10 +3,17 @@ extends Node
 # Emitted whenever the player changes the sound volume/mute (Options slider, HUD button,
 # set_sound). AudioManager listens to it instead of polling the mix every frame.
 signal volume_changed(volume: float, enabled: bool)
+# Emitted when the "Ambient effects" option (falling leaves, wind, small particles) is toggled.
+signal ambient_fx_changed(enabled: bool)
 
 var progress: ProgressManager
-var settings: Dictionary = {"locale": "pt", "orientation": "portrait", "mascot": true}
+var settings: Dictionary = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
 var current_level_id: String = ""
+var pending_loading_scene := "res://scenes/main.tscn"
+var pending_loading_is_level := false
+var last_loading_resource_seconds := 0.0
+var last_loading_prewarm_seconds := 0.0
+var last_loading_total_seconds := 0.0
 # The active Endless run, or null during campaign play. The level scene reads it to
 # decide between a campaign Level and an Endless round.
 var endless_run: EndlessRun = null
@@ -20,28 +27,202 @@ var _mascot_lines: MascotLines
 
 func _ready() -> void:
 	progress = ProgressManager.new()
+	dev_window_size = parse_window_arg(OS.get_cmdline_user_args())
+	get_tree().root.size_changed.connect(sync_content_scale)
+	TouchTooltips.install(get_tree())  # no tooltips on touch devices (see TouchTooltips)
+	load_save()
+	var tilt_service = get_node_or_null("/root/DeviceTiltService")
+	if tilt_service != null:
+		tilt_service.set_enabled(gyro_parallax_enabled())
+
+func load_save() -> void:
 	var data: Dictionary = SaveManager.load(save_path)
 	if not data.is_empty():
 		if data.has("progress"):
 			progress.from_dict(data["progress"])
+			progress.migrate_collection(LevelLoader.hero_cards_by_level())
 		var saved_settings: Dictionary = data.get("settings", {})
-		settings = {"locale": "pt", "orientation": "portrait"}
+		settings = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
 		settings.merge(saved_settings, true)
 		Localizer.current = str(settings.get("locale", "pt"))
+	# Old profiles may still contain the removed Mascot On/Off preference.
+	settings.erase("mascot")
 	apply_orientation()
 
-func apply_orientation() -> void:
-	var landscape: bool = str(settings.get("orientation", "portrait")) == "landscape"
-	var root := get_tree().root
+# True while a Level is on screen on a handheld: the screen is then fixed to the orientation the
+# Level was generated for (the Board geometry depends on it). Outside a Level it follows the sensor.
+var orientation_locked := false
+
+## DisplayServer screen mode for the chosen orientation: fixed while a Level is on screen, sensor otherwise.
+static func screen_orientation_mode(landscape: bool, locked: bool) -> int:
 	if landscape:
-		root.content_scale_size = Vector2i(640, 360)
-	else:
-		root.content_scale_size = Vector2i(360, 640)
-	# The handheld ProjectSettings value is only read at startup; on a device
-	# the screen must be rotated through the DisplayServer.
-	if OS.has_feature("mobile"):
-		DisplayServer.screen_set_orientation(
-			DisplayServer.SCREEN_SENSOR_LANDSCAPE if landscape else DisplayServer.SCREEN_SENSOR_PORTRAIT)
+		return DisplayServer.SCREEN_LANDSCAPE if locked else DisplayServer.SCREEN_SENSOR_LANDSCAPE
+	return DisplayServer.SCREEN_PORTRAIT if locked else DisplayServer.SCREEN_SENSOR_PORTRAIT
+
+## Called by the Level screen on entering a Level: freeze the screen in the current orientation.
+func lock_orientation() -> void:
+	orientation_locked = true
+	_apply_screen_orientation()
+
+## Called when leaving a Level: back to the sensor-driven setting. Waits two frames so a retry,
+## a next Level or an Endless round (another LevelScreen) never flickers through the sensor mode.
+func unlock_orientation_when_idle() -> void:
+	if not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var scene := get_tree().current_scene
+	if scene != null and scene.name == "LevelScreen":
+		return
+	orientation_locked = false
+	_apply_screen_orientation()
+
+func _apply_screen_orientation() -> void:
+	# Only a real device has a screen to rotate (the test override must not touch the desktop one).
+	if not OS.has_feature("mobile"):
+		return
+	var landscape: bool = str(settings.get("orientation", "portrait")) == "landscape"
+	DisplayServer.screen_set_orientation(screen_orientation_mode(landscape, orientation_locked))
+
+## Tests set this to 1/0 to force the handheld/desktop code path headless (-1 = ask the OS).
+var handheld_override := -1
+
+func is_handheld() -> bool:
+	if handheld_override >= 0:
+		return handheld_override == 1
+	return OS.has_feature("mobile")
+
+## Orientation of the window as it is RIGHT NOW (on a device the rotation is asynchronous: it lags
+## behind DisplayServer.screen_set_orientation by a few frames).
+func window_is_landscape() -> bool:
+	var size := get_tree().root.size
+	return size.x >= size.y
+
+func requested_landscape() -> bool:
+	return str(settings.get("orientation", "portrait")) == "landscape"
+
+## True once the window has the orientation the settings ask for (always true on desktop, where the
+## window is resized synchronously).
+func orientation_settled() -> bool:
+	return not is_handheld() or window_is_landscape() == requested_landscape()
+
+## Waits (a few frames, with a safety timeout) for a handheld to finish rotating. Rebuilding the
+## menu or the Level before this would lay them out against the OLD viewport.
+func await_orientation_settled(timeout_seconds := 1.5) -> void:
+	var deadline := Time.get_ticks_msec() + int(timeout_seconds * 1000.0)
+	while not orientation_settled() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
+	await get_tree().process_frame
+
+## The design size follows the orientation the window really has on a handheld (so the stretch never
+## sees a landscape design size on a still-portrait window, which made the viewport 640x1400 and
+## stretched the layout), and the requested orientation on desktop, where the window is resized here.
+func sync_content_scale() -> void:
+	var landscape := window_is_landscape() if is_handheld() else requested_landscape()
+	var wanted := Vector2i(640, 360) if landscape else Vector2i(360, 640)
+	var root := get_tree().root
+	if root.content_scale_size != wanted:
+		root.content_scale_size = wanted
+
+## Developer option: `-- --window=WxH` (exact client-area px) or `--window=<preset>[@ppi][:land]`
+## simulates a phone/tablet screen on the desktop at its PHYSICAL size. A preset is a device
+## diagonal (inches) and aspect (w:h); the PORTRAIT client size at a monitor density of `ppi` is
+##   width  = diagonal * ppi * w / sqrt(w^2 + h^2)
+##   height = diagonal * ppi * h / sqrt(w^2 + h^2)
+## At the default 96 ppi: phone20x9 (6.5") 256x569, phone19_5x9 (6.1") 245x532,
+## phone16x9 (5.5") 259x460, tablet4x3 (10") 576x768. ":land" swaps W and H. The density comes from
+## `--ppi=N` or `--window=<preset>@N`: use the monitor's real one, sqrt(w_px^2 + h_px^2) / diagonal_in
+## (27" 2560x1440 = 109). The size is in PHYSICAL pixels (display/window/dpi/allow_hidpi is on), so
+## the Windows display scale (125%/150%) does not change it and needs no correction.
+const DEV_DEFAULT_PPI := 96.0
+const DEV_WINDOW_PRESETS := {
+	"phone16x9": {"diagonal": 5.5, "w": 9.0, "h": 16.0},
+	"phone19_5x9": {"diagonal": 6.1, "w": 9.0, "h": 19.5},
+	"phone20x9": {"diagonal": 6.5, "w": 9.0, "h": 20.0},
+	"tablet4x3": {"diagonal": 10.0, "w": 3.0, "h": 4.0},
+}
+
+## Portrait client size of a preset at the given monitor density.
+static func preset_size(preset: String, ppi: float) -> Vector2i:
+	if not DEV_WINDOW_PRESETS.has(preset) or ppi <= 0.0:
+		return Vector2i.ZERO
+	var spec: Dictionary = DEV_WINDOW_PRESETS[preset]
+	var w: float = spec["w"]
+	var h: float = spec["h"]
+	var norm := sqrt(w * w + h * h)
+	var unit: float = float(spec["diagonal"]) * ppi / norm
+	return Vector2i(roundi(unit * w), roundi(unit * h))
+
+## Parses the --window argument (and --ppi) out of a list of user args. Returns Vector2i.ZERO when
+## absent/invalid.
+static func parse_window_arg(args: PackedStringArray) -> Vector2i:
+	var global_ppi := DEV_DEFAULT_PPI
+	for arg in args:
+		if arg.begins_with("--ppi=") and arg.substr(6).is_valid_float():
+			global_ppi = float(arg.substr(6))
+	for arg in args:
+		if not arg.begins_with("--window="):
+			continue
+		var value := arg.substr("--window=".length()).strip_edges().to_lower()
+		var swap_to := ""
+		if ":" in value:
+			var parts := value.split(":")
+			value = parts[0]
+			swap_to = parts[1]
+		var ppi := global_ppi
+		if "@" in value:
+			var at := value.split("@")
+			value = at[0]
+			ppi = float(at[1]) if at[1].is_valid_float() else 0.0
+		var size := Vector2i.ZERO
+		if DEV_WINDOW_PRESETS.has(value):
+			size = preset_size(value, ppi)
+			if swap_to.begins_with("l"):
+				size = Vector2i(size.y, size.x)
+		elif "x" in value:
+			var dims := value.split("x")
+			if dims.size() == 2 and dims[0].is_valid_int() and dims[1].is_valid_int():
+				size = Vector2i(int(dims[0]), int(dims[1]))
+		if size.x > 0 and size.y > 0:
+			return size
+	return Vector2i.ZERO
+
+## Exact client size requested on the command line (ZERO = none; the automatic fit applies).
+var dev_window_size := Vector2i.ZERO
+var _dev_orientation_seeded := false
+
+## The developer window for an orientation: same two sides, long side horizontal for landscape.
+func dev_window_for(landscape: bool) -> Vector2i:
+	var long_side := maxi(dev_window_size.x, dev_window_size.y)
+	var short_side := mini(dev_window_size.x, dev_window_size.y)
+	return Vector2i(long_side, short_side) if landscape else Vector2i(short_side, long_side)
+
+func _apply_dev_window() -> void:
+	if not _dev_orientation_seeded:
+		# The orientation comes from the argument (W > H = landscape) on the first apply only, so the
+		# menu's orientation button can still swap W and H afterwards.
+		_dev_orientation_seeded = true
+		settings["orientation"] = "landscape" if dev_window_size.x > dev_window_size.y else "portrait"
+	var window := get_window()
+	if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	# Small phone sizes must not be clamped by a minimum window size.
+	window.min_size = Vector2i.ZERO
+	window.size = dev_window_for(requested_landscape())
+	sync_content_scale()
+
+func apply_orientation() -> void:
+	if dev_window_size != Vector2i.ZERO and not is_handheld():
+		_apply_dev_window()
+		return
+	var landscape: bool = requested_landscape()
+	sync_content_scale()
+	# The handheld ProjectSettings value is only read at startup; on a device the screen must be
+	# rotated through the DisplayServer. No desktop window override on a handheld.
+	if is_handheld():
+		_apply_screen_orientation()
 		return
 	# Keep the window's orientation ratio, but never request a desktop window taller or
 	# wider than the usable monitor area. Window mode and mobile rotation belong to the OS.
@@ -88,11 +269,35 @@ func set_orientation(landscape: bool) -> void:
 	save_progress()
 	apply_orientation()
 
-func mascot_enabled() -> bool:
-	return bool(settings.get("mascot", true))
+## In-Level orientation change: the Board geometry depends on the orientation, so the Level
+## restarts (a fresh Board generated for the new envelope). Endless keeps its run and replays the Round.
+## On a handheld the reload waits for the window to finish rotating, so the Level is generated and
+## laid out for the NEW viewport (not the old one).
+func change_orientation_and_restart(landscape: bool) -> void:
+	set_orientation(landscape)
+	await await_orientation_settled()
+	restart_level()
 
-func set_mascot(enabled: bool) -> void:
-	settings["mascot"] = enabled
+func mascot_enabled() -> bool:
+	return true
+
+func gyro_parallax_enabled() -> bool:
+	return bool(settings.get("gyro_parallax", true))
+
+func set_gyro_parallax_enabled(enabled: bool) -> void:
+	settings["gyro_parallax"] = enabled
+	var tilt_service = get_node_or_null("/root/DeviceTiltService")
+	if tilt_service != null:
+		tilt_service.set_enabled(enabled)
+	save_progress()
+
+# Ambient weather layers (AmbientLayer). On by default; saves from before the option have no key.
+func ambient_fx_enabled() -> bool:
+	return bool(settings.get("ambient_fx", true))
+
+func set_ambient_fx_enabled(enabled: bool) -> void:
+	settings["ambient_fx"] = enabled
+	ambient_fx_changed.emit(enabled)
 	save_progress()
 
 # Sound effects volume, 0..1. Saves from before the slider only had settings["sound"].
@@ -131,14 +336,36 @@ func set_locale(locale: String) -> void:
 	Localizer.current = locale
 	save_progress()
 
-func start_level(level_id) -> void:
+func start_level(level_id, with_loading: bool = true) -> void:
 	endless_run = null
 	current_level_id = str(level_id)
-	get_tree().change_scene_to_file("res://scenes/level.tscn")
+	if with_loading:
+		_show_loading("res://scenes/level.tscn", true)
+	else:
+		get_tree().change_scene_to_file("res://scenes/level.tscn")
 
-func start_endless() -> void:
+func start_endless(with_loading: bool = true) -> void:
 	endless_run = EndlessRun.new()
-	get_tree().change_scene_to_file("res://scenes/level.tscn")
+	if with_loading:
+		_show_loading("res://scenes/level.tscn", true)
+	else:
+		get_tree().change_scene_to_file("res://scenes/level.tscn")
+
+func _show_loading(target_scene: String, is_level: bool) -> void:
+	pending_loading_scene = target_scene
+	pending_loading_is_level = is_level
+	get_tree().change_scene_to_file("res://scenes/loading.tscn")
+
+# Collection screen hand-off: which card to highlight and where "back" goes
+# ("menu" or "levels"). Read by collection_screen.gd.
+var collection_highlight := ""
+var collection_return := "menu"
+
+func open_collection(highlight_id: String = "", return_to: String = "menu") -> void:
+	endless_run = null
+	collection_highlight = highlight_id
+	collection_return = return_to
+	get_tree().change_scene_to_file("res://scenes/collection.tscn")
 
 func restart_level() -> void:
 	get_tree().reload_current_scene()
@@ -147,7 +374,12 @@ func go_to_menu() -> void:
 	endless_run = null
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
+# Hero Card won by the last complete_level call ({"id","hero","art","level"}), or {} when
+# none was granted. The reveal overlay reads it; Endless never calls complete_level.
+var last_hero_card: Dictionary = {}
+
 func complete_level(stars: int, rewards: Array) -> Array:
 	var granted := progress.record_victory(current_level_id, stars, rewards)
+	last_hero_card = progress.grant_hero_card(current_level_id, stars, LevelLoader.hero_card_for_level(current_level_id))
 	save_progress()
 	return granted

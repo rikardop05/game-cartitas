@@ -7,23 +7,24 @@ extends RefCounted
 # running game with autoloads).
 
 const HEROES := ["cat", "wolf_ranger", "boar", "mouse", "owl", "frog", "knight", "bunny", "wolf_knight"]
-# Levels 12-15 heroes. L15 closes the campaign with the wolf knight; the new portraits do
-# not join the Endless rotation (it keeps its 9-hero cycle).
+# Campaign overrides fill gaps left by the original 9-hero rotation. Whale and duck join the
+# campaign at L10/L11; the Endless mode keeps its original 9-hero cycle.
 const CAMPAIGN_OVERRIDES := {
+	"10": "whale",
+	"11": "duck",
 	"12": "cat_mage",
 	"13": "rhino",
 	"14": "sacer",
 	"15": "wolf_knight",
 }
-const FALLBACK_HERO := "menu_wolf"
+const FALLBACK_HERO := "wolf_knight"
 const DEFAULT_HERO := FALLBACK_HERO
 const BUNNY_LEVEL := 8
 # 2:3 full-body portraits (the old NPC mascot box was 46x55).
 const BASE_SIZE := Vector2(96.0, 144.0)
 const HERO_DIR := "res://assets/ui/heroes/%s.png"
 
-# Extra delivered sets for board types that are not part of the 9-hero Endless rotation
-# (they have no base portrait yet). Their expressions are ready for when a Level uses them.
+# Additional campaign heroes with delivered sets, excluded from the 9-hero Endless rotation.
 const EXTRA_HEROES := ["whale", "duck"]
 const EXPRESSION_FILES := ["thinking", "sequence", "bad_choice", "defeat"]
 
@@ -123,46 +124,46 @@ const EXPRESSIONS := {
 # foot line across moods (the base portraits have no transparent margin: bbox = full image).
 const EXPRESSION_BOUNDS := {
 	"cat": [
-		Rect2i(1, 5, 364, 611),
-		Rect2i(0, 6, 366, 610),
-		Rect2i(9, 6, 366, 611),
-		Rect2i(14, 6, 389, 612),
+		Rect2i(1, 7, 470, 787),
+		Rect2i(3, 8, 473, 786),
+		Rect2i(12, 8, 479, 787),
+		Rect2i(2, 8, 496, 788),
 	],
 	"wolf_ranger": [
-		Rect2i(9, 3, 342, 636),
-		Rect2i(4, 3, 337, 636),
-		Rect2i(2, 2, 357, 637),
-		Rect2i(5, 3, 383, 636),
+		Rect2i(15, 2, 440, 820),
+		Rect2i(4, 4, 493, 818),
+		Rect2i(3, 3, 459, 819),
+		Rect2i(6, 4, 433, 818),
 	],
 	"boar": [
-		Rect2i(9, 3, 477, 683),
-		Rect2i(66, 5, 501, 690),
-		Rect2i(7, 11, 480, 688),
-		Rect2i(35, 21, 538, 683),
+		Rect2i(8, 2, 420, 608),
+		Rect2i(44, 4, 441, 607),
+		Rect2i(6, 10, 422, 605),
+		Rect2i(30, 19, 474, 600),
 	],
 	"mouse": [
-		Rect2i(6, 49, 387, 541),
-		Rect2i(17, 0, 359, 540),
-		Rect2i(27, 41, 349, 544),
-		Rect2i(10, 58, 392, 543),
+		Rect2i(11, 29, 498, 698),
+		Rect2i(43, 56, 464, 696),
+		Rect2i(50, 70, 451, 700),
+		Rect2i(9, 52, 505, 698),
 	],
 	"owl": [
-		Rect2i(6, 2, 341, 579),
-		Rect2i(11, 10, 368, 578),
-		Rect2i(11, 2, 359, 578),
-		Rect2i(5, 3, 409, 578),
+		Rect2i(27, 2, 443, 747),
+		Rect2i(6, 2, 468, 747),
+		Rect2i(4, 2, 424, 747),
+		Rect2i(12, 2, 532, 747),
 	],
 	"frog": [
-		Rect2i(2, 11, 458, 612),
-		Rect2i(8, 2, 546, 664),
-		Rect2i(3, 26, 485, 635),
-		Rect2i(5, 2, 508, 609),
+		Rect2i(4, 1, 462, 553),
+		Rect2i(2, 24, 441, 576),
+		Rect2i(6, 3, 496, 602),
+		Rect2i(2, 2, 448, 603),
 	],
 	"knight": [
-		Rect2i(6, 9, 315, 616),
-		Rect2i(69, 4, 331, 616),
-		Rect2i(63, 10, 317, 615),
-		Rect2i(45, 4, 327, 615),
+		Rect2i(11, 11, 412, 807),
+		Rect2i(181, 4, 431, 806),
+		Rect2i(64, 13, 414, 804),
+		Rect2i(31, 4, 427, 805),
 	],
 	"bunny": [
 		Rect2i(0, 0, 940, 1518),
@@ -171,42 +172,49 @@ const EXPRESSION_BOUNDS := {
 		Rect2i(0, 0, 1012, 1506),
 	],
 	"wolf_knight": [
-		Rect2i(3, 19, 467, 694),
-		Rect2i(16, 9, 584, 704),
-		Rect2i(59, 16, 486, 694),
-		Rect2i(24, 38, 486, 675),
+		Rect2i(13, 15, 411, 612),
+		Rect2i(7, 8, 514, 619),
+		Rect2i(42, 14, 427, 610),
+		Rect2i(21, 34, 427, 593),
 	],
 	"cat_mage": [
-		Rect2i(9, 4, 347, 606),
-		Rect2i(0, 1, 461, 796),
-		Rect2i(0, 4, 319, 602),
-		Rect2i(0, 3, 382, 605),
+		Rect2i(12, 5, 447, 781),
+		Rect2i(53, 5, 438, 779),
+		Rect2i(9, 6, 413, 774),
+		Rect2i(3, 3, 492, 781),
 	],
 	"rhino": [
-		Rect2i(9, 5, 504, 695),
-		Rect2i(15, 6, 529, 694),
-		Rect2i(25, 6, 504, 695),
-		Rect2i(25, 9, 479, 690),
+		Rect2i(9, 4, 452, 627),
+		Rect2i(17, 5, 475, 625),
+		Rect2i(19, 8, 432, 621),
+		Rect2i(22, 5, 454, 626),
 	],
 	"sacer": [
-		Rect2i(0, 1, 394, 905),
-		Rect2i(0, 1, 394, 903),
-		Rect2i(0, 0, 371, 904),
-		Rect2i(0, 0, 397, 899),
+		Rect2i(0, 0, 303, 689),
+		Rect2i(0, 0, 300, 693),
+		Rect2i(0, 0, 302, 691),
+		Rect2i(0, 0, 284, 692),
 	],
 	"whale": [
-		Rect2i(3, 9, 474, 689),
-		Rect2i(27, 2, 572, 702),
-		Rect2i(7, 2, 482, 687),
-		Rect2i(5, 2, 515, 696),
+		Rect2i(4, 2, 453, 612),
+		Rect2i(3, 2, 423, 617),
+		Rect2i(4, 2, 503, 617),
+		Rect2i(5, 2, 423, 604),
 	],
 	"duck": [
-		Rect2i(4, 10, 447, 703),
-		Rect2i(83, 2, 503, 701),
-		Rect2i(13, 2, 459, 702),
-		Rect2i(40, 2, 482, 696),
+		Rect2i(23, 2, 424, 612),
+		Rect2i(11, 2, 404, 617),
+		Rect2i(10, 2, 443, 616),
+		Rect2i(3, 9, 394, 618),
 	],
 }
+
+# Per-hero framing in the Mascot box. By default every hero stands as tall as the box (the visible
+# alpha box of each expression is scaled to the box height and keeps the foot line), whatever the
+# aspect of its base portrait: squat heroes (frog, wolf_knight, mouse, owl) used to be fitted by
+# width and stood ~20% lower than the tall ones. Optional per-hero tuning, as fractions of the box:
+#   "height": visible height / box height (default 1.0); "dx": horizontal shift / box width.
+const FRAMING := {}
 
 # Moods mirror Mascot.Mood: IDLE=0, HAPPY=1, WORRIED=2, SAD=3.
 const BUNNY_FRAMES := {
@@ -238,8 +246,8 @@ static func hero_for(level_id: String, endless_round: int = 0) -> String:
 static func bunny_expression_for(mood: int) -> String:
 	return str(BUNNY_FRAMES.get(mood, BUNNY_FRAMES[0]))
 
-# Every hero id the Mascot may be set to: the 9 campaign/Endless heroes, the L12-15
-# overrides, the fallback and the extra board-type sets (whale/duck).
+# Every hero id the Mascot may be set to: the 9 original campaign/Endless heroes and
+# the campaign overrides, including whale and duck at L10/L11.
 static func is_known_hero(hero_id: String) -> bool:
 	var id := str(hero_id)
 	return HEROES.has(id) or id == FALLBACK_HERO or EXTRA_HEROES.has(id) or CAMPAIGN_OVERRIDES.values().has(id)
@@ -260,6 +268,11 @@ static func expression_bounds(hero_id: String, mood: int) -> Rect2i:
 	if bounds.is_empty():
 		return Rect2i()
 	return bounds[clampi(mood, 0, bounds.size() - 1)]
+
+# Framing of a hero in the Mascot box: {"height": fraction of the box height, "dx": fraction of its width}.
+static func framing(hero_id: String) -> Dictionary:
+	var data: Dictionary = FRAMING.get(str(hero_id), {})
+	return {"height": float(data.get("height", 1.0)), "dx": float(data.get("dx", 0.0))}
 
 static func defeat_character_file(hero_id: String) -> String:
 	return str(DEFEAT_ART_BY_HERO.get(hero_id, DEFEAT_FALLBACK_ART))

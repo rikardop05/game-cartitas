@@ -4,5 +4,6 @@
   "clearing_capacity": 7,
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf"],
   "time_thresholds": { "three_stars": 120, "two_stars": 205 },
-  "rewards": [{ "type": "undo", "quantity": 1 }]
+  "rewards": [{ "type": "undo", "quantity": 1 }],
+  "hero_card": { "id": "l05_owl", "hero": "owl", "art": "card_l05_owl", "bg": "arcane" }
 }

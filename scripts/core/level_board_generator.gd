@@ -18,19 +18,50 @@ extends RefCounted
 const SYMBOL_SEED_MIX := 0x2545F491
 const SYMBOL_SEED_ADD := 0x1B873593
 const CLEARING_CAPACITY := 7
+## Landscape frame coverage: valid boards covering at least FILL_GATE of the frame on both axes are
+## taken at once; otherwise the best of the first FILL_TRIES valid boards.
+const FILL_GATE := 0.93
+const FILL_TRIES := 6
+const FILL_TRIES_SMALL := 30
+## Largest empty rectangle allowed in the frame, as a share of the frame (no big holes).
+const HOLE_MAX := 0.12
+## Share of the derived card a board may lose to span steering before the plain growth is tried.
+const CARD_SHORTFALL_MAX := 0.02
+const SMALL_BOARD_CARDS := 60
+## A handful of cards (L1) is the hardest to spread without holes and the cheapest to retry (~7 ms).
+const TINY_BOARD_CARDS := 20
+const FILL_TRIES_TINY := 90
+## Group hops (BoardSpread.refine) one generation may spend in total, and per tried board.
+const LONE_REACH := 0.45  # neighbour reach used while generating (the gate checks 0.5: a margin)
+const REFINE_STEPS := 1000
+const REFINE_STEPS_PER_TRY := 200
+const SPAN_ATTEMPTS := 20  # attempts with span steering before the plain growth takes over
+const FRAME_INSET := 4.0  # 2 * the renderer's BOARD_PAD
 
 # Returns {"cards", "metrics", "ok", "board_width", "board_height"}. Cards are
 # [{id, type, x, y, layer}] on the quarter-card lattice, cropped so the board touches
 # (0, 0); board_width/board_height are the occupied size. On failure only
 # {"cards": [], "metrics": {...status "failed"}, "ok": false}.
-# board_size (the UI's available board area) never changes the geometry, so one
-# seed gives the same board in every orientation; it only feeds the fit metrics.
+# The geometry (grid, layers, ratio) comes from the config, already derived from the Board's
+# envelope (LevelConfig.apply_envelope); board_size only feeds the fit metrics.
 static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) -> Dictionary:
 	var best: Dictionary = {}
 	var best_gap := INF
+	var frame := _fill_frame(config)
+	var best_fill: Dictionary = {}
+	var best_fill_value := -1.0
+	var fill_tries := 0
+	var span_ok := true
+	var baseline_card := 0.0  # best rendered card among the valid boards so far
+	var refine_budget := REFINE_STEPS  # group hops left for the whole generation (deterministic cost bound)
 	for attempt in config.max_attempts:
 		var seed_used := config.seed + attempt
-		var built := BoardPipeline.generate(config.build_spec(seed_used, symbol_seed_for(seed_used)))
+		var spec := config.build_spec(seed_used, symbol_seed_for(seed_used))
+		# Span steering is tried first; boards it cannot build (tiny bases) fall back to the plain growth.
+		# The first valid board is plain (the card size the grid renders at, a baseline); span steering
+		# follows only while it does not cost card size against that baseline.
+		spec.span = spec.span and span_ok and baseline_card > 0.0 and attempt < SPAN_ATTEMPTS
+		var built := BoardPipeline.generate(spec)
 		if not built.ok:
 			continue
 		var board := _export_board(built.cards, config.card_size)
@@ -42,6 +73,53 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) ->
 			continue
 		if not SolvabilityChecker.is_solvable(instantiate_level(config, cards, seed_used)):
 			continue
+		var spread_factor := Vector2.ONE
+		var hole := 0.0
+		var isolated := 0
+		if frame != Vector2.ZERO:
+			# Space the card groups over the whole frame (relations stay identical, so the
+			# solvability just checked still holds).
+			# The pile is spread to the frame at the card it renders at WITHOUT the spread (never smaller:
+			# a Level keeps the card size the plain pile gives and gets gaps instead), capped like the renderer.
+			var ref_card := minf(config.envelope.card_cap(), config.card_size * minf(frame.x / float(board["width"]), frame.y / float(board["height"])))
+			var target := frame * config.card_size / maxf(1.0, ref_card)
+			var original_cards := cards
+			var spread := BoardSpread.apply(cards, config.card_size, target)
+			var judged := _judge(spread["cards"], float(spread["width"]), float(spread["height"]), config, frame)
+			if cards.size() <= SMALL_BOARD_CARDS:
+				# Sparse boards: groups on a regular grid spanning the frame, kept when it leaves fewer
+				# holes / lone cards than the monotone spread.
+				var grid := BoardSpread.layout_grid(cards, config.card_size, target)
+				if grid["cards"] != cards:
+					var grid_judged := _judge(grid["cards"], float(grid["width"]), float(grid["height"]), config, frame)
+					if _flaw(grid_judged) < _flaw(judged) - 0.005:
+						spread = grid
+						judged = grid_judged
+				# Still holes or lone cards: let the groups hop around the frame (bounded, deterministic budget).
+				var stats := BoardSpread.group_stats(cards, config.card_size) if refine_budget > 0 else Vector2.ZERO
+				var frame_cards := target.x * target.y / (config.card_size * config.card_size)
+				# Only boards made of several small groups can be redistributed; a blob cannot.
+				var promising := stats.x >= 5.0 and stats.y <= 0.25 * frame_cards
+				if promising and refine_budget > 0 and (float(judged["hole"]) > HOLE_MAX - 0.02 or int(judged["isolated"]) > 0):
+					var steps := mini(REFINE_STEPS_PER_TRY, refine_budget)
+					var refined := BoardSpread.refine(spread["cards"], config.card_size, target, steps, HOLE_MAX - 0.04)
+					refine_budget -= maxi(1, int(refined.get("steps", steps)))
+					if refined["cards"] != spread["cards"]:
+						var refined_judged := _judge(refined["cards"], float(refined["width"]), float(refined["height"]), config, frame)
+						if _flaw(refined_judged) < _flaw(judged) - 0.002:
+							spread = refined
+							judged = refined_judged
+			cards = spread["cards"]
+			board["cards"] = cards
+			board["width"] = float(spread["width"])
+			board["height"] = float(spread["height"])
+			spread_factor = spread["factor"]
+			if spread["cards"] != original_cards:
+				# Re-laid-out boards leave the base lattice even when their box keeps its size: a factor
+				# of exactly 1 would claim they are still on it.
+				spread_factor = spread_factor.max(Vector2(1.001, 1.001))
+			hole =float(judged["hole"])
+			isolated = int(judged["isolated"])
 		var result := {
 			"cards": cards,
 			"metrics": _metrics(config, built.metrics, board, attempt + 1, seed_used, free_ratio, in_band, board_size),
@@ -50,11 +128,40 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) ->
 			"board_height": float(board["height"]),
 		}
 		if in_band:
-			return result
+			if frame == Vector2.ZERO:
+				return result
+			# Landscape: the pile must cover the Board frame on both axes (no empty band). Keep
+			# the best covering board and stop at the first one that covers enough, or after
+			# FILL_TRIES valid boards (never fails: the best covering board is returned).
+			var fill := _frame_fill(float(board["width"]), float(board["height"]), config.card_size, frame, config.envelope.card_cap())
+			# The pile must also render at the card the derivation promised (spanning the whole grid can
+			# shrink it): a shortfall turns span steering off for the next tries (plain growth).
+			var rendered := minf(config.envelope.card_cap(), config.card_size * minf(frame.x / float(board["width"]), frame.y / float(board["height"])))
+			var shortfall := maxf(0.0, (baseline_card - rendered) / baseline_card) if baseline_card > 0.0 else 0.0
+			baseline_card = maxf(baseline_card, rendered)
+			result["metrics"]["frame_fill"] = fill
+			result["metrics"]["largest_hole"] = hole
+			result["metrics"]["isolated_cards"] = isolated
+			result["metrics"]["spread_factor"] = spread_factor
+			if shortfall > CARD_SHORTFALL_MAX:
+				span_ok = false
+			elif fill >= FILL_GATE and hole <= HOLE_MAX and isolated == 0:
+				return result
+			fill_tries += 1
+			var quality := fill - 2.0 * hole - 4.0 * shortfall - 0.1 * float(isolated)  # higher is better
+			if quality > best_fill_value:
+				best_fill_value = quality
+				best_fill = result
+			# Small boards are cheap to retry: they get more tries than the 100+ card ones.
+			if fill_tries >= (FILL_TRIES_TINY if cards.size() <= TINY_BOARD_CARDS else (FILL_TRIES_SMALL if cards.size() <= SMALL_BOARD_CARDS else FILL_TRIES)):
+				return best_fill
+			continue
 		# Solvable but outside the free_ratio band: keep as the fallback (never an
 		# unsolvable board), flagged by free_ratio_ok=false.
 		best = result
 		best_gap = gap
+	if not best_fill.is_empty():
+		return best_fill
 	if not best.is_empty():
 		return best
 	push_warning("difficulty %d: no solvable board within %d attempts" % [config.difficulty, config.max_attempts])
@@ -63,6 +170,42 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) ->
 		"metrics": {"status": "failed", "attempts": config.max_attempts, "difficulty": config.difficulty},
 		"ok": false,
 	}
+
+# Inner area the renderer fits the pile into (container - 2 * BOARD_PAD) for a landscape envelope;
+# Vector2.ZERO = no frame check (portrait or no envelope).
+static func _fill_frame(config: LevelConfig) -> Vector2:
+	if config.envelope == null or not config.envelope.is_valid() or not BoardEnvelope.fill_enabled:
+		return Vector2.ZERO
+	# Snapped size: an envelope 1 px bigger must give the very same board (same signature).
+	return config.envelope.snapped_size() - Vector2(FRAME_INSET, FRAME_INSET)
+
+# Share of the frame the pile covers on its LESS covered axis once the renderer fits it (uniform
+# scale, card capped at MAX_BOARD_CARD_PX). 1.0 = the pile spans the frame on both axes.
+static func _frame_fill(width: float, height: float, card: float, frame: Vector2, cap: float) -> float:
+	if width <= 0.0 or height <= 0.0 or card <= 0.0:
+		return 1.0
+	var fit := minf(frame.x / width, frame.y / height)
+	# The card never renders above the cap: a small pile then covers less than the frame and the
+	# generator keeps looking for (or spreads to) one that covers it.
+	fit = minf(fit, cap / card)
+	return minf(width * fit / frame.x, height * fit / frame.y)
+
+# Holes of a laid-out pile as the renderer shows it: the pile centred in the frame at the card it
+# renders at (capped), largest empty rectangle as a share of the FRAME, and the lone cards.
+static func _judge(cards: Array, width: float, height: float, config: LevelConfig, frame: Vector2) -> Dictionary:
+	var card := config.card_size
+	if cards.is_empty() or width <= 0.0 or height <= 0.0:
+		return {"hole": 0.0, "isolated": 0}
+	var scale := minf(minf(frame.x / width, frame.y / height), config.envelope.card_cap() / card)
+	var domain_size := frame / scale
+	var domain := Rect2(-(domain_size - Vector2(width, height)) * 0.5, domain_size)
+	return {
+		"hole": BoardSpread.frame_hole(cards, card, domain),
+		"isolated": BoardSpread.isolated_cards(cards, card, LONE_REACH),
+	}
+
+static func _flaw(judged: Dictionary) -> float:
+	return float(judged["hole"]) + 0.1 * float(judged["isolated"])
 
 static func symbol_seed_for(seed_used: int) -> int:
 	return (seed_used * SYMBOL_SEED_MIX + SYMBOL_SEED_ADD) & 0x7FFFFFFF
@@ -232,11 +375,22 @@ static func _metrics(config: LevelConfig, pipeline_metrics: Dictionary, board: D
 	m["base_card_count"] = int(pipeline_metrics.get("base_card_count", 0))
 	# The delivered board is the occupied box, so the fit flags describe the real
 	# board (not the largest board the profile allows).
-	m["min_card_px_portrait"] = config.envelope_card_size(LevelConfig.PORTRAIT_BOARD_ENVELOPE, size)
-	m["min_card_px_landscape"] = config.envelope_card_size(LevelConfig.LANDSCAPE_BOARD_ENVELOPE, size)
+	m["min_card_px_portrait"] = config.envelope_card_size(LevelConfig.canonical_portrait_envelope(), size)
+	m["min_card_px_landscape"] = config.envelope_card_size(LevelConfig.canonical_landscape_envelope(), size)
 	m["fits_portrait"] = float(m["min_card_px_portrait"]) >= LevelConfig.MIN_CARD_SIZE_PX
 	m["fits_landscape"] = float(m["min_card_px_landscape"]) >= LevelConfig.MIN_CARD_SIZE_PX
 	if board_size.x > 0.0 and board_size.y > 0.0:
 		m["available_board_size"] = board_size
 		m["fit_scale"] = minf(board_size.x / size.x, board_size.y / size.y)
+	if config.envelope != null:
+		# Card size (design px) the delivered board gets in the envelope it was derived for.
+		var env_size := config.envelope.size
+		m["envelope_size"] = env_size
+		m["envelope_orientation"] = config.envelope.orientation()
+		m["envelope_signature"] = config.envelope.signature()
+		m["envelope_card_px"] = config.envelope_card_size(env_size, size)
+		m["envelope_min_card_px"] = config.envelope.min_card_px
+		m["meets_min_card"] = float(m["envelope_card_px"]) >= config.envelope.min_card_px
+		m["geometry_feasible"] = bool(config.derived.get("feasible", true))
+		m["geometry_fallback"] = bool(config.derived.get("fallback", false))
 	return m

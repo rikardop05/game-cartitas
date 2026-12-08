@@ -132,13 +132,24 @@ These are deliberately **not** in the UNUSED table.
 | `assets/ui/kit/icon_accept.png` | Fallback slider handle only when `assets/ui/kit/v2/Regulagem_botton.png` is missing (`volume_row.gd:95-98`). Keep as fallback. |
 | `assets/ui/heroes/hero_bunny.png` | Conditional: campaign L8 uses expression frames + `bunny_rig.tscn`, but Endless rounds that draw bunny (round 8, 16, ...) load `hero_bunny` through `hero_%s` (`mascot.gd:380-398`, `hero_roster.gd:8`). Used. |
 | `assets/cards/card_*.png` (all 14 types) | Dynamic `card_%s.png`; all 14 `CardTypeRegistry.TYPES` resolve (`cat, mouse, boar, owl, wolf, duck, frog, whale, leaf, heart, gem, cat_mage, rhino, sacer`). Used. |
-| `assets/ui/heroes/hero_*.png` (15 files) | Dynamic `hero_%s.png` from `HeroRoster.HEROES`, `CAMPAIGN_OVERRIDES`, `FALLBACK_HERO` and `BUNNY_FRAMES`; every value resolves. Used. |
+| `assets/ui/heroes/hero_*.png` (18 files) | Dynamic `hero_%s.png` from `HeroRoster.HEROES`, `CAMPAIGN_OVERRIDES`, `FALLBACK_HERO` and `BUNNY_FRAMES`; every value resolves. Used. |
 | `assets/ui/heroes/bunny_rig/Layer 2,3,4,5,6,7,8,10,12,15.png`, `body.png`, `Cross.png` | All are `ext_resource` entries in `bunny_rig.tscn`, loaded by `Mascot.RIG_SCENE` (`mascot.gd:27,417`). Used. |
 | `assets/ui/backgrounds/level_07..15.png` and `level_07..15_portrait.png` (18 files) | Dynamic `level_%02d` + `_portrait`; all resolve for levels 7-15 and Endless 999. Used. |
 | `assets/ui/hud/stars_1.png`, `stars_2.png`, `stars_3.png`, `icon_stopwatch.png` | `hud_texture("stars_%d")` / `hud_texture("icon_stopwatch")` (`level_screen.gd:140,809,2925,3219`). Used. |
 | `assets/ui/icons/icon_power_hold.png`, `icon_power_undo.png`, `icon_power_refresh.png` | Dynamic `icon_power_%s.png` over `PowerManager.POWERS = ["hold", "undo", "refresh"]` (`level_screen.gd:1113`). Used. |
 | `assets/ui/defeat/defeat_archer.png`, `defeat_bunny.png`, `defeat_cat.png`, `defeat_sacer.png` plus `defeat_title_{pt,en}.png`, `defeat_retry_{pt,en}.png`, `defeat_quit_{pt,en}.png` | Per-hero map `HeroRoster.DEFEAT_ART_BY_HERO` + fallback, and locale maps in `level_screen.gd:159-162`. Used. |
 | `assets/ui/kit/v2/Configu.png`, `config_2.png`, `Layer 1.png`, `Layer 2.png`, `Layer 3.png`, `Continuar_.png`, `Iniciar).png`, `Opcoes_.png`, `sair_.png` | Locale-keyed maps: settings title/options/menu/end-panel plates (`level_screen.gd:60,152-154,1797`; `main_menu.gd:14-18,57-58,65-67,870`). Used. |
+
+## Replaced assets (2026-12, asset swap)
+
+| Path | Change |
+| --- | --- |
+| `assets/ui/loading/frog_sheet.png` (+ `.import`) | **Removed.** Nothing else referenced it (`loading_screen.gd` now reads the sheets below). |
+| `assets/ui/loading/loading_sheet.png`, `loading_sheet2.png` | **New** (from `Loading.gif`, `Loading2.gif`): 6-frame RGBA strips at 10 fps (332x537 per frame); lossy WebP (`compress/mode=1`, `lossy_quality=0.85`). |
+| `assets/ui/loading/font/PirataOne-Regular.ttf` (+ `OFL.txt`) | **New** (Google Fonts, SIL OFL 1.1; chosen over UnifrakturMaguntia and Grenze Gotisch for legibility: straight L, plain C, separate dots, full pt accents): blackletter of the localized "Loading..." / "Carregando..." Label, which replaced the English-only baked `loading_text.png` (removed). |
+| `assets/ui/loading/loading_bg_tavern.png`, `loading_bg_council.png` | Used: they rotate behind the animated character (`LoadingScreen.USE_PAINTED_BACKGROUND = true`). |
+| `assets/ui/map/world_map.png` | **Replaced** by `Wmap_.png` (1920x1080); same path/importer settings. |
+| `assets/ui/heroes/expressions/<id>/{thinking,sequence,bad_choice,defeat}.png` | **Replaced** for cat, wolf_ranger, boar, mouse, owl, frog, knight, wolf_knight, cat_mage, rhino, sacer, whale, duck (13 of 14 heroes). `bunny` unchanged. `EXPRESSION_BOUNDS` (`hero_roster.gd`) recomputed. The `hero_<id>.png` base portraits were **not** replaced (they are the framing reference that fixes the on-screen size). |
 
 ## Total recoverable
 
@@ -214,3 +225,19 @@ regenerados, não contam como asset).
 - Candidatos seguros para uma limpeza futura: **`icon_minus.png` + `icon_plus.png`** (411 B).
 - Nenhum outro asset ficou órfão por causa do mapa, da rotação de fundos, da vitória/derrota, da prancha do relógio, da seta dourada, do ícone do app ou da rotação de músicas.
 - Não apagar nada até a verificação do orquestrador.
+
+## Pendentes — Hero Cards (2026-11-26, arte ainda não entregue)
+
+Spec: `docs/spec-hero-cards.md`. Pasta criada: `assets/ui/hero_cards/` (só README; nenhum PNG falso). Enquanto faltam, `HeroCardArt` usa o retrato `hero_<id>.png` como placeholder. Faltam:
+
+- 15 ilustrações 2:3 (sugestão 768×1152): `card_l01_cat`, `card_l02_wolf_ranger`, `card_l03_boar`, `card_l04_mouse`, `card_l05_owl`, `card_l06_frog`, `card_l07_knight`, `card_l08_bunny`, `card_l09_wolf_knight`, `card_l10_whale`, `card_l11_duck`, `card_l12_cat_mage`, `card_l13_rhino`, `card_l14_sacer`, `card_l15_finale` (cena final: wolf_knight + outros heróis).
+- `hero_card_frame.png` (moldura), `hero_card_back.png` (verso) e `hero_card_new_badge.png` (selo "Novo").
+- Ícone do botão da Coleção no menu: hoje provisório com assets existentes (ver abaixo); ícone dedicado pendente.
+- Placa pintada **"Ver coleção" / "View collection"** (pt/en, estilo kit v2, como `Continuar_.png`) para o botão secundário da tela de revelação; hoje é um botão de pedra escura com borda dourada desenhado em código (`scripts/ui/hero_card_reveal.gd`).
+- Quando chegarem, não são órfãos: são carregados por `scripts/ui/hero_card_art.gd` via `hero_card.art` dos JSONs de `levels/`.
+- **Botão da Coleção no menu (provisório):** usa assets já existentes, sem arte nova: moldura de pedra `assets/ui/kit/v2/card_available_frame.png` + retrato `assets/ui/heroes/hero_cat.png` (`main_menu.gd`, `_make_collection_button`), com ponto vermelho (código) enquanto houver carta não vista. **Pendente:** ícone dedicado (dourado, no estilo de `Config_Icon.png`/`interrog.png`) para substituir essa composição.
+- **Tela de Coleção:** fundo `assets/ui/menu_backgrounds/menu_bg_library.png` (já em uso pelo menu); moldura/selo "Novo"/silhueta têm fallback em código até chegarem `hero_card_frame.png`, `hero_card_new_badge.png` e `hero_card_back.png`.
+
+## Pendentes — Layout de retrato (2026-12-03)
+
+Spec: `docs/spec-portrait-board.md`, seção 4. A **aba da Reserve recolhida** (retrato) é desenhada em código com assets existentes: pílula `assets/ui/kit/pill.png` (9-patch) + um glifo de carta desenhado com `StyleBoxFlat` + contador "xN" (`scripts/ui/level_screen.gd`, `_build_reserve_tab`). **Pendente (arte):** aba da Reserve pintada no estilo kit v2 (≈132×20 px de design, 3× para a fonte; 9-patch horizontal, com uma alça/seta indicando "deslizar para cima") e um ícone de pilha de cartas (≈24×24) para o contador. Quando chegarem, substituem a pílula e o glifo sem mudar o layout.

@@ -1,6 +1,10 @@
 class_name BoardPipeline
 extends RefCounted
 
+# EXPERIMENTAL / OFF: the `dense` mode (BoardSpec.dense, _place_dense_layer) stacks upper layers on
+# shifted full-card lattices. BoardEnvelope.DENSE_ENABLED is false, so no Level uses it; it did not
+# converge (L9-L15 stayed under 44 px and several boards stopped generating). Kept for future work.
+
 # Builds a classic tile-stacking board: the connected base layer (layer 0) fills a
 # full-card lattice, and the upper layers are scattered over it on a QUARTER-card
 # lattice, like the front cards of a shuffled pile. Every card stores its position in
@@ -42,6 +46,7 @@ const NEIGHBOR_WEIGHT := 1.5
 const ASPECT_WEIGHT := 2.0
 const ASPECT_TARGET := 1.6
 const CENTER_WEIGHT := 1.0
+const SPAN_WEIGHT := 30.0
 const JITTER_WEIGHT := 2.5
 const BUDGET_FLOOR := 2000
 const BUDGET_PER_CARD := 200
@@ -88,6 +93,15 @@ const SCATTER_NEW_COVER := 6.0  # per lower card newly blocked: keeps cards free
 const SCATTER_DOUBLE_COVER := -2.0  # per lower card another card of the layer already blocks (a bonus: stacks close up instead of burying the rest)
 const SCATTER_NOISE := 1.5
 const SCATTER_RELAX := [1.0, 0.5, 0.2, 0.0]  # spread-cost scale tried in turn until the layer fits
+# Dense stacking: layer n sits on the full-card lattice shifted by DENSE_OFFSETS[n] quarter cards
+# from the base lattice (diamond, then diagonal, ...), so same-layer cards never overlap whatever
+# subset is picked, every card rests on 2-4 cards of the layer below (>= MIN_SUPPORTS, <= 75%
+# hidden) and layers two apart never coincide.
+const DENSE_OFFSETS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(2, 2), Vector2i(1, 1), Vector2i(3, 3), Vector2i(2, 0), Vector2i(0, 2)]
+const DENSE_SUPPORT_WEIGHT := 1.0
+const DENSE_NEIGHBOR_WEIGHT := 1.6
+const DENSE_CENTER_WEIGHT := 0.12
+const DENSE_JITTER := 1.4
 const REGION_COLUMNS := 3
 const REGION_ROWS := 2
 const RUN_RATIO_MAX := 0.5  # share of upper cards allowed in a straight run (old generator: ~0.95)
@@ -103,6 +117,8 @@ const STARVED_FREE_SHARE := 0.07  # such a layer keeps at least this share of it
 # Base aspect (width / height) the growth steers toward and the band the base must land in.
 # These are the defaults; BoardSpec.aspect_target / aspect_min / aspect_max override them
 # (the shipped profiles ask for wide ~2:1 bases, see LevelConfig).
+var _span := false
+var _span_cells := Vector2i.ZERO
 var _aspect_target := ASPECT_TARGET
 var _aspect_min := ASPECT_MIN
 var _aspect_max := ASPECT_MAX
@@ -177,6 +193,8 @@ func _generate(spec: BoardSpec) -> BoardBuildResult:
 	# Even coordinates keep the base lattice flush with the board's left/top edge,
 	# so a board exactly N cards wide really holds N columns.
 	var center := Vector2i((cells_x / 2) - ((cells_x / 2) % 2), (cells_y / 2) - ((cells_y / 2) % 2))
+	_span = spec.span
+	_span_cells = Vector2i(cells_x, cells_y)
 	var targets_per_layer := _spec_layer_targets(spec)
 
 	var attempts := 0
@@ -236,6 +254,8 @@ func _generate(spec: BoardSpec) -> BoardBuildResult:
 		if is_layer_failure:
 			result.error_code = BoardBuildResult.ErrorCode.UPPER_LAYER_REJECTED
 			result.error_message = "no candidate passed the layer/support gates in %d attempts" % attempts
+			if best_failure_kind == "build" and best_growth_error != "":
+				result.error_message += " (first build failure: %s)" % best_growth_error
 		else:
 			result.error_code = BoardBuildResult.ErrorCode.COMPACTNESS_REJECTED
 			result.error_message = "no candidate passed the compactness gates in %d attempts" % attempts
@@ -264,7 +284,9 @@ func _build_layers(spec: BoardSpec, seed: int, layer_targets: Array, step_x: flo
 	# Free-card reserve: a few cards of each big layer stay clear of every card above
 	# them, spread over the layer, so no layer is buried completely.
 	var reserved: Array[Vector2i] = []
-	var reserve_layers := not _is_minimum_pyramid(spec)
+	# Dense stacking keeps no per-layer reserve: a kept-free card blocks ~4 lattice slots above it,
+	# and the free cards of a dense board are its top layer (the free_ratio gate still applies).
+	var reserve_layers := not _is_minimum_pyramid(spec) and not spec.dense
 	if reserve_layers and layer_targets.size() > 1:
 		reserved.append_array(_pick_reserved(cards, seed, 0))
 
@@ -272,7 +294,7 @@ func _build_layers(spec: BoardSpec, seed: int, layer_targets: Array, step_x: flo
 		var target := int(layer_targets[layer])
 		if not by_layer.has(layer - 1):
 			return {"ok": false, "cards": cards, "error": "missing lower layer %d" % (layer - 1)}
-		var placed := _place_upper_layer(by_layer[layer - 1], bounds, layer, target, seed, cards.size(), spec.card_size, reserved)
+		var placed := _place_upper_layer(by_layer[layer - 1], bounds, layer, target, seed, cards.size(), spec.card_size, reserved, spec.dense)
 		if not placed["ok"]:
 			return {"ok": false, "cards": cards, "error": "layer %d: %s" % [layer, placed["error"]]}
 		by_layer[layer] = placed["cards"]
@@ -346,7 +368,7 @@ func _build_minimum_pyramid_base(count: int, step_x: float, step_y: float, cells
 # position inside `bounds` that rests on at least MIN_SUPPORTS lower cards is a
 # candidate, and a seeded greedy picks the cheapest one `target` times. Scatter
 # costs are kept incrementally per candidate (the board has a few hundred of them).
-func _place_upper_layer(lower: Array, bounds: Rect2i, layer: int, target: int, seed: int, next_index: int, card_size: float, reserved: Array[Vector2i] = []) -> Dictionary:
+func _place_upper_layer(lower: Array, bounds: Rect2i, layer: int, target: int, seed: int, next_index: int, card_size: float, reserved: Array[Vector2i] = [], dense: bool = false) -> Dictionary:
 	var quarter := card_size / QUARTERS
 	var extent := Vector2(card_size, card_size)
 	var x0 := bounds.position.x
@@ -401,6 +423,9 @@ func _place_upper_layer(lower: Array, bounds: Rect2i, layer: int, target: int, s
 		region_of[ci] = ry * REGION_COLUMNS + rx
 		noise[ci] = _hash01(seed + layer * 7919, cx, cy) * SCATTER_NOISE
 
+	if dense:
+		return _place_dense_layer(candidates, supports, bounds, layer, target, seed, next_index, card_size, lower)
+
 	# A dense layer cannot always keep the full scatter spacing: the spread terms are
 	# relaxed step by step until the layer fits (the row / column penalty stays).
 	var placed: Array[Dictionary] = []
@@ -410,6 +435,62 @@ func _place_upper_layer(lower: Array, bounds: Rect2i, layer: int, target: int, s
 			break
 	if placed.size() < target:
 		return {"ok": false, "cards": placed, "error": "only %d/%d supported positions found" % [placed.size(), target]}
+	return {"ok": true, "cards": placed, "error": ""}
+
+# Dense stacking of one layer (see DENSE_OFFSETS): only the lattice positions of this layer's class
+# are candidates (already filtered by _place_upper_layer: >= MIN_SUPPORTS supports, <= 75% hidden,
+# never blocking a reserved card). Cards are picked by a seeded compact growth - supports and
+# lattice neighbours raise the score, distance to the middle lowers it - so every layer is a
+# connected blob over the one below, like a pyramid. No random coordinates.
+func _place_dense_layer(candidates: Array[int], supports: Array, bounds: Rect2i, layer: int, target: int, seed: int, next_index: int, card_size: float, lower: Array) -> Dictionary:
+	var quarter := card_size / QUARTERS
+	var x0 := bounds.position.x
+	var y0 := bounds.position.y
+	var ny := bounds.size.y - QUARTERS + 1
+	var offset := DENSE_OFFSETS[mini(layer, DENSE_OFFSETS.size() - 1)]
+	var pool: Array[int] = []
+	var sum := Vector2.ZERO
+	for ci in candidates:
+		var px := x0 + ci / ny
+		var py := y0 + ci % ny
+		if posmod(px - x0, QUARTERS) == offset.x and posmod(py - y0, QUARTERS) == offset.y:
+			pool.append(ci)
+			sum += Vector2(px, py)
+	if pool.size() < target:
+		return {"ok": false, "cards": [], "error": "only %d/%d dense positions found" % [pool.size(), target]}
+	var middle := sum / float(pool.size())
+	var selected := {}
+	var picked: Array[int] = []
+	while picked.size() < target:
+		var best := -1
+		var best_score := -INF
+		for ci in pool:
+			var cell := Vector2i(x0 + ci / ny, y0 + ci % ny)
+			if selected.has(cell):
+				continue
+			var neighbors := 0
+			for step in [Vector2i(QUARTERS, 0), Vector2i(-QUARTERS, 0), Vector2i(0, QUARTERS), Vector2i(0, -QUARTERS)]:
+				if selected.has(cell + step):
+					neighbors += 1
+			if not picked.is_empty() and neighbors == 0:
+				continue
+			var score := DENSE_SUPPORT_WEIGHT * float((supports[ci] as Array).size()) 				+ DENSE_NEIGHBOR_WEIGHT * float(neighbors) 				- DENSE_CENTER_WEIGHT * Vector2(cell).distance_to(middle) 				+ DENSE_JITTER * _hash01(seed + layer * 7919, cell.x, cell.y)
+			if score > best_score or (score == best_score and best >= 0 and _cell_less(cell, Vector2i(x0 + best / ny, y0 + best % ny))):
+				best_score = score
+				best = ci
+		if best < 0:
+			return {"ok": false, "cards": [], "error": "dense layer %d is not connected enough (%d/%d)" % [layer, picked.size(), target]}
+		picked.append(best)
+		selected[Vector2i(x0 + best / ny, y0 + best % ny)] = true
+	var placed: Array[Dictionary] = []
+	for ci in picked:
+		var cell := Vector2i(x0 + ci / ny, y0 + ci % ny)
+		var support_ids: Array[String] = []
+		for li in supports[ci]:
+			support_ids.append(str(lower[li]["id"]))
+		var card := _make_card(next_index + placed.size(), cell, quarter, quarter, layer)
+		card["support_ids"] = support_ids
+		placed.append(card)
 	return {"ok": true, "cards": placed, "error": ""}
 
 # One greedy scatter pass over the candidates (see _place_upper_layer). `relax`
@@ -502,14 +583,18 @@ func _evaluate_gates_full(cards: Array, spec: BoardSpec, step_x: float, step_y: 
 	if int(spatial["same_layer_overlaps"]) > 0 or (spec.layers > 1 and not bool(spatial["valid_layers"])):
 		rejections.append("layers")
 	var scatter := _scatter_metrics(cards)
-	if spec.layers > 1 and int(scatter["upper_cards"]) >= RUN_MIN_CARDS:
+	# Dense stacking lays each layer on a regular lattice: straight runs, one fractional offset per
+	# layer and a blob shape are the point of the mode, so the scatter-style gates do not apply
+	# (support, overlap, blocking and starved-layer gates still do).
+	var scatter_gates := spec.layers > 1 and not spec.dense
+	if scatter_gates and int(scatter["upper_cards"]) >= RUN_MIN_CARDS:
 		if float(scatter["run_ratio"]) > RUN_RATIO_MAX or int(scatter["longest_run"]) > RUN_LONGEST_MAX:
 			rejections.append("tidy")
-	if spec.layers > 1 and bool(scatter["samey"]):
+	if scatter_gates and bool(scatter["samey"]):
 		rejections.append("samey")
-	if spec.layers > 1 and bool(scatter["lopsided"]):
+	if scatter_gates and bool(scatter["lopsided"]):
 		rejections.append("lopsided")
-	if spec.layers > 1 and bool(spatial["starved_layer"]) and not _is_minimum_pyramid(spec):
+	if spec.layers > 1 and bool(spatial["starved_layer"]) and not _is_minimum_pyramid(spec) and not spec.dense:
 		rejections.append("starved")
 	var pass_ := rejections.is_empty()
 	var score := float(compact["score"]) if spec.layers <= 1 else (float(spatial["score"]) + float(compact["score"]) * 0.001)
@@ -890,7 +975,19 @@ func _candidate_score(cell: Vector2i, center: Vector2i, occupied: Dictionary, se
 	var neighbor_bonus := float(_occupied_neighbor_count(cell, occupied)) * NEIGHBOR_WEIGHT
 	var aspect_penalty := _aspect_penalty(cell, min_gx, max_gx, min_gy, max_gy, card_size) * ASPECT_WEIGHT
 	var centering := _centering_penalty(cell, center, min_gx, max_gx, min_gy, max_gy) * CENTER_WEIGHT
-	return jitter + neighbor_bonus - aspect_penalty - centering
+	return jitter + neighbor_bonus - aspect_penalty - centering - _span_penalty(cell, min_gx, max_gx, min_gy, max_gy)
+
+# Span steering: how far the occupied box would still be from the whole board area after adding
+# `cell` (a fraction of the area per axis, in half-card cells). Growth reaching for the sides keeps
+# the base covering the frame instead of a narrow blob.
+func _span_penalty(cell: Vector2i, min_gx: int, max_gx: int, min_gy: int, max_gy: int) -> float:
+	if not _span:
+		return 0.0
+	var width := float(maxi(max_gx, cell.x) - mini(min_gx, cell.x) + 1)
+	var height := float(maxi(max_gy, cell.y) - mini(min_gy, cell.y) + 1)
+	var missing_x := maxf(0.0, float(_span_cells.x) - width) / float(maxi(_span_cells.x, 1))
+	var missing_y := maxf(0.0, float(_span_cells.y) - height) / float(maxi(_span_cells.y, 1))
+	return (missing_x + missing_y) * SPAN_WEIGHT
 
 # Penalizes a candidate whose addition pushes the occupied bounding box aspect
 # away from the spec's aspect_target, so growth stays comfortably within the valid band.

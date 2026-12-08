@@ -1,0 +1,168 @@
+{
+ "texture": "res://assets/fx/ambient/leaves_autumn.png",
+ "hframes": 4,
+ "vframes": 2,
+ "frame_count": 7,
+ "cell_size": [
+  256,
+  256
+ ],
+ "anim_offset_min": 0.0,
+ "anim_offset_max": 0.8749,
+ "frames": [
+  {
+   "frame": 0,
+   "cell": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    5,
+    42,
+    246,
+    172
+   ],
+   "source": "leaves/autumn_01.png",
+   "source_bbox": [
+    13,
+    51,
+    246,
+    172
+   ]
+  },
+  {
+   "frame": 1,
+   "cell": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    262,
+    39,
+    244,
+    178
+   ],
+   "source": "leaves/autumn_02.png",
+   "source_bbox": [
+    15,
+    49,
+    244,
+    178
+   ]
+  },
+  {
+   "frame": 2,
+   "cell": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    517,
+    50,
+    246,
+    156
+   ],
+   "source": "leaves/autumn_03.png",
+   "source_bbox": [
+    13,
+    58,
+    246,
+    156
+   ]
+  },
+  {
+   "frame": 3,
+   "cell": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    774,
+    32,
+    244,
+    192
+   ],
+   "source": "leaves/autumn_04.png",
+   "source_bbox": [
+    14,
+    41,
+    244,
+    192
+   ]
+  },
+  {
+   "frame": 4,
+   "cell": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    4,
+    306,
+    248,
+    156
+   ],
+   "source": "leaves/autumn_05.png",
+   "source_bbox": [
+    11,
+    59,
+    248,
+    156
+   ]
+  },
+  {
+   "frame": 5,
+   "cell": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    261,
+    303,
+    246,
+    161
+   ],
+   "source": "leaves/autumn_06.png",
+   "source_bbox": [
+    13,
+    54,
+    246,
+    161
+   ]
+  },
+  {
+   "frame": 6,
+   "cell": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    516,
+    311,
+    248,
+    146
+   ],
+   "source": "leaves/autumn_07.png",
+   "source_bbox": [
+    13,
+    62,
+    248,
+    146
+   ]
+  }
+ ]
+}

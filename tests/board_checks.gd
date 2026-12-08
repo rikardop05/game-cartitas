@@ -239,7 +239,10 @@ static func problems(level: Dictionary) -> Array[String]:
 	var n := same_layer_overlaps(cards, card_size)
 	if n > 0:
 		out.append("%d same-layer overlaps" % n)
-	n = off_grid(cards, card_size)
+	# A spread board (landscape, BoardSpread) moves whole clusters by free amounts: its lattice holds
+	# inside each cluster, not across them. Overlap relations are what must stay unchanged.
+	var spread: Vector2 = (level.get("generation_metrics", {}) as Dictionary).get("spread_factor", Vector2.ONE)
+	n = 0 if not spread.is_equal_approx(Vector2.ONE) else off_grid(cards, card_size)
 	if n > 0:
 		out.append("%d cards off the base lattice / upper quarter-card lattice" % n)
 	var bad := unsupported(cards, card_size)

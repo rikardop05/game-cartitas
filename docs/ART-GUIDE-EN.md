@@ -59,7 +59,8 @@ Level map (used by the level screen):
 | 7 | `hero_knight.png` |
 | 8 | `hero_bunny.png` |
 | 9 | `hero_wolf_knight.png` |
-| 10 / 11 | fallback (`hero_menu_wolf.png` keeps the menu hero) |
+| 10 | `hero_whale.png` (whale captain) |
+| 11 | `hero_duck.png` (pelican detective) |
 
 Level 8 (bunny) also has four expression variants, same size and framing as `hero_bunny.png`:
 
@@ -70,7 +71,7 @@ Level 8 (bunny) also has four expression variants, same size and framing as `her
 | `hero_bunny_bad_choice.png` | wrong choice |
 | `hero_bunny_defeat.png` | loss |
 
-The menu hero is `assets/ui/heroes/hero_menu_wolf.png` (rear-view wolf knight). The game logo is `assets/ui/branding/logo_claw_and_crown.png` (transparent, 1748×866).
+The painted menu backgrounds carry their own characters; the menu has no separate hero portrait.
 
 The bunny also has a rigged idle: `assets/ui/heroes/bunny_rig/bunny_rig.tscn` (2D skeleton + `AnimationPlayer`, autoplay `Idle`, 4 s, layered `Polygon2D` body parts in `bunny_rig/`). It plays where the bunny is the mascot (L8 idle and the Endless rounds) and hides while one of the four painted expression frames is showing.
 
@@ -113,6 +114,35 @@ The v1 `panel_board_frame.png` and `panel_menu_board.png` were removed on 2026-1
 | `assets/ui/kit/v2/sair_.png` | 1133×326 | "Sair" menu plate (v2; replaces the removed `assets/ui/branding/btn_menu_sair.png`) |
 
 The current menu plates are painted v2 art: draw them at any scale with linear filtering and mipmaps. The old 64×32 pixel-art `assets/ui/branding/btn_menu_*.png` buttons were removed on 2026-11-02. Keep the game logo (`assets/ui/branding/logo_claw_and_crown.png`) separate from the plates.
+
+## 3h. Hero Cards (collection)
+
+3-star reward per Level: 15 collectible illustrations in `assets/ui/hero_cards/`. Spec: `docs/spec-hero-cards.md`. Until a file exists the game falls back to the `hero_<id>.png` portrait as a placeholder (swap by file only).
+
+- **2:3 ratio**, suggested **768×1152 px**, PNG, same painted style as the heroes; the hero is the centre of the composition with its own backdrop (may be opaque; the frame covers the edges — leave ~6% safe margin).
+- Name: `card_<id>.png`, where `<id>` is `hero_card.id` in the Level JSON.
+
+| Level | File | Hero |
+|-------|------|------|
+| 1 | `card_l01_cat.png` | cat |
+| 2 | `card_l02_wolf_ranger.png` | wolf_ranger |
+| 3 | `card_l03_boar.png` | boar |
+| 4 | `card_l04_mouse.png` | mouse |
+| 5 | `card_l05_owl.png` | owl |
+| 6 | `card_l06_frog.png` | frog |
+| 7 | `card_l07_knight.png` | knight |
+| 8 | `card_l08_bunny.png` | bunny |
+| 9 | `card_l09_wolf_knight.png` | wolf_knight |
+| 10 | `card_l10_whale.png` | whale |
+| 11 | `card_l11_duck.png` | duck |
+| 12 | `card_l12_cat_mage.png` | cat_mage |
+| 13 | `card_l13_rhino.png` | rhino |
+| 14 | `card_l14_sacer.png` | sacer |
+| 15 | `card_l15_finale.png` | wolf_knight + other heroes |
+
+- **L15 is the special final scene**: `wolf_knight` together with the other heroes (visually distinct from the L9 card).
+- **Frame** `hero_card_frame.png` (2:3, e.g. 768×1152, transparent centre), **back** `hero_card_back.png` (2:3, also used for locked slots without art) and **"New" badge** `hero_card_new_badge.png` (~256×256, transparent, no text — the label comes from the Localizer).
+- No painted text in the illustrations: name and lore come from the game (en/pt).
 
 ## 4. Palette
 

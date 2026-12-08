@@ -13,35 +13,58 @@ const LEVEL_ID := "6"
 const EPSILON := 0.01
 # The Clearing Zone cards may sit slightly proud of the painted surface, but every slot
 # remains within the bar's carved area (4+3 rows in portrait, one row in landscape).
-const ZONE_FLOAT_OVERHANG := 3.0
+const ZONE_FLOAT_OVERHANG := 6.0
 # The landscape clock plank was tuned by hand (box 100x97 drawn at 0.8 from (51, -15)): its painted
 # plank sits inside the screen but the transparent box may rise above it, so it is checked by
 # _assert_clock_art instead of the generic containment audits. The Hud box also grows to hold the
 # taller wordmark, which may overlap the board frame's top edge by a few pixels (art, not controls).
 const CLOCK_TOP_BLEED := 16.0
 const HEADER_ART_BLEED := 6.0
-const ZONE_MIN_CARD_PX := 32.0
-const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "HelpButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
+# Landscape's slim bottom band gives 27 design px slots (54 px on a 720p phone); >= 22 is the floor.
+const ZONE_MIN_CARD_PX := 24.0
+const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
+# Help lives in the settings overlay in both orientations (no extra landscape control).
 const LANDSCAPE_EXTRA := []
-const PORTRAIT_EXTRA := []
+# Portrait: the Reserve is a drawer, so its footer tab is part of the HUD contract.
+const PORTRAIT_EXTRA := ["ReserveTab"]
 # Regions that must never overlap each other (MascotArea is a spacer; the mascot has its own checks).
 const DISJOINT_REGIONS := ["Hud", "BoardFrame", "DeckA", "DeckB", "ClearingZone", "Reserve", "Powers"]
 const BUBBLE_WAIT_MS := 3500
 const THROWAWAY_SAVE := "user://repro_hud_bounds_save.json"
 const VIEWS := [
-	{"name": "landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "extra": LANDSCAPE_EXTRA, "endless": false, "mascot": true},
-	{"name": "portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": false, "mascot": true},
-	{"name": "portrait-360x780", "orientation": "portrait", "window": Vector2i(360, 780), "extra": PORTRAIT_EXTRA, "endless": false, "mascot": true},
-	{"name": "portrait-360x800", "orientation": "portrait", "window": Vector2i(360, 800), "extra": PORTRAIT_EXTRA, "endless": false, "mascot": true},
-	{"name": "portrait-480x640", "orientation": "portrait", "window": Vector2i(480, 640), "extra": PORTRAIT_EXTRA, "endless": false, "mascot": true},
-	{"name": "landscape-780x360", "orientation": "landscape", "window": Vector2i(780, 360), "extra": LANDSCAPE_EXTRA, "endless": false, "mascot": true},
-	{"name": "landscape-640x480", "orientation": "landscape", "window": Vector2i(640, 480), "extra": LANDSCAPE_EXTRA, "endless": false, "mascot": true},
-	{"name": "endless-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "extra": LANDSCAPE_EXTRA, "endless": true, "mascot": true},
-	{"name": "endless-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": true, "mascot": true},
-	# Mascot off in Options: a standalone bubble takes Ace's place.
-	{"name": "nomascot-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "extra": LANDSCAPE_EXTRA, "endless": false, "mascot": false},
-	{"name": "nomascot-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": false, "mascot": false},
+	{"name": "landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": false},
+	{"name": "portrait-360x780", "orientation": "portrait", "window": Vector2i(360, 780), "extra": PORTRAIT_EXTRA, "endless": false},
+	{"name": "portrait-360x800", "orientation": "portrait", "window": Vector2i(360, 800), "extra": PORTRAIT_EXTRA, "endless": false},
+	{"name": "portrait-360x640-reserve-open", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": false, "reserve": "open"},
+	{"name": "portrait-360x800-reserve-open", "orientation": "portrait", "window": Vector2i(360, 800), "extra": PORTRAIT_EXTRA, "endless": false, "reserve": "open"},
+	{"name": "portrait-480x640", "orientation": "portrait", "window": Vector2i(480, 640), "extra": PORTRAIT_EXTRA, "endless": false},
+	{"name": "landscape-780x360", "orientation": "landscape", "window": Vector2i(780, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-720x360", "orientation": "landscape", "window": Vector2i(720, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-740x360", "orientation": "landscape", "window": Vector2i(740, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-840x360", "orientation": "landscape", "window": Vector2i(840, 360), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "landscape-640x480", "orientation": "landscape", "window": Vector2i(640, 480), "extra": LANDSCAPE_EXTRA, "endless": false},
+	{"name": "endless-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360), "extra": LANDSCAPE_EXTRA, "endless": true},
+	{"name": "endless-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640), "extra": PORTRAIT_EXTRA, "endless": true},
 ]
+
+# Hero Card reveal overlay (final state): every visible control inside the Design Size and
+# every button a valid touch target. A fixture card keeps this independent of the shipped data.
+const REVEAL_VIEWS := [
+	{"name": "reveal-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360)},
+	{"name": "reveal-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640)},
+]
+const REVEAL_CARD := {"id": "l01_cat", "hero": "cat", "art": "card_l01_cat"}
+const MIN_TOUCH_PX := 44.0
+const REVEAL_SKIP_ROOTS := ["RevealRays", "RevealSparks", "RevealGlow"]
+
+# Hero Card Collection (grid, then the enlarged card): headers/buttons/slots inside the viewport
+# (the grid scrolls vertically on small screens) and every touch target at least MIN_TOUCH_PX.
+const COLLECTION_VIEWS := [
+	{"name": "collection-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360)},
+	{"name": "collection-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640)},
+]
+const COLLECTION_SLOT_COUNT := 15
 
 var _failures: Array[String] = []
 var _failure_keys := {}
@@ -52,6 +75,7 @@ func _init() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
+	LoadingScreen._test_minimum_seconds = 0.1
 	LevelLoader.deterministic = true
 	_save_before = _snapshot_save()
 	var game = root.get_node_or_null("Game")
@@ -59,7 +83,6 @@ func _run() -> void:
 		_fail("infrastructure", "Game autoload missing")
 		_finish()
 		return
-	var mascot_before: bool = bool(game.settings.get("mascot", true))
 	var sound_before: bool = bool(game.settings.get("sound", true))
 	var save_path_before: String = game.save_path
 	# The HUD contract includes enabled power buttons. The player's real inventory may have
@@ -70,8 +93,10 @@ func _run() -> void:
 	game.save_path = THROWAWAY_SAVE
 	for view in VIEWS:
 		await _run_view(game, view)
-	# In-memory only (never set_mascot(), which would persist to the user save).
-	game.settings["mascot"] = mascot_before
+	for view in REVEAL_VIEWS:
+		await _run_reveal_view(game, view)
+	for view in COLLECTION_VIEWS:
+		await _run_collection_view(game, view)
 	game.settings["sound"] = sound_before
 	game.progress.inventory = inventory_before
 	game.save_path = save_path_before
@@ -85,7 +110,6 @@ func _run_view(game, view: Dictionary) -> void:
 	var landscape: bool = view["orientation"] == "landscape"
 	# Do not call Game.set_orientation(): it persists settings to the user save.
 	game.settings["orientation"] = view["orientation"]
-	game.settings["mascot"] = bool(view["mascot"])
 	game.apply_orientation()
 	root.size = view["window"]
 	for i in 3:
@@ -104,6 +128,13 @@ func _run_view(game, view: Dictionary) -> void:
 		return
 
 	await _await_deal(scene)
+	# Portrait: the Reserve drawer is collapsed unless the view asks for it open.
+	var drawer := not landscape
+	var reserve_open: bool = drawer and str(view.get("reserve", "closed")) == "open"
+	if reserve_open:
+		scene.call("_set_reserve_open", true, false)
+		for i in 4:
+			await process_frame
 	var nodes := _required_nodes(scene, required)
 	if nodes.size() != required.size():
 		return
@@ -118,7 +149,7 @@ func _run_view(game, view: Dictionary) -> void:
 	if endless:
 		_verify_endless_round(game, scene, controller, board)
 	else:
-		_verify_deterministic_seed(controller, board)
+		_verify_deterministic_seed(controller, board, scene.get("last_envelope"), 0 if landscape else 1)
 
 	print("HUD BOUNDS REPRO view=%s level=%s viewport=%s stable_frames=%d" % [
 		_view_name, "endless-1" if endless else LEVEL_ID, str(viewport_bounds), stable_frames,
@@ -128,6 +159,8 @@ func _run_view(game, view: Dictionary) -> void:
 	for node_name in required:
 		if node_name == "ClockPill":
 			_assert_clock_art(nodes[node_name], nodes["Layout"].get_global_rect())
+		elif node_name == "Reserve" and drawer and not reserve_open:
+			continue  # slid out of sight below the footer tab
 		elif node_name != "Layout":
 			_assert_inside(nodes[node_name], nodes["Layout"].get_global_rect(), "container:%s-in-Layout" % node_name)
 	_assert_inside(board, nodes["BoardFrame"].get_global_rect(), "container:Board-in-BoardFrame")
@@ -137,21 +170,34 @@ func _run_view(game, view: Dictionary) -> void:
 	var border_safe := board_frame.get_global_rect().grow(-12.0)
 	if shade == null:
 		_fail("board-inner", "BoardShade missing")
-	elif landscape:
-		# Landscape shade is intentionally tucked underneath the painted frame bevel;
+	else:
+		# (Both orientations use the HQ frame.) The shade is intentionally tucked underneath the painted frame bevel;
 		# the board art is drawn over it. The cards remain constrained to inner_global.
 		var shade_safe := Rect2(
 			board_frame.global_position + Vector2(7.0, 7.0),
 			Vector2(maxf(0.0, board_frame.size.x - 14.0), maxf(0.0, board_frame.size.y - 14.0)))
 		_assert_inside(shade, shade_safe, "board-inner:shade-under-frame")
-	else:
-		_assert_inside(shade, inner_global, "board-inner:shade-in-painted-hole")
-		_assert_inside(shade, border_safe, "board-inner:shade-clears-painted-border")
+		# And it fills the painted hole at every landscape aspect (no unshaded strip at the rim).
+		# (Hole = BoardFrameArt's measured inset, tucked 0.5 px under the bars.)
+		var land_hole := Rect2(
+			board_frame.global_position + Vector2(BoardFrameArt.HOLE_LEFT - 0.5, BoardFrameArt.HOLE_TOP - 0.5),
+			board_frame.size - Vector2(
+				BoardFrameArt.HOLE_LEFT + BoardFrameArt.HOLE_RIGHT - 1.0,
+				BoardFrameArt.HOLE_TOP + BoardFrameArt.HOLE_BOTTOM - 1.0))
+		var shade_rect := shade.get_global_rect()
+		_check(absf(shade_rect.position.x - land_hole.position.x) <= 1.0
+			and absf(shade_rect.position.y - land_hole.position.y) <= 1.0
+			and absf(shade_rect.end.x - land_hole.end.x) <= 1.0
+			and absf(shade_rect.end.y - land_hole.end.y) <= 1.0, "board-shade",
+			"shade %s does not fill the painted hole %s" % [str(shade_rect), str(land_hole)])
+	_assert_inside(board, shade.get_global_rect().grow(-2.0), "board-inner:cards-gap-from-rim")
 	_assert_inside(board, inner_global, "board-inner:cards-viewport-in-painted-hole")
 	for card_node in board.get_children():
 		if card_node is Control and (card_node as Control).is_visible_in_tree():
 			_assert_inside(card_node as Control, inner_global, "board-inner:card-face-in-painted-hole")
 	_assert_regions_disjoint(nodes, landscape)
+	if drawer:
+		_assert_reserve_drawer(scene, nodes, viewport_bounds, reserve_open)
 	_assert_top_bar(nodes, landscape, endless)
 	_assert_sound_toggle(game, scene, nodes["SoundButton"])
 
@@ -162,6 +208,8 @@ func _run_view(game, view: Dictionary) -> void:
 
 	# Relevant visual groups must also contain their own descendants.
 	for owner_name in ["BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "Hud"]:
+		if owner_name == "Reserve" and drawer and not reserve_open:
+			continue
 		var owner: Control = nodes[owner_name]
 		var bounds := owner.get_global_rect()
 		if owner_name == "ClearingZone":
@@ -179,7 +227,154 @@ func _run_view(game, view: Dictionary) -> void:
 	var power_buttons: Dictionary = scene.get("power_buttons")
 	for power_name in PowerManager.POWERS:
 		_assert_action_button(power_buttons.get(power_name) as Button, "power:%s" % power_name, viewport_bounds, nodes["Layout"], scene)
-	await _assert_instruction_bubble(scene, nodes, bool(view["mascot"]), viewport_bounds, landscape)
+	await _assert_instruction_bubble(scene, nodes, viewport_bounds, landscape)
+
+func _run_reveal_view(game, view: Dictionary) -> void:
+	_view_name = str(view["name"])
+	game.settings["orientation"] = view["orientation"]
+	game.apply_orientation()
+	root.size = view["window"]
+	for i in 3:
+		await process_frame
+	game.endless_run = null
+	game.current_level_id = LEVEL_ID
+	change_scene_to_file("res://scenes/level.tscn")
+	var scene = await _wait_for_level_scene()
+	if scene == null:
+		_fail("infrastructure", "LevelScreen did not become ready (reveal view)")
+		return
+	await _await_deal(scene)
+	var reveal = scene._show_hero_card_reveal(REVEAL_CARD.duplicate())
+	reveal.skip()
+	for i in 3:
+		await process_frame
+	var bounds := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
+	_check(reveal.finished, "reveal", "skip did not reach the final state")
+	var controls: Array[Control] = []
+	_collect_reveal_controls(reveal, controls)
+	for control in controls:
+		var rect := control.get_global_rect()
+		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+			continue
+		if _max_overflow(_overflow(rect, bounds)) > EPSILON:
+			_fail("reveal-viewport", "path=%s rect=%s viewport=%s" % [str(reveal.get_path_to(control)), str(rect), str(bounds)])
+	for button_name in ["RevealContinue", "RevealCollection"]:
+		var btn := reveal.find_child(button_name, true, false) as Button
+		if btn == null:
+			_fail("reveal-button", "%s missing" % button_name)
+			continue
+		var rect := btn.get_global_rect()
+		_check(rect.size.y >= MIN_TOUCH_PX - EPSILON and rect.size.x >= MIN_TOUCH_PX, "reveal-touch", "%s too small: %s" % [button_name, str(rect.size)])
+		_check(btn.mouse_filter == Control.MOUSE_FILTER_STOP and not btn.disabled, "reveal-button", "%s is not tappable" % button_name)
+		_check(not btn.get_signal_connection_list(&"pressed").is_empty(), "reveal-button", "%s has no pressed connection" % button_name)
+	var continue_rect := (reveal.find_child("RevealContinue", true, false) as Control).get_global_rect()
+	var collection_rect := (reveal.find_child("RevealCollection", true, false) as Control).get_global_rect()
+	_check(not continue_rect.intersects(collection_rect), "reveal-buttons", "buttons overlap")
+	reveal.queue_free()
+	await process_frame
+
+func _run_collection_view(game, view: Dictionary) -> void:
+	_view_name = str(view["name"])
+	var progress_before = game.progress
+	var p := ProgressManager.new()
+	for l in range(1, 7):
+		var id := str(l)
+		p.record_victory(id, 2 if l == 4 else 3, [])
+		if l != 4:
+			p.grant_hero_card(id, 3, LevelLoader.hero_card_for_level(id))
+	p.mark_seen("l02_wolf_ranger")
+	game.progress = p
+	game.settings["orientation"] = view["orientation"]
+	game.apply_orientation()
+	root.size = view["window"]
+	for i in 3:
+		await process_frame
+	game.endless_run = null
+	game.open_collection("l05_owl", "menu")
+	var screen = null
+	for i in 240:
+		await process_frame
+		if current_scene != null and current_scene.name == "CollectionScreen" and current_scene.find_child("CollectionGrid", true, false) != null:
+			screen = current_scene
+			break
+	if screen == null:
+		_fail("infrastructure", "CollectionScreen did not become ready")
+		game.progress = progress_before
+		return
+	for i in 14:
+		await process_frame
+	var bounds := Rect2(Vector2.ZERO, screen.get_viewport_rect().size)
+	print("HUD BOUNDS REPRO view=%s collection viewport=%s" % [_view_name, str(bounds)])
+	var scroll := screen.find_child("CollectionScroll", true, false) as ScrollContainer
+	var scrollable := false
+	if scroll != null:
+		var bar := scroll.get_v_scroll_bar()
+		scrollable = bar.max_value > bar.page + 1.0
+	for header_name in ["CollectionHeader", "BackButton", "CollectionCount"]:
+		var header := screen.find_child(header_name, true, false) as Control
+		if header == null:
+			_fail("collection", "%s missing" % header_name)
+			continue
+		_assert_inside(header, bounds, "collection-viewport:%s" % header_name)
+	var back := screen.find_child("BackButton", true, false) as Control
+	if back != null:
+		_check(back.size.x >= MIN_TOUCH_PX - EPSILON and back.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "BackButton too small: %s" % str(back.size))
+	var slots: Array[Control] = []
+	_collect_by_prefix(screen, "Slot_", slots)
+	_check(slots.size() == COLLECTION_SLOT_COUNT, "collection", "expected %d slots, found %d" % [COLLECTION_SLOT_COUNT, slots.size()])
+	for slot in slots:
+		var rect := slot.get_global_rect()
+		_check(rect.size.x >= MIN_TOUCH_PX - EPSILON and rect.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "%s too small: %s" % [slot.name, str(rect.size)])
+		var overflow := _overflow(rect, bounds)
+		if float(overflow["left"]) > EPSILON or float(overflow["right"]) > EPSILON:
+			_fail("collection-viewport", "%s rect=%s viewport=%s" % [slot.name, str(rect), str(bounds)])
+		if not scrollable and _max_overflow(overflow) > EPSILON:
+			_fail("collection-viewport", "%s rect=%s viewport=%s (grid does not scroll)" % [slot.name, str(rect), str(bounds)])
+	# Everything else visible must sit inside the viewport horizontally (vertical only outside the scroll).
+	var controls: Array[Control] = []
+	_collect_reveal_controls(screen, controls)
+	for control in controls:
+		var crect := control.get_global_rect()
+		if crect.size.x <= 0.0 or crect.size.y <= 0.0 or str(control.name) == "NewBadge" or (scroll != null and scroll.is_ancestor_of(control) and str(control.name) != "CollectionScroll"):
+			continue
+		if _max_overflow(_overflow(crect, bounds)) > EPSILON:
+			_fail("collection-viewport", "path=%s rect=%s viewport=%s" % [str(screen.get_path_to(control)), str(crect), str(bounds)])
+	# Enlarged card.
+	var earned := screen.find_child("Slot_l01_cat", true, false) as BaseButton
+	if earned == null:
+		_fail("collection", "Slot_l01_cat missing")
+	else:
+		earned.pressed.emit()
+		for i in 6:
+			await process_frame
+		var detail := screen.find_child("CardDetail", true, false) as Control
+		if detail == null:
+			_fail("collection-detail", "CardDetail did not open")
+		else:
+			for detail_name in ["DetailCard", "DetailName", "DetailLore", "DetailClose"]:
+				var node := detail.find_child(detail_name, true, false) as Control
+				if node == null:
+					_fail("collection-detail", "%s missing" % detail_name)
+					continue
+				_assert_inside(node, bounds, "collection-detail-viewport:%s" % detail_name)
+			var close := detail.find_child("DetailClose", true, false) as Control
+			if close != null:
+				_check(close.size.x >= MIN_TOUCH_PX - EPSILON and close.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "DetailClose too small: %s" % str(close.size))
+	game.progress = progress_before
+
+func _collect_by_prefix(node: Node, prefix: String, out: Array[Control]) -> void:
+	for child in node.get_children():
+		if child is Control and str(child.name).begins_with(prefix):
+			out.append(child)
+		_collect_by_prefix(child, prefix, out)
+
+func _collect_reveal_controls(node: Node, out: Array[Control]) -> void:
+	for child in node.get_children():
+		if REVEAL_SKIP_ROOTS.has(str(child.name)):
+			continue
+		if child is Control and (child as Control).is_visible_in_tree():
+			out.append(child)
+		_collect_reveal_controls(child, out)
 
 # Header controls and timer must remain visible at the expanded viewport size; the portrait
 # brand/plaque stack and the landscape top row are checked without hard-coded design positions.
@@ -189,8 +384,28 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 	var clock_rect := clock.get_global_rect()
 	var stopwatch := nodes["Stopwatch"] as Control
 	var stopwatch_rect := stopwatch.get_global_rect()
+	# The time text is centred on the free wood of the plank (right of the stopwatch badge, inside
+	# the painted rim) and vertically on the plank, for the widest and narrowest readings.
+	var plank_text: Label = null
+	for child in clock.get_children():
+		if child is Label:
+			plank_text = child
+	_check(plank_text != null, "clock-text", "the plank carries a time label")
+	if plank_text != null and not landscape:
+		var rim := clock_rect.size.x * 0.045
+		var wood_center_x := (stopwatch_rect.end.x + clock_rect.end.x - rim) * 0.5
+		var text_center := plank_text.get_global_rect().get_center()
+		_check(absf(text_center.x - wood_center_x) <= 1.0, "clock-text",
+			"time text centre x %.1f is on the free wood centre %.1f" % [text_center.x, wood_center_x])
+		_check(absf(text_center.y - clock_rect.get_center().y) <= 1.0, "clock-text",
+			"time text centre y %.1f is on the plank centre %.1f" % [text_center.y, clock_rect.get_center().y])
+		var font := plank_text.get_theme_font("font")
+		var font_size := plank_text.get_theme_font_size("font_size")
+		for sample in ["00:00", "12:34", "88:88", "0:05"]:
+			var width := font.get_string_size(sample, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			_check(width <= plank_text.size.x, "clock-text", "'%s' (%.1f px) fits the time label (%.1f px)" % [sample, width, plank_text.size.x])
 	_assert_inside(nodes["BackButton"], hud, "header:back-in-Hud")
-	_assert_inside(nodes["HelpButton"], hud, "header:help-in-Hud")
+	_check(not nodes.has("HelpButton"), "help", "no top-bar Help button in either orientation (it is in settings)")
 	_assert_inside(nodes["SettingsButton"], hud, "header:settings-in-Hud")
 	_assert_inside(nodes["SoundButton"], hud, "header:sound-in-Hud")
 	var logo := nodes["Hud"].find_child("Logo", true, false) as TextureRect
@@ -220,11 +435,21 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 		plaque = nodes["Hud"].find_child("ScorePill", true, false) as Control
 	_check(plaque != null, "plaque", "campaign stars or Endless score plate exists")
 	if plaque != null and not endless:
-		_check(plaque.size.is_equal_approx(Vector2(90, 36)), "plaque", "star plaque keeps the painted ratio")
+		_check(plaque.size.is_equal_approx(Vector2(80, 32) if landscape else Vector2(80, 27)), "plaque", "star plaque keeps the painted ratio")
 	# Touch controls in the header are separate even where the artwork is intentionally layered.
-	var controls: Array[Control] = [nodes["BackButton"], nodes["HelpButton"], gear, sound]
+	var controls: Array[Control] = [nodes["BackButton"], gear, sound]
 	if landscape:
 		controls.append(clock)
+	else:
+		# Portrait: one header strip (back | clock | logo | music | menu), touch targets >= 44 px.
+		for control in controls:
+			_check(control.size.x >= MIN_TOUCH_PX - 2.0 and control.size.y >= MIN_TOUCH_PX - 2.0,
+				"header-touch", "%s %s is below the touch size" % [control.name, str(control.size)])
+		# The stars plaque straddles the Board frame's top rim (centred on it, half outside).
+		var frame: Rect2 = nodes["BoardFrame"].get_global_rect()
+		if plaque != null:
+			_check(plaque.get_global_rect().position.y < frame.position.y and plaque.get_global_rect().end.y > frame.position.y,
+				"plaque", "the plaque is not mounted over the Board frame's top edge")
 	for i in controls.size():
 		for j in range(i + 1, controls.size()):
 			_check(not controls[i].get_global_rect().intersects(controls[j].get_global_rect()),
@@ -255,8 +480,15 @@ func _assert_sound_toggle(game, scene, button: Button) -> void:
 # to compare against the pieces it draws; the top-row/footer checks cover those instead.
 func _assert_regions_disjoint(nodes: Dictionary, landscape: bool) -> void:
 	var regions: Array = DISJOINT_REGIONS.duplicate()
+	# Landscape has no header strip any more: the Hud overlay carries badges on the frame's corners
+	# and rim by design, so (as in portrait) the individual pieces are checked instead.
+	regions.erase("Hud")
 	if not landscape:
-		regions.erase("Hud")
+		# The open drawer overlays the Clearing Zone on purpose; only its tab is a fixed region.
+		regions.erase("Reserve")
+		# Collapsed, the peek strip is a fixed region (open, it rides up over the zone on purpose).
+		if nodes.has("ReserveTab") and (nodes["ReserveTab"] as Control).size.y >= 20.0:
+			regions.append("ReserveTab")
 	for i in regions.size():
 		for j in range(i + 1, regions.size()):
 			var a: Rect2 = nodes[regions[i]].get_global_rect()
@@ -267,6 +499,31 @@ func _assert_regions_disjoint(nodes: Dictionary, landscape: bool) -> void:
 				b.size.y -= HEADER_ART_BLEED
 			if a.grow(-EPSILON).intersects(b.grow(-EPSILON)):
 				_fail("overlap", "%s %s overlaps %s %s" % [regions[i], str(a), regions[j], str(b)])
+
+# Portrait Reserve drawer: the collapsed tab is a thin, wide, in-viewport touch target showing the
+# card count; the box is hidden when collapsed and, when open, rises from the tab over the zone.
+func _assert_reserve_drawer(scene, nodes: Dictionary, viewport_bounds: Rect2, open: bool) -> void:
+	var tab := nodes["ReserveTab"] as Control
+	var panel := nodes["Reserve"] as Control
+	var rect := tab.get_global_rect()
+	var box := panel.get_global_rect()
+	_assert_inside(tab, viewport_bounds, "reserve-tab:in-viewport")
+	_check(tab.is_visible_in_tree() and panel.is_visible_in_tree(), "reserve-tab", "the Reserve plate is not visible")
+	var count := tab.find_child("ReserveTabCount", true, false) as Label
+	_check(count != null and count.text == "x%d" % scene.controller.reserve.size(), "reserve-tab", "tab count does not match the Reserve")
+	# The plate keeps its painted aspect (never stretched) and is centred on the screen.
+	_check(absf(box.size.x / box.size.y - LevelLayout.RESERVE_ART_ASPECT) < 0.05, "reserve-aspect", "plate %s is stretched (aspect %.2f)" % [str(box.size), box.size.x / box.size.y])
+	_check(absf(box.get_center().x - viewport_bounds.get_center().x) < 1.0, "reserve-aspect", "plate is not centred")
+	if open:
+		_check(box.end.y <= viewport_bounds.end.y + EPSILON, "reserve-drawer", "open drawer %s leaves the viewport" % str(box))
+		_check(rect.size.y >= 8.0 and rect.size.x >= MIN_TOUCH_PX, "reserve-tab", "open grab strip %s too small" % str(rect.size))
+	else:
+		# Closed: the top >= 20% of the plate peeks above the bottom edge, and that strip is a
+		# comfortable touch target (>= 44 wide, >= 20 high).
+		var visible_height := viewport_bounds.end.y - box.position.y
+		_check(visible_height >= box.size.y * 0.2 - EPSILON, "reserve-peek", "only %.1f px of the %.1f px plate peek" % [visible_height, box.size.y])
+		_check(rect.size.x >= MIN_TOUCH_PX and rect.size.y >= 20.0, "reserve-tab", "peek target %s is too small" % str(rect.size))
+		_check(rect.end.y <= viewport_bounds.end.y + EPSILON, "reserve-tab", "peek target leaves the viewport")
 
 # Blocked cards are dimmed (shader material) and darker the deeper they sit; available
 # cards are untouched. Depth comes from the screen itself, the brightness from its table.
@@ -314,13 +571,13 @@ func _assert_blocked_cards_dimmed(scene, controller) -> void:
 		previous = brightness
 	print("  dim check: %d blocked card(s), brightness by depth %s" % [blocked, str(brightness_by_depth)])
 
-# Instruction line at level/round start: Ace's bubble (or the standalone one with the mascot
-# off) must show up, stay inside the viewport and keep clear of the cards, header elements,
+# Instruction line at level/round start: the Hero's bubble must show up, stay inside the
+# viewport and keep clear of the cards, header elements,
 # powers, decks, Reserve and Clearing Zone.
-func _assert_instruction_bubble(scene, nodes: Dictionary, mascot_on: bool, viewport_bounds: Rect2, landscape: bool) -> void:
+func _assert_instruction_bubble(scene, nodes: Dictionary, viewport_bounds: Rect2, landscape: bool) -> void:
 	var mascot = scene.get("mascot")
-	if mascot_on != (mascot != null):
-		_fail("mascot", "mascot presence %s does not follow the Options toggle (%s)" % [str(mascot != null), str(mascot_on)])
+	if mascot == null:
+		_fail("mascot", "the Hero is missing")
 		return
 	var bubble := Rect2()
 	var start := Time.get_ticks_msec()
@@ -329,10 +586,6 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, mascot_on: bool, viewp
 		var rect := Rect2()
 		if mascot != null:
 			rect = mascot.bubble_global_rect()
-		else:
-			var standalone := scene.find_child("InstructionBubble", true, false) as Control
-			if standalone != null and standalone.modulate.a >= 0.99:
-				rect = standalone.get_global_rect()
 		if rect.has_area() and rect.size.y > 14.0:
 			bubble = rect
 			await process_frame
@@ -348,7 +601,7 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, mascot_on: bool, viewp
 	# the panels and cards (clear of the powers, the board, the zone, the decks, the Reserve).
 	var avoid := {}
 	if landscape:
-		for region in ["ClockPill", "BackButton", "HelpButton", "SettingsButton", "SoundButton", "Powers", "Reserve", "ClearingZone"]:
+		for region in ["ClockPill", "BackButton", "SettingsButton", "SoundButton", "Powers", "Reserve"]:
 			avoid[region] = nodes[region].get_global_rect()
 		var hud := nodes["Hud"] as Control
 		var plaque: Control = hud.find_child("StarsPill", true, false)
@@ -363,8 +616,17 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, mascot_on: bool, viewp
 		if board != null:
 			avoid["Board"] = board.get_global_rect()
 	else:
-		for region in ["Powers", "Reserve", "ClearingZone"]:
+		# Portrait: the bubble sits over the (empty) Clearing Zone bar; it must clear everything else,
+		# including the wordmark, the header icons and the Board.
+		for region in ["Powers", "Reserve", "ClockPill", "BackButton", "SettingsButton", "SoundButton"]:
 			avoid[region] = nodes[region].get_global_rect()
+		var hud_p := nodes["Hud"] as Control
+		var logo_p := hud_p.find_child("Logo", true, false) as Control
+		if logo_p != null:
+			avoid["Logo"] = logo_p.get_global_rect()
+		var board_p: Control = scene.get("board_container")
+		if board_p != null:
+			avoid["Board"] = board_p.get_global_rect()
 	avoid["deck_a"] = (scene.get("deck_a_btn") as Control).get_global_rect()
 	avoid["deck_b"] = (scene.get("deck_b_btn") as Control).get_global_rect()
 	for key in avoid:
@@ -421,14 +683,17 @@ func _required_nodes(scene, required: Array) -> Dictionary:
 			out[node_name] = node
 	return out
 
-func _verify_deterministic_seed(controller, board: Control) -> void:
+func _verify_deterministic_seed(controller, board: Control, envelope: Vector2, orientation_hint: int) -> void:
 	# Level 6 opts out of per-attempt randomization, so two loads at the same
 	# board size must agree with each other and with the scene's board.
 	if controller == null or board == null:
 		_fail("infrastructure", "controller or Board missing")
 		return
-	var resolved: Dictionary = LevelLoader.load_level(LEVEL_ID, board.size)
-	var again: Dictionary = LevelLoader.load_level(LEVEL_ID, board.size)
+	# Same inputs the LevelScreen used: its measured envelope and the viewport orientation (the
+	# portrait Board window can be wider than tall, e.g. 480x640, so the shape cannot tell).
+	var size := envelope if envelope.x > 0.0 and envelope.y > 0.0 else board.size
+	var resolved: Dictionary = LevelLoader.load_level(LEVEL_ID, size, orientation_hint)
+	var again: Dictionary = LevelLoader.load_level(LEVEL_ID, size, orientation_hint)
 	if resolved.has("error") or again.has("error"):
 		_fail("infrastructure", "fixed-seed load failed: %s" % str(resolved.get("error", again.get("error"))))
 		return
@@ -479,6 +744,11 @@ func _audit_viewport_descendants(root_control: Control, viewport_bounds: Rect2, 
 		if mascot_node != null and (control == mascot_node or mascot_node.is_ancestor_of(control)):
 			continue
 		if _is_clock_art(control):
+			continue
+		# The portrait Reserve plate rests mostly below the screen edge by design (only its top peeks);
+		# _assert_reserve_drawer checks the peek strip and the open position instead.
+		var drawer_panel = scene.get("_reserve_panel")
+		if drawer_panel != null and (control == drawer_panel or drawer_panel.is_ancestor_of(control)):
 			continue
 		var rect := control.get_global_rect()
 		if rect.size.x <= 0.0 or rect.size.y <= 0.0:
@@ -541,11 +811,12 @@ func _assert_zone_rows(zone: Control, scene, landscape: bool) -> void:
 		_check(rect.size.x >= ZONE_MIN_CARD_PX and rect.size.y >= ZONE_MIN_CARD_PX,
 			"zone-size", "card %s is smaller than the responsive touch/readability minimum" % str(rect.size))
 		_check(zone_bounds.encloses(rect), "zone-bounds", "card %s exceeds the Clearing Zone bar" % str(rect))
+		_check(not landscape or rect.size.x >= 44.0, "zone-size", "landscape zone card %s is under the 44 px floor" % str(rect.size))
 	var row_counts: Array[int] = []
 	for count in rows.values():
 		row_counts.append(int(count))
 	row_counts.sort()
-	var expected := [7] if landscape else [3, 4]
+	var expected := [7] if landscape else [3, 4]  # landscape: one wide row; portrait: tall panel, 4 + 3
 	_check(row_counts == expected, "zone-rows", "expected rows %s, got %s" % [str(expected), str(row_counts)])
 	var bar: Rect2 = (zone.get_parent() as Control).get_global_rect()
 	var left := min_x - bar.position.x

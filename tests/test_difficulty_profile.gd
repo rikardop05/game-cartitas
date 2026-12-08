@@ -117,8 +117,10 @@ func test_generated_board_cards_within_bounds_and_unique() -> void:
 		ids[c["id"]] = true
 		Assert.is_true(c["x"] >= 0 and float(c["x"]) + cfg.card_size <= float(result["board_width"]) + 0.01, "x in bounds")
 		Assert.is_true(c["y"] >= 0 and float(c["y"]) + cfg.card_size <= float(result["board_height"]) + 0.01, "y in bounds")
-	Assert.is_true(float(result["board_width"]) <= cfg.board_width() and float(result["board_height"]) <= cfg.board_height(),
-		"the board never exceeds the profile's base grid")
+	# Landscape boards may be spread over their frame (BoardSpread), which is larger than the grid.
+	var spread: Vector2 = (result["metrics"] as Dictionary).get("spread_factor", Vector2.ONE)
+	Assert.is_true(not spread.is_equal_approx(Vector2.ONE) or (float(result["board_width"]) <= cfg.board_width() and float(result["board_height"]) <= cfg.board_height()),
+		"the board never exceeds the profile's base grid (unless spread over the frame)")
 
 func test_free_ratio_recorded_within_band() -> void:
 	LevelLoader.deterministic = true
@@ -170,7 +172,8 @@ func test_l6_is_a_three_layer_pyramid_inside_its_free_band() -> void:
 	var cfg := DifficultyProfile.for_level(6)
 	var result := cfg.generate()
 	var m: Dictionary = result["metrics"]
-	Assert.equals(cfg.layers, 3, "L6 has 3 layers")
+	# Layers are derived per envelope: the row prefers 3, one extra layer is allowed when 3 cannot cover the frame.
+	Assert.is_true(cfg.layers >= 3 and cfg.layers <= 4, "L6 has 3 layers (4 when the envelope needs it), got %d" % cfg.layers)
 	Assert.equals(m["cards_per_layer"], cfg.layer_targets(), "L6 cards follow the profile's pyramid")
 	Assert.is_true(float(m["free_ratio"]) >= cfg.free_ratio_min and float(m["free_ratio"]) <= cfg.free_ratio_max,
 		"L6 free ratio %.2f within %.2f-%.2f" % [float(m["free_ratio"]), cfg.free_ratio_min, cfg.free_ratio_max])
@@ -181,7 +184,7 @@ func test_every_level_board_is_grid_aligned_and_supported() -> void:
 		var cfg := DifficultyProfile.for_level(n)
 		var result := cfg.generate()
 		Assert.is_true(result["ok"], "level %d generates" % n)
-		var level := {"cards": result["cards"], "card_size": cfg.card_size, "board_width": result["board_width"], "board_height": result["board_height"]}
+		var level := {"cards": result["cards"], "card_size": cfg.card_size, "board_width": result["board_width"], "board_height": result["board_height"], "generation_metrics": result["metrics"]}
 		var problems := Checks.problems(level)
 		Assert.is_true(problems.is_empty(), "level %d board structure: %s" % [n, str(problems)])
 		Assert.equals(Checks.layer_counts(result["cards"]), cfg.layer_targets(), "level %d cards per layer" % n)
@@ -220,12 +223,12 @@ func test_explicit_board_cards_are_dealt_as_whole_trios() -> void:
 func test_profile_rows_ask_for_wide_bases_with_a_wide_ramp() -> void:
 	var first := DifficultyProfile.for_level(1)
 	var last := DifficultyProfile.for_level(DifficultyProfile.max_level())
-	Assert.equals([first.columns, first.rows], [5, 3], "level 1 starts with a 5x3 base")
+	Assert.is_true(first.columns >= 4 and first.columns <= 7 and first.rows >= 3 and first.rows <= 4, "level 1 starts with a small base (got %dx%d)" % [first.columns, first.rows])
 	Assert.is_true(last.columns >= 8 and last.columns <= LevelConfig.MAX_COLUMNS, "the last level has a wide base (got %d)" % last.columns)
 	Assert.is_true(last.rows >= 4, "the last level has at least 4 rows")
 	Assert.is_true(last.board_cards() >= 60 and last.board_cards() <= LevelConfig.MAX_BOARD_CARDS, "the last level fills the wide base (%d cards)" % last.board_cards())
 	for n in range(1, DifficultyProfile.max_level() + 1):
 		var cfg := DifficultyProfile.for_level(n)
 		var aspect := float(cfg.columns) / float(cfg.rows)
-		Assert.is_true(aspect >= 1.4, "level %d grid %dx%d is wider than tall" % [n, cfg.columns, cfg.rows])
-		Assert.is_true(cfg.aspect_target >= 1.8 and cfg.aspect_target <= 2.2, "level %d steers toward a ~2:1 base" % n)
+		Assert.is_true(aspect >= 1.3, "level %d grid %dx%d is wider than tall" % [n, cfg.columns, cfg.rows])
+		Assert.is_true(cfg.aspect_target >= 1.3 and cfg.aspect_target <= 2.4, "level %d steers toward the wide canonical landscape base (%.2f)" % [n, cfg.aspect_target])

@@ -3,7 +3,7 @@ extends SceneTree
 # Main menu smoke test, driven through the real scene: the three v2 banner buttons exist and are
 # clickable in both locales (both use the delivered Portuguese art, with the localized wording
 # kept as tooltip/accessible label), Play opens the painted map, Options shows the
-# panel_options overlay with the config_row_1/2/3 row plates, the Sound toggle (which flips
+# panel_options overlay with the Language/Orientation rows, the Sound toggle (which flips
 # Game.sound_enabled()), the Regulagem handle, the Accept/Close reset badges and the
 # "Continuar" plate back to the menu, and the "?" badge opens the help overlay.
 # The scene saves through Game.save_path, which is pointed at a throwaway user:// file before
@@ -40,6 +40,8 @@ const MENU_BACKGROUND_HERO_FLAGS := {
 var _failures: Array[String] = []
 var _save_before: Dictionary
 var _game
+var _tilt_service
+var _saved_gyro_enabled := true
 
 func _init() -> void:
 	call_deferred("_run")
@@ -51,6 +53,8 @@ func _run() -> void:
 		_fail("Game autoload not available")
 	else:
 		_game = game
+		_tilt_service = root.get_node_or_null("DeviceTiltService")
+		_saved_gyro_enabled = game.gyro_parallax_enabled()
 		# First thing: nothing below may write to the real save.
 		game.save_path = THROWAWAY_SAVE
 		_remove_throwaway_save()
@@ -61,12 +65,27 @@ func _scenario(game) -> void:
 	game.progress = ProgressManager.new()
 	game.settings["sound"] = true
 	game.settings["volume"] = 1.0
-	game.settings["mascot"] = true
 	change_scene_to_file("res://scenes/main.tscn")
 	var menu = await _wait_scene("MainMenu")
 	if menu == null:
 		return
+	_check(not menu.get_viewport().gui_snap_controls_to_pixels, "menu turns off control pixel snapping so the parallax moves smoothly")
 	var session_background := str(menu.get("_menu_background_path"))
+	if OS.get_name() != "Android":
+		_tilt_service.clear_availability_override_for_testing()
+		_check(not _tilt_service.is_available(), "gyro option is unavailable on desktop without a forced provider")
+	var samples := {"gravity": Vector3(0.0, -1.0, 0.0), "gyroscope": Vector3.ZERO}
+	_tilt_service.set_sensor_provider(func() -> Dictionary: return samples)
+	game.set_gyro_parallax_enabled(true)
+	_tilt_service.set_availability_for_testing(true)
+	_tilt_service._process(1.0 / 60.0)
+	samples["gravity"] = Vector3(-0.7, -0.1, 0.7)
+	for _i in 60:
+		_tilt_service._process(1.0 / 60.0)
+		menu.set_device_tilt_priority_for_testing(true)
+		menu._process(1.0 / 60.0)
+	_check(Vector2(menu.get("_pointer")).length() > 0.1,
+		"menu parallax follows the injected device tilt when mouse input is idle")
 	# Every v2 plate the menu maps must exist on disk (none of the mapped ones may be loose).
 	for art in MENU_V2_ASSETS:
 		_check(ResourceLoader.exists(V2_DIR + art), "v2 asset exists: %s" % art)
@@ -90,14 +109,13 @@ func _scenario(game) -> void:
 		str(map_art.get_meta("source_path", "")).ends_with("world_map.png"), "level select uses the painted world map")
 	_check(map.find_child("MapTitle", true, false) != null, "map shows its heading")
 	var map_back := map.find_child("BackButton", true, false) as Button
-	var map_back_icon := map.find_child("BackIcon", true, false) as TextureRect
-	_check(map_back != null and str(map_back.get_meta("source_path", "")).ends_with("icon_back.png") and
-		map_back_icon != null and map_back_icon.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
-		"map BackButton uses the cropped, mipmapped gold arrow")
-	if map_back_icon != null:
-		var map_back_crop := map_back_icon.texture as AtlasTexture
-		_check(map_back_crop != null and map_back_crop.region.size.x < 900.0 and map_back_crop.region.size.y < 1150.0,
-			"map arrow is cropped to its visible alpha instead of fitting the faint halo")
+	var map_bar := map.find_child("TopBarArt", true, false) as TextureRect
+	_check(map_back != null and str(map_back.get_meta("source_path", "")).ends_with("top_bar.png") and
+		map_bar != null and map_bar.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
+		"map BackButton is the round ring of the painted top bar")
+	_check(map_back != null and map_back.size.x >= 44.0 and map_back.size.y >= 44.0, "map BackButton touch area >= 44 px")
+	_check(map.find_child("TotalStars", true, false) is Label and (map.find_child("TotalStars", true, false) as Label).text.contains("/"),
+		"top bar shows the earned/total star counter")
 	var map_viewport := map.find_child("MapViewport", true, false) as Control
 	if map_viewport != null:
 		var original_map_view_size := map_viewport.size
@@ -211,33 +229,34 @@ func _scenario(game) -> void:
 	# Options: v2 title plate, painted back arrow, volume row (painted bar, handle, mute glyph).
 	_press(menu, "OptionsButton")
 	await _frames(3)
-	var title := menu.find_child("OptionsTitle", true, false) as TextureRect
-	_check(title != null and title.texture != null, "options screen shows the v2 title plate")
-	if title != null and title.texture != null:
-		if Localizer.current == "pt":
-			_check(str(title.get_meta("source_path", "")).ends_with("config_2.png"),
-				"PT options title uses config_2.png")
-		else:
-			_check(str(title.get_meta("source_path", "")).ends_with("Configu.png"),
-				"EN options title uses Configu.png")
+	var title := menu.find_child("OptionsTitle", true, false) as Control
+	var title_art := title.find_child("TitleArt", true, false) if title != null else null
+	_check(title_art != null, "options screen shows the settings_header plate")
+	if title_art != null:
+		_check(str(title_art.get_meta("source_path", "")).ends_with("settings_header.png"),
+			"options title uses settings_header.png")
+		var title_text := title.find_child("TitleText", true, false) as Label
+		_check(title_text != null and title_text.text == Localizer.t("settings"),
+			"options title text is localized by the Localizer (no text baked in the art)")
 	_check(menu.find_child("OptionsPanel", true, false) != null, "options sit on the v2 panel_options overlay")
 	var panel_art := menu.find_child("PanelArt", true, false) as TextureRect
 	_check(panel_art != null and str(panel_art.get_meta("source_path", "")).ends_with("panel_options.png"),
 		"options overlay background uses panel_options.png")
-	var options_nodes := ["LanguageButton", "OrientationButton", "MascotButton", "VolumeRow", "VolumeSlider", "SoundButton", "ResetButton"]
+	var options_nodes := ["LanguageButton", "OrientationButton", "GyroParallaxButton", "VolumeRow", "VolumeSlider", "SoundButton", "ResetButton"]
 	if bool(menu.call("_landscape")):
 		options_nodes.append_array(["OptionsClose", "OptionsConfirm"])
 	else:
 		options_nodes.append("BackButton")
 	for node_name in options_nodes:
 		_check(menu.find_child(node_name, true, false) != null, "options has %s" % node_name)
-	# The three config_row plates are the real skins of the language/orientation/mascot rows
+	_check(menu.find_child("MascotButton", true, false) == null, "options has no Mascot row")
+	# The config_row plates are the real skins of the language/orientation rows
 	# The volume row intentionally has no backing plate.
 	var row_arts := {
-		"LanguageButton": "config_row_1.png",
-		"OrientationButton": "config_row_2.png",
-		"MascotButton": "config_row_3.png",
-		"ResetButton": "config_row_2.png",
+		"LanguageButton": "option_normal.png",
+		"OrientationButton": "option_variant_2.png",
+		"GyroParallaxButton": "option_normal.png",
+		"ResetButton": "reset_progress.png",
 	}
 	for node_name in row_arts:
 		var row := menu.find_child(node_name, true, false) as Button
@@ -246,14 +265,26 @@ func _scenario(game) -> void:
 			var style := row.get_theme_stylebox("normal")
 			_check(style != null and str(style.get_meta("source_path", "")).ends_with(str(row_arts[node_name])),
 				"%s uses %s" % [node_name, row_arts[node_name]])
+	var gyro_before: bool = game.gyro_parallax_enabled()
+	var gyro_button := menu.find_child("GyroParallaxButton", true, false) as Button
+	_check(gyro_button != null and gyro_button.text.contains(Localizer.t("gyro_parallax_label")),
+		"gyro option appears after a sensor is reported available and is localized")
+	if gyro_button != null:
+		_press(menu, "GyroParallaxButton")
+		await _frames(2)
+		_check(game.gyro_parallax_enabled() != gyro_before, "gyro option toggles and applies its setting")
+		var saved_gyro := bool(SaveManager.load(THROWAWAY_SAVE).get("settings", {}).get("gyro_parallax", gyro_before))
+		_check(saved_gyro == game.gyro_parallax_enabled(), "gyro option persists its value to the throwaway save")
+		_press(menu, "GyroParallaxButton")
+		await _frames(2)
 	var volume_row := menu.find_child("VolumeRow", true, false) as PanelContainer
 	if volume_row != null:
 		var volume_style := volume_row.get_theme_stylebox("panel")
 		if bool(menu.call("_landscape")):
 			_check(volume_style is StyleBoxEmpty, "landscape volume row has no backing plank")
 		else:
-			_check(volume_style is StyleBoxTexture and
-				str(volume_style.get_meta("source_path", "")).ends_with("config_row_1.png"),
+			_check(volume_style is NativeBarStyle and
+				str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
 				"portrait volume row keeps its previous backing")
 	var options_close := menu.find_child("OptionsClose", true, false) as Button
 	var options_confirm := menu.find_child("OptionsConfirm", true, false) as Button
@@ -277,10 +308,12 @@ func _scenario(game) -> void:
 	if mute == null or slider == null:
 		return
 	var v2_handle := slider.find_child("Handle", true, false) as TextureRect
-	_check(v2_handle != null and str(v2_handle.get_meta("source_path", "")).ends_with("Regulagem_botton.png"),
-		"volume handle uses Regulagem_botton.png")
+	_check(v2_handle != null and str(v2_handle.get_meta("source_path", "")).ends_with("slider_knob.png"),
+		"volume handle uses slider_knob.png")
+	_check(menu.find_child("MinusButton", true, false) != null and menu.find_child("PlusButton", true, false) != null,
+		"volume row has the pack's minus / plus buttons")
 	_check(is_equal_approx(game.volume(), 1.0) and game.sound_enabled(), "sound starts at full volume")
-	_check(_sound_icon_is(menu, "icon_sound_on.png"), "volume row shows the 'on' glyph")
+	_check(_sound_icon_is(menu, "music_on.png"), "volume row shows the 'on' glyph")
 	var handle := slider.find_child("Handle", true, false) as Control
 	var full_x := handle.position.x if handle != null else -1.0
 	# Clicking the painted bar sets the volume and moves the handle left.
@@ -292,7 +325,7 @@ func _scenario(game) -> void:
 	_click_volume(slider, 0.0)
 	await _frames(2)
 	_check(is_zero_approx(game.volume()) and not game.sound_enabled(), "clicking the left end mutes")
-	_check(_sound_icon_is(menu, "icon_sound_off.png"), "muted shows the 'off' glyph")
+	_check(_sound_icon_is(menu, "music_off.png"), "muted shows the 'off' glyph")
 	_check(is_zero_approx(float(SaveManager.load(THROWAWAY_SAVE).get("settings", {}).get("volume", -1.0))), "mute is saved to the throwaway file")
 	# The glyph unmutes back to the last volume; a click at the right end brings it to full.
 	mute.pressed.emit()
@@ -301,7 +334,7 @@ func _scenario(game) -> void:
 	_click_volume(slider, 1.0)
 	await _frames(2)
 	_check(is_equal_approx(game.volume(), 1.0), "clicking the right end raises the volume back to 1.0")
-	_check(_sound_icon_is(menu, "icon_sound_on.png"), "unmuted shows the 'on' glyph")
+	_check(_sound_icon_is(menu, "music_on.png"), "unmuted shows the 'on' glyph")
 
 	# Reset progress: needs the confirm step, and Cancel keeps the progress.
 	game.progress.levels["1"] = {"completed": true, "stars": 3}
@@ -351,12 +384,32 @@ func _scenario(game) -> void:
 	_press(menu, "HelpButton")
 	await _frames(3)
 	_check(_find_label(menu, Localizer.t("help_text")) != null, "help overlay shows the localized rules")
-	var help_icon := menu.find_child("HelpIcon", true, false) as TextureRect
-	_check(help_icon != null and str(help_icon.get_meta("source_path", "")).ends_with("interrog.png"),
-		"help overlay uses interrog.png")
-	_press(menu, "BackButton")
+	_check(menu.find_child("HelpBoard", true, false) != null and menu.find_child("HelpPlaque", true, false) != null,
+		"help overlay uses the Collection pack board and plaque")
+	var help_close_icon := menu.find_child("CloseIcon", true, false) as Control
+	_check(help_close_icon != null and str(help_close_icon.get_meta("source_path", "")).ends_with("button_close_icon_red.png"),
+		"help closes with the pack's red X")
+	_press(menu, "HelpClose")
 	await _frames(3)
-	_check(menu.find_child("PlayButton", true, false) != null, "help plate returns to the main menu")
+	_check(menu.find_child("PlayButton", true, false) != null, "the red X returns to the main menu")
+	_press(menu, "HelpButton")
+	await _frames(3)
+	var help_esc := InputEventAction.new()
+	help_esc.action = "ui_cancel"
+	help_esc.pressed = true
+	menu._unhandled_input(help_esc)
+	await _frames(3)
+	_check(menu.find_child("PlayButton", true, false) != null, "Esc / Back returns from the help to the main menu")
+	_press(menu, "HelpButton")
+	await _frames(3)
+	var help_shade := menu.find_child("Shade", true, false) as Control
+	var help_tap := InputEventMouseButton.new()
+	help_tap.button_index = MOUSE_BUTTON_LEFT
+	help_tap.pressed = true
+	if help_shade != null:
+		help_shade.gui_input.emit(help_tap)
+	await _frames(3)
+	_check(menu.find_child("PlayButton", true, false) != null, "a tap outside returns from the help to the main menu")
 	_check(menu.find_child("ContinueButton", true, false) == null,
 		"a fresh profile does not show the Continue plate")
 	game.progress.levels["1"] = {"completed": true, "stars": 1}
@@ -572,9 +625,14 @@ func _remove_throwaway_save() -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func _finish() -> void:
-	_remove_throwaway_save()
 	if _game != null:
+		_game.settings["gyro_parallax"] = _saved_gyro_enabled
+		_tilt_service.set_enabled(_saved_gyro_enabled)
 		_game.save_path = SaveManager.DEFAULT_PATH
+	if _tilt_service != null:
+		_tilt_service.set_sensor_provider(Callable())
+		_tilt_service.clear_availability_override_for_testing()
+	_remove_throwaway_save()
 	var save_after := _snapshot_save()
 	if _save_before.has("read_error") or save_after.has("read_error"):
 		_fail("could not verify save preservation")

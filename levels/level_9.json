@@ -4,5 +4,6 @@
   "clearing_capacity": 7,
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem"],
   "time_thresholds": { "three_stars": 225, "two_stars": 390 },
-  "rewards": [{ "type": "refresh", "quantity": 1 }]
+  "rewards": [{ "type": "refresh", "quantity": 1 }],
+  "hero_card": { "id": "l09_wolf_knight", "hero": "wolf_knight", "art": "card_l09_wolf_knight", "bg": "kingdom" }
 }

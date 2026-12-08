@@ -16,6 +16,10 @@ const BOARD_SHADE := Color(0.0, 0.0, 0.0, 0.5)
 const BOARD_SHADE_OVERDRAW := 0.0
 # The cards sit this many px inside the window's drawn frame.
 const BOARD_PAD := 2.0
+# Portrait board frame: inset (left, top, right, bottom as Rect2 position/size) of the painted hole.
+const BOARD_HOLE_INSET := Rect2(6.4, 8.4, 6.4, 6.4)
+# Landscape board frame: the painted hole sits 7 px inside the frame on every side, at any aspect.
+const BOARD_HOLE_INSET_LANDSCAPE := Rect2(7.0, 7.0, 7.0, 7.0)
 # Thickest painted border drawn around the board, in logical px. The frame PNG is
 # alpha-cropped to its visible box and 9-sliced; capping the border keeps the thick
 # painted bevel from eating the play area. Drop the cleaned art's 9-slice margin here
@@ -29,12 +33,36 @@ const BOARD_FRAME_PORTRAIT_ART := "res://assets/ui/kit/panel_board_frame_portrai
 # texture and keep the carved corners/ornaments from being cut by the 9-slice.
 const RESERVE_FIELD_ART := "res://assets/ui/kit/panel_reserve_field.png"
 const RESERVE_FIELD_MARGINS := Rect2(0.07, 0.11, 0.07, 0.11)
+# Dedicated art per mode (assets/ui/kit/v2). The landscape strips are cut into horizontal slices
+# [src_x0, src_x1, fixed] in source px: end caps and carved diamonds stay at the native scale
+# (target height / art height), only the plain wood / stone between them stretches.
+const ZONE_LANDSCAPE_ART := "res://assets/ui/kit/v2/clearing_zone_landscape_2000x208.png"
+const ZONE_LANDSCAPE_SLICES := LevelLayout.ZONE_LANDSCAPE_SLICES  # defined in LevelLayout (no autoload deps)
+const RESERVE_LANDSCAPE_ART := "res://assets/ui/kit/v2/reserve_landscape_880x208.png"
+const RESERVE_LANDSCAPE_SLICES := LevelLayout.RESERVE_LANDSCAPE_SLICES
+const RESERVE_LANDSCAPE_CAP_SRC := 118.0
+const RESERVE_LANDSCAPE_ART_TRIM_HEIGHT := 139.0  # visible rows of the 208 px tall art
+const ZONE_PORTRAIT_ART := "res://assets/ui/kit/v2/clearing_zone_portrait_1008x480.png"
+const RESERVE_PORTRAIT_ART := "res://assets/ui/kit/v2/reserve_portrait_1829x741.png"
+## Cards live inside the Reserve's body, ~12% in from its border (portrait: fractions of the whole drawer box).
+const RESERVE_PORTRAIT_INNER := Rect2(0.09, 0.18, 0.82, 0.64)
+const RESERVE_LANDSCAPE_INNER_Y := 0.12
 const POWERS_BOARD_ART := "res://assets/ui/kit/panel_powers_board.png"
 const POWERS_BOARD_MARGINS := Rect2(0.09, 0.05, 0.09, 0.05)
 # The square wooden plate is the table under each Support Deck's pile.
 const DECK_TABLE_ART := "res://assets/ui/kit/v2/card_available_frame.png"
 const MATCH_BURST_ART := "res://assets/ui/fx/match_burst.png"
 const MATCH_SMOKE_ART := "res://assets/ui/fx/match_smoke.png"
+# Match explosion flipbook (gold ring -> burst of light and leaves -> dust): 8x2 frames of one
+# square cell each, every cell centred on the explosion (tools/clean_combo_burst.py).
+const COMBO_BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"
+const COMBO_BURST_GRID := Vector2i(8, 2)
+const COMBO_BURST_SECONDS := 0.62
+# Visible width of the peak frame over the cell width: sizes the flipbook so its peak covers
+# the footprint the old burst + smoke reached (end scale ~1.12-1.28 of the FX side).
+const COMBO_BURST_PEAK_SPAN := 0.66
+const COMBO_BURST_FOOTPRINT := 1.28
+const COMBO_BURST_ADDITIVE := false
 const MATCH_FX_CARD_SPAN := 2.0
 const MATCH_FX_SECONDS := 0.34
 # The Clearing Zone bar's painted body inside its file (the file has wide transparent margins)
@@ -53,6 +81,9 @@ const FRAME_MARGIN := 7
 # use imported full-resolution art with mipmaps; decorative frames are oversampled 9-slices.
 const V2_KIT_DIR := "res://assets/ui/kit/v2/"
 const V2_BOARD_FRAME_ART := V2_KIT_DIR + "panel_board_frame.png"
+const BOARD_FRAME_HQ_ART := V2_KIT_DIR + "board_frame_hq.png"
+## Portrait header icons are drawn this far inside their 44 px touch areas (44 - 2*11 = 22 px, ~6% of the width).
+const PORTRAIT_HEADER_ICON_INSET := 11.0
 const V2_ZONE_BAR_ART := V2_KIT_DIR + "bar_zone.png"
 const V2_DECK_TABLE_ART := V2_KIT_DIR + "card_available_frame.png"
 const V2_GEAR_ART := V2_KIT_DIR + "Config_Icon.png"
@@ -101,6 +132,18 @@ const DEFEAT_RETRY_ART := {"pt": "defeat_retry_pt.png", "en": "defeat_retry_en.p
 const DEFEAT_QUIT_ART := {"pt": "defeat_quit_pt.png", "en": "defeat_quit_en.png"}
 const DEFEAT_PANEL_LANDSCAPE := Rect2(348, 48, 268, 275)
 const DEFEAT_PANEL_PORTRAIT := Rect2(45, 180, 270, 276)
+# Portrait defeat composition: gap under the stone window, how far the hero's legs go behind it,
+# and the top of her head (below the header strip).
+const DEFEAT_PORTRAIT_BOTTOM_GAP := 20.0
+const DEFEAT_PORTRAIT_LEG_OVERLAP := 60.0
+# Title plaque: width as a fraction of the panel width, its height/width ratio and the gap above
+# the panel.
+const DEFEAT_TITLE_WIDTH := 1.04
+const DEFEAT_TITLE_RATIO := 0.37
+const DEFEAT_TITLE_GAP := 4.0
+const DEFEAT_PORTRAIT_TOP := 56.0
+# Defeat paintings whose left edge is a hard crop (checked on the alpha channel).
+const DEFEAT_CLIPPED_LEFT := ["defeat_cat.png"]
 # The result overlay sits above the whole stage, HUD included, so the shade dims everything.
 const DEFEAT_OVERLAY_Z := 1100
 const VICTORY_DIR := "res://assets/ui/victory/"
@@ -110,7 +153,7 @@ const VICTORY_TITLE_ART := {"pt": "victory_title_pt.png", "en": "victory_title_e
 const VICTORY_RETRY_ART := {"pt": "victory_retry_pt.png", "en": "victory_retry_en.png"}
 # The zone row fills the whole bar: 7 large slots with a computed step. The cards float
 # slightly above the painted surface; when 7 do not fit, the step is negative (overlap).
-const LANDSCAPE_RESERVE_CARD_SIZE := Vector2(34.0, 34.0)
+const LANDSCAPE_RESERVE_CARD_SIZE := Vector2(48.0, 48.0)
 const PORTRAIT_RESERVE_CARD_SIZE := Vector2(42.0, 42.0)
 const DECK_CARD_SIZE := Vector2(42.0, 42.0)
 # The 71 px table's inset bevel limits the safe pile width. 1.15x grows the full
@@ -140,6 +183,15 @@ const DEAL_DROP_RATIO := 1.4
 const DEAL_FULL_FX_MAX := 12
 # Deal: only this many cards get the green halo/ring/flash (spread over the cascade).
 const DEAL_HERO_FX_MAX := 4
+# Refresh moves many cards at once: keep full particle bursts to the most exposed landings.
+const REFRESH_FULL_FX_MAX := 10
+const REFRESH_LIFT_SECONDS := 0.18
+const REFRESH_FLIGHT_SECONDS := 0.42
+const REFRESH_LAND_SECONDS := 0.18
+const REFRESH_LAND_STAGGER := 0.003
+const POWER_LIFT_SECONDS := 0.13
+const POWER_FLIGHT_SECONDS := 0.26
+const POWER_LAND_SECONDS := 0.16
 # After the squash the zone ghost holds this long (glow behind it) before the real card shows.
 const IMPACT_HOLD_SECONDS := 0.2
 const FLIGHT_TILT := 0.07
@@ -157,13 +209,13 @@ const ZONE_HOP_DELAY := 0.1
 const END_WAIT_MAX_MSEC := 1200
 # Blocked cards darken with their depth under reachable cards: 1 = directly under an
 # available card, 2 = under a blocked card, 3+ = deeper still. Index 0 (available) is untouched.
-const DEPTH_BRIGHTNESS := [1.0, 0.45, 0.32, 0.22]
-const DEPTH_SATURATION := [1.0, 0.80, 0.68, 0.58]
+const DEPTH_BRIGHTNESS := [1.0, 0.45, 0.32, 0.22, 0.17, 0.13]
+const DEPTH_SATURATION := [1.0, 0.80, 0.68, 0.58, 0.5, 0.42]
 # Painted card faces are busier than a flat placeholder, so blocked ones are dimmed less to
 # stay recognisable. Never brighter than 0.5 and still strictly darker with depth, which
 # repro_hud_bounds checks.
-const ART_DEPTH_BRIGHTNESS := [1.0, 0.5, 0.38, 0.28]
-const ART_DEPTH_SATURATION := [1.0, 0.9, 0.8, 0.7]
+const ART_DEPTH_BRIGHTNESS := [1.0, 0.5, 0.38, 0.28, 0.22, 0.18]
+const ART_DEPTH_SATURATION := [1.0, 0.9, 0.8, 0.7, 0.62, 0.55]
 const DIM_SHADER_CODE := """
 shader_type canvas_item;
 uniform float brightness = 1.0;
@@ -235,6 +287,15 @@ var controller: GameController
 var board_container: Control
 var zone_container: HFlowContainer
 var reserve_container: Control
+# Portrait Reserve drawer: the painted box (_reserve_panel) slides up over the Clearing Zone from
+# a thin footer tab (_reserve_tab: card icon + count). Landscape keeps the fixed box.
+const RESERVE_AUTO_CLOSE_SECONDS := 1.5
+var _reserve_panel: Control
+var _reserve_tab: Control
+var _reserve_tab_count: Label
+var _reserve_open := false
+var _reserve_token := 0
+var _reserve_tween: Tween
 var deck_a_btn: Button
 var deck_b_btn: Button
 var power_buttons: Dictionary = {}
@@ -264,6 +325,8 @@ var _help_shown := false
 var _settings_open := false
 var _level_id: String = ""
 var _card_size: float = 48.0
+var _zone_card_boost := 0.0
+const ZONE_CARD_BOARD_RATIO := 0.85
 var _fits_landscape := true
 var _scale_limited := false
 var _layout_warning: Label
@@ -278,9 +341,16 @@ var _shifts: Array = []
 # Board cards still falling in the deal, by card id -> {node, tween, final}.
 var _deal_nodes: Dictionary = {}
 var _dealing := false
+var _power_animation_active := false
+var _refresh_animation_active := false
+var _refresh_end_sound_called := false
+var _power_landing_count := 0
 # True once the initial deal is over (or there was nothing to deal): the board is then at its
 # final geometry. Tests await it (is_dealing() / deal_finished) before measuring the board.
 var deal_complete := false
+var deal_started := false
+var prewarm_only := false
+var prewarm_complete := false
 signal deal_finished
 # Overlay for deal FX: a sibling right above the board container (never a child of it, so the
 # container holds exactly the card nodes).
@@ -301,11 +371,17 @@ var _shake: ScreenShake
 var _endless: EndlessRun
 
 func _ready() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio != null:
+	DeviceTiltService.availability_changed.connect(_on_device_tilt_availability_changed)
+	# Autoloads are reached by their global name: an absolute /root/Audio node lookup logs "absolute
+	# paths from outside the active scene tree" whenever it runs on a node that is detached.
+	var audio := Audio
+	if audio != null and not prewarm_only:
 		audio.play_gameplay(self)
 	_level_id = Game.current_level_id
 	_endless = Game.endless_run
+	# On a handheld the orientation stays fixed while the Level lasts (the Board geometry is
+	# generated for it); _exit_tree hands it back to the sensor once no Level is on screen.
+	Game.lock_orientation()
 	CardImpactFx.warm()
 	_build_ui()
 	resized.connect(_on_resized)
@@ -314,14 +390,19 @@ func _ready() -> void:
 	while board_container != null and board_container.size.x <= 0.0 and attempts < 10:
 		await get_tree().process_frame
 		attempts += 1
-	var board_size := Vector2(280.0, 360.0)
-	if board_container != null and board_container.size.x > 0.0:
-		board_size = board_container.size
+	# The Board Envelope: the real card area of the board window (LevelLayout "board_inner" minus
+	# the card padding), in design px. Level start, retry and every Endless Round measure it
+	# fresh; a window resize mid-Level never regenerates the Board (see _on_resized).
+	var board_size := board_envelope()
+	last_envelope = board_size
+	# The portrait board window is nearly square, so the shape can't tell the orientation: the
+	# viewport does (1 = portrait, 0 = landscape).
+	var orientation_hint := 0 if _viewport_is_landscape() else 1
 	var level: Dictionary
 	if _endless != null:
-		level = _endless.build_round_level(board_size)
+		level = _endless.build_round_level(board_size, orientation_hint)
 	else:
-		level = LevelLoader.load_level(_level_id, board_size)
+		level = LevelLoader.load_level(_level_id, board_size, orientation_hint)
 	if level.has("error"):
 		_show_error(str(level["error"]))
 		return
@@ -336,13 +417,42 @@ func _ready() -> void:
 	controller.start_level(level, _endless.power_stock if _endless != null else Game.progress.inventory)
 	_prewarm_level_shadows()
 	render()
+	if prewarm_only:
+		prewarm_complete = true
+		return
+	_play_deal()
+	_play_intro()
+
+# The envelope handed to the generator for this Level / Round (tests read it).
+var last_envelope := Vector2.ZERO
+
+# Real Board Envelope in design px (the card area of the board window).
+func board_envelope() -> Vector2:
+	if board_container != null and board_container.size.x > 0.0 and board_container.size.y > 0.0:
+		return board_container.size
+	return Vector2(280.0, 360.0)
+
+# Size of the Board the Level was generated for (the generated geometry, not the live window).
+func generated_board_size() -> Vector2:
+	if controller == null:
+		return Vector2.ZERO
+	return Vector2(controller.board_width, controller.board_height)
+
+func finish_prewarm() -> void:
+	if not prewarm_only or not prewarm_complete:
+		return
+	prewarm_only = false
+	var audio := Audio
+	if audio != null:
+		audio.play_gameplay(self)
 	_play_deal()
 	_play_intro()
 
 # Gameplay music keeps playing while the next scene loads; the menu (or the next Level)
 # crossfades over it. release() only mutes it if no scene has claimed the audio since.
 func _exit_tree() -> void:
-	var audio := get_node_or_null("/root/Audio")
+	Game.unlock_orientation_when_idle()
+	var audio := Audio
 	if audio != null:
 		audio.release(self)
 
@@ -360,12 +470,15 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
 			controller.pause()
 		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
-			if not _help_shown and not _settings_open:
+			# Phase R: never start the clock before the deal is over — regaining focus while the
+			# level is still being dealt must not charge that time to the player.
+			if not _help_shown and not _settings_open and deal_complete:
 				controller.resume()
 
 func _process(_delta: float) -> void:
 	if controller == null:
 		return
+	_update_gyro_card_material()
 	if controller.status == GameController.Status.PLAYING:
 		controller.check_timeout()
 		var shown_second := floori(controller.time_remaining()) if controller.time_limit > 0.0 else floori(controller.timer.elapsed_seconds())
@@ -393,7 +506,7 @@ func _timer_warning(remaining: float) -> void:
 		"font_color", Color("#ff6b5e") if warning else TEXT_PRIMARY)
 
 func _on_resized() -> void:
-	if controller == null or _ended:
+	if controller == null or _ended or _orientation_restarting:
 		return
 	# `expand` can change the viewport dimensions without changing orientation. Rebuild all
 	# computed rects after the new expanded viewport has settled, preserving controller state.
@@ -405,17 +518,15 @@ func _on_resized() -> void:
 	if not is_inside_tree() or controller == null:
 		return
 	render()
+	# A rebuild in the middle of the deal drops the deal tweens (their nodes are gone). The board
+	# is already at its final geometry, so close the deal — otherwise the held clock (Phase R)
+	# would never start.
+	if not prewarm_only and not deal_complete:
+		_end_deal()
 
 func _build_ui() -> void:
 	_is_landscape = _viewport_is_landscape()
 	_layout = LevelLayout.compute(get_viewport_rect().size)
-	if _is_landscape and _endless != null:
-		# Endless uses a score plate where campaign levels show stars. Place the
-		# bubble in the open header band between that plate and the logo instead.
-		var rects: Dictionary = _layout["rects"]
-		var bubble_left: float = rects["score_pill"].end.x + 4.0
-		var bubble_right: float = rects["logo"].position.x - 2.0
-		rects["instruction_area"] = Rect2(bubble_left, 3.0, maxf(36.0, bubble_right - bubble_left), 28.0)
 	_prewarm_layout_frames()
 	# The rebuild frees the help overlay too, so undo the pause it applied.
 	if _help_shown and controller != null:
@@ -425,6 +536,13 @@ func _build_ui() -> void:
 	_board_nodes.clear()
 	_zone_nodes.clear()
 	_reserve_nodes.clear()
+	_reserve_panel = null
+	_reserve_tab = null
+	_reserve_tab_count = null
+	_reserve_open = false
+	_reserve_token += 1
+	if _reserve_tween != null and _reserve_tween.is_valid():
+		_reserve_tween.kill()
 	_mascot_area = null
 	_instruction_bubble = null
 	_sound_icon = null
@@ -446,7 +564,9 @@ func _build_ui() -> void:
 	# Any node held across rebuilds is gone now.
 	_layout_warning = null
 
-	add_child(UiHelpers.make_background(_is_landscape, _background_level()))
+	var background := UiHelpers.make_background(_is_landscape, _background_level())
+	add_child(background)
+	_attach_ambient(background)
 
 	# Every piece is positioned from the expanded logical viewport returned by LevelLayout.
 	var layout := Control.new()
@@ -463,6 +583,7 @@ func _build_ui() -> void:
 	_build_reserve_panel(layout)
 	_build_zone_panel(layout)
 	_build_controls(layout)
+	_raise_reserve_drawer(layout)
 	# Ace's free space; it is a plain spacer so the mascot and bubble have a known area.
 	_mascot_area = Control.new()
 	_mascot_area.name = "MascotArea"
@@ -478,14 +599,9 @@ func _build_ui() -> void:
 
 func _prewarm_layout_frames() -> void:
 	# Decode, crop and bake every layout-dependent painted panel before the first game render.
-	var board_rect := _rect("board_frame")
-	var board_path := V2_BOARD_FRAME_ART if _is_landscape else BOARD_FRAME_PORTRAIT_ART
-	UiHelpers.alpha_nine_patch(
-		UiHelpers.hires_texture(board_path), board_rect.size, BOARD_FRAME_BORDER_MAX)
-	UiHelpers.trimmed_nine_patch(
-		UiHelpers.hires_texture(RESERVE_FIELD_ART), _rect("reserve").size,
-		RESERVE_FIELD_MARGINS, "", true)
-	_zone_bar_data(_rect("zone"))
+	UiHelpers.hires_texture(BOARD_FRAME_HQ_ART)
+	_reserve_art_node(_rect("reserve")).free()
+	_zone_art_node(_rect("zone")).free()
 	var powers_texture := UiHelpers.hires_texture(POWERS_BOARD_ART)
 	var powers_margins := POWERS_BOARD_MARGINS
 	if not _is_landscape:
@@ -517,6 +633,18 @@ func _prewarm_level_shadows() -> void:
 func _background_level() -> int:
 	return ENDLESS_BACKGROUND_LEVEL if _endless != null else _level_id.to_int()
 
+# Ambient weather of this scene (leaves, wind, small particles): its own node, right after the
+# background so it draws behind the Layout (Board, frame, HUD). It freezes with the game: an open
+# overlay (Settings, help) or a paused controller. The app going to the background is handled by
+# the layer itself.
+func _attach_ambient(background: Node) -> void:
+	var path := UiHelpers.background_path(_is_landscape, _background_level())
+	var layer := AmbientLayer.attach(self, path, background)
+	if layer != null:
+		layer.pause_source = func() -> bool:
+			return _settings_open or _help_shown \
+				or (controller != null and controller.status == GameController.Status.PAUSED)
+
 # The big hero lives inside BoardFrame so the layer order is frame < hero < cards.
 # It may overflow the frame (the frame does not clip); foreground panels (z>=8) and
 # the HUD cover the parts that would hurt reading/taps. Its bubble is foreground.
@@ -538,21 +666,24 @@ func _build_mascot() -> void:
 		add_child(mascot)
 
 func _place_mascot() -> void:
-	if mascot == null or _mascot_area == null:
+	if mascot == null:
 		return
-	var area := _mascot_area.get_global_rect()
-	if area.size.x <= 0.0 or area.size.y <= 0.0:
-		return
+	if not _is_landscape:
+		if _mascot_area == null:
+			return
+		var area := _mascot_area.get_global_rect()
+		if area.size.x <= 0.0 or area.size.y <= 0.0:
+			return
 	if _is_landscape:
 		# Editor-tuned landscape box is local to BoardFrame. Mascot draws every base
 		# portrait, expression and the bunny rig into this same box, preserving the
 		# alpha-bound normalisation across all moods.
-		var hero_rect := LevelLayout.LANDSCAPE_HERO_RECT
-		mascot.position = hero_rect.position
+		var hero_rect: Rect2 = _layout.get("hero_rect", LevelLayout.LANDSCAPE_HERO_RECT)
 		mascot.size = hero_rect.size
-		mascot.free_bounds = Rect2()
-		# The clear header band above the frame keeps speech out of the dealt cards.
-		mascot.side_bubble_bounds = _rect("instruction_area")
+		mascot.global_position = hero_rect.position + get_global_rect().position
+		# The hero fills the left column: the bubble floats over the empty Clearing Zone bar instead.
+		mascot.free_bounds = _rect("instruction_area")
+		mascot.side_bubble_bounds = Rect2()
 	else:
 		# Portrait: the hero stands on the left edge (partly off-screen), in front of the board
 		# frame and behind the deck/powers/zone panels; the cards start to her right.
@@ -618,7 +749,12 @@ func _show_instruction_bubble(text: String) -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", Mascot.BUBBLE_FONT_SIZE)
 	label.add_theme_color_override("font_color", Mascot.INK)
-	label.custom_minimum_size = Vector2(minf(Mascot.BUBBLE_TEXT_MAX_WIDTH, area.size.x - 14.0), 0.0)
+	var max_text_width := Mascot.BUBBLE_TEXT_MAX_WIDTH
+	if area.size.x > Mascot.BUBBLE_TEXT_MAX_WIDTH + 14.0:
+		max_text_width = Mascot.BUBBLE_WIDE_MAX_WIDTH
+	var text_width := label.get_theme_default_font().get_string_size(
+		text, HORIZONTAL_ALIGNMENT_LEFT, -1, Mascot.BUBBLE_FONT_SIZE).x
+	label.custom_minimum_size = Vector2(clampf(text_width + 2.0, 36.0, minf(max_text_width, area.size.x - 14.0)), 0.0)
 	bubble.add_child(label)
 	bubble.modulate.a = 0.0
 	add_child(bubble)
@@ -735,6 +871,26 @@ func _zone_bar_data(rect: Rect2) -> Dictionary:
 	return UiHelpers.trimmed_nine_patch(
 		UiHelpers.hires_texture(ZONE_BAR_ART), rect.size, margins, "zone_bar", true)
 
+# Clearing Zone art: landscape = sliced strip (caps and diamonds undistorted), portrait = the whole
+# panel at its native proportion.
+func _zone_art_node(rect: Rect2) -> TextureRect:
+	if _is_landscape:
+		return UiHelpers.sliced_bar(UiHelpers.hires_texture(ZONE_LANDSCAPE_ART), rect.size, ZONE_LANDSCAPE_SLICES, "zone_landscape")
+	return UiHelpers.fitted_art(UiHelpers.hires_texture(ZONE_PORTRAIT_ART), rect.size, "zone_portrait")
+
+func _reserve_art_node(rect: Rect2) -> TextureRect:
+	if _is_landscape:
+		return UiHelpers.sliced_bar(UiHelpers.hires_texture(RESERVE_LANDSCAPE_ART), rect.size, RESERVE_LANDSCAPE_SLICES, "reserve_landscape")
+	return UiHelpers.fitted_art(UiHelpers.hires_texture(RESERVE_PORTRAIT_ART), rect.size, "reserve_portrait")
+
+# Where the Reserve's cards live inside its box (local coordinates): about 12% in from the painted border.
+func _reserve_inner_rect(rect: Rect2) -> Rect2:
+	if _is_landscape:
+		var cap := RESERVE_LANDSCAPE_CAP_SRC * rect.size.y / RESERVE_LANDSCAPE_ART_TRIM_HEIGHT * 0.6
+		return Rect2(cap, rect.size.y * RESERVE_LANDSCAPE_INNER_Y, maxf(8.0, rect.size.x - cap * 2.0), rect.size.y * (1.0 - 2.0 * RESERVE_LANDSCAPE_INNER_Y))
+	return Rect2(rect.size.x * RESERVE_PORTRAIT_INNER.position.x, rect.size.y * RESERVE_PORTRAIT_INNER.position.y,
+		rect.size.x * RESERVE_PORTRAIT_INNER.size.x, rect.size.y * RESERVE_PORTRAIT_INNER.size.y)
+
 # A flat button showing a picture at an exact size; it nudges down one pixel while pressed
 # and brightens on hover.
 func _make_icon_button(node_name: String, texture: Texture2D, rect: Rect2, hires: bool = false, inset: float = 0.0) -> Button:
@@ -765,7 +921,11 @@ func _build_hud(parent: Control) -> void:
 	_place(hud, _layout["hud"])
 	parent.add_child(hud)
 
-	var back := _make_icon_button("BackButton", _back_arrow_texture(), _rect("back"), true, 2.0)
+	# Portrait header icons are small (the 44 px touch area stays); landscape keeps its badges.
+	# (Landscape too: small icons inside 44 px touch areas; its back arrow only has 26 px of width.)
+	var header_inset := PORTRAIT_HEADER_ICON_INSET if not _is_landscape else 10.0
+	var back_inset := header_inset if not _is_landscape else 11.0
+	var back := _make_icon_button("BackButton", _back_arrow_texture(), _rect("back"), true, back_inset)
 	(back.get_node("Icon") as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	back.pressed.connect(_on_back)
 	hud.add_child(back)
@@ -789,22 +949,24 @@ func _build_hud(parent: Control) -> void:
 	level_label.visible = not _rect("level_title").size.is_zero_approx()
 	hud.add_child(level_label)
 
-	var help_texture := UiHelpers.hires_texture(V2_HELP_ART)
-	var help := _make_icon_button(
-		"HelpButton", help_texture, _rect("help"), true, 2.0)
-	help.tooltip_text = Localizer.t("help")
-	help.pressed.connect(_on_help)
-	hud.add_child(help)
+	# Portrait has no help button in the top bar (empty rect): Help is a row of the settings overlay.
+	if _rect("help").has_area():
+		var help_texture := UiHelpers.hires_texture(V2_HELP_ART)
+		var help := _make_icon_button(
+			"HelpButton", help_texture, _rect("help"), true, 2.0)
+		help.tooltip_text = Localizer.t("help")
+		help.pressed.connect(_on_help)
+		hud.add_child(help)
 
 	# The gear opens the in-game settings; it has the sound toggle's footprint and style.
 	var gear_texture := UiHelpers.hires_texture(V2_GEAR_ART)
-	var gear := _make_icon_button("SettingsButton", gear_texture, _rect("gear"), true, 3.0)
+	var gear := _make_icon_button("SettingsButton", gear_texture, _rect("gear"), true, header_inset if header_inset > 0.0 else 3.0)
 	gear.tooltip_text = Localizer.t("settings")
 	gear.pressed.connect(_on_settings)
 	hud.add_child(gear)
 
 	_sound_icon = null
-	var sound := _make_icon_button("SoundButton", _sound_texture(), _rect("sound"), true, 2.0)
+	var sound := _make_icon_button("SoundButton", _sound_texture(), _rect("sound"), true, header_inset if header_inset > 0.0 else 2.0)
 	_sound_icon = sound.get_node("Icon") as TextureRect
 	_sound_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sound.pressed.connect(_on_sound_toggle)
@@ -890,7 +1052,7 @@ func _build_hud_pills(hud: Control) -> void:
 		clock_shadow.name = "ClockShadow"
 		hud.add_child(clock_shadow)
 	hud.add_child(clock_pill)
-	timer_label = _make_pill_label(clock_pill, "00:00", 12, TEXT_PRIMARY, false, float(_layout["clock_text_inset"]))
+	timer_label = _make_pill_label(clock_pill, "00:00", int(_layout.get("clock_font", 12)), TEXT_PRIMARY, false, float(_layout["clock_text_inset"]))
 	if _layout.has("clock_text_rect"):
 		_place(timer_label, _layout["clock_text_rect"])
 	clock_pill.add_child(_make_art("Stopwatch", UiHelpers.hud_texture("icon_stopwatch"), _rect("stopwatch_in_pill"), true))
@@ -921,13 +1083,15 @@ func _build_board_frame(parent: Control) -> void:
 	var inner := _rect("board_inner")
 	inner.position -= rect.position
 	var frame_art: Control = null
-	var frame_path := V2_BOARD_FRAME_ART if _is_landscape else BOARD_FRAME_PORTRAIT_ART
-	var frame_data := UiHelpers.alpha_nine_patch(
-		UiHelpers.hires_texture(frame_path), rect.size, BOARD_FRAME_BORDER_MAX)
-	if not frame_data.is_empty():
-		frame_data = _ensure_frame_border(frame_data, rect.size, 12)
-		inner = frame_data["inner"]
-		frame_art = _make_nine_patch_art("BoardArt", frame_data, rect)
+	# The HQ frame (both orientations) keeps its corners and centre ornaments undistorted at any aspect;
+	# the painted hole is the layout's board_inner (see LevelLayout.LANDSCAPE_FRAME_HOLE).
+	var hq_texture := UiHelpers.hires_texture(BOARD_FRAME_HQ_ART)
+	if hq_texture != null:
+		var hq_art := BoardFrameArt.new()
+		hq_art.name = "BoardArt"
+		hq_art.texture = hq_texture
+		_place(hq_art, Rect2(Vector2.ZERO, rect.size))
+		frame_art = hq_art
 	# The shade and card viewport must stay inside the painted border at all aspect ratios.
 	var safe_inner := inner.intersection(Rect2(Vector2(6.0, 6.0), rect.size - Vector2(12.0, 12.0)))
 	if safe_inner.has_area():
@@ -944,13 +1108,19 @@ func _build_board_frame(parent: Control) -> void:
 	shade.color = BOARD_SHADE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var shade_rect := Rect2(Vector2.ZERO, rect.size).intersection(inner.grow(BOARD_SHADE_OVERDRAW))
-	if _is_landscape:
-		# The dark backing tucks underneath the painted frame, as tuned in the editor.
-		# Keep it inside the frame control (the frame art is drawn over it), while cards
-		# remain clipped to the stricter painted-hole rectangle below.
-		var shade_target: Rect2 = _layout.get("board_shade_target", Rect2())
-		var frame_safe := Rect2(Vector2(7.0, 7.0), Vector2(maxf(0.0, rect.size.x - 14.0), maxf(0.0, rect.size.y - 14.0)))
-		shade_rect = shade_target.intersection(frame_safe)
+	if true:
+		# The dark backing fills the painted hole exactly, whatever the aspect (and orientation). The
+		# frame art is drawn over it, so it tucks under the bevel and never shows outside the frame or
+		# over the copper corners; cards stay in the stricter hole (board_inner).
+		var hole_left := BoardFrameArt.HOLE_LEFT - 0.5
+		var hole_top := BoardFrameArt.HOLE_TOP - 0.5
+		var hole_right := BoardFrameArt.HOLE_RIGHT - 0.5
+		var hole_bottom := BoardFrameArt.HOLE_BOTTOM - 0.5
+		shade_rect = Rect2(
+			Vector2(hole_left, hole_top),
+			Vector2(
+				maxf(0.0, rect.size.x - hole_left - hole_right),
+				maxf(0.0, rect.size.y - hole_top - hole_bottom)))
 	_place(shade, shade_rect)
 	frame.add_child(shade)
 	if frame_art != null:
@@ -1010,22 +1180,170 @@ func _build_reserve_panel(parent: Control) -> void:
 	var rect := _rect("reserve")
 	var panel := Control.new()
 	panel.name = "Reserve"
-	panel.z_index = 8
+	panel.z_index = 10 if _reserve_collapsible() else 8
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(panel, rect)
 	parent.add_child(panel)
-	var frame_data := UiHelpers.trimmed_nine_patch(
-		UiHelpers.hires_texture(RESERVE_FIELD_ART), rect.size, RESERVE_FIELD_MARGINS, "", true)
-	var inner := Rect2(8.0, 8.0, rect.size.x - 16.0, rect.size.y - 16.0)
-	if not frame_data.is_empty():
-		inner = frame_data["inner"]
-		panel.add_child(_make_nine_patch_art("ReserveArt", frame_data, rect))
+	var art := _reserve_art_node(rect)
+	art.name = "ReserveArt"
+	panel.add_child(art)
 	reserve_container = Control.new()
 	reserve_container.name = "ReserveCards"
 	reserve_container.clip_contents = true
-	# Use the painted hole, inset a little so cards never touch the ornaments.
-	_place(reserve_container, inner.grow(-3.0))
+	_place(reserve_container, _reserve_inner_rect(rect))
 	panel.add_child(reserve_container)
+	if _reserve_collapsible():
+		_reserve_panel = panel
+		panel.position.y = _reserve_closed_y()
+		_build_reserve_tab(panel)
+
+# GUI picking follows tree order, not z_index: the drawer must come after every other HUD piece
+# (zone, powers, decks) to receive the taps it overlays.
+func _raise_reserve_drawer(parent: Control) -> void:
+	if _reserve_panel != null and is_instance_valid(_reserve_panel) and _reserve_panel.get_parent() == parent:
+		parent.move_child(_reserve_panel, -1)
+
+func _reserve_collapsible() -> bool:
+	return not _is_landscape and _rect("reserve_tab").has_area()
+
+# Collapsed, the painted box rests with only its top RESERVE_PEEK px on screen.
+func _reserve_closed_y() -> float:
+	return _rect("reserve_tab").position.y
+
+func _reserve_open_y() -> float:
+	return _rect("reserve").position.y
+
+# The grab strip on the top edge of the Reserve box (carries the card count). Collapsed it is the
+# whole visible peek; open it shrinks to the carved rim so the cards below stay tappable.
+func _build_reserve_tab(panel: Control) -> void:
+	var tab_rect := Rect2(Vector2.ZERO, Vector2(_rect("reserve_tab").size.x, LevelLayout.RESERVE_PEEK))
+	_reserve_tab = Control.new()
+	_reserve_tab.name = "ReserveTab"
+	_reserve_tab.mouse_filter = Control.MOUSE_FILTER_STOP
+	_place(_reserve_tab, tab_rect)
+	_reserve_tab.gui_input.connect(_on_reserve_tab_input)
+	var glyph := Panel.new()
+	glyph.name = "ReserveTabGlyph"
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var glyph_style := StyleBoxFlat.new()
+	glyph_style.bg_color = Color("#f1e3b8")
+	glyph_style.border_color = Color("#d9a441")
+	glyph_style.set_border_width_all(1)
+	glyph_style.set_corner_radius_all(2)
+	glyph.add_theme_stylebox_override("panel", glyph_style)
+	_place(glyph, Rect2(tab_rect.size.x * 0.5 - 20.0, 9.0, 9.0, 12.0))
+	_reserve_tab.add_child(glyph)
+	_reserve_tab_count = Label.new()
+	_reserve_tab_count.name = "ReserveTabCount"
+	_reserve_tab_count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reserve_tab_count.add_theme_font_size_override("font_size", 11)
+	_reserve_tab_count.add_theme_color_override("font_color", TEXT_PRIMARY)
+	UiHelpers.add_text_shadow(_reserve_tab_count, 1)
+	_reserve_tab_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_reserve_tab_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_place(_reserve_tab_count, Rect2(tab_rect.size.x * 0.5 - 6.0, 8.0, 40.0, 14.0))
+	_reserve_tab.add_child(_reserve_tab_count)
+	panel.add_child(_reserve_tab)
+	_update_reserve_tab()
+
+# Tap toggles; a drag follows the finger (up opens, down closes). Released past the threshold
+# (40% of the travel) the drawer settles open, otherwise it falls back.
+const RESERVE_DRAG_THRESHOLD := 6.0
+const RESERVE_DRAG_OPEN_RATIO := 0.4
+const RESERVE_OPEN_GRAB := 14.0
+var _reserve_press_y := -1.0
+var _reserve_press_panel_y := 0.0
+var _reserve_dragging := false
+
+func _reserve_event_global_y(event: InputEvent) -> float:
+	return (_reserve_tab.get_global_transform() * event.position).y
+
+func _on_reserve_tab_input(event: InputEvent) -> void:
+	if _ended or _reserve_panel == null:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_reserve_press_y = _reserve_event_global_y(event)
+			_reserve_press_panel_y = _reserve_panel.position.y
+			_reserve_dragging = false
+		elif _reserve_press_y >= 0.0:
+			_reserve_release()
+	elif event is InputEventMouseMotion and _reserve_press_y >= 0.0 and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		_reserve_drag_to(_reserve_event_global_y(event))
+	elif event is InputEventScreenDrag and _reserve_press_y >= 0.0:
+		_reserve_drag_to(_reserve_event_global_y(event))
+
+func _reserve_drag_to(global_y: float) -> void:
+	var dy := global_y - _reserve_press_y
+	if not _reserve_dragging:
+		if absf(dy) < RESERVE_DRAG_THRESHOLD:
+			return
+		_reserve_dragging = true
+		_reserve_token += 1
+		if _reserve_tween != null and _reserve_tween.is_valid():
+			_reserve_tween.kill()
+	_reserve_panel.position.y = clampf(_reserve_press_panel_y + dy, _reserve_open_y(), _reserve_closed_y())
+
+func _reserve_release() -> void:
+	_reserve_press_y = -1.0
+	if not _reserve_dragging:
+		_set_reserve_open(not _reserve_open)
+		return
+	_reserve_dragging = false
+	var travel := _reserve_closed_y() - _reserve_open_y()
+	var progress := (_reserve_closed_y() - _reserve_panel.position.y) / maxf(1.0, travel)
+	_set_reserve_open(progress >= RESERVE_DRAG_OPEN_RATIO)
+
+# A press anywhere outside the open drawer folds it away. The press is not consumed, so the tap
+# still does its job (a Hold, a card, a deck).
+func _input(event: InputEvent) -> void:
+	_track_contact(event)
+	if not _reserve_open or _reserve_panel == null or _reserve_dragging or not (event is InputEventMouseButton and event.pressed):
+		return
+	if _reserve_panel.get_global_rect().has_point(event.position):
+		return
+	_set_reserve_open(false)
+
+func _update_reserve_tab() -> void:
+	if _reserve_tab == null or not is_instance_valid(_reserve_tab):
+		return
+	var count := controller.reserve.size() if controller != null else 0
+	_reserve_tab_count.text = "x%d" % count
+	# An empty, closed Reserve is discreet; a stocked or open one is at full strength.
+	_reserve_panel.modulate = Color(1, 1, 1, 1.0 if (count > 0 or _reserve_open) else 0.7)
+	# Open, only the carved rim grabs (the cards below must stay tappable).
+	_reserve_tab.size.y = LevelLayout.RESERVE_PEEK if not _reserve_open else RESERVE_OPEN_GRAB
+
+func _set_reserve_open(open: bool, animated: bool = true) -> void:
+	if _reserve_panel == null or not is_instance_valid(_reserve_panel):
+		return
+	_reserve_open = open
+	_reserve_dragging = false
+	_reserve_token += 1
+	if _reserve_tween != null and _reserve_tween.is_valid():
+		_reserve_tween.kill()
+	_update_reserve_tab()
+	var target_y := _reserve_open_y() if open else _reserve_closed_y()
+	if not animated or not is_inside_tree():
+		_reserve_panel.position.y = target_y
+		return
+	_reserve_tween = create_tween()
+	_reserve_tween.tween_property(_reserve_panel, "position:y", target_y, 0.18) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+# The Hold sent cards to the Reserve: show them landing, then fold the drawer away again unless
+# the player opened it themselves meanwhile.
+func _auto_open_reserve() -> void:
+	if _reserve_panel == null:
+		return
+	var was_open := _reserve_open
+	_set_reserve_open(true, false)
+	if was_open:
+		return
+	var token := _reserve_token
+	await get_tree().create_timer(RESERVE_AUTO_CLOSE_SECONDS).timeout
+	if token == _reserve_token and _reserve_open and not _ended:
+		_set_reserve_open(false)
 
 # The Clearing Zone: the painted bar with the 7 slots inside its wooden hole, centred
 # on both axes. No title/counter; render() distributes the leftover width into gaps.
@@ -1037,18 +1355,9 @@ func _build_zone_panel(parent: Control) -> void:
 	zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(zone, rect)
 	parent.add_child(zone)
-	var bar_data := _zone_bar_data(rect)
-	var inner := Rect2(8.0, 6.0, rect.size.x - 16.0, rect.size.y - 12.0)
-	if not bar_data.is_empty():
-		zone.add_child(_make_nine_patch_art("ZoneArt", bar_data, rect))
-		inner = bar_data["inner"]
-	else:
-		var fallback := ColorRect.new()
-		fallback.name = "ZoneArt"
-		fallback.color = Color("#b45f1d")
-		fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_place(fallback, rect)
-		zone.add_child(fallback)
+	var zone_art := _zone_art_node(rect)
+	zone_art.name = "ZoneArt"
+	zone.add_child(zone_art)
 	var card := _zone_card_size()
 	var slots_rect := _rect("zone_cards")
 	slots_rect.position -= rect.position
@@ -1120,7 +1429,9 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	btn.pressed.connect(_on_power.bind(p))
 	power_buttons[p] = btn
-	var icon_size := 30.0 if not _is_landscape else 28.0
+	# Icons are 20% larger than the original 30 / 28 px. Icon + "xN" form one row centred in the
+	# cell (both axes) in both orientations, so the set sits in the middle of the wooden plate.
+	var icon_size := 36.0 if not _is_landscape else 33.6
 	var icon := TextureRect.new()
 	icon.name = "PowerIcon"
 	icon.texture = UiHelpers.hires_texture("res://assets/ui/icons/icon_power_%s.png" % p)
@@ -1134,12 +1445,26 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	var icon_box := Control.new()
 	icon_box.name = "PowerIconBox"
 	icon_box.custom_minimum_size = Vector2(icon_size, icon_size)
+	icon_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Depth: a soft drop shadow down and to the right, plus a faint rim light on the top edge
+	# (the icon again, nudged up, behind it). The whole button dims when the stock is 0.
 	var icon_shadow := _make_drop_shadow(
-		icon.texture, Rect2(Vector2(1, 2), Vector2(icon_size, icon_size)), 1.5, 0.35)
+		icon.texture, Rect2(Vector2(1.5, 2.5), Vector2(icon_size, icon_size)), 2.2, 0.55)
 	if icon_shadow != null:
 		icon_box.add_child(icon_shadow)
+	var icon_rim := TextureRect.new()
+	icon_rim.name = "PowerIconRim"
+	icon_rim.texture = icon.texture
+	icon_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon_rim.size = Vector2(icon_size, icon_size)
+	icon_rim.position = Vector2(0.0, -0.9)
+	icon_rim.modulate = Color(1.0, 0.97, 0.88, 0.45)
+	icon_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_box.add_child(icon_rim)
 	icon_box.add_child(icon)
 	var count_lbl := Label.new()
 	count_lbl.text = "x0"
@@ -1149,24 +1474,28 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	count_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if _is_landscape:
-		var content_row := HBoxContainer.new()
-		content_row.set_anchors_preset(Control.PRESET_FULL_RECT)
-		content_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		content_row.add_theme_constant_override("separation", 2)
-		content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(content_row)
-		content_row.add_child(icon_box)
-		content_row.add_child(count_lbl)
+	count_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var content_row := HBoxContainer.new()
+	content_row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	content_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	content_row.add_theme_constant_override("separation", 0 if _is_landscape else 2)
+	content_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(content_row)
+	content_row.add_child(icon_box)
+	if _is_landscape or button_size.x < 52.0:
+		# Narrow cells (landscape, and the compact portrait Powers between the big decks): the stock is a badge on the icon's lower-right corner
+		# (dark outline for legibility), so the icon alone is centred and the plate keeps its margin.
+		count_lbl.add_theme_font_size_override("font_size", 11)
+		count_lbl.add_theme_constant_override("outline_size", 4)
+		count_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
+		count_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count_lbl.size = Vector2(22.0, 14.0)
+		count_lbl.position = Vector2(icon_size - 22.0 + 2.0, icon_size - 14.0 - 4.0)
+		icon_box.add_child(count_lbl)
+		# Centre the icon + badge group (the badge hangs ~12 px right of the icon art), not just the icon.
+		content_row.offset_right = -10.0
 	else:
-		var content_column := VBoxContainer.new()
-		content_column.set_anchors_preset(Control.PRESET_FULL_RECT)
-		content_column.alignment = BoxContainer.ALIGNMENT_CENTER
-		content_column.add_theme_constant_override("separation", 0)
-		content_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		btn.add_child(content_column)
-		content_column.add_child(icon_box)
-		content_column.add_child(count_lbl)
+		content_row.add_child(count_lbl)
 	btn.set_meta("count_label", count_lbl)
 	return btn
 
@@ -1186,10 +1515,14 @@ func _make_deck_button(deck_id: String) -> Button:
 	return btn
 
 func _deck_card_size() -> Vector2:
-	return DECK_CARD_SIZE * (LANDSCAPE_DECK_CARD_SCALE if _is_landscape else 1.0)
+	return DECK_CARD_SIZE * _deck_card_scale()
 
 func _deck_pile_edge_step() -> float:
-	return PILE_EDGE_STEP * (LANDSCAPE_DECK_CARD_SCALE if _is_landscape else 1.0)
+	return PILE_EDGE_STEP * _deck_card_scale()
+
+# Both orientations size the pile from the layout (portrait: big decks near the thumbs).
+func _deck_card_scale() -> float:
+	return float(_layout.get("deck_card_scale", LANDSCAPE_DECK_CARD_SCALE if _is_landscape else 1.0))
 
 # The pile shows its back-card edges, but only the face card is the clickable hit area.
 func _deck_pile_size() -> Vector2:
@@ -1206,6 +1539,7 @@ func render() -> void:
 	var position_scale: Vector2 = layout["position_scale"]
 	var grid_positions: Dictionary = layout["grid_positions"]
 	var card_size := Vector2(_card_size, _card_size) * scale * BOARD_CARD_SCALE
+	_update_zone_card_boost(card_size.x)
 	_show_layout_warning_if_needed()
 
 	var depths := _blocked_depths()
@@ -1223,6 +1557,8 @@ func render() -> void:
 			_hook_juice(node)
 			_board_nodes[card.id] = node
 			board_container.add_child(node)
+		elif str(node.get_meta("card_type", "")) != card.type:
+			_set_card_button_type(node, card.type, card_size, false)
 		var visual_position: Vector2 = grid_positions.get(card.id, Vector2(
 			(card.position.x - origin.x) * position_scale.x,
 			(card.position.y - origin.y) * position_scale.y
@@ -1233,14 +1569,22 @@ func render() -> void:
 			_remove_cached_node(_board_nodes, card_id)
 
 	var zone_card_size := _zone_card_size()
+	# The tutorial/reaction bubble floats over the Clearing Zone bar: once cards land there it must not hide them.
+	if mascot != null and not controller.zone.cards.is_empty():
+		var bubble_rect := mascot.bubble_global_rect()
+		if not bubble_rect.has_area() and mascot.bubble_active():
+			bubble_rect = mascot.free_bounds  # still waiting to be placed: it will land inside the free band
+		if bubble_rect.has_area() and bubble_rect.intersects(Rect2(_rect("zone_cards").position + get_global_rect().position, _rect("zone_cards").size)):
+			mascot.hide_bubble(true)
 	# Fill the whole bar: distribute the leftover width into the slot step. When the seven
 	# larger cards do not fit, the step goes negative so they overlap and still occupy one
 	# row (the container's ALIGNMENT_CENTER keeps the overlapped row centred).
 	var slots := maxi(1, controller.clearing_capacity)
 	var gap := int(_layout["zone_h_separation"])
-	if _is_landscape and slots > 1:
+	var per_row := mini(slots, maxi(1, int(_layout.get("zone_columns", slots))))
+	if per_row > 1:
 		var usable: float = zone_container.size.x
-		gap = floori((usable - slots * zone_card_size.x) / float(slots - 1))
+		gap = floori((usable - per_row * zone_card_size.x) / float(per_row - 1))
 		if gap > 0:
 			gap = maxi(2, gap)
 	zone_container.add_theme_constant_override("h_separation", gap)
@@ -1301,6 +1645,7 @@ func render() -> void:
 	for card_id in _reserve_nodes.keys().duplicate():
 		if not live_reserve_ids.has(card_id):
 			_remove_cached_node(_reserve_nodes, card_id)
+	_update_reserve_tab()
 
 	_update_deck_button(deck_a_btn, controller.deck_a, true)
 	_update_deck_button(deck_b_btn, controller.deck_b, false)
@@ -1323,6 +1668,8 @@ var _juice_face: Control
 var _juice_art: Control
 var _juice_mat: ShaderMaterial
 var _juice_tween: Tween
+var _gyro_card_material: ShaderMaterial
+var _gyro_card_size := Vector2.ZERO
 
 func _hook_juice(btn: Button) -> void:
 	btn.gui_input.connect(_on_juice_input.bind(btn))
@@ -1387,6 +1734,7 @@ func _juice_begin(btn: Button, face: Control, art: TextureRect) -> void:
 	mat.set_shader_parameter("inner_strength", JUICE_INNER_STRENGTH)
 	mat.set_shader_parameter("inner_feather", JUICE_INNER_FEATHER)
 	art.material = mat
+	art.use_parent_material = false
 	_juice_button = btn
 	_juice_face = face
 	_juice_art = art
@@ -1417,6 +1765,8 @@ func _juice_end_now() -> void:
 	_juice_tween = null
 	if is_instance_valid(_juice_art):
 		_juice_art.material = null
+		if is_instance_valid(_juice_face) and _juice_face.material == _gyro_card_material and _gyro_cards_enabled():
+			_juice_art.use_parent_material = true
 	if is_instance_valid(_juice_face):
 		_juice_face.scale = Vector2.ONE
 		_juice_set_shadow(_juice_face, Vector2.ZERO)
@@ -1429,6 +1779,41 @@ func _juice_set_shadow(face: Control, shift: Vector2) -> void:
 	var shadow := face.get_node_or_null("CardShadow") as Control
 	if shadow != null:
 		shadow.position = shift
+
+func _gyro_cards_enabled() -> bool:
+	return Game.gyro_parallax_enabled() and DeviceTiltService.is_available()
+
+func _ensure_gyro_card_material(card_size: Vector2) -> ShaderMaterial:
+	if _gyro_card_material == null:
+		_gyro_card_material = ShaderMaterial.new()
+		_gyro_card_material.shader = JUICE_SHADER
+		_gyro_card_material.set_shader_parameter("fov", JUICE_FOV)
+		_gyro_card_material.set_shader_parameter("shine_strength", 0.0)
+		_gyro_card_material.set_shader_parameter("inner_rect", Vector4(
+			JUICE_INNER_RECT.position.x, JUICE_INNER_RECT.position.y,
+			JUICE_INNER_RECT.end.x, JUICE_INNER_RECT.end.y))
+		_gyro_card_material.set_shader_parameter("inner_strength", JUICE_INNER_STRENGTH)
+		_gyro_card_material.set_shader_parameter("inner_feather", JUICE_INNER_FEATHER)
+	if _gyro_card_size != card_size:
+		_gyro_card_size = card_size
+		_gyro_card_material.set_shader_parameter("rect_size", card_size)
+	return _gyro_card_material
+
+func _update_gyro_card_material() -> void:
+	if _gyro_card_material == null:
+		return
+	var tilt := DeviceTiltService.tilt() if _gyro_cards_enabled() else Vector2.ZERO
+	_gyro_card_material.set_shader_parameter("y_rot", tilt.x * JUICE_MAX_TILT_DEG)
+	_gyro_card_material.set_shader_parameter("x_rot", -tilt.y * JUICE_MAX_TILT_DEG)
+	_gyro_card_material.set_shader_parameter("shine_strength", JUICE_SHINE * tilt.length())
+
+func _on_device_tilt_availability_changed(_available: bool) -> void:
+	if controller == null or prewarm_only:
+		return
+	if _settings_open:
+		_rebuild_for_settings()
+	else:
+		render()
 
 # Clearing Zone cards: each owns a small material with idle sway + holographic foil.
 func _apply_zone_juice(node: Control, card_id: String) -> void:
@@ -1490,7 +1875,15 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 		face.size = card_size
 	if face.custom_minimum_size != card_size:
 		face.custom_minimum_size = card_size
-	var material: Material = _dim_material(depth, UiHelpers.has_card_art(str(button.get_meta("card_type", "")))) if depth > 0 else null
+	var has_art := UiHelpers.has_card_art(str(button.get_meta("card_type", "")))
+	var use_gyro := depth == 0 and _gyro_cards_enabled()
+	var material: Material
+	if depth > 0:
+		material = _dim_material(depth, has_art)
+	elif use_gyro:
+		material = _ensure_gyro_card_material(card_size)
+	else:
+		material = null
 	if face.material != material:
 		face.material = material
 	for child in face.get_children():
@@ -1501,9 +1894,20 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 			if child_control.custom_minimum_size != card_size:
 				child_control.custom_minimum_size = card_size
 			if child.name != "CardShadow":
-				var use_parent := depth > 0
+				var is_hovered_art := button == _juice_button and child_control == _juice_art
+				var use_parent := depth > 0 or (use_gyro and not is_hovered_art)
 				if child_control.use_parent_material != use_parent:
 					child_control.use_parent_material = use_parent
+				if child_control == _juice_art and not is_hovered_art:
+					child_control.material = null
+
+func _set_card_button_type(button: Button, card_type: String, card_size: Vector2, shadow: bool) -> void:
+	button.set_meta("card_type", card_type)
+	if button.get_child_count() > 0:
+		var old_face := button.get_child(0)
+		button.remove_child(old_face)
+		old_face.queue_free()
+	button.add_child(_make_card_rect(card_type, 0, card_size, shadow))
 
 # Depth of every board card under the cards that cover it: 0 = reachable, 1 = covered only
 # by reachable cards, 2 = covered by a depth-1 card, and so on. Cards are visited from the
@@ -1583,7 +1987,31 @@ func _reserve_layout(count: int) -> Dictionary:
 	return {"size": Vector2(side, side), "positions": positions}
 
 func _zone_card_size() -> Vector2:
-	return _layout["zone_card_size"]
+	var base: Vector2 = _layout["zone_card_size"]
+	if _is_landscape and _zone_card_boost > base.x:
+		return Vector2(_zone_card_boost, _zone_card_boost)
+	return base
+
+# Landscape: zone cards track the Board's cards (>= ~88%) while the Board's are bigger than the zone's
+# base size, up to LevelLayout.LANDSCAPE_ZONE_CARD_SIDE_MAX; they float higher over the bar.
+func _update_zone_card_boost(board_card_px: float) -> void:
+	if not _is_landscape or zone_container == null:
+		_zone_card_boost = 0.0
+		return
+	var base: Vector2 = _layout["zone_card_size"]
+	_zone_card_boost = clampf(floorf(board_card_px * ZONE_CARD_BOARD_RATIO), base.x, LevelLayout.LANDSCAPE_ZONE_CARD_SIDE_MAX)
+	var side := maxf(base.x, _zone_card_boost)
+	var bar := _rect("zone")
+	var slots := _rect("zone_cards")
+	zone_container.custom_minimum_size = Vector2(0.0, side)
+	zone_container.position.y = (bar.size.y - side) * 0.5
+	# The slots stay between the art's end caps (the miolo); only when the cards do not fit there may the
+	# first / last one overlap up to a third of a cap (the layout's zone_cards is that widest row).
+	var cols := maxi(1, int(_layout.get("zone_columns", 7)))
+	var needed := side * cols + 2.0 * (cols - 1)
+	var row_width := clampf(needed, minf(_rect("zone_miolo").size.x, slots.size.x), slots.size.x)
+	zone_container.position.x = slots.position.x - bar.position.x + (slots.size.x - row_width) * 0.5
+	zone_container.size = Vector2(row_width, side)
 
 func _board_layout() -> Dictionary:
 	# Scale the whole set of square faces into the clipped interior. The frame's inner
@@ -1740,22 +2168,22 @@ func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool 
 		card_style.set_corner_radius_all(5)
 	if (shadow or zone_shadow) and not has_art:
 		# Placeholder cards have no alpha silhouette; a soft rounded box shadow is fine.
-		card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.30)
-		card_style.shadow_size = 2
-		card_style.shadow_offset = Vector2(1.0, 2.0)
+		card_style.shadow_color = Color(0.0, 0.0, 0.0, 0.50 if zone_shadow else 0.30)
+		card_style.shadow_size = 5 if zone_shadow else 2
+		card_style.shadow_offset = Vector2(2.0, 4.0) if zone_shadow else Vector2(1.0, 2.0)
 	root.add_theme_stylebox_override("panel", card_style)
 	if (shadow or zone_shadow) and has_art:
 		# Painted cards use their own alpha silhouette, never a transparent rectangle.
 		var card_tex := UiHelpers.card_texture(type)
 		var shadow_tex := UiHelpers.shadow_texture(
-			card_tex, 2.4 if zone_shadow else 1.5, 0.42 if zone_shadow else 0.30)
+			card_tex, 3.4 if zone_shadow else 1.5, 0.62 if zone_shadow else 0.30)
 		if shadow_tex != null:
 			var shadow_node := Control.new()
 			shadow_node.name = "CardShadow"
 			shadow_node.custom_minimum_size = card_size
 			shadow_node.size = card_size
 			shadow_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var shadow_offset := Vector2(2.0, 3.0) if zone_shadow else Vector2(1.0, 2.0)
+			var shadow_offset := Vector2(3.0, 5.0) if zone_shadow else Vector2(1.0, 2.0)
 			shadow_node.draw.connect(func():
 				shadow_node.draw_texture_rect(shadow_tex, Rect2(shadow_offset, shadow_node.size), false))
 			root.add_child(shadow_node)
@@ -1997,62 +2425,12 @@ func _on_help() -> void:
 		controller.pause()
 	if mascot != null:
 		mascot.hide_bubble()
-	var overlay := Control.new()
+	# The Fantasy Collection pack panel, built by the same helper as the main menu's Help (HelpPanel):
+	# veil (a tap outside closes), plaque, description board and the red X; Esc / Back close it too.
+	var overlay := HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _close_help)
 	overlay.name = "HelpOverlay"
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	overlay.z_index = 900
 	add_child(overlay)
-	# Tapping the shade also closes, so the overlay can never trap the player.
-	var shade := ColorRect.new()
-	shade.color = Color(0, 0, 0, 0.6)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_STOP
-	shade.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
-			_close_help()
-	)
-	overlay.add_child(shade)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(center)
-	var panel := _make_kit_panel(18, 14, 16)
-	panel.theme = UiHelpers.warm_theme()
-	center.add_child(panel)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
-	panel.add_child(col)
-	# Kit close icon in the panel's top-right corner, next to the Close button below.
-	var header := HBoxContainer.new()
-	header.alignment = BoxContainer.ALIGNMENT_END
-	col.add_child(header)
-	var corner_close := TextureButton.new()
-	corner_close.name = "HelpCornerClose"
-	corner_close.texture_normal = UiHelpers.kit_texture("icon_close_green")
-	corner_close.ignore_texture_size = true
-	corner_close.stretch_mode = TextureButton.STRETCH_SCALE
-	corner_close.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	corner_close.custom_minimum_size = Vector2(24, 24)
-	corner_close.tooltip_text = Localizer.t("close")
-	corner_close.pressed.connect(_close_help)
-	header.add_child(corner_close)
-	# Width follows the viewport so the panel always fits, in both orientations.
-	var viewport_size := get_viewport_rect().size
-	var text_width := minf(400.0, viewport_size.x - 64.0)
-	var txt := Label.new()
-	txt.text = Localizer.t("help_text")
-	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt.custom_minimum_size = Vector2(text_width, 0)
-	txt.add_theme_font_size_override("font_size", 10 if _is_landscape else 11)
-	txt.add_theme_color_override("font_color", TEXT_PRIMARY)
-	col.add_child(txt)
-	var close := Button.new()
-	close.name = "HelpClose"
-	close.text = Localizer.t("close")
-	close.custom_minimum_size = Vector2(120, 32)
-	close.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	close.pressed.connect(_close_help)
-	col.add_child(close)
 
 func _close_help() -> void:
 	var overlay := get_node_or_null("HelpOverlay")
@@ -2065,9 +2443,9 @@ func _close_help() -> void:
 		controller.resume()
 
 # --- In-game settings ---------------------------------------------------------------------
-# The gear opens the same four settings as the Options screen. Everything applies at once
-# through the Game API (and so persists); the level itself is never restarted: language and
-# mascot rebuild the screen UI around the live controller, orientation goes through the
+# The gear opens the same settings as the Options screen. Everything applies at once
+# through the Game API (and so persists); the level itself is never restarted: language
+# rebuilds the screen UI around the live controller, orientation goes through the
 # existing resize path, and the overlay is re-created on top of either rebuild.
 
 func _on_settings() -> void:
@@ -2088,6 +2466,11 @@ func _on_settings() -> void:
 		mascot.hide_bubble()
 	_build_settings_overlay()
 
+# Portrait: Help is reached from the settings overlay (which resumes the Level when it closes).
+func _on_settings_help() -> void:
+	_close_settings()
+	_on_help()
+
 func _close_settings() -> void:
 	var overlay := get_node_or_null("SettingsOverlay")
 	if overlay != null:
@@ -2096,6 +2479,7 @@ func _close_settings() -> void:
 	if not _settings_open:
 		return
 	_settings_open = false
+	_orientation_change_armed = false
 	if controller != null:
 		controller.resume()
 
@@ -2120,7 +2504,9 @@ func _build_settings_overlay() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
-	var panel := _make_settings_panel()
+	var row_count := 3 + (1 if DeviceTiltService.is_available() else 0) \
+		+ (0 if _rect("help").has_area() else 1)
+	var panel := _make_settings_panel(row_count)
 	center.add_child(panel)
 	var col := panel.find_child("SettingsBody", true, false) as VBoxContainer
 	if col == null:
@@ -2128,10 +2514,14 @@ func _build_settings_overlay() -> void:
 	# The v2 settings plate is localised (config_2/Configu); the text Label is only
 	# a missing-art fallback. The close badge is positioned independently below.
 	var header := HBoxContainer.new()
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(header)
 	var title_art: String = str(V2_SETTINGS_TITLE_ART["pt" if Localizer.current == "pt" else "en"])
 	var title_texture := UiHelpers.hires_texture(V2_KIT_DIR + title_art)
-	if title_texture != null:
+	var plate_height := 38.0 if _is_landscape else 46.0
+	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
+		header.add_child(SettingsUi.title_plate("SettingsTitle", Localizer.t("settings"), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0))
+	elif title_texture != null:
 		var heading_art := TextureRect.new()
 		heading_art.name = "SettingsTitle"
 		heading_art.texture = title_texture
@@ -2153,13 +2543,7 @@ func _build_settings_overlay() -> void:
 		heading.add_theme_font_size_override("font_size", 16)
 		heading.add_theme_color_override("font_color", TEXT_PRIMARY)
 		header.add_child(heading)
-	if not _is_landscape:
-		var portrait_close := _make_v2_action_icon(
-			"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
-			_close_settings, Vector2(30.0, 30.0))
-		portrait_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		header.add_child(portrait_close)
-	var row_height := 30 if _is_landscape else 36
+	var row_height := 32 if _is_landscape else 36
 	var rows: VBoxContainer
 	if _is_landscape:
 		var rows_center := HBoxContainer.new()
@@ -2177,41 +2561,45 @@ func _build_settings_overlay() -> void:
 		rows = col
 	rows.add_child(_make_settings_row("LanguageButton", Localizer.t("language"), _on_settings_language, row_height, V2_CONFIG_ROW_ART[0]))
 	rows.add_child(_make_settings_row("OrientationButton", _settings_orientation_text(), _on_settings_orientation, row_height, V2_CONFIG_ROW_ART[1]))
-	rows.add_child(_make_settings_row("MascotButton", _settings_mascot_text(), _on_settings_mascot, row_height, V2_CONFIG_ROW_ART[2]))
+	rows.add_child(_make_settings_row("AmbientFxButton", _settings_ambient_fx_text(), _on_settings_ambient_fx, row_height, V2_CONFIG_ROW_ART[2]))
+	if DeviceTiltService.is_available():
+		rows.add_child(_make_settings_row("GyroParallaxButton", _settings_gyro_parallax_text(), _on_settings_gyro_parallax, row_height, V2_CONFIG_ROW_ART[2]))
+	if not _rect("help").has_area():
+		rows.add_child(_make_settings_row("HelpButton", Localizer.t("help"), _on_settings_help, row_height, V2_CONFIG_ROW_ART[0]))
 	var volume := VolumeRow.new(row_height)
 	volume.changed.connect(_refresh_sound_icon)
 	volume.custom_minimum_size.x = 0
 	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	volume.add_theme_stylebox_override(
-		"panel", StyleBoxEmpty.new() if _is_landscape else _v2_row_style(
-			V2_CONFIG_ROW_ART[0], Color.WHITE, row_height))
+	var volume_backing: StyleBox = StyleBoxEmpty.new()
+	if not _is_landscape:
+		if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+			volume_backing = SettingsUi.row_style(SettingsUi.OPTION_ART, row_height)
+		else:
+			volume_backing = _v2_row_style(V2_CONFIG_ROW_ART[0], Color.WHITE, row_height)
+	volume.add_theme_stylebox_override("panel", volume_backing)
 	rows.add_child(volume)
-	if _is_landscape:
-		var close := _make_v2_action_icon(
-			"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
-			_close_settings, Vector2(317.04, 65.61), true)
-		close.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-		close.offset_left = -158.52
-		close.offset_top = -65.61
-		close.offset_right = 158.52
-		close.offset_bottom = 0.0
-		panel.add_child(close)
-		var corner_close := _make_v2_action_icon(
-			"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
-			_close_settings, Vector2(280.0, 78.0), true)
-		corner_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-		corner_close.offset_left = -280.0
-		corner_close.offset_top = 0.0
-		corner_close.offset_right = 0.0
-		corner_close.offset_bottom = 78.0
-		_align_action_face_right(corner_close)
-		panel.add_child(corner_close)
-	else:
-		var confirm := _make_v2_action_icon(
-			"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
-			_close_settings, Vector2(36.0, 36.0))
-		confirm.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		rows.add_child(confirm)
+	SettingsUi.unify_fonts(rows)
+	# Same pattern in both orientations: red X at the panel's top-right corner, green check on the
+	# bottom edge.
+	var close := _make_v2_action_icon(
+		"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
+		_close_settings, Vector2(317.04, 65.61), true)
+	close.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	close.offset_left = -158.52
+	close.offset_top = -65.61
+	close.offset_right = 158.52
+	close.offset_bottom = 0.0
+	panel.add_child(close)
+	var corner_close := _make_v2_action_icon(
+		"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
+		_close_settings, Vector2(280.0, 78.0), true)
+	corner_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner_close.offset_left = -280.0
+	corner_close.offset_top = 0.0
+	corner_close.offset_right = 0.0
+	corner_close.offset_bottom = 78.0
+	_align_action_face_right(corner_close)
+	panel.add_child(corner_close)
 	# Every option inside the gear window clicks with the same sound as the gear itself.
 	_connect_settings_clicks(overlay)
 
@@ -2228,9 +2616,12 @@ func _play_settings_click() -> void:
 
 # v2 Options frame: panel_options.png scaled to its own aspect, with a body margin that
 # keeps the rows on the painted stone, clear of the gold border and the top gem.
-func _make_settings_panel() -> Control:
+func _make_settings_panel(row_count := 4) -> Control:
 	var width := 351.0 if _is_landscape else 344.0
 	var height := width / V2_OPTIONS_PANEL_ASPECT
+	if not _is_landscape:
+		# Title + rows share the stone (70% of the height is body): grow the panel if they don't fit.
+		height = maxf(height, (46.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
 	var frame := Control.new()
 	frame.name = "SettingsPanel"
 	frame.custom_minimum_size = Vector2(width, height)
@@ -2344,6 +2735,14 @@ func _make_settings_row(node_name: String, text: String, callback: Callable, hei
 	btn.add_theme_font_size_override("font_size", 16 if height >= 36 else 13)
 	btn.tooltip_text = text
 	btn.pressed.connect(callback)
+	if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+		var kind := SettingsUi.Kind.VARIANT if art_path == V2_CONFIG_ROW_ART[1] else SettingsUi.Kind.OPTION
+		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
+		var base_size := 16 if height >= 36 else 14
+		SettingsUi.apply_font(btn, base_size)
+		SettingsUi.fit_text(btn, kind, height, base_size, 260.0)
+		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
+		return btn
 	_apply_v2_row_style(btn, art_path, height)
 	return btn
 
@@ -2351,21 +2750,45 @@ func _settings_orientation_text() -> String:
 	var current := "landscape" if str(Game.settings.get("orientation", "portrait")) == "landscape" else "portrait"
 	return "%s: %s" % [Localizer.t("orientation_label"), Localizer.t(current)]
 
-func _settings_mascot_text() -> String:
-	return "%s: %s" % [Localizer.t("mascot_label"), Localizer.t("option_on" if Game.mascot_enabled() else "option_off")]
+func _settings_gyro_parallax_text() -> String:
+	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on") if Game.gyro_parallax_enabled() else Localizer.t("option_off")]
 
 func _on_settings_language() -> void:
 	Game.set_locale("en" if Localizer.current == "pt" else "pt")
 	_rebuild_for_settings()
 
-func _on_settings_mascot() -> void:
-	Game.set_mascot(not Game.mascot_enabled())
+func _settings_ambient_fx_text() -> String:
+	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("ambient_fx_on") if Game.ambient_fx_enabled() else Localizer.t("ambient_fx_off")]
+
+func _on_settings_ambient_fx() -> void:
+	Game.set_ambient_fx_enabled(not Game.ambient_fx_enabled())
 	_rebuild_for_settings()
 
-# The window changes shape: the existing resize path (_on_resized) rebuilds the screen, and
-# _build_ui re-creates this overlay on top of it.
+func _on_settings_gyro_parallax() -> void:
+	Game.set_gyro_parallax_enabled(not Game.gyro_parallax_enabled())
+	_rebuild_for_settings()
+
+# Inside a Level the Board geometry belongs to the orientation, so switching restarts the Level
+# on the new geometry. The first tap only warns (the button text turns into the warning); the
+# second one switches and reloads the screen. Desktop window resizes never come through here.
+var _orientation_change_armed := false
+var _orientation_restarting := false
+
 func _on_settings_orientation() -> void:
-	Game.set_orientation(str(Game.settings.get("orientation", "portrait")) != "landscape")
+	if _orientation_restarting:
+		return
+	if not _orientation_change_armed:
+		_orientation_change_armed = true
+		var button := find_child("OrientationButton", true, false) as Button
+		if button != null:
+			button.text = Localizer.t("orientation_restart_warning")
+			button.tooltip_text = button.text
+		return
+	_orientation_restarting = true
+	_orientation_change_armed = false
+	if _endless != null:
+		_endless.restart_round()
+	Game.change_orientation_and_restart(str(Game.settings.get("orientation", "portrait")) != "landscape")
 
 # Rebuilds the screen UI around the live controller (state untouched) and redraws the board.
 func _rebuild_for_settings() -> void:
@@ -2402,8 +2825,57 @@ func _flash_zone_full() -> void:
 	t.tween_property(panel, "modulate", Color(1.0, 0.55, 0.5), 0.08)
 	t.tween_property(panel, "modulate", Color.WHITE, 0.3)
 
+# One pointer contact = at most one action. On Android a touch arrives as ScreenTouch plus the
+# emulated mouse press, and the Board is rebuilt the moment a card is taken, so a second press of
+# the SAME contact can land on a card that just appeared under the finger. The first tap of a
+# contact takes the gate; later presses inside it (and any second finger) are ignored until every
+# pointer is lifted. The gate reacts on the press itself, so it never delays a tap. Calls with no
+# pointer held (keyboard, scripted `pressed.emit()`) are not gated.
+const CONTACT_STALE_MS := 1500
+var _touch_down := false
+var _mouse_down := false
+var _extra_fingers := 0
+var _contact_used := false
+var _contact_started_ms := 0
+
+func _track_contact(event: InputEvent) -> void:
+	var was_down := _touch_down or _mouse_down
+	if event is InputEventScreenTouch:
+		if event.index == 0:
+			_touch_down = event.pressed
+		else:
+			_extra_fingers = maxi(0, _extra_fingers + (1 if event.pressed else -1))
+			if event.pressed:
+				_contact_used = true  # a second finger never plays anything, nor does it re-arm the gate
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_mouse_down = event.pressed
+	else:
+		return
+	var is_down := _touch_down or _mouse_down
+	var now := Time.get_ticks_msec()
+	if is_down and not was_down:
+		_contact_used = _extra_fingers > 0
+		_contact_started_ms = now
+	elif not is_down and _extra_fingers == 0:
+		_contact_used = false
+	elif is_down and was_down and now - _contact_started_ms > CONTACT_STALE_MS:
+		# A lost release must not lock the Board: treat a very old contact as a new one.
+		_contact_used = false
+		_contact_started_ms = now
+
+# True when this tap may act. Takes the contact's single action.
+func _take_contact() -> bool:
+	if not (_touch_down or _mouse_down):
+		return true
+	if _contact_used or _extra_fingers > 0:
+		return false
+	_contact_used = true
+	return true
+
 func _accepts_taps() -> bool:
-	return controller != null and controller.status == GameController.Status.PLAYING
+	if controller == null or controller.status != GameController.Status.PLAYING or _refresh_animation_active:
+		return false
+	return _take_contact()
 
 func _on_card(card_id: String) -> void:
 	if not _accepts_taps():
@@ -2513,12 +2985,17 @@ func _drawn_card_id(snap_ids: Array, matched: Array, target_index: int) -> Strin
 	return ""
 
 func _on_power(power: String) -> void:
-	if not _accepts_taps():
+	if not _accepts_taps() or _power_animation_active:
 		return
 	_play_effect("play_power", power)
 	# Hold, Undo and Refresh move or remove zone cards: land the cards still flying in first,
 	# so no ghost or hidden slot outlives the zone it was heading for.
 	_cancel_zone_flights()
+	var zone_before: Array = _snapshot_power_zone()
+	var refresh_before: Dictionary = _snapshot_refresh_cards() if power == "refresh" else {}
+	_power_animation_active = true
+	_refresh_animation_active = power == "refresh"
+	_refresh_end_sound_called = false
 	var result: Dictionary = {}
 	match power:
 		"hold":
@@ -2527,14 +3004,349 @@ func _on_power(power: String) -> void:
 			result = controller.use_undo()
 		"refresh":
 			result = controller.use_refresh()
-	if bool(result.get("ok", false)):
-		# Campaign power stock is permanent: persist it now, not only on the end screen.
-		# An Endless run's stock lives in memory and dies with the run.
-		if _endless == null:
-			Game.save_progress()
-		_say("power_used")
+	if not bool(result.get("ok", false)):
+		_power_animation_active = false
+		_refresh_animation_active = false
+		render()
+		_check_end()
+		return
+	# Campaign power stock is permanent: persist it now, not only on the end screen.
+	# An Endless run's stock lives in memory and dies with the run.
+	if _endless == null:
+		Game.save_progress()
+	_say("power_used")
 	render()
+	var flights: Array = []
+	var hidden_nodes: Array = []
+	match power:
+		"refresh":
+			flights = _build_refresh_flights(refresh_before)
+			var refresh_targets: Array = []
+			for node in _board_nodes.values():
+				refresh_targets.append(node)
+			refresh_targets.append(deck_a_btn)
+			refresh_targets.append(deck_b_btn)
+			hidden_nodes = _hide_power_nodes(refresh_targets)
+			await _animate_power_flights(flights, true)
+			_restore_power_nodes(hidden_nodes)
+		"undo":
+			flights = _build_undo_flights(zone_before)
+			hidden_nodes = _hide_power_nodes(_power_flight_targets(flights))
+			await _animate_power_flights(flights, false)
+			_restore_power_nodes(hidden_nodes)
+		"hold":
+			_auto_open_reserve()
+			flights = _build_hold_flights(zone_before)
+			hidden_nodes = _hide_power_nodes(_power_flight_targets(flights))
+			await _animate_power_flights(flights, false)
+			_restore_power_nodes(hidden_nodes)
+	_power_animation_active = false
+	_refresh_animation_active = false
 	_check_end()
+
+func _snapshot_power_zone() -> Array:
+	var snapshot: Array = []
+	for i in controller.zone.cards.size():
+		var card: Card = controller.zone.cards[i]
+		snapshot.append({
+			"id": str(card.id),
+			"type": str(card.type),
+			"card": card,
+			"rect": _zone_child_rect(i),
+		})
+	return snapshot
+
+func _snapshot_refresh_cards() -> Dictionary:
+	var depths := _blocked_depths()
+	var board: Array = []
+	for card in controller.board.cards:
+		if card.is_removed() or card.location != Card.Location.BOARD:
+			continue
+		board.append({
+			"id": str(card.id), "type": str(card.type), "layer": int(card.layer),
+			"depth": int(depths.get(card.id, 0)), "rect": _board_card_rect(card),
+		})
+	var decks: Dictionary = {}
+	for deck_id in ["a", "b"]:
+		var deck: DeckManager = controller.deck_a if deck_id == "a" else controller.deck_b
+		var button: Button = deck_a_btn if deck_id == "a" else deck_b_btn
+		if deck.remaining_count() > 0 and is_instance_valid(button):
+			decks[deck_id] = {"type": str(deck.current_type()), "rect": _deck_face_rect(button)}
+	return {"board": board, "decks": decks}
+
+func _build_refresh_flights(before: Dictionary) -> Array:
+	var flights: Array = []
+	var new_depths := _blocked_depths()
+	for old in before.get("board", []):
+		var card: Card = controller.board.get_card(str(old["id"]))
+		if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+			continue
+		var depth := int(new_depths.get(card.id, 0))
+		var target_node := _board_nodes.get(card.id) as Button
+		var flight := {
+			"id": str(card.id),
+			"from": old["rect"], "to": _board_card_rect(card),
+			"old_type": str(old["type"]), "new_type": str(card.type),
+			"old_depth": int(old["depth"]), "new_depth": depth,
+			"layer": int(card.layer), "target_node": target_node,
+		}
+		flights.append(flight)
+
+	# The visible tops flip in place; four additional exchange ghosts (two per non-empty deck)
+	# travel between a deck and the board so unchanged pile counts still read as a real exchange.
+	var board_flows: Array = flights.duplicate()
+	board_flows.shuffle()
+	var flow_index := 0
+	for deck_id in ["a", "b"]:
+		if not before.get("decks", {}).has(deck_id) or board_flows.is_empty():
+			continue
+		var old_deck: Dictionary = before["decks"][deck_id]
+		var deck: DeckManager = controller.deck_a if deck_id == "a" else controller.deck_b
+		var deck_button: Button = deck_a_btn if deck_id == "a" else deck_b_btn
+		if deck.remaining_count() <= 0 or not is_instance_valid(deck_button):
+			continue
+		var deck_rect := _deck_face_rect(deck_button)
+		var board_flow: Dictionary = board_flows[flow_index % board_flows.size()]
+		flow_index += 1
+		flights.append({
+			"from": old_deck["rect"], "to": board_flow["to"],
+			"old_type": str(old_deck["type"]), "new_type": str(board_flow["new_type"]),
+			"old_depth": 0, "new_depth": int(board_flow["new_depth"]),
+			"layer": int(board_flow["layer"]), "target_node": board_flow["target_node"],
+			"exchange": true,
+		})
+		flights.append({
+			"from": board_flow["from"], "to": deck_rect,
+			"old_type": str(board_flow["old_type"]), "new_type": str(deck.current_type()),
+			"old_depth": int(board_flow["old_depth"]), "new_depth": 0,
+			"layer": 2147483647, "target_node": deck_button,
+			"exchange": true,
+		})
+	return flights
+
+func _build_undo_flights(zone_before: Array) -> Array:
+	var current_ids: Dictionary = {}
+	for card in controller.zone.cards:
+		current_ids[str(card.id)] = true
+	var flights: Array = []
+	for old in zone_before:
+		if current_ids.has(str(old["id"])):
+			continue
+		var card: Card = old["card"]
+		var board_card: Card = controller.board.get_card(str(card.id))
+		var target_rect: Rect2
+		var target_node: Control
+		var target_layer := 0
+		var target_type := str(card.type)
+		if board_card != null and not board_card.is_removed() and board_card.location == Card.Location.BOARD:
+			target_rect = _board_card_rect(board_card)
+			target_node = _board_nodes.get(str(card.id)) as Control
+			target_layer = int(board_card.layer)
+		else:
+			var deck_id := "b" if card.source == Card.Source.DECK_B else "a"
+			var deck: DeckManager = controller.deck_b if deck_id == "b" else controller.deck_a
+			var button: Button = deck_b_btn if deck_id == "b" else deck_a_btn
+			if deck.remaining_count() <= 0:
+				continue
+			target_rect = _deck_face_rect(button)
+			target_node = button
+			target_type = str(deck.current_type())
+		flights.append({
+			"from": old["rect"], "to": target_rect,
+			"old_type": str(old["type"]), "new_type": target_type,
+			"old_depth": 0, "new_depth": 0, "layer": target_layer,
+			"target_node": target_node,
+		})
+	return flights
+
+func _build_hold_flights(zone_before: Array) -> Array:
+	var flights: Array = []
+	for old in zone_before:
+		var card_id := str(old["id"])
+		var card: Card = _reserve_card(card_id)
+		if card == null:
+			continue
+		var index := controller.reserve.find(card)
+		var node := _reserve_nodes.get(card_id) as Control
+		flights.append({
+			"from": old["rect"], "to": _reserve_card_rect(card_id),
+			"old_type": str(old["type"]), "new_type": str(card.type),
+			"old_depth": 0, "new_depth": 0, "layer": index,
+			"target_node": node,
+		})
+	return flights
+
+func _power_flight_targets(flights: Array) -> Array:
+	var targets: Array = []
+	for flight in flights:
+		if flight.get("target_node") != null:
+			targets.append(flight["target_node"])
+	return targets
+
+func _hide_power_nodes(nodes: Array) -> Array:
+	var hidden: Array = []
+	var seen: Dictionary = {}
+	for node in nodes:
+		if node == null or not is_instance_valid(node) or seen.has(node.get_instance_id()):
+			continue
+		seen[node.get_instance_id()] = true
+		hidden.append({"node": node, "modulate": node.modulate})
+		node.modulate.a = 0.0
+	return hidden
+
+func _restore_power_nodes(hidden: Array) -> void:
+	for item in hidden:
+		var node: Variant = item["node"]
+		if is_instance_valid(node):
+			node.modulate = item["modulate"]
+
+func _make_power_ghost(flight: Dictionary) -> Dictionary:
+	var source: Rect2 = flight["from"]
+	var ghost := Node2D.new()
+	ghost.name = "PowerCardGhost"
+	ghost.set_meta("power_card_id", str(flight.get("id", "")))
+	ghost.z_index = randi_range(0, 1000)
+	ghost.global_position = source.get_center()
+	ghost.scale = Vector2.ONE
+	var face := _make_card_rect(str(flight["old_type"]), int(flight["old_depth"]), source.size, true)
+	face.position = -source.size * 0.5
+	ghost.add_child(face)
+	_fx().add_child(ghost)
+	return {"node": ghost, "face": face, "flight": flight}
+
+func _random_board_point() -> Vector2:
+	var rect := board_container.get_global_rect()
+	var pad := minf(24.0, minf(rect.size.x, rect.size.y) * 0.12)
+	return Vector2(
+		randf_range(rect.position.x + pad, maxf(rect.position.x + pad, rect.end.x - pad)),
+		randf_range(rect.position.y + pad, maxf(rect.position.y + pad, rect.end.y - pad)))
+
+func _set_power_flight_progress(progress: float, state: Dictionary) -> void:
+	var flight: Dictionary = state["flight"]
+	var from_rect: Rect2 = flight["from"]
+	var to_rect: Rect2 = flight["to"]
+	var start := from_rect.get_center() - Vector2(0.0, 8.0)
+	var end := to_rect.get_center() - Vector2(0.0, 8.0)
+	var bend: Vector2 = state["bend"]
+	var inverse := 1.0 - progress
+	var center := inverse * inverse * start + 2.0 * inverse * progress * bend + progress * progress * end
+	var ghost: Node2D = state["node"]
+	ghost.global_position = center
+	ghost.rotation = lerpf(float(state["start_rotation"]), float(state["end_rotation"]), progress)
+
+func _flip_power_ghost(state: Dictionary) -> void:
+	var flight: Dictionary = state["flight"]
+	var ghost: Node2D = state["node"]
+	var old_face: Control = state["face"]
+	if is_instance_valid(old_face):
+		ghost.remove_child(old_face)
+		old_face.queue_free()
+	var destination: Rect2 = flight["to"]
+	var size := destination.size
+	var face := _make_card_rect(str(flight["new_type"]), int(flight["new_depth"]), size, true)
+	face.position = -size * 0.5
+	ghost.add_child(face)
+	state["face"] = face
+
+func _animate_power_flights(flights: Array, refresh: bool) -> void:
+	if flights.is_empty():
+		if refresh:
+			_end_refresh_sound()
+		return
+	var lift_seconds := REFRESH_LIFT_SECONDS if refresh else POWER_LIFT_SECONDS
+	var flight_seconds := REFRESH_FLIGHT_SECONDS if refresh else POWER_FLIGHT_SECONDS
+	var land_seconds := REFRESH_LAND_SECONDS if refresh else POWER_LAND_SECONDS
+	var stagger_seconds := REFRESH_LAND_STAGGER if refresh else 0.025
+	var states: Array = []
+	for flight in flights:
+		var state := _make_power_ghost(flight)
+		state["bend"] = _random_board_point()
+		state["start_rotation"] = randf_range(-0.09, 0.09)
+		state["end_rotation"] = randf_range(-0.06, 0.06)
+		states.append(state)
+		var ghost: Node2D = state["node"]
+		var lift := ghost.create_tween().set_parallel(true)
+		lift.tween_property(ghost, "scale", Vector2.ONE * 1.28, lift_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		lift.tween_property(ghost, "global_position", ghost.global_position + Vector2(0.0, -10.0), lift_seconds)
+		lift.tween_property(ghost, "rotation", float(state["start_rotation"]), lift_seconds)
+	await get_tree().create_timer(lift_seconds).timeout
+	if not is_inside_tree():
+		return
+	for state in states:
+		if not is_instance_valid(state["node"]):
+			continue
+		var ghost: Node2D = state["node"]
+		ghost.z_index = randi_range(0, 1000)
+		var route := ghost.create_tween()
+		route.tween_method(_set_power_flight_progress.bind(state), 0.0, 1.0, flight_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		var flip := ghost.create_tween()
+		flip.tween_interval(flight_seconds * 0.43)
+		flip.tween_property(ghost, "scale:x", 0.18, 0.045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		flip.tween_callback(_flip_power_ghost.bind(state))
+		flip.tween_property(ghost, "scale:x", 1.28, 0.045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(flight_seconds).timeout
+	if not is_inside_tree():
+		return
+	var landing_order := states.duplicate()
+	landing_order.sort_custom(func(a, b): return int(a["flight"]["layer"]) < int(b["flight"]["layer"]))
+	var full_candidates: Array = []
+	for state in states:
+		var flight: Dictionary = state["flight"]
+		state["full_impact"] = false
+		if int(flight["new_depth"]) == 0 and not bool(flight.get("exchange", false)):
+			full_candidates.append(state)
+	full_candidates.sort_custom(func(a, b): return int(a["flight"]["layer"]) > int(b["flight"]["layer"]))
+	for i in mini(REFRESH_FULL_FX_MAX, full_candidates.size()):
+		full_candidates[i]["full_impact"] = true
+	_power_landing_count = 0
+	for rank in landing_order.size():
+		var state: Dictionary = landing_order[rank]
+		var flight: Dictionary = state["flight"]
+		var full := not refresh or bool(state["full_impact"])
+		if not is_instance_valid(state["node"]):
+			_power_landing_count += 1
+			continue
+		var ghost: Node2D = state["node"]
+		var land := ghost.create_tween()
+		land.tween_interval(float(rank) * stagger_seconds)
+		land.chain().set_parallel(true)
+		var destination: Rect2 = flight["to"]
+		land.tween_property(ghost, "global_position", destination.get_center(), land_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		land.tween_property(ghost, "scale", Vector2.ONE, land_seconds).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		land.tween_property(ghost, "rotation", 0.0, land_seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		land.chain().tween_callback(_finish_power_landing.bind(state, "red", full))
+	while _power_landing_count < states.size():
+		# The level can be left mid-animation (retry, menu): stop waiting once off the tree.
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+	if refresh:
+		_end_refresh_sound()
+	if is_inside_tree():
+		await get_tree().process_frame
+
+func _finish_power_landing(state: Dictionary, palette: String, full: bool) -> void:
+	# Untyped on purpose: these nodes may already be freed (scene rebuilt or left mid-flight),
+	# and assigning a freed instance to a typed variable is itself a script error.
+	var target_node = state["flight"].get("target_node")
+	if is_instance_valid(target_node):
+		target_node.modulate.a = 1.0
+	var face = state["face"]
+	if is_instance_valid(face):
+		CardImpactFx.play(_fx(), face, {
+			"palette": palette, "full": full, "light_dust": not full, "squash": false,
+			"intensity": 0.88 if full else 0.55,
+		})
+	var ghost = state["node"]
+	if is_instance_valid(ghost):
+		ghost.queue_free()
+	_power_landing_count += 1
+
+func _end_refresh_sound() -> void:
+	var audio := Audio
+	if audio != null and audio.has_method("end_refresh_sound"):
+		_refresh_end_sound_called = true
+		audio.call("end_refresh_sound", 0.25)
 
 func _board_card_rect(card: Card) -> Rect2:
 	# render() caches the layout of the board it drew; reuse it while the board has not resized.
@@ -2575,6 +3387,8 @@ func _reserve_card_rect(card_id: String) -> Rect2:
 
 # True when no ghost, flash or burst is left on screen.
 func visuals_settled() -> bool:
+	if _power_animation_active:
+		return false
 	if _fx_layer == null or not is_instance_valid(_fx_layer):
 		return true
 	for child in _fx_layer.get_children():
@@ -2885,10 +3699,44 @@ func _play_match(group: MatchGroup) -> void:
 # Kept short and entirely on the FX layer so rapid taps never wait for it.
 func _play_match_burst(center: Vector2, card_side: float) -> void:
 	var side := maxf(72.0, card_side * MATCH_FX_CARD_SPAN)
-	# Burst and its blue smoke keep their timing/colour and share the card centre;
-	# both visible layers are reduced together so the effect's final footprint halves.
+	if _spawn_combo_burst(center, side * MATCH_FX_VISUAL_SCALE * COMBO_BURST_FOOTPRINT):
+		return
+	# Fallback (atlas missing): the old blue burst + smoke.
 	_spawn_match_fx(MATCH_BURST_ART, center, side * MATCH_FX_VISUAL_SCALE, 0.15, 1.08)
 	_spawn_match_fx(MATCH_SMOKE_ART, center, side * 1.14 * MATCH_FX_VISUAL_SCALE, 0.15, 1.12)
+
+# Plays the 16-frame explosion once, centred on `center`, its peak frame `peak_width` wide.
+# A TextureRect over an AtlasTexture whose region steps through the grid; frees itself.
+func _spawn_combo_burst(center: Vector2, peak_width: float) -> bool:
+	var texture := UiHelpers.hires_texture(COMBO_BURST_ART)
+	if texture == null:
+		return false
+	var cell := texture.get_size() / Vector2(COMBO_BURST_GRID)
+	var drawn := Vector2.ONE * (peak_width / COMBO_BURST_PEAK_SPAN)
+	var atlas := AtlasTexture.new()
+	atlas.atlas = texture
+	atlas.region = Rect2(Vector2.ZERO, cell)
+	var node := TextureRect.new()
+	node.texture = atlas
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.stretch_mode = TextureRect.STRETCH_SCALE
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.size = drawn
+	if COMBO_BURST_ADDITIVE:
+		var material := CanvasItemMaterial.new()
+		material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		node.material = material
+	_fx().add_child(node)
+	node.global_position = center - drawn * 0.5
+	var frames := COMBO_BURST_GRID.x * COMBO_BURST_GRID.y
+	var step := func(t: float) -> void:
+		var f := mini(frames - 1, int(t))
+		atlas.region = Rect2(Vector2(f % COMBO_BURST_GRID.x, f / COMBO_BURST_GRID.x) * cell, cell)
+	var tween := node.create_tween()
+	tween.tween_method(step, 0.0, float(frames) - 0.001, COMBO_BURST_SECONDS)
+	tween.tween_callback(node.queue_free)
+	return true
 
 # The painted FX files carry wide transparent margins, so centring the whole texture rect
 # made the visible puff sit visibly above the card. This returns the alpha bounding box
@@ -2962,6 +3810,10 @@ func _spawn_match_fx(path: String, center: Vector2, side: float, start_scale: fl
 # Every board card starts above its place, invisible and inert, and falls in a fast cascade
 # (bottom layer first). Landing = the same impact as the zone, in full for a capped subset.
 func _play_deal() -> void:
+	deal_started = true
+	# Phase R: the level clock only starts when the player can actually play, and from zero. The
+	# time spent building, prewarming and dealing this level is not the player's time.
+	controller.timer.reset()
 	var cards: Array = []
 	for card in controller.board.cards:
 		if card.is_removed() or card.location != Card.Location.BOARD:
@@ -2970,6 +3822,7 @@ func _play_deal() -> void:
 			cards.append(card)
 	if cards.is_empty():
 		_finish_deal_state()
+		controller.timer.resume()   # nothing to deal: the player can play right away
 		return
 	cards.sort_custom(func(a, b): return a.layer < b.layer)
 	var depths := _blocked_depths()
@@ -3071,11 +3924,14 @@ func _end_deal() -> void:
 	for card_id in _deal_nodes.keys().duplicate():
 		_settle_deal_card(card_id)
 	if controller != null and controller.status == GameController.Status.PLAYING and not _help_shown and not _settings_open:
+		# Phase R: play starts now, so the clock starts now — from zero, whatever any earlier
+		# resume (focus, overlay) may have banked while the level was still setting up.
+		controller.timer.reset()
 		controller.timer.resume()
 
 # Plays one of the real effects owned by the Audio autoload (Board, Deck, win, lose).
 func _play_effect(method_name: String, argument = null) -> void:
-	var audio := get_node_or_null("/root/Audio")
+	var audio := Audio
 	if audio == null:
 		return
 	if argument == null:
@@ -3104,6 +3960,9 @@ func _show_end(win: bool) -> void:
 	if _ended:
 		return
 	_ended = true
+	# Nothing in _process matters once the Level is over (timer, live stars and the end check
+	# are done; the victory/defeat/hero-card FX run on tweens), so stop paying for it per frame.
+	set_process(false)
 	_juice_end_now()
 	if mascot != null:
 		mascot.visible = false
@@ -3121,6 +3980,8 @@ func _show_end(win: bool) -> void:
 	if win:
 		Game.complete_level(controller.stars, controller.rewards)
 		_show_victory_screen(false, {})
+		if not Game.last_hero_card.is_empty():
+			_schedule_hero_card_reveal(Game.last_hero_card.duplicate())
 		return
 	else:
 		# Powers spent during a lost attempt are already gone from the inventory.
@@ -3166,7 +4027,7 @@ func _show_defeat_screen() -> void:
 		character.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		character.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		character.z_index = 1
-		_place(character, _defeat_character_rect(character_texture))
+		_place(character, _defeat_character_rect(character_texture, character_file))
 		overlay.add_child(character)
 
 	var panel := Control.new()
@@ -3220,9 +4081,9 @@ func _show_defeat_screen() -> void:
 		title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title.z_index = 2
+		title.z_index = 3
 		_place(title, _defeat_title_rect())
-		panel.add_child(title)
+		overlay.add_child(title)
 	else:
 		var fallback_title := Label.new()
 		fallback_title.name = "DefeatTitle"
@@ -3233,9 +4094,9 @@ func _show_defeat_screen() -> void:
 		fallback_title.add_theme_color_override("font_color", Color("#ffd86b"))
 		UiHelpers.add_text_shadow(fallback_title, 4)
 		fallback_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		fallback_title.z_index = 2
+		fallback_title.z_index = 3
 		_place(fallback_title, _defeat_title_rect())
-		panel.add_child(fallback_title)
+		overlay.add_child(fallback_title)
 
 	var retry := _make_defeat_button(
 		"DefeatRetry", str(DEFEAT_RETRY_ART[locale]), _defeat_retry_rect(),
@@ -3262,28 +4123,69 @@ func _defeat_texture(file_name: String) -> Texture2D:
 		return null
 	return UiHelpers.hires_texture(path)
 
+# Composition (reference: docs/visual-reference/end_screens/reference_defeat_panel.png): a big
+# stone title plaque (about the panel's width, banners at its ends) floats SEPARATE above the stone
+# window with a small gap; the two buttons are centred in the window under its red gem.
+# Landscape scales the whole stack down so plaque + window fit the screen height.
+func _defeat_scale() -> float:
+	if not _is_landscape:
+		return 1.0
+	var base := DEFEAT_PANEL_LANDSCAPE.size
+	var stack := base.y + DEFEAT_TITLE_GAP + base.x * DEFEAT_TITLE_WIDTH * DEFEAT_TITLE_RATIO
+	return minf(1.0, (get_viewport_rect().size.y - 8.0) / stack)
+
 func _defeat_panel_rect() -> Rect2:
-	return _pick(DEFEAT_PANEL_LANDSCAPE, DEFEAT_PANEL_PORTRAIT)
+	var screen := get_viewport_rect().size
+	if _is_landscape:
+		var size := DEFEAT_PANEL_LANDSCAPE.size * _defeat_scale()
+		return Rect2(DEFEAT_PANEL_LANDSCAPE.get_center().x - size.x * 0.5, screen.y - size.y - 4.0, size.x, size.y)
+	# Portrait: the stone window sits low and centred; the hero stands above it, see
+	# _defeat_character_rect.
+	var base := DEFEAT_PANEL_PORTRAIT.size
+	return Rect2((screen.x - base.x) * 0.5, screen.y - base.y - DEFEAT_PORTRAIT_BOTTOM_GAP, base.x, base.y)
 
+# Global rect of the title plaque, above the panel.
 func _defeat_title_rect() -> Rect2:
-	return Rect2(24, 24, 220, 81) if _is_landscape else Rect2(30, 26, 210, 78)
+	var screen_w := get_viewport_rect().size.x
+	var panel := _defeat_panel_rect()
+	var width := minf(panel.size.x * DEFEAT_TITLE_WIDTH, screen_w - 6.0)
+	var height := width * DEFEAT_TITLE_RATIO
+	var x := clampf(panel.get_center().x - width * 0.5, 3.0, screen_w - 3.0 - width)
+	return Rect2(x, panel.position.y - DEFEAT_TITLE_GAP - height, width, height)
 
+func _defeat_scaled(rect: Rect2) -> Rect2:
+	var k := _defeat_scale()
+	return Rect2(rect.position * k, rect.size * k)
+
+# Button plates, local to the panel, vertically centred in the window under the gem.
 func _defeat_retry_rect() -> Rect2:
-	return Rect2(39, 112, 190, 56) if _is_landscape else Rect2(45, 112, 180, 53)
+	return _defeat_scaled(Rect2(39, 88, 190, 56) if _is_landscape else Rect2(45, 88, 180, 53))
 
 func _defeat_quit_rect() -> Rect2:
-	return Rect2(39, 176, 190, 56) if _is_landscape else Rect2(45, 174, 180, 53)
+	return _defeat_scaled(Rect2(39, 158, 190, 56) if _is_landscape else Rect2(45, 156, 180, 53))
 
-func _defeat_character_rect(texture: Texture2D) -> Rect2:
+func _defeat_character_rect(texture: Texture2D, file_name: String) -> Rect2:
 	var aspect := float(texture.get_width()) / float(maxi(1, texture.get_height()))
-	# Large hero on the left, allowed to bleed off the left and bottom screen edges; the
-	# stone window is drawn over her.
 	var screen_h := get_viewport_rect().size.y
-	var height := screen_h * (1.0 if _is_landscape else 0.74)
-	var width := minf(height * aspect, get_viewport_rect().size.x * (0.62 if _is_landscape else 1.05))
+	if not _is_landscape:
+		# Portrait: the whole hero stands centred above the stone window, which covers her legs
+		# (her face and torso stay clear); never wider than the screen.
+		var screen_w := get_viewport_rect().size.x
+		var panel := _defeat_panel_rect()
+		var feet_y := panel.position.y + DEFEAT_PORTRAIT_LEG_OVERLAP
+		var fit_w := minf((feet_y - DEFEAT_PORTRAIT_TOP) * aspect, screen_w * 1.05)
+		var x := (screen_w - fit_w) * 0.5
+		if DEFEAT_CLIPPED_LEFT.has(file_name):
+			# The painting itself is cropped at its left edge: bleed it off the screen so the
+			# cut is not seen as a hard vertical line.
+			x = -fit_w * 0.02
+		return Rect2(x, feet_y - fit_w / aspect, fit_w, fit_w / aspect)
+	# Landscape: large hero on the left, allowed to bleed off the left and bottom screen edges;
+	# the stone window is drawn over her.
+	var height := screen_h
+	var width := minf(height * aspect, get_viewport_rect().size.x * 0.62)
 	height = width / aspect
-	var top := screen_h - height + height * 0.03 if _is_landscape else 30.0
-	return Rect2(-width * (0.10 if _is_landscape else 0.20), top, width, height)
+	return Rect2(-width * 0.10, screen_h - height + height * 0.03, width, height)
 
 # A localised defeat plate. If the PNG is missing, the old text button is used as a safe
 # fallback; the art itself carries the label, so no duplicate Label is drawn over it.
@@ -3301,6 +4203,13 @@ func _make_defeat_button(node_name: String, file_name: String, rect: Rect2, labe
 
 # Board-art geometry: the stone window's inner hole as fractions of the PNG (1165x1350).
 const VICTORY_HOLE := Rect2(0.235, 0.205, 0.53, 0.60)
+# Reference composition: the title plaque is wider than the frame (x board width) and ends right
+# at the frame's top; the three stars (width x board width) sit just under it, centred on
+# VICTORY_STARS_CENTER_Y (x board height), overlapping the frame's top arch.
+const VICTORY_TITLE_WIDTH := 1.13
+const VICTORY_TITLE_BOTTOM := 0.05
+const VICTORY_STARS_WIDTH := 0.66
+const VICTORY_STARS_CENTER_Y := 0.15
 
 # The victory composition, same arrangement as the defeat one: the celebrating bunny large on
 # the left, the painted board with the localised title and the earned stars plaque, and the
@@ -3328,12 +4237,22 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	var board_aspect := 0.863
 	if board_texture != null:
 		board_aspect = float(board_texture.get_width()) / float(board_texture.get_height())
+	# The big stone title plaque (banners outside the frame) sits on the frame's top, so the
+	# panel is sized so that plaque + frame fit the screen height.
+	var title_path: String = VICTORY_DIR + str(VICTORY_TITLE_ART[locale])
+	var title_texture := _victory_texture(title_path)
+	var title_ratio := 0.361
+	if title_texture != null:
+		title_ratio = float(title_texture.get_height()) / float(title_texture.get_width())
 	var board_h: float
 	if _is_landscape:
-		board_h = minf(screen.y - 46.0, 312.0)
+		var stack := 1.0 - VICTORY_TITLE_BOTTOM + VICTORY_TITLE_WIDTH * board_aspect * title_ratio
+		board_h = minf(minf(screen.y - 46.0, 312.0), (screen.y - 10.0) / stack)
 	else:
 		board_h = minf(minf(screen.y - 150.0, 360.0), (screen.x - 30.0) / board_aspect)
 	var board_w := board_h * board_aspect
+	var title_w := minf(board_w * VICTORY_TITLE_WIDTH, screen.x - 6.0)
+	var title_h := title_w * title_ratio
 	var board_x: float
 	var board_y: float
 	if _is_landscape:
@@ -3341,20 +4260,24 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		board_y = screen.y - board_h - 6.0
 	else:
 		board_x = (screen.x - board_w) * 0.5 + 8.0
-		board_y = (screen.y - board_h) * 0.5 + 52.0
+		# Low enough that the plaque clears the hero's face, at most flush with the bottom.
+		var clear_y := screen.y * 0.27 + title_h - VICTORY_TITLE_BOTTOM * board_h
+		board_y = minf(screen.y - board_h - 12.0, maxf((screen.y - board_h) * 0.5 + 52.0, clear_y))
 	var board_rect := Rect2(board_x, board_y, board_w, board_h)
 
 	# The bunny: large, behind the board, bleeding off the left/bottom edges.
 	var bunny_texture := _victory_texture(VICTORY_BUNNY_ART)
 	if bunny_texture != null:
 		var aspect := float(bunny_texture.get_width()) / float(bunny_texture.get_height())
-		var bh := screen.y * (1.0 if _is_landscape else 0.95)
+		# Portrait: tall enough that her feet reach the bottom edge (a shorter art ended in a
+		# visible hard cut mid-body above the screen bottom), capped on tall screens.
+		var bh := screen.y if _is_landscape else minf(screen.y + 46.0, 760.0)
 		var bw := bh * aspect
 		if _is_landscape and bw > screen.x * 0.62:
 			bw = screen.x * 0.62
 			bh = bw / aspect
 		var bunny := _make_art("VictoryCharacter", bunny_texture,
-			Rect2(-bw * (0.06 if _is_landscape else 0.30), screen.y - bh + bh * 0.02 if _is_landscape else -46.0, bw, bh))
+			Rect2(-bw * (0.06 if _is_landscape else 0.30), screen.y - bh + (bh * 0.02 if _is_landscape else 4.0), bw, bh))
 		bunny.set_meta("source_path", VICTORY_BUNNY_ART)
 		bunny.z_index = 1
 		overlay.add_child(bunny)
@@ -3377,16 +4300,13 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	var hole := Rect2(board_rect.size * VICTORY_HOLE.position, board_rect.size * VICTORY_HOLE.size)
 
 	# Title straddling the board's top laurel.
-	var title_path: String = VICTORY_DIR + str(VICTORY_TITLE_ART[locale])
-	var title_texture := _victory_texture(title_path)
 	if title_texture != null:
-		var tw := board_w * 0.82
-		var th := tw * float(title_texture.get_height()) / float(title_texture.get_width())
 		var title := _make_art("VictoryTitle", title_texture,
-			Rect2((board_w - tw) * 0.5, -th * 0.52, tw, th))
+			Rect2(clampf((board_w - title_w) * 0.5, 3.0 - board_x, screen.x - 3.0 - title_w - board_x),
+				VICTORY_TITLE_BOTTOM * board_h - title_h, title_w, title_h))
 		title.set_meta("source_path", title_path)
 		title.set_meta("locale", locale)
-		title.z_index = 2
+		title.z_index = 3
 		panel.add_child(title)
 	else:
 		var fallback := _make_end_label(Localizer.t("level_complete"), 26, GOLD)
@@ -3399,7 +4319,7 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	if has_next:
 		var cont_cb: Callable = func(): Game.restart_level()
 		if not endless:
-			cont_cb = func(): Game.start_level(int(controller.level_id) + 1)
+			cont_cb = func(): Game.start_level(int(controller.level_id) + 1, false)
 		specs.append(["VictoryContinue", V2_KIT_DIR + str(END_CONTINUE_ART[locale]),
 			"next_round" if endless else "next_level", cont_cb])
 	if not endless:
@@ -3419,7 +4339,14 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		textures.append(tex)
 		btn_h_total += btn_w * float(tex.get_height()) / float(tex.get_width()) if tex != null else 36.0
 	btn_h_total += gap * (specs.size() - 1)
-	var top_h := hole.size.y * (0.40 if endless else 0.36)
+	# Stars: wide, centred under the title and overlapping the frame's top arch; the buttons start
+	# below them. Endless keeps its summary block at the top of the window instead.
+	var stars_w := board_w * VICTORY_STARS_WIDTH
+	var stars_h := stars_w * 0.4
+	var stars_bottom := board_h * VICTORY_STARS_CENTER_Y + stars_h * 0.5
+	var top_h := hole.size.y * 0.40
+	if not endless:
+		top_h = maxf(0.0, stars_bottom - hole.position.y) + 6.0
 	var avail_buttons := hole.size.y - top_h - 4.0
 	var shrink := minf(1.0, avail_buttons / maxf(1.0, btn_h_total))
 	btn_w *= shrink
@@ -3442,10 +4369,10 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		var stars_texture := _victory_texture(stars_path)
 		if stars_texture != null:
 			var ratio := float(stars_texture.get_width()) / float(stars_texture.get_height())
-			var sw := minf(top_rect.size.x * 1.04, top_rect.size.y * ratio)
+			var sw := stars_w
 			var sh := sw / ratio
 			var plaque := _make_art("VictoryStars", stars_texture,
-				Rect2(top_rect.position + Vector2((top_rect.size.x - sw) * 0.5, (top_rect.size.y - sh) * 0.5), Vector2(sw, sh)))
+				Rect2(Vector2((board_w - sw) * 0.5, board_h * VICTORY_STARS_CENTER_Y - sh * 0.5), Vector2(sw, sh)))
 			plaque.set_meta("source_path", stars_path)
 			plaque.set_meta("stars", clampi(controller.stars, 1, 3))
 			plaque.z_index = 2
@@ -3477,6 +4404,31 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		btn.z_index = 2
 		panel.add_child(btn)
 		by += size.y + gap * shrink
+
+# The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
+const HERO_CARD_REVEAL_DELAY := 0.8
+const HERO_CARD_REVEAL_Z := 1200
+
+func _schedule_hero_card_reveal(card: Dictionary) -> void:
+	await get_tree().create_timer(HERO_CARD_REVEAL_DELAY).timeout
+	if not is_inside_tree() or find_child("HeroCardReveal", true, false) != null:
+		return
+	_show_hero_card_reveal(card)
+
+func _show_hero_card_reveal(card: Dictionary) -> HeroCardReveal:
+	var reveal := HeroCardReveal.new()
+	reveal.z_index = HERO_CARD_REVEAL_Z
+	reveal.setup(card, _is_landscape, get_viewport_rect().size)
+	add_child(reveal)
+	var card_id := str(card.get("id", ""))
+	# A completed reveal counts as seen (the Collection marks it too when opened).
+	reveal.revealed.connect(func(_id: String):
+		Game.progress.mark_seen(card_id)
+		Game.save_progress())
+	reveal.continued.connect(func(): reveal.queue_free())
+	reveal.collection_requested.connect(func(id: String): Game.open_collection(id, "levels"))
+	reveal.play()
+	return reveal
 
 func _victory_texture(path: String) -> Texture2D:
 	if not ResourceLoader.exists(path):
@@ -3511,7 +4463,7 @@ func _show_endless_end(win: bool) -> void:
 		info.add_child(_make_end_label("%s: %d" % [Localizer.t("best_score"), Game.progress.endless_best], 14, TEXT_MUTED))
 	_add_end_mascot(info, false, "lose", {})
 	var buttons := _add_end_buttons(info)
-	buttons.add_child(_make_end_art_button("new_game", "play_again", func(): Game.start_endless()))
+	buttons.add_child(_make_end_art_button("new_game", "play_again", func(): Game.start_endless(false)))
 	buttons.add_child(_make_end_art_button("exit", "menu", _on_back))
 
 # Shared end-of-round panel shell: dark shade + centered warm panel. Returns the
@@ -3777,6 +4729,46 @@ func _reveal_plaque(plaque: Control) -> void:
 	t.tween_property(plaque, "modulate", Color.WHITE, 0.2)
 	t.tween_property(plaque, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+# The level-name plaque of the intro: title_plaque_empty (Collection pack, native aspect) centred on the
+# screen with the localized name on it. A Control so the pop-in tween scales plaque and text together.
+func _make_intro_plaque(text: String, view: Vector2) -> Control:
+	var plaque_w := minf(view.x * 0.62, 320.0)
+	var plaque_h := plaque_w / HelpPanel.PLAQUE_ASPECT
+	var holder := Control.new()
+	holder.name = "IntroPlaque"
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.size = Vector2(plaque_w, plaque_h)
+	holder.position = (view - holder.size) * 0.5
+	holder.pivot_offset = holder.size * 0.5
+	var art := TextureRect.new()
+	art.name = "PlaqueArt"
+	art.texture = UiHelpers.hires_texture(HelpPanel.PLAQUE_ART)
+	art.set_meta("source_path", HelpPanel.PLAQUE_ART)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.size = holder.size
+	holder.add_child(art)
+	var label := Label.new()
+	label.name = "IntroText"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_color_override("font_color", GOLD)
+	UiHelpers.add_text_shadow(label)
+	# Below the plaque's gem, as the Collection's name label; the type shrinks to fit the stone.
+	label.position = Vector2(holder.size.x * 0.2, holder.size.y * 0.16)
+	label.size = Vector2(holder.size.x * 0.6, holder.size.y * 0.72)
+	var font_size := int(minf(34.0, holder.size.y * 0.5))
+	var face := label.get_theme_font("font")
+	while face != null and font_size > 10 and face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > label.size.x:
+		font_size -= 1
+	label.add_theme_font_size_override("font_size", font_size)
+	holder.add_child(label)
+	return holder
+
 func _play_intro() -> void:
 	_play_effect("play_level_start")
 	var overlay := Control.new()
@@ -3786,34 +4778,21 @@ func _play_intro() -> void:
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
 
-	var center := get_viewport_rect().size * 0.5
-	var burst := UiHelpers.symbol_label("✦", 120)
-	burst.position = center - Vector2(60, 60)
-	burst.size = Vector2(120, 120)
-	burst.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	burst.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	burst.modulate = Color(1, 0.84, 0.3, 0.9)
-	burst.pivot_offset = Vector2(60, 60)
-	burst.scale = Vector2(0.4, 0.4)
-	overlay.add_child(burst)
-
-	var title := Label.new()
+	# The level name rides on the Fantasy Collection pack's title_plaque_empty (the same pattern as the Help and
+	# the Collection detail); no code-drawn glyph. The plaque pops in and fades with its text.
+	var intro_text: String
 	if _endless != null:
-		title.text = Localizer.t("round_title") % _endless.current_round
+		intro_text = Localizer.t("round_title") % _endless.current_round
 	else:
-		title.text = "%s %s" % [Localizer.t("level"), controller.level_id]
-	title.set_anchors_preset(Control.PRESET_FULL_RECT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", TEXT_PRIMARY)
+		intro_text = "%s %s" % [Localizer.t("level"), controller.level_id]
+	var title := _make_intro_plaque(intro_text, get_viewport_rect().size)
 	title.modulate = Color(1, 1, 1, 0)
+	title.scale = Vector2(0.7, 0.7)
 	overlay.add_child(title)
 
 	var t := create_tween()
 	t.set_parallel(true)
-	t.tween_property(burst, "scale", Vector2(1.6, 1.6), 0.45)
-	t.tween_property(burst, "modulate:a", 0.0, 0.5)
+	t.tween_property(title, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(title, "modulate", Color.WHITE, 0.25)
 	await get_tree().create_timer(0.7).timeout
 	# A rebuild (settings change) during the intro frees the overlay with everything else.
@@ -3831,7 +4810,8 @@ func _play_intro() -> void:
 	await get_tree().create_timer(INSTRUCTION_SECONDS + 0.25).timeout
 	if _ended or not is_inside_tree() or mascot == null or not is_instance_valid(mascot):
 		return
-	if not mascot.bubble_global_rect().has_area():
+	# bubble_active() also covers a bubble that is still waiting to be placed (alpha 0 for a few frames).
+	if not mascot.bubble_active():
 		mascot.say("intro")
 
 func _show_error(msg: String) -> void:

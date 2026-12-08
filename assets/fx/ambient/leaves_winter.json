@@ -1,0 +1,168 @@
+{
+ "texture": "res://assets/fx/ambient/leaves_winter.png",
+ "hframes": 4,
+ "vframes": 2,
+ "frame_count": 7,
+ "cell_size": [
+  256,
+  256
+ ],
+ "anim_offset_min": 0.0,
+ "anim_offset_max": 0.8749,
+ "frames": [
+  {
+   "frame": 0,
+   "cell": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    5,
+    61,
+    246,
+    134
+   ],
+   "source": "leaves/winter_01.png",
+   "source_bbox": [
+    13,
+    68,
+    246,
+    134
+   ]
+  },
+  {
+   "frame": 1,
+   "cell": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    261,
+    52,
+    246,
+    152
+   ],
+   "source": "leaves/winter_02.png",
+   "source_bbox": [
+    13,
+    59,
+    246,
+    152
+   ]
+  },
+  {
+   "frame": 2,
+   "cell": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    516,
+    61,
+    247,
+    134
+   ],
+   "source": "leaves/winter_03.png",
+   "source_bbox": [
+    12,
+    66,
+    247,
+    134
+   ]
+  },
+  {
+   "frame": 3,
+   "cell": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    772,
+    62,
+    248,
+    131
+   ],
+   "source": "leaves/winter_04.png",
+   "source_bbox": [
+    12,
+    70,
+    248,
+    131
+   ]
+  },
+  {
+   "frame": 4,
+   "cell": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    5,
+    314,
+    246,
+    139
+   ],
+   "source": "leaves/winter_05.png",
+   "source_bbox": [
+    13,
+    65,
+    246,
+    139
+   ]
+  },
+  {
+   "frame": 5,
+   "cell": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    261,
+    307,
+    246,
+    154
+   ],
+   "source": "leaves/winter_06.png",
+   "source_bbox": [
+    13,
+    59,
+    246,
+    154
+   ]
+  },
+  {
+   "frame": 6,
+   "cell": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    517,
+    303,
+    246,
+    161
+   ],
+   "source": "leaves/winter_07.png",
+   "source_bbox": [
+    13,
+    55,
+    246,
+    161
+   ]
+  }
+ ]
+}

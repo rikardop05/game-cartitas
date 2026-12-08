@@ -12,7 +12,9 @@ static func level_path(level_id) -> String:
 static func level_exists(level_id) -> bool:
 	return FileAccess.file_exists(level_path(level_id))
 
-static func load_level(level_id, board_size: Vector2 = Vector2.ZERO) -> Dictionary:
+# board_size = the Board's real envelope (LevelLayout board_inner, Design Size px). orientation_hint
+# (1 portrait / 0 landscape / -1 infer from the shape) matters only for the card-size target.
+static func load_level(level_id, board_size: Vector2 = Vector2.ZERO, orientation_hint: int = -1) -> Dictionary:
 	var path := level_path(level_id)
 	if not FileAccess.file_exists(path):
 		return {"error": "level not found: %s" % path}
@@ -21,12 +23,12 @@ static func load_level(level_id, board_size: Vector2 = Vector2.ZERO) -> Dictiona
 	var data = JSON.parse_string(text)
 	if data == null:
 		return {"error": "invalid JSON in %s" % path}
-	return resolve(data, board_size)
+	return resolve(data, board_size, orientation_hint)
 
-static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO) -> Dictionary:
+static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO, orientation_hint: int = -1) -> Dictionary:
 	var deck_pool := _deck_pool(level)
 	if level.has("difficulty"):
-		return _resolve_from_difficulty(level, deck_pool, board_size)
+		return _resolve_from_difficulty(level, deck_pool, board_size, orientation_hint)
 	if not level.has("layout"):
 		var out := level.duplicate(true)
 		_assign_shuffled_decks(out, deck_pool)
@@ -60,9 +62,12 @@ static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO) -> Di
 	push_warning("level %s: no solvable layout after %d attempts" % [str(level.get("id", "")), max_attempts])
 	return {"error": "no solvable layout for level %s after %d attempts" % [str(level.get("id", "")), max_attempts]}
 
-static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_size: Vector2) -> Dictionary:
+static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_size: Vector2, orientation_hint: int = -1) -> Dictionary:
 	var difficulty := int(level.get("difficulty", 0))
-	var config := DifficultyProfile.for_level(difficulty)
+	# board_size is the Board's REAL envelope (LevelLayout board_inner, Design Size px); the base
+	# grid / layers / layer_ratio are derived from it. Vector2.ZERO = the canonical landscape one.
+	var envelope := BoardEnvelope.from_board_size(board_size, orientation_hint)
+	var config := DifficultyProfile.for_level(difficulty, envelope)
 	if config == null:
 		return {"error": "no difficulty profile for level %d" % difficulty}
 	config.with_deck(deck_pool)
@@ -135,6 +140,43 @@ static func _shuffle(arr: Array) -> void:
 		var tmp = arr[i]
 		arr[i] = arr[j]
 		arr[j] = tmp
+
+# Card background themes the Collection art provides (assets/ui/collection/backgrounds/card_bg_<theme>.png).
+const CARD_BACKGROUNDS := ["forest", "arcane", "kingdom"]
+
+# Normalised Hero Card of a Level dict: {"id","hero","art","bg"} or {} when absent/malformed.
+# "bg" is optional card-background theme (one of CARD_BACKGROUNDS); "" = none (painted fallback).
+static func hero_card_of(level: Dictionary) -> Dictionary:
+	var raw = level.get("hero_card", null)
+	if not (raw is Dictionary):
+		return {}
+	return {
+		"id": str(raw.get("id", "")),
+		"hero": str(raw.get("hero", "")),
+		"art": str(raw.get("art", "")),
+		"bg": str(raw.get("bg", "")),
+	}
+
+# Raw JSON of a Level without generating a board (cheap; used for metadata).
+static func read_level_file(level_id) -> Dictionary:
+	var path := level_path(level_id)
+	if not FileAccess.file_exists(path):
+		return {}
+	var f := FileAccess.open(path, FileAccess.READ)
+	var data = JSON.parse_string(f.get_as_text())
+	return data if data is Dictionary else {}
+
+static func hero_card_for_level(level_id) -> Dictionary:
+	return hero_card_of(read_level_file(level_id))
+
+# {level_id: hero_card} for every shipped Level that defines one, in Level order.
+static func hero_cards_by_level() -> Dictionary:
+	var out := {}
+	for id in load_all_level_ids():
+		var card := hero_card_for_level(id)
+		if not card.is_empty():
+			out[str(id)] = card
+	return out
 
 static func load_all_level_ids() -> Array:
 	var dir := DirAccess.open("res://levels")

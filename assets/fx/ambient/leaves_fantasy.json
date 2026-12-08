@@ -1,0 +1,190 @@
+{
+ "texture": "res://assets/fx/ambient/leaves_fantasy.png",
+ "hframes": 4,
+ "vframes": 2,
+ "frame_count": 8,
+ "cell_size": [
+  256,
+  256
+ ],
+ "anim_offset_min": 0.0,
+ "anim_offset_max": 0.9999,
+ "frames": [
+  {
+   "frame": 0,
+   "cell": [
+    0,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    4,
+    63,
+    248,
+    130
+   ],
+   "source": "leaves/fantasy_01.png",
+   "source_bbox": [
+    12,
+    71,
+    248,
+    130
+   ]
+  },
+  {
+   "frame": 1,
+   "cell": [
+    256,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    261,
+    49,
+    246,
+    157
+   ],
+   "source": "leaves/fantasy_02.png",
+   "source_bbox": [
+    13,
+    57,
+    246,
+    157
+   ]
+  },
+  {
+   "frame": 2,
+   "cell": [
+    512,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    517,
+    56,
+    246,
+    144
+   ],
+   "source": "leaves/fantasy_03.png",
+   "source_bbox": [
+    13,
+    63,
+    246,
+    144
+   ]
+  },
+  {
+   "frame": 3,
+   "cell": [
+    768,
+    0,
+    256,
+    256
+   ],
+   "content": [
+    772,
+    56,
+    248,
+    143
+   ],
+   "source": "leaves/fantasy_04.png",
+   "source_bbox": [
+    11,
+    63,
+    248,
+    143
+   ]
+  },
+  {
+   "frame": 4,
+   "cell": [
+    0,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    5,
+    312,
+    246,
+    144
+   ],
+   "source": "leaves/fantasy_05.png",
+   "source_bbox": [
+    13,
+    63,
+    246,
+    144
+   ]
+  },
+  {
+   "frame": 5,
+   "cell": [
+    256,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    260,
+    321,
+    248,
+    126
+   ],
+   "source": "leaves/fantasy_06.png",
+   "source_bbox": [
+    12,
+    72,
+    248,
+    126
+   ]
+  },
+  {
+   "frame": 6,
+   "cell": [
+    512,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    519,
+    322,
+    242,
+    124
+   ],
+   "source": "leaves/fantasy_07.png",
+   "source_bbox": [
+    15,
+    73,
+    242,
+    124
+   ]
+  },
+  {
+   "frame": 7,
+   "cell": [
+    768,
+    256,
+    256,
+    256
+   ],
+   "content": [
+    776,
+    312,
+    239,
+    143
+   ],
+   "source": "leaves/fantasy_08.png",
+   "source_bbox": [
+    18,
+    64,
+    239,
+    143
+   ]
+  }
+ ]
+}
