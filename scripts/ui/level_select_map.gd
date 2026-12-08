@@ -4,7 +4,14 @@ const MAP_PATH := "res://assets/ui/map/world_map.png"
 const MAP_SOURCE_SIZE := Vector2(1920.0, 1080.0)
 const BACK_ICON_ART := "res://assets/ui/kit/v2/icon_back.png"
 const NODE_SIZE := Vector2(48.0, 48.0)
-const LOCK_BADGE_SOURCE_DIAMETER := 101.0
+const LOCK_BADGE_SOURCE_DIAMETER := 128.0   # art box incl. the corner gems; the ring itself is ~100
+# "You are here" pin: size in map-source px, gap between its tip and the node, bob amplitude (design px).
+const LOCK_NEIGHBOR_FILL := 1.0    # lock box <= distance to the nearest node (adjacent boxes just touch)
+const PIN_SOURCE_SIZE := Vector2(112.0, 160.0)
+const PIN_NODE_RADIUS := 24.0      # source px from the node centre to the top of its painted disc (it is a flat oval)
+const PIN_TIP_INSET := 0.015       # transparent margin under the painted tip, fraction of the pin height
+const PIN_BOB := 3.0
+const PIN_BOB_PERIOD := 1.1
 const STAR_SIZE := Vector2(34.0, 13.0)
 const ENDLESS_SOURCE_CENTER := Vector2(1759.0, 269.0)
 const LEVEL_COUNT := 30
@@ -29,6 +36,9 @@ var _endless_button: Button
 var _node_buttons: Array[Button] = []
 var _star_art: Array[TextureRect] = []
 var _lock_marks: Array[Control] = []
+var _pin: Control = null          # "you are here" marker; _pin_bob is its floating child
+var _pin_bob: Control = null
+var _pin_level := 1
 var _map_scale: float = 1.0
 var _map_position := Vector2.ZERO
 var _drag_active := false
@@ -129,10 +139,12 @@ func _build_scene() -> void:
 
 		var lock_mark: Control = null
 		if button.disabled:
-			lock_mark = _make_lock_mark("LockedLevel%02d" % level_id, Vector2.ONE * LOCK_BADGE_SOURCE_DIAMETER)
+			lock_mark = _make_lock_mark("LockedLevel%02d" % level_id, Vector2.ONE * _lock_diameter(level_id), MapArt.theme_for_level(level_id))
+			lock_mark.set_meta("source_diameter", _lock_diameter(level_id))
 			_map_viewport.add_child(lock_mark)
 		_lock_marks.append(lock_mark)
 
+	_make_pin()
 	_endless_button = _make_endless_button()
 	_map_viewport.add_child(_endless_button)
 	_refresh_stars()
@@ -247,30 +259,106 @@ func _make_endless_button() -> Button:
 	button.pressed.connect(_on_endless_pressed)
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE  # tapped through the map's single pointer path
 	if button.disabled:
-		var lock := _make_lock_mark("EndlessLock", Vector2(20.0, 20.0))
+		var lock := _make_lock_mark("EndlessLock", Vector2(24.0, 24.0))
 		button.add_child(lock)
-		lock.position = Vector2(4.0, 9.0)
+		lock.position = Vector2(2.0, 7.0)
 	return button
 
-func _make_lock_mark(node_name: String, mark_size: Vector2) -> Control:
+# Lock size in map-source px: the art box, capped so two neighbouring locks never overlap
+# (nearest other node centre * LOCK_NEIGHBOR_FILL) but never below the painted node (~101).
+func _lock_diameter(level_id: int) -> float:
+	var nearest := INF
+	for other in LEVEL_COUNT:
+		if other + 1 != level_id:
+			nearest = minf(nearest, _source_center(level_id).distance_to(_source_center(other + 1)))
+	return clampf(nearest * LOCK_NEIGHBOR_FILL, 101.0, LOCK_BADGE_SOURCE_DIAMETER)
+
+# Painted lock ring (assets/ui/map/lock_<theme>.png). Its dark centre is opaque, so it hides the
+# painted node number like the old drawn badge did; the badge scales with the map.
+func _make_lock_mark(node_name: String, mark_size: Vector2, theme := MapArt.DEFAULT_THEME) -> Control:
 	var mark := Control.new()
 	mark.name = node_name
 	mark.set_meta("source_diameter", LOCK_BADGE_SOURCE_DIAMETER)
+	mark.set_meta("lock_theme", theme)
 	mark.custom_minimum_size = mark_size
 	mark.size = mark_size
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mark.draw.connect(func():
-		var current_size := mark.size
-		var center := current_size * 0.5
-		# Opaque fill masks the painted node number completely; the badge scales with the map.
-		mark.draw_circle(center, current_size.x * 0.48, Color(0.035, 0.055, 0.06, 1.0))
-		mark.draw_arc(center, current_size.x * 0.48, 0.0, TAU, 24, Color(0.78, 0.65, 0.39, 0.9), 1.2, true)
-		var line := maxf(1.6, current_size.x * 0.075)
-		mark.draw_arc(center + Vector2(0, -1), current_size.x * 0.20, PI, TAU, 16, Color("#f2d99a"), line)
-		var body := Rect2(center.x - current_size.x * 0.22, center.y - current_size.y * 0.03, current_size.x * 0.44, current_size.y * 0.32)
-		mark.draw_rect(body, Color("#f2d99a"))
-		mark.draw_circle(center + Vector2(0, current_size.y * 0.075), maxf(1.0, current_size.x * 0.035), Color("#554630")))
+	var art := TextureRect.new()
+	art.name = "LockArt"
+	art.texture = MapArt.lock_texture(theme)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mark.add_child(art)
 	return mark
+
+# Pin on the current Level (the furthest unlocked): the hero's face inside the blue core of the
+# painted pin, floating gently. It ignores the pointer, so it never blocks a tap.
+func _make_pin() -> void:
+	_pin_level = clampi(Game.progress.get_unlocked_level(), 1, CAMPAIGN_LEVEL_COUNT)
+	var theme := MapArt.theme_for_level(_pin_level)
+	var art_texture := MapArt.pin_texture(theme)
+	if art_texture == null:
+		return
+	_pin = Control.new()
+	_pin.name = "LevelPin"
+	_pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin.size = PIN_SOURCE_SIZE
+	_pin_bob = Control.new()
+	_pin_bob.name = "PinBob"
+	_pin_bob.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pin_bob.size = PIN_SOURCE_SIZE
+	_pin.add_child(_pin_bob)
+	var pin_size := art_texture.get_size()
+	var core := MapArt.pin_core(theme)
+	var face := TextureRect.new()
+	face.name = "PinFace"
+	face.texture = MapArt.face_texture(HeroRoster.hero_for(str(_pin_level)))
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_SCALE
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var clip := ShaderMaterial.new()
+	clip.shader = load("res://scripts/ui/circle_clip.gdshader")
+	face.material = clip
+	face.set_meta("core_fraction", Rect2(
+		core.position.x / pin_size.x, core.position.y / pin_size.y, core.size.x / pin_size.x, core.size.y / pin_size.y))
+	var art := TextureRect.new()
+	art.name = "PinArt"
+	art.texture = art_texture
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pin_bob.add_child(art)
+	_pin_bob.add_child(face)   # above the art: the painted core is opaque blue; the round face covers it
+	_map_viewport.add_child(_pin)
+	if is_inside_tree():
+		var tween := create_tween().set_loops()
+		tween.tween_property(_pin_bob, "position:y", -PIN_BOB, PIN_BOB_PERIOD * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_property(_pin_bob, "position:y", 0.0, PIN_BOB_PERIOD * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+# Keeps the pin on its node while the map scales and pans (the bob is a child offset, so it never
+# moves the anchor).
+func _place_pin() -> void:
+	if not is_instance_valid(_pin):
+		return
+	var center := _map_position + _source_center(_pin_level) * _map_scale
+	var art_size := (_pin_bob.get_node("PinArt") as TextureRect).texture.get_size()
+	var pin_size := Vector2(PIN_SOURCE_SIZE.y * art_size.x / art_size.y, PIN_SOURCE_SIZE.y) * _map_scale
+	_pin.size = pin_size
+	_pin_bob.size = pin_size
+	# Tip on the node's top-centre, always: x = node centre, y = centre - node radius. The pin is drawn
+	# above the lock rings, so over a neighbouring lock it simply stands in front.
+	_pin.position = center + Vector2(0.0, -PIN_NODE_RADIUS * _map_scale) - Vector2(pin_size.x * 0.5, pin_size.y * (1.0 - PIN_TIP_INSET))
+	var face := _pin_bob.get_node("PinFace") as TextureRect
+	var fraction: Rect2 = face.get_meta("core_fraction")
+	var diameter := minf(fraction.size.x * pin_size.x, fraction.size.y * pin_size.y) - 2.0 * _map_scale
+	face.size = Vector2.ONE * diameter
+	face.position = (fraction.position + fraction.size * 0.5) * pin_size - face.size * 0.5
 
 func _cropped_back_icon() -> Texture2D:
 	if _back_icon_texture_cache != null:
@@ -351,11 +439,12 @@ func _layout_map() -> void:
 		stars.position = center + Vector2(-STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31)
 		var mark := _lock_marks[index]
 		if is_instance_valid(mark):
-			var badge_size := Vector2.ONE * LOCK_BADGE_SOURCE_DIAMETER * _map_scale
+			var badge_size := Vector2.ONE * float(mark.get_meta("source_diameter")) * _map_scale
 			mark.custom_minimum_size = badge_size
 			mark.size = badge_size
 			mark.queue_redraw()
 			mark.position = center - mark.size * 0.5
+	_place_pin()
 	if is_instance_valid(_endless_button):
 		_endless_button.position = _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
 
@@ -486,11 +575,12 @@ func _layout_map_at_current_offset() -> void:
 		_star_art[index].position = center + Vector2(-STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31)
 		var mark := _lock_marks[index]
 		if is_instance_valid(mark):
-			var badge_size := Vector2.ONE * LOCK_BADGE_SOURCE_DIAMETER * _map_scale
+			var badge_size := Vector2.ONE * float(mark.get_meta("source_diameter")) * _map_scale
 			mark.custom_minimum_size = badge_size
 			mark.size = badge_size
 			mark.queue_redraw()
 			mark.position = center - mark.size * 0.5
+	_place_pin()
 	if is_instance_valid(_endless_button):
 		_endless_button.position = _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
 

@@ -12,9 +12,14 @@ const ART_DIR := "res://assets/ui/collection/" # Fantasy Collection UI pack (no 
 const BACK_PACK_ART := ART_DIR + "button_back.png"
 const TITLE_PLAQUE_ART := ART_DIR + "title_plaque_empty.png" # 1074x230
 const TITLE_PLAQUE_SIZE := Vector2(1074.0, 230.0)
-const POPUP_ART := ART_DIR + "detail_popup_frame.png"
+const CLOSE_ART := ART_DIR + "button_close_icon_red.png" # 256x250
 const BOARD_ART := ART_DIR + "description_board.png" # 1538x884
 const BOARD_SIZE := Vector2(1538.0, 884.0)
+const BACKGROUND_DIR := ART_DIR + "backgrounds/card_bg_%s.png" # card_bg_forest / arcane / kingdom (data field "bg")
+const DETAIL_DIM := 0.95 # opacity of the black veil behind the detail view (was 0.78: the grid still showed through)
+const HERO_HEIGHT := 0.90 # ink height as a share of the opening height (all heroes, unless width-limited)
+const HERO_MAX_WIDTH := 0.96 # ink width never exceeds this share of the opening width
+const HERO_BOTTOM := 0.03 # gap between the heroes' feet and the base of the opening (share of its height)
 const LOCKED_BORDER_ART := ART_DIR + "generated/card_frame_locked_border.png" # border of card_frame_locked only
 const LOCK_ART := ART_DIR + "generated/card_lock.png" # its padlock only (same 384x592 canvas)
 const STAR_FILLED_ART := ART_DIR + "star_filled.png"
@@ -22,18 +27,10 @@ const STAR_OUTLINE_ART := ART_DIR + "star_outline.png"
 # Card frames: native size and the opening (where backdrop + face go) in native px. The standard frame
 # decides the scale of every variant, so the selected one (a little smaller) is simply centred.
 const FRAME_SPECS := {
-	"standard": {"file": "card_frame_standard", "size": Vector2(384.0, 594.0), "inner": Rect2(35.0, 38.0, 314.0, 520.0)},
-	"selected": {"file": "card_frame_selected", "size": Vector2(378.0, 580.0), "inner": Rect2(32.0, 31.0, 314.0, 520.0)},
+	"standard": {"file": "card_frame_standard", "size": Vector2(384.0, 594.0), "inner": Rect2(30.0, 30.0, 325.0, 533.0)},
+	"selected": {"file": "card_frame_selected", "size": Vector2(378.0, 580.0), "inner": Rect2(25.0, 25.0, 327.0, 527.0)},
 	"padlock": {"file": "card_frame_locked", "size": Vector2(384.0, 592.0), "inner": Rect2(26.0, 25.0, 325.0, 536.0)},
 }
-# detail_popup_frame (1670x1028) regions in native px. The red X is part of the art: only a hit area goes over it.
-const POPUP_SIZE := Vector2(1670.0, 1028.0)
-const POPUP_OPEN_ART := ART_DIR + "generated/detail_popup_frame_open.png" # same art, card opening transparent (tools/make_collection_popup_open.gd)
-const POPUP_CARD := Rect2(98.0, 100.0, 534.0, 855.0) # the purple opening (+3 px tucked under the edge)
-const POPUP_NAME := Rect2(880.0, 234.0, 450.0, 77.0)
-const POPUP_LORE := Rect2(790.0, 425.0, 720.0, 320.0) # between the two divider lines, as wide as the dark panel
-const POPUP_CLOSE_PLAQUE := Rect2(870.0, 853.0, 468.0, 91.0)
-const POPUP_X := Rect2(1452.0, 5.0, 190.0, 190.0)
 # description_board slices in source px (x0, x1, fixed): leafy corners and the central gem/diamonds stay native.
 const BOARD_SLICES := [[0, 340, true], [340, 640, false], [640, 890, true], [890, 1160, false], [1160, 1538, true]]
 const BOARD_TEXT := Rect2(0.07, 0.17, 0.86, 0.66) # lore area inside description_board, as fractions
@@ -443,12 +440,16 @@ static func make_card_visual(card: Dictionary, card_size: Vector2, locked: bool,
 		border_texture = UiHelpers.hires_texture(LOCKED_BORDER_ART)
 		lock_texture = UiHelpers.hires_texture(LOCK_ART)
 	var overlays := border_texture != null and lock_texture != null
+	# standard / selected: the generated "_open" frame (opening transparent) goes ON TOP of background and hero.
+	var open_texture: Texture2D = null
+	if variant == "standard" or variant == "selected":
+		open_texture = UiHelpers.hires_texture(ART_DIR + "generated/" + str(spec["file"]) + "_open.png")
 	if variant != "bare":
 		var standard_size: Vector2 = FRAME_SPECS["standard"]["size"]
 		var fit := minf(card_size.x / standard_size.x, card_size.y / standard_size.y)
 		frame_size = (spec["size"] as Vector2) * fit
 		frame_pos = (card_size - frame_size) * 0.5
-		if not overlays:
+		if not overlays and open_texture == null:
 			root.add_child(_frame_rect(frame_texture, frame_pos, frame_size, "Frame"))
 		var opening: Rect2 = spec["inner"]
 		inner = Rect2(frame_pos + opening.position * fit, opening.size * fit)
@@ -457,17 +458,35 @@ static func make_card_visual(card: Dictionary, card_size: Vector2, locked: bool,
 		root.set_meta("uses_back", false)
 		return root
 
-	var backdrop := Panel.new()
-	backdrop.name = "Backdrop"
-	backdrop.position = inner.position
-	backdrop.size = inner.size
-	backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var back_style := StyleBoxFlat.new()
-	var palette_index := absi(str(card["id"]).hash()) % BACKDROP_COLORS.size()
-	back_style.bg_color = Color("#1c1a22") if locked else BACKDROP_COLORS[palette_index]
-	back_style.set_corner_radius_all(clampi(int(inner.size.x * 0.05), 2, 10))
-	backdrop.add_theme_stylebox_override("panel", back_style)
-	root.add_child(backdrop)
+	# Background: the card's themed picture (data field "bg") cover-fitted in the opening, else the painted
+	# palette panel. Locked cards keep the dark panel so only their silhouette shows.
+	var bg_texture: Texture2D = null
+	if not locked and str(card.get("bg", "")) != "":
+		bg_texture = UiHelpers.hires_texture(BACKGROUND_DIR % str(card["bg"]))
+	if bg_texture != null:
+		var bg := TextureRect.new()
+		bg.name = "Backdrop"
+		bg.texture = bg_texture
+		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bg.position = inner.position
+		bg.size = inner.size
+		bg.clip_contents = true
+		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(bg)
+	else:
+		var backdrop := Panel.new()
+		backdrop.name = "Backdrop"
+		backdrop.position = inner.position
+		backdrop.size = inner.size
+		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var back_style := StyleBoxFlat.new()
+		var palette_index := absi(str(card["id"]).hash()) % BACKDROP_COLORS.size()
+		back_style.bg_color = Color("#1c1a22") if locked else BACKDROP_COLORS[palette_index]
+		back_style.set_corner_radius_all(clampi(int(inner.size.x * 0.05), 2, 10))
+		backdrop.add_theme_stylebox_override("panel", back_style)
+		root.add_child(backdrop)
 
 	var resolved := HeroCardArt.resolve_face(str(card["art"]), str(card["hero"]))
 	var texture: Texture2D = resolved["texture"]
@@ -478,19 +497,40 @@ static func make_card_visual(card: Dictionary, card_size: Vector2, locked: bool,
 		if back_texture != null:
 			texture = back_texture
 			use_back = true
+	var face_clip := Control.new() # clips the hero to the opening
+	face_clip.name = "FaceClip"
+	face_clip.position = inner.position
+	face_clip.size = inner.size
+	face_clip.clip_contents = true
+	face_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var face := TextureRect.new()
 	face.name = "Face"
 	face.texture = texture
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED # fills the whole opening, placeholder or final art
 	face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	face.position = inner.position
-	face.size = inner.size
-	face.clip_contents = true
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if use_back or texture == null:
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED # the card back fills the opening
+		face.position = Vector2.ZERO
+		face.size = inner.size
+	else:
+		# Every hero is scaled and centred by its painted pixels (alpha bounding box): the same relative
+		# height, horizontal centre of the ink on the centre of the opening, feet near the base.
+		face.stretch_mode = TextureRect.STRETCH_SCALE
+		var ink := HeroCardArt.ink_rect(HeroCardArt.face_path(str(card["art"]), str(card["hero"])), texture)
+		var texture_size := texture.get_size()
+		var ink_px := ink.size * texture_size
+		var k := minf(inner.size.y * HERO_HEIGHT / maxf(ink_px.y, 1.0), inner.size.x * HERO_MAX_WIDTH / maxf(ink_px.x, 1.0))
+		var ink_target := ink_px * k
+		var ink_pos := Vector2((inner.size.x - ink_target.x) * 0.5, inner.size.y * (1.0 - HERO_BOTTOM) - ink_target.y)
+		face.size = texture_size * k
+		face.position = ink_pos - ink.position * texture_size * k
 	if locked and not use_back:
 		face.modulate = Color(0.04, 0.04, 0.07, 1.0) # silhouette
-	root.add_child(face)
+	face_clip.add_child(face)
+	root.add_child(face_clip)
+	if open_texture != null:
+		root.add_child(_frame_rect(open_texture, frame_pos, frame_size, "Frame"))
 	if overlays:
 		root.add_child(_frame_rect(border_texture, frame_pos, frame_size, "Frame"))
 		root.add_child(_frame_rect(lock_texture, frame_pos, frame_size, "LockArt"))
@@ -596,24 +636,34 @@ func _highlight(card_id: String) -> void:
 	glow.name = "HighlightGlow"
 	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(1.0, 0.9, 0.5, 0.18)
-	style.border_color = Color("#fff3b0")
-	var selected_art := slot.get_node_or_null("CardVisual") != null and str(slot.get_node("CardVisual").get_meta("variant", "")) == "selected"
-	style.set_border_width_all(0 if selected_art else 3) # the selected frame already paints the glowing edge
-	style.set_corner_radius_all(8)
-	style.shadow_color = Color(1.0, 0.85, 0.3, 0.7)
-	style.shadow_size = 8
+	var visual := slot.get_node_or_null("CardVisual")
+	var selected_art := visual != null and str(visual.get_meta("variant", "")) == "selected"
+	var style: StyleBox
+	if selected_art:
+		# The selected frame paints its own glowing edge: no tint or halo over the hero (it washed it out).
+		style = StyleBoxEmpty.new()
+	else:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(1.0, 0.9, 0.5, 0.18)
+		flat.border_color = Color("#fff3b0")
+		flat.set_border_width_all(3)
+		flat.set_corner_radius_all(8)
+		flat.shadow_color = Color(1.0, 0.85, 0.3, 0.7)
+		flat.shadow_size = 8
+		style = flat
 	glow.add_theme_stylebox_override("panel", style)
 	slot.add_child(glow)
 	slot.set_meta("highlighted", true)
-	glow.modulate.a = 0.0
-	var tween := glow.create_tween().set_loops(4)
-	tween.tween_property(glow, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(glow, "modulate:a", 0.25, 0.45).set_trans(Tween.TRANS_SINE)
+	# The pulse goes on the glow Panel, or on the frame alone when the selected art is used.
+	var pulsed: CanvasItem = visual.get_node_or_null("Frame") if selected_art and visual.get_node_or_null("Frame") != null else glow
+	pulsed.modulate.a = 0.0 if pulsed == glow else 1.0
+	var low := 0.25 if pulsed == glow else 0.55
+	var tween := pulsed.create_tween().set_loops(4)
+	tween.tween_property(pulsed, "modulate:a", 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(pulsed, "modulate:a", low, 0.45).set_trans(Tween.TRANS_SINE)
 	tween.finished.connect(func():
-		if is_instance_valid(glow):
-			glow.modulate.a = 1.0)
+		if is_instance_valid(pulsed):
+			pulsed.modulate.a = 1.0)
 
 # Swaps the slot's card visual for the same card in the "selected" frame (same size, same slot).
 func _apply_selected_frame(slot: Control) -> void:
@@ -659,7 +709,7 @@ func _open_detail(card: Dictionary) -> void:
 	_detail.set_meta("card_id", id)
 	add_child(_detail)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.78)
+	dim.color = Color(0, 0, 0, DETAIL_DIM) # strong enough that the grid never competes with the card and plaques
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail.add_child(dim)
@@ -667,12 +717,8 @@ func _open_detail(card: Dictionary) -> void:
 		if event is InputEventMouseButton and event.pressed:
 			_close_detail())
 
-	var popup_art := UiHelpers.hires_texture(POPUP_ART)
-	if popup_art != null and landscape:
-		_build_popup_landscape(card, popup_art, view)
-		return
-	if popup_art != null and UiHelpers.hires_texture(BOARD_ART) != null and UiHelpers.hires_texture(TITLE_PLAQUE_ART) != null:
-		_build_popup_portrait(card, view)
+	if UiHelpers.hires_texture(BOARD_ART) != null and UiHelpers.hires_texture(TITLE_PLAQUE_ART) != null:
+		_build_detail(card, view, landscape)
 		return
 	var text_width := minf(view.x - 24.0, 260.0)
 	var card_h: float
@@ -734,9 +780,6 @@ func _open_detail(card: Dictionary) -> void:
 
 # ---- detail popup (Fantasy Collection UI) ---------------------------------------------
 
-static func _scaled(rect: Rect2, factor: float) -> Rect2:
-	return Rect2(rect.position * factor, rect.size * factor)
-
 # Largest font size in [min_size, start] at which the Label's text fits `rect_size` (wrapped when autowrap is on).
 static func _fit_font_size(label: Label, rect_size: Vector2, start: int, min_size: int) -> void:
 	var font := label.get_theme_font("font")
@@ -772,169 +815,118 @@ func _popup_lore_label(id: String, align: int) -> Label:
 	lore_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return lore_label
 
-func _popup_close_button(button_size: Vector2, font_size: int) -> Button:
+# The red X button of the pack (a touch target of `px` x `px`); same action as Back / Escape. Its tooltip
+# is the localized "Close".
+func _popup_close_button(px: float) -> Button:
 	var close := Button.new()
 	close.name = "DetailClose"
-	close.text = Localizer.t("close")
-	close.custom_minimum_size = button_size
-	close.size = button_size
+	close.tooltip_text = Localizer.t("close")
+	close.set_meta("label", Localizer.t("close"))
+	close.custom_minimum_size = Vector2(px, px)
+	close.size = Vector2(px, px)
 	for style_name in ["normal", "hover", "pressed", "disabled", "focus"]:
 		close.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-	close.add_theme_font_size_override("font_size", font_size)
-	for color_name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		close.add_theme_color_override(color_name, Color("#f6e3b4"))
+	var icon := TextureRect.new()
+	icon.texture = UiHelpers.hires_texture(CLOSE_ART)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	close.add_child(icon)
+	if icon.texture == null:
+		close.text = "×"
 	close.pressed.connect(_close_detail)
 	close.pressed.connect(_play_click)
 	return close
 
-# Landscape: the whole popup is the painted frame; card, name, lore and button go on its regions.
-func _build_popup_landscape(card: Dictionary, popup_art: Texture2D, view: Vector2) -> void:
+# Detail view assembled from separate pack pieces (no all-in-one popup frame): the big card (frame +
+# themed background + hero), the title plaque with the name, the description board with the lore and the
+# red X. Landscape: card on the left, plaque over board on the right. Portrait: stacked, with a bottom
+# margin for the gesture bar.
+func _build_detail(card: Dictionary, view: Vector2, landscape: bool) -> void:
 	var id := str(card["id"])
-	var factor := minf((view.x - 8.0) / POPUP_SIZE.x, (view.y - 6.0) / POPUP_SIZE.y)
-	var popup_size := POPUP_SIZE * factor
-	var popup := Control.new()
-	popup.name = "DetailBox"
-	popup.position = ((view - popup_size) * 0.5).round()
-	popup.size = popup_size
-	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail.add_child(popup)
-	# With the open-frame variant the card goes UNDER the frame (gem, vine and edge stay on top);
-	# otherwise the card sits over the original frame's purple panel.
-	var open_art := UiHelpers.hires_texture(POPUP_OPEN_ART)
-	var art := TextureRect.new()
-	art.name = "DetailFrame"
-	art.texture = open_art if open_art != null else popup_art
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_SCALE
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	var card_rect := _scaled(POPUP_CARD, factor)
-	var big := make_card_visual(card, card_rect.size, false, "bare")
-	big.name = "DetailCard"
-	big.position = card_rect.position
-	if open_art != null:
-		popup.add_child(big)
-		popup.add_child(art)
-	else:
-		popup.add_child(art)
-		popup.add_child(big)
-
-	var name_rect := _scaled(POPUP_NAME, factor)
-	var name_label := _popup_name_label(id)
-	name_label.position = name_rect.position
-	name_label.size = name_rect.size
-	popup.add_child(name_label)
-	_fit_font_size(name_label, name_rect.size, int(minf(20.0, name_rect.size.y * 0.8)), 9)
-
-	var lore_rect := _scaled(POPUP_LORE, factor)
-	var lore_label := _popup_lore_label(id, HORIZONTAL_ALIGNMENT_LEFT)
-	lore_label.position = lore_rect.position
-	lore_label.size = lore_rect.size
-	popup.add_child(lore_label)
-	_fit_font_size(lore_label, lore_rect.size, 13, 9)
-
-	var plaque := _scaled(POPUP_CLOSE_PLAQUE, factor)
-	var close_size := Vector2(maxf(plaque.size.x, 120.0), maxf(plaque.size.y, 44.0))
-	var close := _popup_close_button(close_size, int(clampf(plaque.size.y * 0.6, 10.0, 16.0)))
-	close.position = plaque.get_center() - close_size * 0.5
-	popup.add_child(close)
-
-	# The red X is painted in the frame: an invisible hit area (at least a touch target) closes the popup.
-	var x_rect := _scaled(POPUP_X, factor)
-	var x_size := Vector2.ONE * maxf(x_rect.size.x, 44.0)
-	var x_button := Button.new()
-	x_button.name = "DetailCloseIcon"
-	x_button.tooltip_text = Localizer.t("close")
-	x_button.custom_minimum_size = x_size
-	x_button.size = x_size
-	x_button.position = x_rect.get_center() - x_size * 0.5
-	for style_name in ["normal", "hover", "pressed", "disabled", "focus"]:
-		x_button.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
-	x_button.pressed.connect(_close_detail)
-	x_button.pressed.connect(_play_click)
-	popup.add_child(x_button)
-
-# Portrait: the landscape popup is too wide for a phone held upright, so it is assembled from the same
-# pack pieces stacked vertically: title plaque (name), framed card, description board (lore), plaque button.
-func _build_popup_portrait(card: Dictionary, view: Vector2) -> void:
-	var id := str(card["id"])
+	var margin := 8.0
+	var close_px := 48.0
 	var plaque_texture := UiHelpers.hires_texture(TITLE_PLAQUE_ART)
-	var plaque_w := minf(view.x - 40.0, 264.0)
-	var plaque_h := plaque_w * TITLE_PLAQUE_SIZE.y / TITLE_PLAQUE_SIZE.x
-	var board_w := minf(view.x - 24.0, 336.0)
-	var board_h := 104.0 # the lore is 2-4 lines: a low board (sliced: ornaments keep their native scale)
-	var close_w := 210.0
-	var close_h := maxf(44.0, close_w * TITLE_PLAQUE_SIZE.y / TITLE_PLAQUE_SIZE.x)
-	var separation := 6.0
-	var bottom_margin := 24.0 # keeps the Close button clear of the gesture bar
-	var reserved := plaque_h + board_h + close_h + separation * 3.0 + bottom_margin + 8.0
-	var card_h := maxf(minf((view.x - 32.0) * CARD_ASPECT, view.y - reserved), 120.0)
-	var card_size := Vector2(card_h / CARD_ASPECT, card_h)
+	var plaque_ratio := TITLE_PLAQUE_SIZE.x / TITLE_PLAQUE_SIZE.y
+	var root := Control.new()
+	root.name = "DetailBox"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(root)
 
-	var box := VBoxContainer.new()
-	box.name = "DetailBox"
-	box.set_anchors_preset(Control.PRESET_FULL_RECT)
-	box.offset_bottom = -bottom_margin
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", int(separation))
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail.add_child(box)
+	var card_size: Vector2
+	var card_pos: Vector2
+	var plaque_rect: Rect2
+	var board_rect: Rect2
+	if landscape:
+		var card_h := minf(view.y - margin * 2.0, 330.0)
+		card_size = Vector2(card_h / CARD_ASPECT, card_h)
+		var gap := 14.0
+		var column_w := minf(view.x - margin * 2.0 - card_size.x - gap, 360.0)
+		var group_w := card_size.x + gap + column_w
+		card_pos = Vector2((view.x - group_w) * 0.5, (view.y - card_h) * 0.5)
+		var column_x := card_pos.x + card_size.x + gap
+		var plaque_h := 52.0
+		var plaque_w := minf(plaque_h * plaque_ratio, column_w - close_px - 8.0)
+		plaque_h = plaque_w / plaque_ratio
+		var board_h := minf(card_h - plaque_h - 10.0, 210.0)
+		var column_h := plaque_h + 10.0 + board_h
+		var column_y := (view.y - column_h) * 0.5
+		plaque_rect = Rect2(column_x + (column_w - close_px - plaque_w) * 0.5, column_y, plaque_w, plaque_h)
+		board_rect = Rect2(column_x, column_y + plaque_h + 10.0, column_w, board_h)
+	else:
+		var plaque_w := minf(view.x - margin * 2.0 - close_px - 8.0, 240.0)
+		var plaque_h := plaque_w / plaque_ratio
+		var board_h := 104.0 # 2-4 lines of lore: a low board (sliced, so the ornaments keep their native scale)
+		var board_w := minf(view.x - 24.0, 336.0)
+		var gap := 6.0
+		var bottom_margin := 24.0 # keeps the stack clear of the gesture bar
+		var card_h := maxf(minf((view.x - 32.0) * CARD_ASPECT, view.y - margin - plaque_h - board_h - gap * 2.0 - bottom_margin), 120.0)
+		card_size = Vector2(card_h / CARD_ASPECT, card_h)
+		var stack_h := plaque_h + gap + card_h + gap + board_h
+		var top := maxf(margin, (view.y - bottom_margin - stack_h) * 0.5)
+		plaque_rect = Rect2((view.x - close_px - 8.0 - plaque_w) * 0.5 + margin, top, plaque_w, plaque_h)
+		card_pos = Vector2((view.x - card_size.x) * 0.5, top + plaque_h + gap)
+		board_rect = Rect2((view.x - board_w) * 0.5, card_pos.y + card_h + gap, board_w, board_h)
 
-	var name_holder := _plaque_holder(plaque_texture, Vector2(plaque_w, plaque_h))
-	box.add_child(name_holder)
-	var name_label := _popup_name_label(id)
-	name_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	name_label.offset_left = plaque_w * 0.2
-	name_label.offset_right = -plaque_w * 0.2
-	name_label.offset_top = plaque_h * 0.16 # below the gem that crowns the plaque
-	name_holder.add_child(name_label)
-	_fit_font_size(name_label, Vector2(plaque_w * 0.6, plaque_h * 0.8), int(minf(20.0, plaque_h * 0.5)), 9)
-
-	var card_holder := CenterContainer.new()
-	card_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_holder.custom_minimum_size = card_size
 	var big := make_card_visual(card, card_size, false)
 	big.name = "DetailCard"
-	card_holder.add_child(big)
-	box.add_child(card_holder)
+	big.position = card_pos
+	root.add_child(big)
 
-	var board_holder := _plaque_holder(null, Vector2(board_w, board_h))
-	board_holder.add_child(UiHelpers.sliced_bar(UiHelpers.hires_texture(BOARD_ART), Vector2(board_w, board_h), BOARD_SLICES, "collection_board"))
-	box.add_child(board_holder)
-	var lore_rect := Rect2(Vector2(board_w, board_h) * BOARD_TEXT.position, Vector2(board_w, board_h) * BOARD_TEXT.size)
+	var plaque := TextureRect.new()
+	plaque.name = "NamePlaque"
+	plaque.texture = plaque_texture
+	plaque.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plaque.stretch_mode = TextureRect.STRETCH_SCALE
+	plaque.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	plaque.position = plaque_rect.position
+	plaque.size = plaque_rect.size
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(plaque)
+	var name_label := _popup_name_label(id)
+	var name_rect := Rect2(plaque_rect.position + Vector2(plaque_rect.size.x * 0.2, plaque_rect.size.y * 0.16), Vector2(plaque_rect.size.x * 0.6, plaque_rect.size.y * 0.72)) # below the gem
+	name_label.position = name_rect.position
+	name_label.size = name_rect.size
+	root.add_child(name_label)
+	_fit_font_size(name_label, name_rect.size, int(minf(20.0, plaque_rect.size.y * 0.5)), 9)
+
+	var board := UiHelpers.sliced_bar(UiHelpers.hires_texture(BOARD_ART), board_rect.size, BOARD_SLICES, "collection_board")
+	board.name = "DescriptionBoard"
+	board.position = board_rect.position
+	root.add_child(board)
+	var lore_rect := Rect2(board_rect.position + board_rect.size * BOARD_TEXT.position, board_rect.size * BOARD_TEXT.size)
 	var lore_label := _popup_lore_label(id, HORIZONTAL_ALIGNMENT_CENTER)
 	lore_label.position = lore_rect.position
 	lore_label.size = lore_rect.size
-	board_holder.add_child(lore_label)
+	root.add_child(lore_label)
 	_fit_font_size(lore_label, lore_rect.size, 13, 9)
 
-	var close_holder := _plaque_holder(plaque_texture, Vector2(close_w, close_h))
-	box.add_child(close_holder)
-	var close := _popup_close_button(Vector2(close_w, close_h), 14)
-	close.position = Vector2.ZERO
-	for style_name in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var shifted := StyleBoxEmpty.new()
-		shifted.content_margin_top = close_h * 0.3 # text sits below the plaque's gem, never touching it
-		close.add_theme_stylebox_override(style_name, shifted)
-	close_holder.add_child(close)
-
-# A fixed-size Control (centred in its parent box) with a painted texture at its native aspect behind it.
-func _plaque_holder(texture: Texture2D, holder_size: Vector2) -> Control:
-	var holder := Control.new()
-	holder.custom_minimum_size = holder_size
-	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var art := TextureRect.new()
-	art.texture = texture
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_SCALE
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(art)
-	return holder
+	var close := _popup_close_button(close_px)
+	close.position = Vector2(view.x - margin - close_px, margin)
+	root.add_child(close)
 
 func _close_detail() -> void:
 	if _detail != null:

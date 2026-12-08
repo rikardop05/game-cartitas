@@ -6,5 +6,5 @@
   "time_thresholds": { "three_stars": 300, "two_stars": 515 },
   "time_limit": 1080,
   "rewards": [{ "type": "hold", "quantity": 3 }],
-  "hero_card": { "id": "l15_finale", "hero": "wolf_knight", "art": "card_l15_finale" }
+  "hero_card": { "id": "l15_finale", "hero": "wolf_knight", "art": "card_l15_finale", "bg": "kingdom" }
 }

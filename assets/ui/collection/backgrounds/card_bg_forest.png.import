@@ -2,20 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmn3e4uebpcsx"
-path="res://.godot/imported/button_close_icon_bronze.png-de780d5d490e26f92a4899af1a490468.ctex"
+uid="uid://duosaixxows2w"
+path.s3tc="res://.godot/imported/card_bg_forest.png-04e44b274d4af12c9e112f9c961aac50.s3tc.ctex"
+path.etc2="res://.godot/imported/card_bg_forest.png-04e44b274d4af12c9e112f9c961aac50.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://assets/ui/collection/button_close_icon_bronze.png"
-dest_files=["res://.godot/imported/button_close_icon_bronze.png-de780d5d490e26f92a4899af1a490468.ctex"]
+source_file="res://assets/ui/collection/backgrounds/card_bg_forest.png"
+dest_files=["res://.godot/imported/card_bg_forest.png-04e44b274d4af12c9e112f9c961aac50.s3tc.ctex", "res://.godot/imported/card_bg_forest.png-04e44b274d4af12c9e112f9c961aac50.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

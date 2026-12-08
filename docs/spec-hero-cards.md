@@ -38,6 +38,13 @@ A primeira vez que o jogador fizer **3 estrelas** num Level da campanha, ele des
   ```
   - `id`: chave estável no save. `hero`: id do roster (para nome/placeholder). `art`: arquivo em `assets/ui/hero_cards/<art>.png`.
   - Nome e frase vêm do Localizer: `hero_card_<id>_name`, `hero_card_<id>_lore` (pt/en).
+  - `bg` (opcional): tema do fundo da carta, um de `forest`, `arcane`, `kingdom` (`LevelLoader.CARD_BACKGROUNDS`). Arquivo: `assets/ui/collection/backgrounds/card_bg_<bg>.png` (1024×1536, 2:3, opaco). **Default `""`** = sem fundo temático: a carta usa o painel pintado de paleta de antes. Exemplo:
+    ```json
+    "hero_card": { "id": "l01_cat", "hero": "cat", "art": "card_l01_cat", "bg": "forest" }
+    ```
+  - Validação (`LevelValidator`): `bg` vazio ou ausente é aceito; qualquer outro valor fora de `CARD_BACKGROUNDS` é erro (`hero_card.bg '<x>' is not one of [...]`). `LevelLoader.hero_card_of` devolve sempre a chave `bg` (string).
+  - O fundo é escolhido por DADO da carta, nunca por número de Level (ADR-0001). Camadas na Coleção: fundo (cover dentro da abertura da moldura) → herói → moldura, na miniatura, na carta selecionada e no detalhe. Slots bloqueados ignoram `bg` (silhueta própria sobre painel escuro).
+  - Mapeamento atual (tema do herói): **forest** = L1 cat, L2 wolf_ranger, L3 boar, L4 mouse, L6 frog, L11 duck; **arcane** (magos/místicos) = L5 owl, L12 cat_mage, L14 sacer; **kingdom** (cavaleiros/castelo/reino) = L7 knight, L8 bunny, L9 wolf_knight, L10 whale, L13 rhino, L15 finale. Para um herói novo, basta escolher o tema no JSON do Level.
 - `LevelLoader`/`LevelConfig` leem o campo; `LevelValidator` exige que os IDs sejam únicos entre Levels e que o `hero` exista no roster.
 - Um Level sem `hero_card` não concede carta e não ocupa espaço na Coleção. A Coleção é montada a partir dos Levels que têm o campo, nunca de uma lista fixa de 15.
 
@@ -68,6 +75,9 @@ A primeira vez que o jogador fizer **3 estrelas** num Level da campanha, ele des
 - **Arte final:** 15 ilustrações novas, uma por Level, em `assets/ui/hero_cards/card_lNN_<hero>.png`, na proporção **2:3** (sugestão de 768×1152). A do L15 é a cena final especial. Também entram uma moldura (`hero_card_frame.png`), um verso (`hero_card_back.png`) e um selo "Novo". Isso vai para o `docs/ART-GUIDE-*.md` e para o `ASSET-AUDIT.md`.
 - **Placeholder até a entrega:** quando `card_*.png` faltar, a carta usa o retrato atual `hero_<id>.png` sobre um fundo pintado com a moldura. A troca pela arte final acontece só pelo arquivo, sem mudar código (o mesmo padrão do `crystal`).
 - Pipeline hi-res da UI (`UiHelpers.hires_texture`, mipmaps, filtro trilinear), como as cartas e o HUD.
+- **Posicionamento do herói pela tinta (bbox de alpha):** a Coleção não usa o retângulo do PNG. `HeroCardArt.ink_rect` lê `data/hero_card_ink.json` (`{ "<res path da face>": [x, y, w, h] }`, normalizado 0..1, pixels com alpha ≥ 0.5). Cada herói é escalado para 90% da altura da abertura da moldura (limitado a 96% da largura), com o centro da tinta no centro da abertura e os pés a 3% da base (`HERO_HEIGHT`, `HERO_MAX_WIDTH`, `HERO_BOTTOM` em `collection_screen.gd`). Face ausente no JSON é medida em runtime (uma vez, com cache), então nada quebra; o JSON só evita o custo.
+- **Quando re-rodar `tools/measure_hero_ink.gd`:** ao adicionar um herói ou level com `hero_card` novo, ao trocar um PNG de face (placeholder `hero_<id>.png` ou a arte final `card_lNN_<hero>.png`, que passa a valer em vez do retrato) ou ao mudar o limiar de alpha. Comando: `godot --headless --path . --script res://tools/measure_hero_ink.gd` (reescreve o JSON inteiro; commitar o resultado).
+- **Peças geradas em `assets/ui/collection/generated/`** (a arte do pack fica intocada): `card_frame_{standard,selected}_open.png` (molduras com a abertura transparente, de `tools/make_collection_card_frames_open.gd`) e `card_frame_locked_border.png` + `card_lock.png` (borda e cadeado separados, de `tools/make_collection_locked_parts.gd`). Rodar a ferramenta e depois `godot --headless --path . --import` se o pack de molduras mudar.
 
 ### Localização
 - Chaves novas (pt/en): `hero_card_new_title`, `hero_card_continue`, `hero_card_view_collection`, `collection_title`, `collection_count`, `collection_locked`, `collection_new`, `menu_collection`, e `hero_card_<id>_name` / `_lore` para os 15 IDs.

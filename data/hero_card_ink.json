@@ -1,0 +1,86 @@
+{
+  "res://assets/ui/heroes/hero_boar.png": [
+    0.0,
+    0.0007,
+    0.999,
+    0.9993
+  ],
+  "res://assets/ui/heroes/hero_bunny.png": [
+    0.001,
+    0.0007,
+    0.9981,
+    0.9993
+  ],
+  "res://assets/ui/heroes/hero_cat.png": [
+    0.0,
+    0.0,
+    0.999,
+    0.9993
+  ],
+  "res://assets/ui/heroes/hero_cat_mage.png": [
+    0.001,
+    0.0008,
+    0.998,
+    0.9992
+  ],
+  "res://assets/ui/heroes/hero_duck.png": [
+    0.0085,
+    0.0152,
+    0.9408,
+    0.9696
+  ],
+  "res://assets/ui/heroes/hero_frog.png": [
+    0.0,
+    0.0008,
+    1.0,
+    0.9992
+  ],
+  "res://assets/ui/heroes/hero_knight.png": [
+    0.0013,
+    0.0,
+    0.9974,
+    1.0
+  ],
+  "res://assets/ui/heroes/hero_mouse.png": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "res://assets/ui/heroes/hero_owl.png": [
+    0.0,
+    0.0007,
+    1.0,
+    0.9985
+  ],
+  "res://assets/ui/heroes/hero_rhino.png": [
+    0.0,
+    0.0007,
+    0.9953,
+    0.9959
+  ],
+  "res://assets/ui/heroes/hero_sacer.png": [
+    0.0,
+    0.0007,
+    1.0,
+    0.9993
+  ],
+  "res://assets/ui/heroes/hero_whale.png": [
+    0.0083,
+    0.0143,
+    0.9772,
+    0.9814
+  ],
+  "res://assets/ui/heroes/hero_wolf_knight.png": [
+    0.0,
+    0.0007,
+    1.0,
+    0.9985
+  ],
+  "res://assets/ui/heroes/hero_wolf_ranger.png": [
+    0.0013,
+    0.0,
+    0.9974,
+    1.0
+  ]
+}

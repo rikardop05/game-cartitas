@@ -5,5 +5,5 @@
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf"],
   "time_thresholds": { "three_stars": 135, "two_stars": 230 },
   "rewards": [{ "type": "refresh", "quantity": 1 }],
-  "hero_card": { "id": "l06_frog", "hero": "frog", "art": "card_l06_frog" }
+  "hero_card": { "id": "l06_frog", "hero": "frog", "art": "card_l06_frog", "bg": "forest" }
 }

@@ -73,7 +73,10 @@ const VOLUME_HANDLE_ART := "Regulagem_botton.png"
 # New Atele additions: the Options overlay frame, its row plates and the confirm/close badges.
 const OPTIONS_PANEL_ART := "panel_options.png"
 const OPTIONS_PANEL_ASPECT := 1227.0 / 1202.0
-const CONFIG_ROW_ART := ["config_row_1.png", "config_row_2.png", "config_row_3.png"]
+const OPTIONS_TITLE_HEIGHT_LANDSCAPE := 38.0
+const OPTIONS_TITLE_HEIGHT_PORTRAIT := 46.0
+const OPTIONS_TITLE_MAX_WIDTH := 255.0  # the panel body is ~263 px wide in portrait
+const CONFIG_ROW_ART :=["config_row_1.png", "config_row_2.png", "config_row_3.png"]
 const ACCEPT_V2_ART := "icon_accept_v2.png"
 const CLOSE_V2_ART := "icon_close_v2.png"
 
@@ -800,14 +803,17 @@ func _build_options() -> void:
 	# panel_options.png is the Options overlay background; the rows live inside its stone. The same
 	# pattern in both orientations: title plate inside the panel, red X at the top-right corner,
 	# green check on the bottom edge (no back arrow).
-	var row_height := 28 if landscape else 40
+	var row_height := 32 if landscape else 40
+	# Landscape: the reset plate is as wide as the option bars (native aspect), so it is taller than a row.
+	# Portrait: the option bars are limited by the panel body (~263 px); the reset takes 90% of that.
+	var reset_height := SettingsUi.reset_row_height(row_height) if landscape else SettingsUi.reset_row_height(row_height, 263.0, 0.9)
 	var row_count := 5 + (1 if DeviceTiltService.is_available() else 0)
 	var panel := _make_options_panel(landscape, row_count, row_height)
 	col.add_child(panel)
 	var vbox := panel.find_child("OptionsBody", true, false) as VBoxContainer
 	if vbox == null:
 		return
-	vbox.add_child(_make_options_title(24.0 if landscape else 30.0))
+	vbox.add_child(_make_options_title(OPTIONS_TITLE_HEIGHT_LANDSCAPE if landscape else OPTIONS_TITLE_HEIGHT_PORTRAIT))
 	vbox.add_child(_make_option_row("LanguageButton", Localizer.t("language"), Localizer.t("language"), _on_toggle_language, row_height, CONFIG_ROW_ART[0]))
 	vbox.add_child(_make_option_row("OrientationButton", _orientation_label(), Localizer.t("orientation_label"), _on_toggle_orientation, row_height, CONFIG_ROW_ART[1]))
 	var ambient_label := _ambient_fx_label()
@@ -819,9 +825,10 @@ func _build_options() -> void:
 	_style_v2_volume_row(volume, CONFIG_ROW_ART[0], row_height, landscape)
 	vbox.add_child(volume)
 	if _reset_armed:
-		vbox.add_child(_make_reset_confirm(row_height))
+		vbox.add_child(_make_reset_confirm(reset_height))
 	else:
-		vbox.add_child(_make_option_row("ResetButton", Localizer.t("reset"), Localizer.t("reset"), _on_reset, row_height, CONFIG_ROW_ART[1]))
+		vbox.add_child(_make_option_row("ResetButton", Localizer.t("reset"), Localizer.t("reset"), _on_reset, reset_height, CONFIG_ROW_ART[1]))
+	SettingsUi.unify_fonts(vbox)
 	var confirm := _make_options_action_icon(
 		"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_back,
 		Vector2(317.04, 65.61))
@@ -845,7 +852,7 @@ func _build_options() -> void:
 # v2 settings title plate, localized: "Configuração" (config_2) or "Settings" (Configu).
 func _make_options_title(height: float) -> Control:
 	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
-		return SettingsUi.title_plate("OptionsTitle", Localizer.t("settings"), height, int(round(height * 0.62)), Color.WHITE)
+		return SettingsUi.title_plate("OptionsTitle", Localizer.t("settings"), height, int(round(height * 0.62)), Color.WHITE, OPTIONS_TITLE_MAX_WIDTH)
 	var art: String = OPTIONS_TITLE_ART["pt" if Localizer.current == "pt" else "en"]
 	var texture := _v2_texture(art)
 	if texture == null:
@@ -878,7 +885,7 @@ func _make_options_panel(landscape: bool, row_count := 4, row_height := 40) -> C
 	if not landscape:
 		# The title now lives inside the stone with the rows: grow the panel when they would not fit
 		# (the body is 66% of the height).
-		var needed := 26.0 + float(row_count) * float(row_height + 4) + 12.0
+		var needed := OPTIONS_TITLE_HEIGHT_PORTRAIT + float(row_count) * float(row_height + 4) + 12.0 + 14.0  # + taller reset
 		height = maxf(height, needed / 0.66)
 	var frame := Control.new()
 	frame.name = "OptionsPanel"
@@ -938,7 +945,9 @@ func _make_option_row(node_name: String, text: String, tooltip: String, callback
 		elif art_name == CONFIG_ROW_ART[1]:
 			kind = SettingsUi.Kind.VARIANT
 		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
-		SettingsUi.apply_font(btn, 16 if height >= 36 else 13)
+		var base_size := 16 if height >= 36 else 14
+		SettingsUi.apply_font(btn, base_size)
+		SettingsUi.fit_text(btn, kind, height, base_size, 260.0)
 		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
 		return btn
 	_apply_v2_row_style(btn, art_name, height)
@@ -1280,7 +1289,7 @@ func _on_toggle_orientation() -> void:
 		_build()
 
 func _ambient_fx_label() -> String:
-	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("option_on") if Game.ambient_fx_enabled() else Localizer.t("option_off")]
+	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("ambient_fx_on") if Game.ambient_fx_enabled() else Localizer.t("ambient_fx_off")]
 
 func _on_toggle_ambient_fx() -> void:
 	Game.set_ambient_fx_enabled(not Game.ambient_fx_enabled())

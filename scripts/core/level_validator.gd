@@ -76,6 +76,8 @@ static func _validate_hero_card(level: Dictionary, errors: Array[String]) -> voi
 			errors.append("hero_card.%s must not be empty" % key)
 	if str(card["hero"]) != "" and not HeroRoster.is_known_hero(str(card["hero"])):
 		errors.append("hero_card.hero '%s' is not in HeroRoster" % str(card["hero"]))
+	if str(card["bg"]) != "" and not LevelLoader.CARD_BACKGROUNDS.has(str(card["bg"])):
+		errors.append("hero_card.bg '%s' is not one of %s" % [str(card["bg"]), str(LevelLoader.CARD_BACKGROUNDS)])
 
 # Hero Card ids must be unique across Levels. `levels` maps level id -> level dict (or
 # raw JSON). Returns error strings (empty = ok).

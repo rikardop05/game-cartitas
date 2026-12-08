@@ -209,6 +209,13 @@ const EXPRESSION_BOUNDS := {
 	],
 }
 
+# Per-hero framing in the Mascot box. By default every hero stands as tall as the box (the visible
+# alpha box of each expression is scaled to the box height and keeps the foot line), whatever the
+# aspect of its base portrait: squat heroes (frog, wolf_knight, mouse, owl) used to be fitted by
+# width and stood ~20% lower than the tall ones. Optional per-hero tuning, as fractions of the box:
+#   "height": visible height / box height (default 1.0); "dx": horizontal shift / box width.
+const FRAMING := {}
+
 # Moods mirror Mascot.Mood: IDLE=0, HAPPY=1, WORRIED=2, SAD=3.
 const BUNNY_FRAMES := {
 	0: "hero_bunny_thinking",
@@ -261,6 +268,11 @@ static func expression_bounds(hero_id: String, mood: int) -> Rect2i:
 	if bounds.is_empty():
 		return Rect2i()
 	return bounds[clampi(mood, 0, bounds.size() - 1)]
+
+# Framing of a hero in the Mascot box: {"height": fraction of the box height, "dx": fraction of its width}.
+static func framing(hero_id: String) -> Dictionary:
+	var data: Dictionary = FRAMING.get(str(hero_id), {})
+	return {"height": float(data.get("height", 1.0)), "dx": float(data.get("dx", 0.0))}
 
 static func defeat_character_file(hero_id: String) -> String:
 	return str(DEFEAT_ART_BY_HERO.get(hero_id, DEFEAT_FALLBACK_ART))

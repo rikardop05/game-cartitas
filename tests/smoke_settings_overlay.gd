@@ -85,15 +85,25 @@ func _check_case(case: Dictionary) -> void:
 		_check(btn != null, "%s: %s exists" % [tag, row[0]])
 		if btn == null:
 			continue
-		var style := btn.get_theme_stylebox("normal") as StyleBoxTexture
+		var style := btn.get_theme_stylebox("normal") as NativeBarStyle
 		_check(style != null and style.texture != null and str(style.get_meta("source_path", "")).ends_with(str(row[1])),
 			"%s: %s uses %s" % [tag, row[0], row[1]])
+		if style != null and style.texture != null:
+			# Never stretched: the art lands at its native aspect, whatever the row's rect.
+			var art := style.texture.get_size()
+			for rect in [Rect2(0, 0, 260, 30), Rect2(0, 0, 400, 30), Rect2(0, 0, 200, 40)]:
+				var drawn := style.drawn_rect(rect)
+				_check(absf(drawn.size.x / drawn.size.y - art.x / art.y) < 0.01,
+					"%s: %s keeps its native aspect in %s" % [tag, row[0], rect.size])
+				# (the variant plate is 3% taller than option_normal and shares its scale: <= 4% over)
+				_check(drawn.size.x <= rect.size.x * 1.04 and drawn.size.y <= rect.size.y * 1.04,
+					"%s: %s fits its row %s" % [tag, row[0], rect.size])
 	var volume := panel.find_child("VolumeRow", true, false) as Control
 	var volume_style := volume.get_theme_stylebox("panel") if volume != null else null
 	if str(case["orientation"]) == "landscape":
 		_check(volume_style is StyleBoxEmpty, "%s: VolumeRow has no plank backing" % tag)
 	else:
-		_check(volume_style is StyleBoxTexture and
+		_check(volume_style is NativeBarStyle and
 			str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
 			"%s: portrait VolumeRow keeps its previous backing" % tag)
 	var rows_center := panel.find_child("SettingsRowsCenter", true, false) as HBoxContainer

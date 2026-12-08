@@ -284,7 +284,7 @@ func _scenario(game) -> void:
 		if bool(menu.call("_landscape")):
 			_check(volume_style is StyleBoxEmpty, "landscape volume row has no backing plank")
 		else:
-			_check(volume_style is StyleBoxTexture and
+			_check(volume_style is NativeBarStyle and
 				str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
 				"portrait volume row keeps its previous backing")
 	var options_close := menu.find_child("OptionsClose", true, false) as Button

@@ -6,5 +6,5 @@
   "time_thresholds": { "three_stars": 235, "two_stars": 440 },
   "time_limit": 1080,
   "rewards": [{ "type": "hold", "quantity": 2 }],
-  "hero_card": { "id": "l11_duck", "hero": "duck", "art": "card_l11_duck" }
+  "hero_card": { "id": "l11_duck", "hero": "duck", "art": "card_l11_duck", "bg": "forest" }
 }

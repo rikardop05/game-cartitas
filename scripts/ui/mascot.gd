@@ -407,9 +407,19 @@ func _sync_texture_filter(rect: Rect2, texture: Texture2D) -> void:
 	if texture_filter != wanted:
 		texture_filter = wanted
 
-# Bottom-centre, aspect preserved: the art is never squashed, whatever the control size.
+# The hero's figure box, shared by the base portrait, every expression and the bunny rig: as tall
+# as the control (x the hero's framing height), aspect preserved, foot on the bottom edge, centred.
+# A figure wider than the control spills to the LEFT only: the control's right edge is the limit
+# the level layout keeps clear of the Board. Sizing by height (not by fitting the base portrait's
+# aspect) keeps squat heroes from standing lower than the tall ones.
 func _sprite_rect() -> Rect2:
-	return _fit_rect(_texture.get_size() if _texture != null else Vector2(3.0, 4.0))
+	var source := _texture.get_size() if _texture != null else Vector2(3.0, 4.0)
+	var framing := HeroRoster.framing(character)
+	var height := size.y * float(framing["height"])
+	var width := height * source.x / maxf(1.0, source.y)
+	var x := (size.x - width) * 0.5 + size.x * float(framing["dx"])
+	x = minf(x, size.x - width)
+	return Rect2(Vector2(x, size.y - height), Vector2(width, height))
 
 func _fit_rect(source: Vector2) -> Rect2:
 	var k := minf(size.x / source.x, size.y / source.y)
@@ -428,6 +438,8 @@ func _expression_rect(texture: Texture2D) -> Rect2:
 	var target := Vector2(
 		base_rect.get_center().x - visible.size.x * k * 0.5,
 		base_rect.end.y - visible.size.y * k)
+	# Same rule as the figure box: a wide pose spills left, never past the control's right edge.
+	target.x = minf(target.x, maxf(base_rect.end.x, size.x) - visible.size.x * k)
 	var origin := target - Vector2(visible.position) * k
 	return Rect2(origin, texture.get_size() * k)
 
@@ -517,7 +529,8 @@ func _place_rig() -> void:
 	var rect := _sprite_rect()
 	var k := rect.size.y / box.size.y
 	_rig.scale = Vector2(k, k)
-	_rig.position = Vector2(rect.get_center().x - box.get_center().x * k, rect.end.y - box.end.y * k)
+	var left := minf(rect.get_center().x - box.size.x * k * 0.5, maxf(rect.end.x, size.x) - box.size.x * k)
+	_rig.position = Vector2(left - box.position.x * k, rect.end.y - box.end.y * k)
 
 # Union of every visible Polygon2D of the rig, in rig-local coordinates (rest pose).
 func _rig_bounds() -> Rect2:

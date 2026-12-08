@@ -5,5 +5,5 @@
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "gem", "gem"],
   "time_thresholds": { "three_stars": 65, "two_stars": 110 },
   "rewards": [{ "type": "undo", "quantity": 1 }],
-  "hero_card": { "id": "l02_wolf_ranger", "hero": "wolf_ranger", "art": "card_l02_wolf_ranger" }
+  "hero_card": { "id": "l02_wolf_ranger", "hero": "wolf_ranger", "art": "card_l02_wolf_ranger", "bg": "forest" }
 }

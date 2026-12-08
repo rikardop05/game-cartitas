@@ -6,5 +6,5 @@
   "time_thresholds": { "three_stars": 290, "two_stars": 500 },
   "time_limit": 900,
   "rewards": [{ "type": "refresh", "quantity": 2 }],
-  "hero_card": { "id": "l14_sacer", "hero": "sacer", "art": "card_l14_sacer" }
+  "hero_card": { "id": "l14_sacer", "hero": "sacer", "art": "card_l14_sacer", "bg": "arcane" }
 }

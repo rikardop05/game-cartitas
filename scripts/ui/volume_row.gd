@@ -10,12 +10,15 @@ extends PanelContainer
 
 signal changed
 
-const SLIDER_TRACK_PX := 56
-const SLIDER_TRACK_WIDTH := SLIDER_TRACK_PX * 2  # 112 px design width of the track
+const SLIDER_TRACK_PX := 64
+const SLIDER_TRACK_WIDTH := SLIDER_TRACK_PX * 2  # 128 px design width of the track
+# The pack's track has no end caps (its ends are cut straight): the minus / plus buttons overlap this many
+# px of each end so the cut is never seen, and the knob travels only the visible part between them.
+const END_OVERLAP := 12.0
 const V2_KIT_DIR := "res://assets/ui/kit/v2/"
 const V2_VOLUME_TRACK_ART := SettingsUi.TRACK_ART
 const V2_VOLUME_HANDLE_ART := SettingsUi.KNOB_ART
-const BUTTON_PX := 24.0  # minus / plus
+const BUTTON_PX := 26.0  # minus / plus (taller than the 20 px track so its cut ends stay covered)
 # slider_knob.png is 140x195: the TextureRect keeps its aspect inside a 14x14 box drawn at 2x, so the
 # visible knob is ~20 x 28 design px centred in a 28 x 28 box.
 const HANDLE_ART_WIDTH := 140.0
@@ -27,8 +30,8 @@ const HANDLE_DRAWN_WIDTH := HANDLE_BOX_PX * (HANDLE_ART_WIDTH / HANDLE_ART_HEIGH
 const HANDLE_INSET := (HANDLE_BOX_PX - HANDLE_DRAWN_WIDTH) * 0.5
 # The pack's slider_track has straight-cut ends: the knob travels the whole track (minus / plus
 # buttons sit outside it). Stored as fractions of the track width.
-const GROOVE_LEFT := 0.0
-const GROOVE_RIGHT := 1.0
+const GROOVE_LEFT := END_OVERLAP / float(SLIDER_TRACK_WIDTH)
+const GROOVE_RIGHT := 1.0 - END_OVERLAP / float(SLIDER_TRACK_WIDTH)
 # A press this close (fraction of the travel) to an end snaps to 0 / 1. It also absorbs the
 # float32 rounding of the input position: a click exactly on the mute boundary would
 # otherwise land a hair above zero and read as "sound on" at volume ~0.
@@ -49,11 +52,19 @@ func _init(height: int = 42) -> void:
 	add_theme_stylebox_override("panel", style)
 	var box := HBoxContainer.new()
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", -int(END_OVERLAP))
 	add_child(box)
-	box.add_child(_make_step_button("MinusButton", SettingsUi.MINUS_ART, 0.0))
+	var minus := _make_step_button("MinusButton", SettingsUi.MINUS_ART, 0.0)
+	var plus := _make_step_button("PlusButton", SettingsUi.PLUS_ART, 1.0)
+	minus.z_index = 1  # above the track ends they overlap
+	plus.z_index = 1
+	box.add_child(minus)
 	box.add_child(_make_slider())
-	box.add_child(_make_step_button("PlusButton", SettingsUi.PLUS_ART, 1.0))
+	box.add_child(plus)
+	var spacer := Control.new()  # undoes the negative separation between the plus and the glyph (+4 px)
+	spacer.custom_minimum_size = Vector2(END_OVERLAP * 2.0 + 4.0, 0)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(spacer)
 	var mute := _make_kit_icon_button("SoundButton", _sound_icon_name(), _on_toggle_sound)
 	mute.tooltip_text = Localizer.t("sound_label")
 	box.add_child(mute)

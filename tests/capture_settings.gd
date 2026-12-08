@@ -8,6 +8,7 @@ const VIEWS := [
 	{"tag": "portrait_360x640", "orientation": "portrait", "window": Vector2i(450, 800)},
 	{"tag": "portrait_360x800", "orientation": "portrait", "window": Vector2i(450, 1000)},
 	{"tag": "landscape_640x360", "orientation": "landscape", "window": Vector2i(1280, 720)},
+	{"tag": "landscape_1920x1080", "orientation": "landscape", "window": Vector2i(1920, 1080)},
 ]
 
 func _init() -> void:
@@ -30,6 +31,8 @@ func _run() -> void:
 	var saved_progress = game.progress
 	game.progress = ProgressManager.new()
 	game.save_path = "user://capture_settings_save.json"
+	if args.size() > 2:
+		game.set_locale(args[2])  # optional locale (pt / en)
 	for view in VIEWS:
 		game.settings["orientation"] = view["orientation"]
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)

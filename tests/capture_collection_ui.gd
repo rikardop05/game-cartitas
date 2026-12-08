@@ -7,6 +7,7 @@ extends SceneTree
 const VIEWS := [
 	{"tag": "landscape_640x360", "orientation": "landscape", "design": Vector2i(640, 360)},
 	{"tag": "portrait_360x640", "orientation": "portrait", "design": Vector2i(360, 640)},
+	{"tag": "landscape_1280x720", "orientation": "landscape", "design": Vector2i(1280, 720), "scale": 1},
 ]
 const THROWAWAY_SAVE := "user://collection_ui_capture_save.json"
 
@@ -36,7 +37,7 @@ func _run() -> void:
 			_game.progress.grant_hero_card(str(level), stars, LevelLoader.hero_card_for_level(str(level)))
 	_game.progress.mark_seen("l03_boar")
 	for view in VIEWS:
-		var window: Vector2i = view["design"] * 2
+		var window: Vector2i = view["design"] * int(view.get("scale", 2))
 		_game.settings["orientation"] = view["orientation"]
 		_game.apply_orientation()
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -54,6 +55,18 @@ func _run() -> void:
 			slot.pressed.emit()
 			await _frames(20)
 			await _shot("collection_detail_%s" % view["tag"])
+		if view["tag"] == "landscape_1280x720":
+			# all 15 earned: checks the hero centring / scale and the three background themes at a glance
+			var every := ProgressManager.new()
+			for level in range(1, 16):
+				every.record_victory(str(level), 3, [])
+				every.grant_hero_card(str(level), 3, LevelLoader.hero_card_for_level(str(level)))
+				every.mark_seen(str(LevelLoader.hero_card_for_level(str(level))["id"]))
+			_game.progress = every
+			_game.open_collection("", "menu")
+			if await _wait_for("CollectionGrid"):
+				await _frames(40)
+				await _shot("collection_all_%s" % view["tag"])
 	if FileAccess.file_exists(THROWAWAY_SAVE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(THROWAWAY_SAVE))
 	_game.save_path = saved_path

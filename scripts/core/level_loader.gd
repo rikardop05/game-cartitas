@@ -141,7 +141,11 @@ static func _shuffle(arr: Array) -> void:
 		arr[i] = arr[j]
 		arr[j] = tmp
 
-# Normalised Hero Card of a Level dict: {"id","hero","art"} or {} when absent/malformed.
+# Card background themes the Collection art provides (assets/ui/collection/backgrounds/card_bg_<theme>.png).
+const CARD_BACKGROUNDS := ["forest", "arcane", "kingdom"]
+
+# Normalised Hero Card of a Level dict: {"id","hero","art","bg"} or {} when absent/malformed.
+# "bg" is optional card-background theme (one of CARD_BACKGROUNDS); "" = none (painted fallback).
 static func hero_card_of(level: Dictionary) -> Dictionary:
 	var raw = level.get("hero_card", null)
 	if not (raw is Dictionary):
@@ -150,6 +154,7 @@ static func hero_card_of(level: Dictionary) -> Dictionary:
 		"id": str(raw.get("id", "")),
 		"hero": str(raw.get("hero", "")),
 		"art": str(raw.get("art", "")),
+		"bg": str(raw.get("bg", "")),
 	}
 
 # Raw JSON of a Level without generating a board (cheap; used for metadata).

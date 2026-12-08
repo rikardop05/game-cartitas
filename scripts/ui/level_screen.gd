@@ -2568,9 +2568,9 @@ func _build_settings_overlay() -> void:
 	col.add_child(header)
 	var title_art: String = str(V2_SETTINGS_TITLE_ART["pt" if Localizer.current == "pt" else "en"])
 	var title_texture := UiHelpers.hires_texture(V2_KIT_DIR + title_art)
-	var plate_height := 28.0 if _is_landscape else 32.0
+	var plate_height := 38.0 if _is_landscape else 46.0
 	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
-		header.add_child(SettingsUi.title_plate("SettingsTitle", Localizer.t("settings"), plate_height, int(round(plate_height * 0.62)), Color.WHITE))
+		header.add_child(SettingsUi.title_plate("SettingsTitle", Localizer.t("settings"), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0))
 	elif title_texture != null:
 		var heading_art := TextureRect.new()
 		heading_art.name = "SettingsTitle"
@@ -2593,7 +2593,7 @@ func _build_settings_overlay() -> void:
 		heading.add_theme_font_size_override("font_size", 16)
 		heading.add_theme_color_override("font_color", TEXT_PRIMARY)
 		header.add_child(heading)
-	var row_height := 30 if _is_landscape else 36
+	var row_height := 32 if _is_landscape else 36
 	var rows: VBoxContainer
 	if _is_landscape:
 		var rows_center := HBoxContainer.new()
@@ -2628,6 +2628,7 @@ func _build_settings_overlay() -> void:
 			volume_backing = _v2_row_style(V2_CONFIG_ROW_ART[0], Color.WHITE, row_height)
 	volume.add_theme_stylebox_override("panel", volume_backing)
 	rows.add_child(volume)
+	SettingsUi.unify_fonts(rows)
 	# Same pattern in both orientations: red X at the panel's top-right corner, green check on the
 	# bottom edge.
 	var close := _make_v2_action_icon(
@@ -2670,7 +2671,7 @@ func _make_settings_panel(row_count := 4) -> Control:
 	var height := width / V2_OPTIONS_PANEL_ASPECT
 	if not _is_landscape:
 		# Title + rows share the stone (70% of the height is body): grow the panel if they don't fit.
-		height = maxf(height, (32.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
+		height = maxf(height, (46.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
 	var frame := Control.new()
 	frame.name = "SettingsPanel"
 	frame.custom_minimum_size = Vector2(width, height)
@@ -2787,7 +2788,9 @@ func _make_settings_row(node_name: String, text: String, callback: Callable, hei
 	if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
 		var kind := SettingsUi.Kind.VARIANT if art_path == V2_CONFIG_ROW_ART[1] else SettingsUi.Kind.OPTION
 		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
-		SettingsUi.apply_font(btn, 16 if height >= 36 else 13)
+		var base_size := 16 if height >= 36 else 14
+		SettingsUi.apply_font(btn, base_size)
+		SettingsUi.fit_text(btn, kind, height, base_size, 260.0)
 		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
 		return btn
 	_apply_v2_row_style(btn, art_path, height)
@@ -2805,7 +2808,7 @@ func _on_settings_language() -> void:
 	_rebuild_for_settings()
 
 func _settings_ambient_fx_text() -> String:
-	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("option_on") if Game.ambient_fx_enabled() else Localizer.t("option_off")]
+	return "%s: %s" % [Localizer.t("ambient_fx_label"), Localizer.t("ambient_fx_on") if Game.ambient_fx_enabled() else Localizer.t("ambient_fx_off")]
 
 func _on_settings_ambient_fx() -> void:
 	Game.set_ambient_fx_enabled(not Game.ambient_fx_enabled())

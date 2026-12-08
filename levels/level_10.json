@@ -6,5 +6,5 @@
   "time_thresholds": { "three_stars": 235, "two_stars": 410 },
   "time_limit": 900,
   "rewards": [{ "type": "hold", "quantity": 2 }],
-  "hero_card": { "id": "l10_whale", "hero": "whale", "art": "card_l10_whale" }
+  "hero_card": { "id": "l10_whale", "hero": "whale", "art": "card_l10_whale", "bg": "kingdom" }
 }

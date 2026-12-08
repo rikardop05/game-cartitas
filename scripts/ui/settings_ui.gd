@@ -74,40 +74,96 @@ static func art_path(kind: Kind) -> String:
 	return OPTION_ART
 
 # One state of a row: the art 9-sliced at the displayed row height (ends in native scale).
-static func row_style(path: String, row_height: int, tint: Color = Color.WHITE) -> StyleBoxTexture:
-	var style := StyleBoxTexture.new()
+#
+# The bar is NOT stretched or 9-sliced: NativeBarStyle draws the whole full-resolution texture at its
+# native aspect, centred in the row (scaled down uniformly when the row is smaller). `row_height` is
+# kept for callers' sake; the row's own rect decides the size.
+static func row_style(path: String, _row_height: int = 0, tint: Color = Color.WHITE, text_margin: int = ROW_TEXT_MARGIN) -> StyleBox:
+	var style := NativeBarStyle.new()
 	var tex := texture(path)
-	if tex != null:
-		var margins_ratio := RESET_MARGINS if path == RESET_ART else OPTION_MARGINS
-		var aspect := float(tex.get_width()) / float(maxi(1, tex.get_height()))
-		var target := Vector2(float(row_height) * aspect, float(row_height))
-		var sliced := UiHelpers.trimmed_nine_patch(tex, target, margins_ratio, "settings_ui_row:%s:%d" % [path, row_height])
-		style.texture = sliced.get("texture", tex)
-		var margins: Rect2i = sliced.get("margins", Rect2i())
-		style.texture_margin_left = margins.position.x
-		style.texture_margin_top = margins.position.y
-		style.texture_margin_right = margins.size.x
-		style.texture_margin_bottom = margins.size.y
-	style.draw_center = true
-	style.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	style.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
+	style.texture = tex
+	# Idle and lit states of a row share the idle art's scale so the bar does not jump on hover.
+	if path == HIGHLIGHT_ART or path == OPTION_VARIANT_ART:
+		var base_tex := texture(OPTION_ART)
+		if base_tex != null:
+			style.reference_size = base_tex.get_size()
 	style.set_meta("source_path", path)
-	style.content_margin_left = ROW_TEXT_MARGIN
-	style.content_margin_right = ROW_TEXT_MARGIN
+	style.content_margin_left = text_margin
+	style.content_margin_right = text_margin
 	style.content_margin_top = 1
 	style.content_margin_bottom = 1
-	style.modulate_color = tint
+	style.tint = tint
 	return style
+
+# Shrinks a row's type until its text sits between the gem ends with air to spare (long translations).
+# `max_bar_width` is the widest the bar can be drawn (the panel body); the bar is native-aspect, so its
+# real width is min(that, row_height * aspect).
+static func fit_text(btn: Button, kind: Kind, row_height: int, size: int, max_bar_width: float) -> void:
+	var face := font()
+	if face == null:
+		return
+	var tex := texture(RESET_ART if kind == Kind.RESET else OPTION_ART)
+	if tex == null:
+		return
+	var aspect := float(tex.get_width()) / float(tex.get_height())
+	var bar_w := minf(max_bar_width, float(row_height) * aspect)
+	var gem := (RESET_MARGINS.position.x if kind == Kind.RESET else OPTION_MARGINS.position.x) * bar_w
+	var inner := bar_w - 2.0 * gem - 14.0
+	while size > 9 and face.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > inner:
+		size -= 1
+	btn.add_theme_font_size_override("font_size", size)
+
+# Visual width of an option bar drawn at `row_height` (native aspect).
+static func option_bar_width(row_height: int) -> float:
+	var tex := texture(OPTION_ART)
+	if tex == null:
+		return float(row_height) * 7.75
+	return float(row_height) * float(tex.get_width()) / float(tex.get_height())
+
+# Height the reset plate needs to be as WIDE as the option bars of `row_height`, at its native aspect.
+static func reset_row_height(row_height: int, max_bar_width: float = 0.0, share: float = 1.0) -> int:
+	var tex := texture(RESET_ART)
+	if tex == null:
+		return row_height
+	# The option bars are width-limited by the panel body when it is narrower than their native width.
+	var width := option_bar_width(row_height)
+	if max_bar_width > 0.0:
+		width = minf(width, max_bar_width)
+	return int(ceil(width * share * float(tex.get_height()) / float(tex.get_width())))
+
+# One type size for every row of a panel: the smallest any row needed (a long translation shrinks them
+# all, so the stack never mixes sizes). Rows are the buttons apply_row marked.
+static func unify_fonts(root: Node) -> void:
+	var smallest := 0
+	var rows: Array[Button] = []
+	for node in root.find_children("*", "Button", true, false):
+		var btn := node as Button
+		if btn != null and btn.has_meta("settings_row"):
+			rows.append(btn)
+			var size := btn.get_theme_font_size("font_size")
+			smallest = size if smallest == 0 else mini(smallest, size)
+	for btn in rows:
+		btn.add_theme_font_size_override("font_size", smallest)
 
 # All states of a row button: idle art, the highlight art for hover / focus / pressed.
 static func apply_row(btn: Button, kind: Kind, row_height: int, font_color: Color) -> void:
 	var idle := art_path(kind)
 	var lit := HIGHLIGHT_ART if kind != Kind.RESET else RESET_ART
-	btn.add_theme_stylebox_override("normal", row_style(idle, row_height))
-	btn.add_theme_stylebox_override("hover", row_style(lit, row_height, Color.WHITE if kind != Kind.RESET else Color(1.12, 1.12, 1.12)))
-	btn.add_theme_stylebox_override("focus", row_style(lit, row_height, Color.WHITE if kind != Kind.RESET else Color(1.12, 1.12, 1.12)))
-	btn.add_theme_stylebox_override("pressed", row_style(lit, row_height, Color(0.85, 0.85, 0.85)))
-	btn.add_theme_stylebox_override("disabled", row_style(idle, row_height, Color(0.65, 0.65, 0.65, 0.85)))
+	var margin := ROW_TEXT_MARGIN
+	btn.set_meta("settings_row", true)
+	if kind == Kind.RESET:
+		# The button is exactly as wide as its plate, so the text sits between the gem ends with air.
+		var tex := texture(RESET_ART)
+		if tex != null:
+			var bar_w := float(row_height) * float(tex.get_width()) / float(tex.get_height())
+			btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			btn.custom_minimum_size.x = floorf(bar_w)
+			margin = int(ceil(bar_w * RESET_MARGINS.position.x)) + 10
+	btn.add_theme_stylebox_override("normal", row_style(idle, row_height, Color.WHITE, margin))
+	btn.add_theme_stylebox_override("hover", row_style(lit, row_height, Color.WHITE if kind != Kind.RESET else Color(1.12, 1.12, 1.12), margin))
+	btn.add_theme_stylebox_override("focus", row_style(lit, row_height, Color.WHITE if kind != Kind.RESET else Color(1.12, 1.12, 1.12), margin))
+	btn.add_theme_stylebox_override("pressed", row_style(lit, row_height, Color(0.85, 0.85, 0.85), margin))
+	btn.add_theme_stylebox_override("disabled", row_style(idle, row_height, Color(0.65, 0.65, 0.65, 0.85), margin))
 	btn.add_theme_color_override("font_color", font_color)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
@@ -119,7 +175,7 @@ static func kind_for_index(index: int) -> Kind:
 
 # The localized title plate: the header art (gear included) drawn sliced at `height`, with the text
 # (already localized by the caller) centred on its stone. The plate is as wide as its text needs.
-static func title_plate(node_name: String, text: String, height: float, font_size: int, font_color: Color) -> Control:
+static func title_plate(node_name: String, text: String, height: float, font_size: int, font_color: Color, max_width: float = 0.0) -> Control:
 	var tex := texture(HEADER_ART)
 	var scale := height / HEADER_VISIBLE_HEIGHT
 	var holder := Control.new()
@@ -138,11 +194,16 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 	label.add_theme_color_override("font_color", font_color)
 	apply_font(label, font_size)
 	var face := label.get_theme_font("font")
+	var left := HEADER_LEFT_SRC * scale
+	var right := HEADER_RIGHT_SRC * scale
 	var text_width := 0.0
 	if face != null:
 		text_width = face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var left := HEADER_LEFT_SRC * scale
-	var right := HEADER_RIGHT_SRC * scale
+		# A long translation shrinks its type instead of widening the plate past the panel's body.
+		while max_width > 0.0 and font_size > 9 and left + right + text_width + 18.0 > max_width:
+			font_size -= 1
+			text_width = face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		label.add_theme_font_size_override("font_size", font_size)
 	var width := maxf(floorf(649.0 * scale), ceilf(left + right + text_width + 18.0))
 	holder.custom_minimum_size = Vector2(width, height)
 	holder.size = Vector2(width, height)

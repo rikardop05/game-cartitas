@@ -5,5 +5,5 @@
   "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "mouse", "mouse", "gem", "gem", "heart", "heart"],
   "time_thresholds": { "three_stars": 45, "two_stars": 75 },
   "rewards": [{ "type": "hold", "quantity": 1 }],
-  "hero_card": { "id": "l01_cat", "hero": "cat", "art": "card_l01_cat" }
+  "hero_card": { "id": "l01_cat", "hero": "cat", "art": "card_l01_cat", "bg": "forest" }
 }
