@@ -7,7 +7,7 @@ Status: recomendação (2026-12). Nada foi removido do projeto.
 - O jogo é 100% GDScript: **nenhum `.cs` versionado** (`git ls-files | grep .cs` = 0).
 - `project.godot` (versionado) declara a feature `"C#"` e a seção `[dotnet] project/assembly_name`, e habilita o plugin `res://addons/godot_mcp/plugin.cfg`.
 - Esse plugin (Godot-MCP, Ivan Murzak, 230 arquivos `.cs`) é escrito em C#: **só carrega no editor .NET** (`Godot/Godot_v4.7-stable_mono_win64`). `addons/`, `CartitasInfinity.csproj` e `CartitasInfinity.sln` estão no `.gitignore` (arquivos locais, gerados pelo editor .NET).
-- Consequência em quem **não** usa o editor .NET (CI Linux, `Godot_v4.7-stable_win64_console.exe`, export): a feature `C#` e o `[dotnet]` são ignorados sem erro; o plugin ausente vira, no máximo, um aviso de "plugin não encontrado" no editor. CI, testes headless e `export_demo.sh` rodam normalmente com o binário padrão (confirmado: toda a bateria roda com o console padrão).
+- Consequência em quem **não** usa o editor .NET (CI Linux, `Godot_v4.7-stable_win64_console.exe`, export): a feature `C#` e o `[dotnet]` são ignorados sem erro; o plugin ausente vira, no máximo, um aviso de "plugin não encontrado" no editor. CI, testes headless e `export_pc.sh` rodam normalmente com o binário padrão (confirmado: toda a bateria roda com o console padrão).
 - O export já exclui `addons/*`, `*.cs`, `*.csproj`, `*.sln` (`export_presets.cfg`), então o jogo exportado não carrega nada de C#.
 
 ## Opções
