@@ -1,0 +1,760 @@
+
+===== PAGE 1 =====
+R E L A T Ó R I O D E Q U A L I D A D E
+Testes de jogabilidade, análise técnica e plano de melhorias
+Para
+Ricardo
+Preparado por Emanoel Rosa Barros
+Builds
+ClawAndCrown-demo.exe (desktop) · ClawAndCrown.apk (Android)
+Data
+05/12/2026
+Motor
+Godot Engine 4.7 · projeto interno “Cartitas Infinity”
+Dispositivos
+Redmi Note 14 Pro 5G (Android 16) · Windows (desktop)
+Os três bloqueadores encontrados
+1. No Android, o botão voltar encerra o app no meio da fase, sem confirmação.
+2. A tela de DERROTA não responde a toque nem teclado — o jogador fica preso.
+3. No desktop, o mapa de fases não responde a clique — não dá para começar fase nova.
+1. Sumário executivo
+2
+2. Escopo, método e limitações
+2
+3. Ficha técnica das builds
+3
+4. Resultados de teste
+4
+5. Bloqueadores (P0)
+6
+6. Melhorias de alto impacto (P1)
+8
+7. Polimento (P2)
+9
+8. Melhorias rápidas (P3)
+10
+9. Performance e recursos
+10
+10. Build, distribuição e riscos
+12
+11. Plano de ação
+12
+12. Anexos
+13
+
+===== PAGE 2 =====
+1. Sumário executivo
+O jogo está bonito, roda estável e a base técnica é sólida. Os problemas graves não são de conteúdo: são de
+interação em momentos críticos. Três defeitos pequenos hoje impedem que a experiência seja avaliada
+com justiça — e todos têm correção de baixo esforço.
+3
+bloqueadores P0
+7
+melhorias P1
+9
+itens P2
+8
+itens P3
+0
+permissões no Android
+Prioridade
+Item
+Plataforma
+P0
+Botão voltar encerra o app no meio da fase
+Android
+P0
+Tela de derrota (e provavelmente vitória) travada
+Android
+P0
+Mapa de fases não responde ao mouse
+Desktop
+P1
+Volume único · compressão de texturas · tutorial · combos · pausa · fullscreen · rótulos dos
+poderes
+Ambas
+P2
+Fase 1 cortada no retrato · “x0” cortado · reserva vazia · notch · haptics · acessibilidade ·
+meta-progressão · PT padronizado · build/assinatura
+Ambas
+P3
+Feedback de carta bloqueada · progresso da fase · dica de estrela · desbloqueio do
+Endless · versão no menu · “Sair” no mobile · contador da coleção · 60/120 Hz
+Ambas
+O que está muito bom (manter)
+Direção de arte consistente e de qualidade; o mascote tem personalidade.
+Dicas contextuais do mascote já funcionam e são excelentes: “Duas iguais? Ache a terceira!”, “Planeje
+antes de tocar.”, “Cuidado, quase cheia!”.
+Aviso de zona quase cheia e reação visual do mascote à situação do tabuleiro.
+Tabuleiros procedurais, diferentes a cada entrada — com validação de geometria e solvabilidade no
+código.
+Menu com 6 cenários de fundo alternando a cada abertura.
+Android sem nenhuma permissão e 100% offline (privacidade exemplar).
+Sem erros no log do motor, áudio estável e nenhum crash em uso normal.
+2. Escopo, método e limitações
+Objetivo: avaliar jogabilidade, experiência de uso, estabilidade e prontidão de distribuição das duas builds, com
+foco em encontrar o que impede o jogador de jogar e o que mais melhora a percepção de qualidade.
+2.1 Ambiente
+Plataforma
+Ambiente
+O que foi feito
+Android
+Redmi Note 14 Pro 5G (2412DPC0AG) · Android 16
+(SDK 36) · 1220×2712 @520 dpi · Mali‑G720 MC7 ·
+recorte de 130 px
+Instalação, abertura, menu, opções, troca de
+orientação, seleção de fases, fase, ajuda, derrota,
+botão voltar, métricas de CPU/memória
+Desktop
+Windows · janela 2490×1401 (borderless) · GPU
+integrada/AMD
+Abertura, menu, seleção de fases, “Continuar”, fase,
+seleção de cartas, cronômetro
+2 / 14
+
+===== PAGE 3 =====
+2.2 Ferramentas
+adb : instalação, logcat , dumpsys meminfo , top , screencap e injeção de toque.
+aapt / apksigner : manifesto, permissões, ABIs e assinatura do APK.
+Análise própria de PE e do pacote PCK (índice de 605 arquivos), além de varredura de strings do bytecode
+GDScript.
+Automação de mouse/teclado no Windows e captura de tela para validar o build desktop.
+2.3 Limitações do teste
+Um único aparelho Android (Xiaomi/Android 16) e um único PC — não cobre aparelhos fracos, 32 bits
+nem tablets.
+Os toques foram injetados por automação; cliques em cartas cobertas são corretamente ignorados pelo
+jogo, o que reduz a taxa de acerto dos testes automatizados.
+Não houve avaliação subjetiva de mixagem (volume relativo música/efeitos) — só a existência dos
+controles.
+A tela de vitória não foi alcançada; a de derrota foi.
+As opções do desktop não foram abertas (o mapa não respondeu e o fluxo ficou bloqueado).
+Sem teste prolongado de bateria/térmica e sem teste em rede instável (o jogo é offline).
+3. Ficha técnica das builds
+3.1 Desktop — ClawAndCrown-demo.exe
+Item
+Valor
+Tamanho
+197.646.376 bytes (188,5 MB)
+SHA-256
+B001B06E88DF5A565307A95E354D7EF2D2360163BDA369444F61F470EDD3E655
+Formato
+PE32+ (x64), GUI, 12 seções; timestamp de build 17/06/2026
+Engine
+Godot 4.7 stable · renderer Compatibility (OpenGL)
+Empacotamento
+PCK embutido em seção própria: 605 arquivos, 88.314.867 bytes de conteúdo; ~109 MB são
+runtime da engine
+Assinatura
+Não assinado (SmartScreen/Defender exibem aviso)
+Versão declarada
+Cartitas Infinity demo · 1.0.0.0
+Rede/telemetria
+Nenhuma chamada de rede no código do jogo; imports de rede apenas os da engine (WS2_32)
+3 / 14
+
+===== PAGE 4 =====
+3.2 Android — ClawAndCrown.apk
+Item
+Valor
+Tamanho
+115.852.374 bytes (110,5 MB) · 696 entradas
+SHA-256
+14774D73969B70AE27B7F01EB1A5FED2B07BAFC6D3037FC643847AB15E029104
+Pacote
+com.cartitas.clawandcrown · versionCode 1 · versionName 0.1.0
+Compatibilidade
+minSdk 24 (Android 7.0) · target/compileSdk 36 (Android 16) · somente arm64-v8a
+Assinatura
+v2 + v3 · certificado CN=Android Debug (keystore de debug)
+Permissões
+Nenhuma (sem INTERNET) · allowBackup=false · debuggable=false
+Componentes
+libgodot_android.so 71,1 MB · libc++_shared.so 1,4 MB · classes.dex 5,1 MB · 609
+assets
+Empacotamento
+Sparse PCK + assets soltos (mesmo conteúdo do desktop, byte a byte)
+3.3 Conteúdo compartilhado
+Conteúdo
+Qtd.
+Observação
+Fases
+15
+Dificuldade 1–15, definidas em JSON (ver Anexo C)
+Tipos de carta
+14
+cat, cat_mage, wolf, owl, mouse, gem, heart, whale, frog, boar, duck, leaf, rhino,
+sacer
+Músicas
+7
+Rotação automática entre faixas
+Efeitos sonoros
+13
+UI, cartas, poderes, vitória/derrota
+Texturas
+217
+Cartas, heróis, UI, FX, cenários
+Cenas
+7
+main, loading, level_select, collection, level, FX e rig
+Scripts (GDScript
+compilado)
+46
+Núcleo de tabuleiro, geradores, UI e áudio
+Arquivos JSON
+17
+15 fases + configuração + skills
+Localização
+~900
+Strings PT/EN embutidas em localizer.gdc
+Cenários de menu
+6
+Aleatório a cada abertura
+4. Resultados de teste
+4.1 O que funcionou bem
+Menu principal em retrato e paisagem, com troca de cenário e transições limpas.
+Opções com idioma, orientação, volume e reset de progresso — o botão de orientação troca em runtime e
+sobrescreve a trava do manifest, com o layout landscape adaptando corretamente.
+Seleção de fases com 15 nós, 45 estrelas possíveis e teaser “Levels 16–30 · Em breve”.
+Fase: tabuleiro em camadas, decks com contador, painel de poderes, cronômetro, estrelas e barra de reserva.
+Regras funcionando: cartas cobertas não são selecionáveis; ao remover a de cima, a de baixo é revelada; a
+zona acumula e avisa “Cuidado, quase cheia!” em 6/7; o mascote reage com “?”.
+Pausa do cronômetro ao abrir a configuração dentro da fase (verificado: ficou em 00:00 por 6 s e voltou a
+correr ao fechar).
+Progressão: estrelas caem conforme o tempo (3 → 2 → 1); tabuleiro novo a cada entrada.
+4 / 14
+
+===== PAGE 5 =====
+Estabilidade: nenhum crash em uso normal; áudio estável (44,1 kHz estéreo); log do motor limpo.
+Menu no Android (retrato): coleção, opções e ajuda no topo.
+O mesmo menu em paisagem: o layout adapta e a orientação é
+trocada em runtime.
+4.2 Matriz de testes
+Fluxo
+Android
+Desktop
+Observação
+Instalação / cópia do build
+OK
+OK
+5,1 s no Android
+Abertura e render
+OK
+OK
+~2,3 s até o main loop (Android)
+Menu principal
+OK
+OK
+Botões respondem
+Opções
+OK*
+não
+testado
+*um único volume
+Troca de orientação
+OK
+—
+Portrait ↔ landscape
+Mapa de fases
+OK*
+FALHA
+*fase 1 cortada no retrato
+Entrar em fase
+OK
+OK*
+*apenas via “Continuar”
+HUD e leitura do tabuleiro
+OK*
+OK*
+*ressalvas de layout (P2)
+Toque/clique em cartas
+OK
+OK
+Cartas cobertas ignoradas
+Ajuda
+OK*
+não
+testado
+*somente texto
+Pausa do cronômetro nas opções
+OK
+não
+testado
+Comportamento correto
+Derrota
+FALHA
+não
+testado
+Overlay não responde
+Vitória
+não
+testado
+não
+testado
+Não alcançada
+Botão voltar do sistema
+FALHA
+—
+Encerra o app
+Pausa / ESC
+—
+não
+testado
+Não existe menu de pausa
+5 / 14
+
+===== PAGE 6 =====
+Fluxo
+Android
+Desktop
+Observação
+Salvamento
+OK*
+OK*
+*save detectado, conteúdo interno não
+inspecionável
+Métricas de recurso
+OK
+—
+Memória/CPU coletadas
+4.3 Comportamentos observados (detalhe)
+Inventário de poderes é global, não por fase: no desktop apareceu x8 / x0 / x1 (Undo zerado); no Android,
+x4/x4/x2. Ou seja, gastam entre fases e não há indicação de como repor além das recompensas de fase.
+Estrelas são exclusivamente por tempo; o HUD não informa quanto falta para a próxima estrela.
+Clareza de regras: a única explicação de “Support Decks”, “Reserve” e dos poderes está no texto de ajuda.
+Sem feedback ao tocar carta coberta — o toque é simplesmente ignorado.
+Menu: “Continuar” fica habilitado quando existe save; fundo muda a cada abertura.
+Android: barras de sistema ocultas (imersivo); recorte de 130 px no topo.
+5. Bloqueadores (P0)
+Os três itens abaixo impedem a avaliação normal do jogo. São correções pequenas e devem entrar antes de
+qualquer divulgação.
+5.1 · Botão voltar do Android encerra o jogo no meio da fase P0
+Passos: abrir uma fase → pressionar o botão voltar do sistema.
+Observado: o processo é encerrado imediatamente, sem pausa nem confirmação, e a tentativa é perdida. Ao
+reabrir, o jogo volta ao menu. O log mostra a atividade indo para segundo plano e o processo terminando.
+Esperado: abrir uma pausa com “Continuar / Reiniciar / Sair”, só sair após confirmação e preservar o estado da
+fase ao voltar.
+Hipótese técnica: o Godot encerra por padrão no go_back ( quit_on_go_back ); falta tratar
+NOTIFICATION_WM_GO_BACK_REQUEST e/ou mapear o botão para abrir o menu de pausa.
+Critério de aceite: voltar na fase abre a pausa; “Sair” pede confirmação; o app não é encerrado; reabrir retoma o
+estado anterior.
+5.2 · Tela de DERROTA não aceita interação (soft-lock) P0
+Passos: encher a Zona de Limpeza (7 cartas) e tentar colocar mais uma → tela “DERROTA”.
+Observado: toques em “Tentar de novo” e “Sair” não fazem nada; teclado (Enter) também não; o cronômetro
+congela; o logcat mostra os eventos de toque chegando na janela do app. Só é possível sair matando o
+processo.
+Esperado: os botões respondem, reiniciam a fase ou voltam ao mapa.
+Hipótese técnica: get_tree().paused = true pausando também o próprio overlay. O overlay e seus botões
+precisam de process_mode = PROCESS_MODE_ALWAYS (ou pausar apenas a lógica do tabuleiro).
+Critério de aceite: na derrota, “Tentar de novo” reinicia e “Sair” volta ao mapa; funciona por toque, teclado e gamepad;
+testar também a vitória, que provavelmente compartilha o mesmo overlay.
+6 / 14
+
+===== PAGE 7 =====
+Derrota: nenhum toque ou tecla responde; o relógio congela em
+06:08.
+Fase em retrato: zona cheia (7/7), poderes sem rótulo e o elemento
+“x0” cortado no rodapé.
+5.3 · Mapa de fases não responde ao mouse no desktop P0
+Passos: menu → “Iniciar” → clicar no nó da fase 1 (e no 12), com clique simples e duplo clique, em coordenadas
+exatas (mapeadas a partir da área cliente da janela).
+Observado: nada acontece. Os demais botões funcionam (Iniciar, voltar, cartas). Só é possível entrar em fase pelo
+“Continuar”.
+Esperado: clique em qualquer nó desbloqueado abre a fase.
+Hipótese técnica: o mapa provavelmente escuta InputEventScreenTouch / InputEventScreenDrag (feito para
+mobile) e o desktop não está emulando toque a partir do mouse
+( input_devices/pointing/emulate_touch_from_mouse ). Alternativa: tratar InputEventMouseButton explicitamente.
+Critério de aceite: clique em nó desbloqueado abre a fase; hover mostra tooltip; funciona com mouse e touchpad;
+teclado também navega.
+7 / 14
+
+===== PAGE 8 =====
+Seleção de fases no Android: o nó da fase 1 fica cortado na borda
+esquerda.
+Menu no desktop: “Iniciar” abre o mapa, mas os nós não
+respondem ao clique.
+6. Melhorias de alto impacto (P1)
+6.1 · Volume separado por categoria P1
+Hoje: as opções têm um único slider (ícone de música). Não há controle de efeitos nem de ambiência. O
+componente volume_row.gd existe no build, mas não está sendo usado em nenhuma tela.
+Proposta: buses Master , Music , SFX/UI e Ambience (novo), com sliders rotulados, preview ao arrastar, mute
+global preservando valores e “restaurar padrão”. Ajustar o ducking da música durante falas do mascote.
+Esforço: pequeno · Impacto: alto (acessibilidade e conforto).
+6.2 · Memória gráfica alta P1
+Hoje: no Android, 177 MB de gráficos e 354 MB de PSS para um jogo 2D. Há texturas grandes (ícone de 1,9 MB,
+vários .ctex de ~2 MB).
+Proposta: ativar compressão de VRAM ETC2/ASTC no export Android e reduzir a resolução das texturas de UI.
+Ganho esperado: menos memória, menos risco de fechamento em aparelhos de 4 GB.
+Esforço: pequeno/médio (reimportar) · Impacto: alto em aparelhos modestos.
+6.3 · Tutorial P1
+Hoje: a ajuda é um bloco de 3 parágrafos de texto, misturando português com termos em inglês.
+Proposta em 3 camadas: (a) tutorial interativo de 60–90 s na primeira execução (selecionar → formar trinca →
+usar poder), com “pular”; (b) aba “Como jogar” com exemplos animados; (c) dicas contextuais via mascote — que
+já existem e funcionam, só precisam de gatilho por inatividade/erro.
+Esforço: médio/grande · Impacto: alto na retenção do primeiro minuto.
+6.4 · Recompensas e feedback P1
+Hoje: não existe combo/streak/multiplicador; a estrela depende só do tempo e a tela final não mostra detalhes.
+8 / 14
+
+===== PAGE 9 =====
+Proposta: combo por velocidade (janela de 6–8 s, multiplicador x1→x5, som com pitch subindo, popup “COMBO
+x3”); bônus de precisão (sem poderes, primeira tentativa, mesa limpa); medalha bônus separada das 3 estrelas
+para não invalidar recordes; tela de resultado com tempo, combos e bônus.
+Esforço: médio · Impacto: alto (satisfação e replay).
+6.5 · Pausa de verdade P1
+Hoje: existe apenas um menu de configuração dentro da fase; não há pausa com continuar/reiniciar/sair, e
+perder o foco não pausa.
+Proposta: menu de pausa (ESC no desktop / botão no HUD) com continuar, reiniciar, sair (confirmado) e opções;
+pausar automaticamente ao perder o foco.
+Esforço: pequeno · Impacto: alto (também resolve parte do P0 do voltar).
+6.6 · Desktop: fullscreen, vsync e limite de FPS P1
+Hoje: a janela abre em 2490×1401 borderless, sem controles de exibição.
+Proposta: modo janela/fullscreen, vsync e limite de FPS nas opções; lembrar a escolha entre sessões.
+Esforço: pequeno · Impacto: médio.
+6.7 · Poderes sem identificação P1
+Hoje: os ícones mostram só a quantidade (x8 / x0 / x1), sem nome nem tooltip; o inventário é global e pode
+chegar a zero sem aviso de como repor.
+Proposta: rótulo/tooltip em cada poder, saldo visível no HUD e indicação clara de como ganhar mais.
+Esforço: pequeno · Impacto: alto (compreensão das regras).
+Opções: idioma, orientação, um único volume e reset de
+progresso.
+Ajuda: apenas texto, misturando português com “Clearing Zone”,
+“Support Decks”, “Hold”, “Undo”, “Refresh”.
+7. Polimento (P2)
+8. Fase 1 cortada no mapa em retrato (nó na borda esquerda). Garantir arraste do mapa ou reenquadrar para
+caber as fases 1–3.
+9 / 14
+
+===== PAGE 10 =====
+9. Elemento “x0” cortado no rodapé do HUD em retrato — fica parcialmente fora da tela, logo abaixo da
+reserva. Reposicionar ou remover.
+10. Reserva vazia ocupa ~1/5 da tela em retrato. Redimensionar ou mostrar os 7 slots desde o início.
+11. Safe area/notch. O aparelho testado tem recorte de 130 px no topo; validar margens em paisagem (o recorte
+vai para a lateral).
+12. Haptics no mobile (vibração leve na trinca), com opção de desligar.
+13. Acessibilidade: modo daltonismo (são 14 tipos de carta dependentes de arte/cor), escala de fonte, navegação
+por teclado/gamepad e alvos de toque ≥44 px. Ponto positivo: já existe set_accessibility_name (leitor de
+tela).
+14. Meta-progressão: 3 estrelas por fase visíveis no mapa, recorde local por fase, desafio diário e conquistas.
+15. Localização: padronizar o PT — hoje mistura “Clearing Zone”, “Support Decks”, “Hold”, “Undo”, “Refresh”,
+“Reserve”, “Endless” com o texto em português. Avaliar espanhol.
+16. Economia: as recompensas de fase variam bem (hold/undo/refresh), mas não há loja nem troca; considerar
+estrelas como moeda para skins de baralho/mascote.
+8. Melhorias rápidas (P3)
+17. Feedback ao tocar carta bloqueada. Hoje o toque em carta coberta não produz nada — nem som, nem
+animação. Um “shake” curto + som seco + tooltip “carta coberta” ensina a regra sem tutorial.
+18. Progresso visível da fase. Mostrar quantas cartas faltam e quantos slots livres restam na Zona de Limpeza
+(hoje só existe o aviso “quase cheia”).
+19. Dica de tempo para a próxima estrela. Ex.: “faltam 12 s para 2★” no HUD — torna o critério das estrelas
+compreensível durante a partida.
+20. Desbloqueio do Endless e “Levels 16–30”. O cadeado não explica o requisito. Tooltip com o que falta para
+abrir e CTA para a continuação.
+21. Versão/build no menu. Mostrar “v0.1.0 (1)” no rodapé das opções — facilita reportar bugs e comparar builds.
+22. Remover “Sair” no mobile. É convenção de desktop; no Android o sistema já encerra o app e o botão só
+gera dúvida.
+23. Coleção com contador. “x/14 cartas” e destaque da carta nova (o badge de novidade já existe no código).
+24. Taxa de quadros. Opção 30/60 Hz e permitir 90/120 Hz em aparelhos compatíveis — ajuda bateria e deixa as
+animações mais fluídas.
+9. Performance e recursos
+Medições feitas no Android durante o menu e a fase, com o jogo em primeiro plano. O desktop não foi medido
+com a mesma precisão.
+354 MB
+PSS total
+177 MB
+memória gráfica
+93 MB
+native heap
+48%
+CPU (1 de 8 núcleos)
+60 Hz
+render
+10 / 14
+
+===== PAGE 11 =====
+Métrica
+Valor observado
+Comentário
+Tempo de instalação
+~5,1 s
+APK de 110 MB via adb
+Tempo até o menu
+~2,3 s
+Do launch ao main loop do Godot
+Carregamento de fase
+~5 s
+Inclui geração/validação do tabuleiro
+Memória (PSS / RSS)
+354 MB / 499 MB
+Alto para um 2D; gráficos dominam
+Memória gráfica
+177 MB
+Alvo principal de otimização
+CPU em idle (menu)
+~48% de 1 núcleo
+Dentro do esperado para a engine
+Áudio
+44,1 kHz estéreo
+Sem estalos ou cortes observados
+Recomendação: compressão ETC2/ASTC + redução das texturas de UI deve cortar boa parte dos 177 MB; vale
+medir de novo em um aparelho de 4 GB de RAM.
+Fase no desktop (visualização ampla): HUD, decks com contador e painel de poderes — note o espaço vazio da Zona de Limpeza.
+11 / 14
+
+===== PAGE 12 =====
+10. Build, distribuição e riscos
+Item
+Observação
+Assinatura desktop
+Executável não assinado → SmartScreen/Defender exibem aviso. (Verificado: sem rede, sem
+telemetria, sem malware.)
+Assinatura Android
+Certificado de debug ( CN=Android Debug ) → não sobe na Play Store e impede atualização
+por cima de um build de release.
+Versões divergentes
+Desktop 1.0.0.0 × Android 0.1.0 . Unificar.
+Arquitetura
+APK só arm64-v8a; não roda em aparelhos 32 bits nem em emulador x86_64. Avaliar
+armeabi-v7a .
+Artefatos de
+desenvolvimento
+.skills.json , opencode.json e build/icon.ico vão dentro do APK/PCK. Remover.
+“Demo” sem limite
+O arquivo se chama demo, mas as 15 fases e o modo infinito estão liberados. Definir escopo
+e, se for demo, incluir CTA de fim (wishlist/Steam).
+Tamanho
+188 MB (desktop) / 110 MB (APK), sendo ~71 MB de libgodot_android.so . Avaliar build
+com módulos removidos.
+Save do jogador
+user://save.json sem versão nem migração; se corromper, o jogo ignora o arquivo e o
+progresso é perdido. Adicionar version + backup/rollback.
+Geração de tabuleiro
+O gerador tenta N vezes e pode falhar; prever fallback determinístico com mensagem
+amigável em vez de erro.
+Dados de balanceamento
+Sem telemetria (ótimo para privacidade), mas também sem dados. Para calibrar as estrelas,
+usar playtest guiado ou métricas locais opt-in.
+11. Plano de ação
+Ação
+Item
+Esforço
+Impacto
+Corrigir botão voltar (pausa + confirmação)
+P0
+Pequeno
+Destrava o uso no Android
+Corrigir overlay de derrota/vitória
+P0
+Pequeno
+Elimina o soft-lock
+Corrigir clique no mapa de fases (desktop)
+P0
+Pequeno
+Permite começar a jogar
+Sliders de volume + bus de ambiência
+P1
+Pequeno
+Conforto e acessibilidade
+Compressão ETC2/ASTC e texturas
+P1
+Pequeno/médio
+Menos memória, mais estabilidade
+Menu de pausa e auto-pausa
+P1
+Pequeno
+Resolve parte do P0 do voltar
+Rótulos/tooltips dos poderes
+P1
+Pequeno
+Compreensão das regras
+Tutorial interativo + aba “Como jogar”
+P1
+Médio/grande
+Retenção no primeiro minuto
+Combos e tela de resultado detalhada
+P1
+Médio
+Satisfação e replay
+Fullscreen/vsync/FPS (desktop)
+P1
+Pequeno
+Qualidade percebida
+Feedback de carta bloqueada
+P3
+Pequeno
+Reduz confusão
+Assinatura, versão única e limpeza do pacote
+Build
+Pequeno
+Prontidão para distribuir
+Playtest guiado (3–5 pessoas)
+—
+Pequeno
+Calibra dificuldade e estrelas
+12 / 14
+
+===== PAGE 13 =====
+12. Anexos
+Anexo A · Hashes e especificações
+Build
+SHA-256
+Desktop
+B001B06E88DF5A565307A95E354D7EF2D2360163BDA369444F61F470EDD3E655
+Android
+14774D73969B70AE27B7F01EB1A5FED2B07BAFC6D3037FC643847AB15E029104
+Anexo B · Inventário do pacote (PCK)
+Extensão
+Arquivos
+Extensão
+Arquivos
+.import
+237
+.oggvorbisstr
+7
+.ctex
+217
+.scn
+7
+.remap
+53
+.gdshader
+2
+.gdc
+46
+.ico
+2
+.json
+17
+.bin / .binary / .cfg
+3
+.sample
+13
+.png
+1
+Total: 605 arquivos · 88.314.867 bytes. Maiores: welcome_my_friends (2,49 MB), magikal_dreamers (2,31 MB), icon.ctex (2,04
+MB), dinasty_oro (2,01 MB), icon.png (1,96 MB).
+Anexo C · Curva das 15 fases
+Fase
+Dif.
+Deck
+Limite (s)
+3★ (s)
+2★ (s)
+Recompensa
+1
+1
+12
+—
+45
+75
+hold x1
+2
+2
+12
+—
+65
+110
+undo x1
+3
+3
+12
+—
+75
+125
+refresh x1
+4
+4
+12
+—
+90
+150
+hold x1
+5
+5
+18
+—
+120
+205
+undo x1
+6
+6
+18
+—
+135
+230
+refresh x1
+7
+7
+21
+—
+160
+275
+hold x1
+8
+8
+21
+—
+160
+275
+undo x1
+9
+9
+21
+—
+225
+390
+refresh x1
+10
+10
+21
+900
+235
+410
+hold x2
+11
+11
+21
+1080
+235
+440
+hold x2
+12
+12
+24
+—
+265
+455
+hold x2
+13
+13
+24
+—
+275
+480
+undo x2
+14
+14
+27
+900
+290
+500
+refresh x2
+15
+15
+27
+1080
+300
+515
+hold x3
+Capacidade da Zona de Limpeza: 7 em todas as fases. Apenas 4 das 15 fases têm limite de tempo (10, 11, 14 e 15); nas demais o tempo
+afeta só as estrelas.
+13 / 14
+
+===== PAGE 14 =====
+Anexo D · Evidências
+Arquivos em resolução cheia na pasta evidencias/ . As imagens estão reduzidas nesta página.
+01 · Menu principal no Android (retrato).
+03 · Menu em paisagem com layout adaptado.
+08 · Menu no desktop.
+02 · Opções com volume único.
+Testes realizados em 05/12/2026. Métricas coletadas via adb ( dumpsys meminfo , top ) durante a execução. Análise estática do binário
+(PE/APK/PCK) incluída nos anexos.
+14 / 14
