@@ -12,6 +12,8 @@ const VIEWS := [
 
 var _game: Node
 var _failures: Array[String] = []
+var _prefix := ""
+var _locale_tag := ""
 
 func _init() -> void:
 	call_deferred("_run")
@@ -32,8 +34,16 @@ func _run() -> void:
 	var saved_progress = _game.progress
 	_game.save_path = THROWAWAY_SAVE
 	LevelLoader.deterministic = true
-	for view in VIEWS:
-		await _capture(view)
+	# Optional: -- <file prefix> <locales "pt,en">  (default: no prefix, current locale)
+	var args := OS.get_cmdline_user_args()
+	_prefix = args[0] if args.size() > 0 else ""
+	var locales: Array = Array(args[1].split(",")) if args.size() > 1 and args[1] != "" else [""]
+	for locale in locales:
+		if locale != "":
+			_game.set_locale(locale)
+			_locale_tag = "_" + locale
+		for view in VIEWS:
+			await _capture(view)
 	LevelLoader.deterministic = false
 	_game.save_path = saved_path
 	_game.progress = saved_progress
@@ -80,16 +90,16 @@ func _capture(view: Dictionary) -> void:
 		return
 	# Mid-flip frame, then the final state.
 	await create_timer(1.15).timeout
-	await _shot("reveal_%s_midflip" % view["tag"])
+	await _shot("reveal_%s%s_midflip" % [view["tag"], _locale_tag])
 	reveal.skip()
 	await _frames(4)
-	await _shot("reveal_%s_final" % view["tag"])
+	await _shot("reveal_%s%s_final" % [view["tag"], _locale_tag])
 
 func _shot(shot_name: String) -> void:
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
-	var path := "%s/%s.png" % [OUT_DIR, shot_name]
+	var path := "%s/%s%s.png" % [OUT_DIR, _prefix, shot_name]
 	if image.save_png(path) != OK:
 		_failures.append("could not save %s" % path)
 	else:

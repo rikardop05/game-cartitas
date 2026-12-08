@@ -22,6 +22,9 @@ const BUTTON_MIN := Vector2(150, 44)
 const KIT_DIR := "res://assets/ui/kit/v2/"
 const CONTINUE_ART := {"pt": "Continuar_.png", "en": "Layer 2.png"}
 const PLATE_WIDTH := 200.0
+# Label-less copy of the menu plate (tools/make_menu_blank_plate.gd) for the secondary button.
+const BLANK_PLATE_ART := "res://assets/ui/collection/generated/menu_plate_blank.png"
+const SECONDARY_TINT := Color(0.86, 0.86, 0.9, 1.0)
 
 var card: Dictionary = {}
 var landscape := true
@@ -123,7 +126,7 @@ func _build(view: Vector2) -> void:
 	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var glow_style := StyleBoxFlat.new()
 	glow_style.bg_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.0)
-	glow_style.set_corner_radius_all(18)
+	glow_style.set_corner_radius_all(12)
 	glow_style.shadow_color = Color(GOLD.r, GOLD.g, GOLD.b, 0.55)
 	glow_style.shadow_size = 26
 	_glow.add_theme_stylebox_override("panel", glow_style)
@@ -173,7 +176,7 @@ func _build(view: Vector2) -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(spacer)
 	_buttons.append(_plate_button("RevealContinue", Localizer.t("hero_card_continue"), column, func(): continued.emit()))
-	_buttons.append(_button("RevealCollection", Localizer.t("hero_card_view_collection"), column, func(): collection_requested.emit(card_id)))
+	_buttons.append(_option_button("RevealCollection", Localizer.t("hero_card_view_collection"), column, func(): collection_requested.emit(card_id)))
 	for b in _buttons:
 		b.modulate.a = 0.0
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -219,6 +222,69 @@ func _button(node_name: String, text: String, parent: Node, callback: Callable) 
 	parent.add_child(btn)
 	return btn
 
+# Size of the Continue plate (the secondary button is drawn at exactly the same size and centre).
+func _plate_size() -> Vector2:
+	var locale := "pt" if Localizer.current == "pt" else "en"
+	var path := KIT_DIR + str(CONTINUE_ART[locale])
+	var texture: Texture2D = UiHelpers.hires_texture(path) if ResourceLoader.exists(path) else null
+	if texture == null:
+		return Vector2(PLATE_WIDTH - 24.0, 44.0)
+	return Vector2(PLATE_WIDTH, PLATE_WIDTH * float(texture.get_height()) / float(texture.get_width()))
+
+# Secondary action in the Settings pack style: option_normal sliced (gem ends keep their native scale)
+# with the label in the pack's bitmap font (SettingsUi.font), same size as the Continue plate.
+func _option_button(node_name: String, text: String, parent: Node, callback: Callable) -> Button:
+	var art := UiHelpers.hires_texture(BLANK_PLATE_ART)
+	if art == null:
+		return _button(node_name, text, parent, callback)
+	var size := _plate_size()
+	var btn := Button.new()
+	btn.name = node_name
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.custom_minimum_size = size
+	btn.tooltip_text = text
+	btn.set_meta("label", text)
+	btn.set_meta("source_path", BLANK_PLATE_ART)
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	# Same menu plate as Continue (blank copy, same size), slightly darker to read as secondary.
+	var bar := TextureRect.new()
+	bar.name = "Face"
+	bar.texture = art
+	bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bar.modulate = SECONDARY_TINT
+	btn.add_child(bar)
+	var label := Label.new()
+	label.name = "Text"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	SettingsUi.apply_font(label, 14)
+	btn.add_child(label)
+	# The text sits on the stone between the two gem blocks (centre ~49% of the bar, ~58% wide, measured on
+	# the capture). The pack's bitmap font is fixed-size, so a long translation is scaled down to fit instead.
+	var stone_w := size.x * 0.56
+	var text_w := label.get_minimum_size().x
+	label.size = Vector2(text_w, size.y)
+	label.position = Vector2(size.x * 0.5 - text_w * 0.5, size.y * 0.03)
+	label.pivot_offset = label.size * 0.5
+	# Target ~70% of the CONTINUAR lettering height; a long translation shrinks by width to keep >= 15 px
+	# of stone clear on each side.
+	var fit := minf(1.05, (stone_w - 30.0) / maxf(text_w, 1.0))
+	label.scale = Vector2(fit, fit)
+	btn.button_down.connect(func(): bar.modulate = SECONDARY_TINT * 0.85)
+	btn.button_up.connect(func(): bar.modulate = SECONDARY_TINT)
+	btn.pressed.connect(callback)
+	parent.add_child(btn)
+	return btn
+
 # Continue uses the painted kit plate (its art holds the label); falls back to the gold button.
 func _plate_button(node_name: String, text: String, parent: Node, callback: Callable) -> Button:
 	var locale := "pt" if Localizer.current == "pt" else "en"
@@ -253,16 +319,45 @@ func _plate_button(node_name: String, text: String, parent: Node, callback: Call
 	return btn
 
 func _make_back(size: Vector2) -> Control:
-	var texture := HeroCardArt.back_texture()
-	if texture != null:
-		var back := TextureRect.new()
+	# Pack art, same size as the face so the flip does not change style: dark backdrop, the locked card's
+	# grey border on top and a gold "?" inside.
+	var border := UiHelpers.hires_texture(CollectionScreen.LOCKED_BORDER_ART)
+	if border != null:
+		var back := Control.new()
 		back.name = "RevealBack"
-		back.texture = texture
-		back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		back.size = size
+		var fill := Panel.new()
+		fill.name = "BackFill"
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fill.position = size * 0.04
+		fill.size = size * 0.92
+		var fill_style := StyleBoxFlat.new()
+		fill_style.bg_color = Color("#1c1626")
+		fill_style.set_corner_radius_all(int(size.x * 0.06))
+		fill.add_theme_stylebox_override("panel", fill_style)
+		back.add_child(fill)
+		var frame := TextureRect.new()
+		frame.name = "BackFrame"
+		frame.texture = border
+		frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame.stretch_mode = TextureRect.STRETCH_SCALE
+		frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.size = size
+		back.add_child(frame)
+		var q := Label.new()
+		q.name = "BackMark"
+		q.text = "?"
+		q.add_theme_font_size_override("font_size", int(size.y * 0.35))
+		q.add_theme_color_override("font_color", GOLD)
+		q.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.9))
+		q.add_theme_constant_override("outline_size", 6)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		q.size = size
+		back.add_child(q)
 		return back
 	var panel := Panel.new()
 	panel.name = "RevealBack"
@@ -285,44 +380,12 @@ func _make_back(size: Vector2) -> Control:
 	panel.add_child(mark)
 	return panel
 
-func _make_face(size: Vector2, art: String, hero: String) -> Control:
-	var holder := Control.new()
-	holder.name = "RevealFace"
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.size = size
-	var backing := Panel.new()
-	backing.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	backing.size = size
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("#241a3c")
-	style.set_corner_radius_all(14)
-	style.set_border_width_all(4)
-	style.border_color = GOLD
-	backing.add_theme_stylebox_override("panel", style)
-	holder.add_child(backing)
-	var inset := 8.0
-	var face_tex := HeroCardArt.face_texture(art, hero)
-	if face_tex != null:
-		var pic := TextureRect.new()
-		pic.name = "RevealFaceArt"
-		pic.texture = face_tex
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pic.position = Vector2(inset, inset)
-		pic.size = size - Vector2(inset, inset) * 2.0
-		holder.add_child(pic)
-	var frame := HeroCardArt.frame_texture()
-	if frame != null:
-		var frame_rect := TextureRect.new()
-		frame_rect.texture = frame
-		frame_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		frame_rect.stretch_mode = TextureRect.STRETCH_SCALE
-		frame_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		frame_rect.size = size
-		holder.add_child(frame_rect)
-	return holder
+# The face is the Collection's own card composition (themed background -> hero by its ink box -> frame),
+# built by the same function, so the two screens cannot drift apart. The gold glow stays behind it.
+func _make_face(size: Vector2, _art: String, _hero: String) -> Control:
+	var visual := CollectionScreen.make_card_visual(card, size, false, "standard")
+	visual.name = "RevealFace"
+	return visual
 
 func _make_sparks(centre: Vector2) -> CPUParticles2D:
 	if CardImpactFx.no_particles:
