@@ -17,7 +17,7 @@ O relatório testou builds de 05/12: a demo de PC tinha 188 MB e o APK 110 MB. D
 |---|---|
 | D1 | **Memória:** os heróis continuam **lossless**, porque a qualidade dos personagens é prioridade. O resto é comprimido (ETC2/ASTC/VRAM): fundos de cena e de carta, atlas de ambiente, kit de UI e mapa. |
 | D2 | **Termos em inglês:** **traduzir** para PT, com o EN mantido no idioma inglês. Glossário PT em §5. |
-| D3 | **Escopo da "demo":** sem decisão ainda; até lá o padrão é manter as **15 fases e o Endless liberados**. Ver §7, pendência P-1. |
+| D3 | **Escopo da "demo": opção (a).** O build de PC continua com as **15 fases e o Endless liberados**; só deixa de se chamar "demo" (W3.9). |
 | D4 | **Onda 4** (tutorial, combos e tela de resultado) **entra neste ciclo**. |
 | D5 | O restante segue a recomendação do orquestrador, descrita neste documento. |
 
@@ -83,6 +83,7 @@ Cada item tem: **status**, **critério de aceite** e **papel dono** (ver §6).
 | W3.5 | **Save versionado**: campo `version`, migração e backup/rollback quando o save corromper. | VÁLIDO | Save corrompido restaura o backup em vez de zerar o progresso | Build & Performance |
 | W3.6 | **Fallback do gerador de tabuleiro**: tabuleiro determinístico e mensagem amigável quando as N tentativas falharem. | VÁLIDO | Nunca aparece erro cru ao jogador | Gameplay & Tutorial |
 | W3.7 | **"Sair" oculto no mobile.** | VÁLIDO | Android/iOS sem o botão Sair. No PC ele continua | UI & Localização |
+| W3.9 | **Tirar "demo" do build de PC** (D3): nome do executável, `product_name`/descrição do preset Windows ("Cartitas Infinity demo") e saída do `tools/export_demo.sh`, mantendo os atalhos de simulação. O conteúdo continua completo. | VÁLIDO | Executável e metadados sem "demo". O script continua funcionando, inclusive os `.cmd` | Build & Performance |
 | W3.8 | **Avaliar armeabi-v7a** (32 bits): custo em APK × alcance. | A avaliar | Recomendação escrita. Só implementa se o usuário aprovar | Build & Performance |
 
 ### Onda 4 — Profundidade (D4)
@@ -135,11 +136,7 @@ Ordem sugerida: Onda 0 → Onda 1 (com a Onda 3 em paralelo, porque são arquivo
 
 ## 7. Pendências de decisão
 
-- **P-1 (D3) — escopo da "demo".** O arquivo do PC se chama *demo*, mas tem as 15 fases e o Endless liberados. As opções são:
-  - **(a)** manter tudo liberado e só trocar o nome do arquivo para não dizer "demo";
-  - **(b)** limitar a demo (ex.: fases 1–5) com uma tela de fim tipo "continua na versão completa".
-
-  Enquanto o usuário não decidir, vale **(a) sem renomear**: nada muda.
+- **P-1 (D3) — escopo da "demo": RESOLVIDO em 08/12/2026, opção (a).** Tudo continua liberado; o build só deixa de se chamar "demo" (W3.9).
 - **P-2 — arte de balão de fala.** O balão "Junte 3 na Zona de Limpeza!" e os balões do mascote ainda são desenhados por código. Falta arte (balão com rabicho, esticável na horizontal). Se a arte chegar, entra na Onda 2.
 
 ## 8. Rastreabilidade com o relatório
