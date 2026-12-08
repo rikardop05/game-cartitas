@@ -9,6 +9,8 @@ extends Control
 # Pure UI: it emits signals and the owner decides what they do (marking the card seen,
 # closing, opening the Collection).
 
+const KeyFocus := preload("res://scripts/ui/key_focus.gd")
+
 signal revealed(card_id: String)
 signal continued
 signal collection_requested(card_id: String)
@@ -477,7 +479,43 @@ func _finish() -> void:
 	finished = true
 	for b in _buttons:
 		b.mouse_filter = Control.MOUSE_FILTER_STOP
+		KeyFocus.make_focusable(b)
+	KeyFocus.chain(_buttons)
 	revealed.emit(str(card.get("id", "")))
+
+# Keyboard / gamepad (W1.4): Enter or Esc first skips the animation; then Enter (nothing focused) is
+# Continue, Esc is always Continue, and the arrows/Tab focus the plates. A focused plate takes Enter itself.
+# Read in _input (before the GUI): with nothing focused the Viewport would answer Tab by focusing some
+# Control behind the reveal.
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or event is InputEventMouse:
+		return
+	var viewport := get_viewport()
+	var accept := event.is_action_pressed("ui_accept")
+	var cancel := event.is_action_pressed("ui_cancel")
+	if not finished:
+		if accept or cancel or KeyFocus.is_nav(event):
+			skip()
+			viewport.set_input_as_handled()
+		return
+	var focused := viewport.gui_get_focus_owner()
+	var on_plate := focused is Button and _buttons.has(focused)
+	if cancel or (accept and not on_plate):
+		viewport.set_input_as_handled()
+		if not _buttons.is_empty() and is_instance_valid(_buttons[0]):
+			_buttons[0].pressed.emit()
+	elif KeyFocus.is_nav(event) and not on_plate and not _buttons.is_empty():
+		viewport.set_input_as_handled()
+		_buttons[0].grab_focus()
+
+# Android back (W1.2), the same as Esc: skips the animation, then continues.
+func handle_back() -> void:
+	if not is_visible_in_tree():
+		return
+	if not finished:
+		skip()
+	elif not _buttons.is_empty() and is_instance_valid(_buttons[0]):
+		_buttons[0].pressed.emit()
 
 func _on_gui_input(event: InputEvent) -> void:
 	if finished:

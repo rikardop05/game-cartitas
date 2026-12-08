@@ -40,10 +40,15 @@ const END_SNAP := 0.02
 # Looked up at call time: naming the `Game` autoload here would stop this script compiling in
 # the headless test runner (autoloads are not registered while it loads suites).
 var _game
+# W2.1: "" drives the General level (Game.volume); "music" / "sfx" / "ambient" drive that category
+# (Game.bus_volume). `with_mute` false leaves the mute glyph out (the Sound page has its own Mute
+# plate), so every track there has the same width and sits centred.
+var _category := ""
 
-func _init(height: int = 42) -> void:
+func _init(height: int = 42, category: String = "", with_mute: bool = true) -> void:
 	_game = (Engine.get_main_loop() as SceneTree).root.get_node("Game")
-	name = "VolumeRow"
+	_category = category
+	name = "VolumeRow" if category.is_empty() else "VolumeRow_" + category
 	custom_minimum_size = Vector2(280, height)
 	tooltip_text = Localizer.t("sound_label")
 	var style := UiHelpers.kit_stylebox("panel_reserve", 6, 8)
@@ -61,6 +66,8 @@ func _init(height: int = 42) -> void:
 	box.add_child(minus)
 	box.add_child(_make_slider())
 	box.add_child(plus)
+	if not with_mute or not _category.is_empty():
+		return
 	var spacer := Control.new()  # undoes the negative separation between the plus and the glyph (+4 px)
 	spacer.custom_minimum_size = Vector2(END_OVERLAP * 2.0 + 4.0, 0)
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,6 +75,19 @@ func _init(height: int = 42) -> void:
 	var mute := _make_kit_icon_button("SoundButton", _sound_icon_name(), _on_toggle_sound)
 	mute.tooltip_text = Localizer.t("sound_label")
 	box.add_child(mute)
+
+func category() -> String:
+	return _category
+
+# The level this row shows: General (with its mute) or one category.
+func _value() -> float:
+	return float(_game.volume()) if _category.is_empty() else float(_game.bus_volume(_category))
+
+func _set_value(value: float, persist: bool) -> void:
+	if _category.is_empty():
+		_game.set_volume(value, persist)
+	else:
+		_game.set_bus_volume(_category, value, persist)
 
 func _sound_icon_name() -> String:
 	return "icon_sound_on" if _game.sound_enabled() else "icon_sound_off"
@@ -93,7 +113,7 @@ func _make_step_button(node_name: String, art: String, target: float) -> Texture
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.tooltip_text = Localizer.t("sound_label")
 	btn.pressed.connect(func():
-		_game.set_volume(target, true)
+		_set_value(target, true)
 		_sync())
 	btn.button_down.connect(func(): btn.modulate = Color(0.8, 0.8, 0.8))
 	btn.button_up.connect(func(): btn.modulate = Color.WHITE)
@@ -164,7 +184,7 @@ func _make_slider() -> Control:
 	handle.size = Vector2(HANDLE_BOX_SIZE, HANDLE_BOX_SIZE)
 	handle.scale = Vector2(HANDLE_SCALE, HANDLE_SCALE)
 	handle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	handle.position = Vector2(_handle_x(_game.volume()), 0)
+	handle.position = Vector2(_handle_x(_value()), 0)
 	slider.add_child(handle)
 	slider.gui_input.connect(_on_slider_input)
 	return slider
@@ -210,7 +230,7 @@ func _on_slider_input(event: InputEvent) -> void:
 	var value := value_for_x(event.position.x)
 	# Save only when the finger lifts; while dragging just move the handle and the glyph.
 	var released: bool = press and not event.pressed
-	_game.set_volume(value, released)
+	_set_value(value, released)
 	_sync()
 
 func _on_toggle_sound() -> void:
@@ -221,7 +241,7 @@ func _on_toggle_sound() -> void:
 func _sync() -> void:
 	var handle := find_child("Handle", true, false) as Control
 	if handle != null:
-		handle.position.x = _handle_x(_game.volume())
+		handle.position.x = _handle_x(_value())
 	var mute := find_child("SoundButton", true, false) as TextureButton
 	if mute != null:
 		mute.texture_normal = _sound_texture()

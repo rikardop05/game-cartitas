@@ -103,7 +103,9 @@ func test_small_boards_use_bigger_cards_without_hurting_the_late_levels() -> voi
 	# Rendered card (generation metric) per Level, the values before the larger cap.
 	LevelLoader.deterministic = true
 	# L12/L15: 33.0 / 29.7 px = the unfilled derivation in the final (taller Clearing Zone) portrait frame 316x305.
-	var expected_portrait := {1: 60.0, 2: 60.0, 4: 60.0, 9: 37.0, 12: 33.0, 15: 29.7}
+	# L2/L4: 59.2 px since the W2.4 footer (the deck row now rests on the closed Reserve drawer, which rises by
+	# its transparent top so the card count stays whole on screen); under 1.5 % of card, deliberate.
+	var expected_portrait := {1: 60.0, 2: 59.2, 4: 59.2, 9: 37.0, 12: 33.0, 15: 29.7}
 	for level in expected_portrait:
 		var m: Dictionary = LevelLoader.load_level(str(level), portrait.size, 1)["generation_metrics"]
 		Assert.is_true(float(m["envelope_card_px"]) >= float(expected_portrait[level]) - 0.5, "L%d portrait card %.1fpx did not shrink" % [level, float(m["envelope_card_px"])])

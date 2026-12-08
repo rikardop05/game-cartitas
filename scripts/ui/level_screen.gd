@@ -1,5 +1,7 @@
 extends Control
 
+const KeyFocus := preload("res://scripts/ui/key_focus.gd")
+const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const CARD_DISPLAY_SIZE := Card.DISPLAY_SIZE
 const RESERVE_MIN_CARD_PX := 18.0
 const TEXT_PRIMARY := Color("#fff1d2")
@@ -47,6 +49,15 @@ const RESERVE_PORTRAIT_ART := "res://assets/ui/kit/v2/reserve_portrait_1829x741.
 ## Cards live inside the Reserve's body, ~12% in from its border (portrait: fractions of the whole drawer box).
 const RESERVE_PORTRAIT_INNER := Rect2(0.09, 0.18, 0.82, 0.64)
 const RESERVE_LANDSCAPE_INNER_Y := 0.12
+## W2.4: an empty Clearing Zone slot is the Collection's open gold card frame (corners kept, sides
+## stretched to the square slot), dimmed so it reads as a socket under the cards, not as a card.
+const ZONE_SLOT_FRAME_ART := "res://assets/ui/collection/generated/card_frame_standard_open.png"
+const ZONE_SLOT_FRAME_MARGINS := Rect2(0.14, 0.09, 0.14, 0.09)
+const ZONE_SLOT_TINT := Color(1.0, 0.92, 0.78, 0.55)
+## Landscape bar: the wood between the rims' carved diamonds is ~52% of the bar height (art rows 56..150 of
+## the 16..190 painted ones); the socket keeps inside it, a little narrower than the card.
+const ZONE_SLOT_LANDSCAPE_BAND := 0.5
+const ZONE_SLOT_LANDSCAPE_INSET := 3.0
 const POWERS_BOARD_ART := "res://assets/ui/kit/panel_powers_board.png"
 const POWERS_BOARD_MARGINS := Rect2(0.09, 0.05, 0.09, 0.05)
 # The square wooden plate is the table under each Support Deck's pile.
@@ -87,6 +98,7 @@ const PORTRAIT_HEADER_ICON_INSET := 11.0
 const V2_ZONE_BAR_ART := V2_KIT_DIR + "bar_zone.png"
 const V2_DECK_TABLE_ART := V2_KIT_DIR + "card_available_frame.png"
 const V2_GEAR_ART := V2_KIT_DIR + "Config_Icon.png"
+const PAUSE_ICON_ART := "res://assets/ui/hud/icon_pause.png"
 const V2_HELP_ART := V2_KIT_DIR + "interrog.png"
 const V2_SETTINGS_TITLE_ART := {"pt": "config_2.png", "en": "Configu.png"}
 const V2_OPTIONS_PANEL_ART := V2_KIT_DIR + "panel_options.png"
@@ -248,7 +260,7 @@ const JUICE_INNER_FEATHER := 0.025    # soft edge, UV units
 
 static var _dim_shader: Shader
 static var _dim_materials := {}
-static var _back_arrow_cache: Texture2D
+var _back_arrow_cache: Texture2D  # per screen: freed with the Level, not kept on the menu
 # Visible (alpha bbox) rect of each painted FX inside its texture, in texture px.
 static var _fx_optical_cache := {}
 var _layout: Dictionary = {}
@@ -318,11 +330,18 @@ var level_label: Label
 var _sound_icon: TextureRect
 var _mascot_area: Control
 var _instruction_bubble: PanelContainer
+# The guided first run (W4.1, Level data mode "tutorial"): veil, pointer and its own speech plate.
+# Kept across layout rebuilds (it holds the step), null on every other board.
+var _tutorial: TutorialDirector = null
 var _is_landscape := true
 var _ended := false
 var _help_shown := false
 # The in-game settings overlay is open (the clock is paused; a rebuild re-creates the overlay).
 var _settings_open := false
+# W2.1: the gear panel shows its Sound page (volume per category) instead of the main rows.
+var _settings_sound_page := false
+# W2.10 (PC only): the gear panel shows its Display page.
+var _settings_display_page := false
 var _level_id: String = ""
 var _card_size: float = 48.0
 var _zone_card_boost := 0.0
@@ -401,6 +420,8 @@ func _ready() -> void:
 	var level: Dictionary
 	if _endless != null:
 		level = _endless.build_round_level(board_size, orientation_hint)
+	elif Game.tutorial_active:
+		level = TutorialDirector.load_board(board_size, orientation_hint)
 	else:
 		level = LevelLoader.load_level(_level_id, board_size, orientation_hint)
 	if level.has("error"):
@@ -413,10 +434,18 @@ func _ready() -> void:
 	_card_size = float(level.get("card_size", Card.DISPLAY_SIZE.x))
 	_fits_landscape = bool(level.get("generation_metrics", {}).get("fits_landscape", true))
 	controller = GameController.new()
-	# Endless rounds draw on the run's own power stock, never the persistent Inventory.
-	controller.start_level(level, _endless.power_stock if _endless != null else Game.progress.inventory)
+	# Endless rounds draw on the run's own power stock, never the persistent Inventory. The tutorial
+	# board brings its own stock too (a free Undo), so the campaign Inventory never changes there.
+	var stock: Dictionary = Game.progress.inventory
+	if _endless != null:
+		stock = _endless.power_stock
+	elif str(level.get("mode", "")) == "tutorial":
+		stock = (level.get("power_stock", {}) as Dictionary).duplicate()
+	controller.start_level(level, stock)
 	_prewarm_level_shadows()
 	render()
+	if str(level.get("mode", "")) == "tutorial":
+		_setup_tutorial(level)
 	if prewarm_only:
 		prewarm_complete = true
 		return
@@ -452,34 +481,72 @@ func finish_prewarm() -> void:
 # crossfades over it. release() only mutes it if no scene has claimed the audio since.
 func _exit_tree() -> void:
 	Game.unlock_orientation_when_idle()
+	_set_pause_duck(false)
 	var audio := Audio
 	if audio != null:
 		audio.release(self)
 
 func _notification(what: int) -> void:
 	match what:
-		# Closing the app (or the Android back gesture) mid-run still counts: record
-		# the best score. Pausing (APPLICATION_PAUSED) only stops the clock below.
-		NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Closing the window mid-run still counts: record the best score.
+		NOTIFICATION_WM_CLOSE_REQUEST:
 			if _endless != null and not _endless.is_over:
 				_finish_endless_run()
+			return
+		# W1.2: the Android back is the same "back" as Esc / B (quit_on_go_back is off).
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			_on_go_back()
 			return
 	if controller == null:
 		return
 	match what:
+		# W1.3: going to the background (or losing the window focus on PC) opens the pause; coming
+		# back does not resume by itself, the player picks Continue.
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
-			controller.pause()
-		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_RESUMED:
-			# Phase R: never start the clock before the deal is over — regaining focus while the
-			# level is still being dealt must not charge that time to the player.
-			if not _help_shown and not _settings_open and deal_complete:
-				controller.resume()
+			if what == NOTIFICATION_APPLICATION_PAUSED:
+				_checkpoint_endless_best()
+			# The OS notification travels down the tree while this node is still "setting up its
+			# children": add_child() fails there (Note9 crash, SIGSEGV on the way back). The clock
+			# stops now; the overlay is built on the next idle frame.
+			if deal_complete and _can_pause():
+				controller.pause()
+			_auto_pause.call_deferred()
+			_left_in_background = true
+		# Note9 (W1.3): the pause opened while the app was in the background was not on screen when the
+		# player came back, and the frame stayed frozen until the first touch. On the way back make sure
+		# the pause is open (retry it if it could not open then) and that the overlay is really drawn.
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			if _left_in_background:
+				_left_in_background = false
+				_restore_pause_after_background.call_deferred()
 
-func _process(_delta: float) -> void:
+# True between going to the background (or losing focus) and coming back.
+var _left_in_background := false
+
+func _restore_pause_after_background() -> void:
+	if controller == null or not is_inside_tree():
+		return
+	_auto_pause()
+	if _pause_open:
+		var overlay := get_node_or_null("PauseOverlay")
+		if overlay == null:
+			_build_pause_overlay()
+	# Two redraws: the surface Android gives back after a pause starts empty, and nothing else
+	# asks the engine to paint until the first touch.
+	for i in 2:
+		queue_redraw()
+		RenderingServer.force_draw(false)
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+
+func _process(delta: float) -> void:
 	if controller == null:
 		return
 	_update_gyro_card_material()
 	if controller.status == GameController.Status.PLAYING:
+		_play_clock += delta
+		_hint_tick()
 		controller.check_timeout()
 		var shown_second := floori(controller.time_remaining()) if controller.time_limit > 0.0 else floori(controller.timer.elapsed_seconds())
 		if shown_second != _timer_display_second and timer_label != null:
@@ -487,6 +554,7 @@ func _process(_delta: float) -> void:
 			_timer_display_second = shown_second
 		_timer_warning(controller.time_remaining())
 	_update_live_stars()
+	_update_rim_hints()
 	if controller.status != GameController.Status.PLAYING and not _ended:
 		_check_end()
 
@@ -518,6 +586,8 @@ func _on_resized() -> void:
 	if not is_inside_tree() or controller == null:
 		return
 	render()
+	if _tutorial != null:
+		_tutorial.relayout()
 	# A rebuild in the middle of the deal drops the deal tweens (their nodes are gone). The board
 	# is already at its final geometry, so close the deal — otherwise the held clock (Phase R)
 	# would never start.
@@ -526,10 +596,13 @@ func _on_resized() -> void:
 
 func _build_ui() -> void:
 	_is_landscape = _viewport_is_landscape()
-	_layout = LevelLayout.compute(get_viewport_rect().size)
+	# W2.5: the layout lives inside the safe area (camera cutout / notch); the background stays full-bleed.
+	_safe_insets = SafeArea.insets(get_viewport())
+	_layout = LevelLayout.compute(SafeArea.rect(get_viewport()).size)
 	_prewarm_layout_frames()
-	# The rebuild frees the help overlay too, so undo the pause it applied.
-	if _help_shown and controller != null:
+	# The rebuild frees the help overlay too, so undo the pause it applied (unless the pause menu
+	# or the settings still hold the clock).
+	if _help_shown and controller != null and not _pause_open and not _settings_open:
 		controller.resume()
 	_help_shown = false
 	power_buttons.clear()
@@ -559,6 +632,8 @@ func _build_ui() -> void:
 	_star_overlay_index = -1
 	_star_burn_state = -1
 	for child in get_children():
+		if child == _tutorial:
+			continue
 		remove_child(child)
 		child.queue_free()
 	# Any node held across rebuilds is gone now.
@@ -573,6 +648,10 @@ func _build_ui() -> void:
 	layout.name = "Layout"
 	layout.z_index = 0
 	layout.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layout.offset_left = _safe_insets.position.x
+	layout.offset_top = _safe_insets.position.y
+	layout.offset_right = -_safe_insets.size.x
+	layout.offset_bottom = -_safe_insets.size.y
 	layout.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layout)
 	_shake = ScreenShake.attach(self, layout)
@@ -596,6 +675,11 @@ func _build_ui() -> void:
 	# top of the new screen and the clock stays paused underneath.
 	if _settings_open:
 		_build_settings_overlay()
+	# The pause menu survives too (hidden while Options are on top of it).
+	if _pause_open:
+		_build_pause_overlay()
+	if _tutorial != null:
+		_tutorial_hud()
 
 func _prewarm_layout_frames() -> void:
 	# Decode, crop and bake every layout-dependent painted panel before the first game render.
@@ -642,7 +726,7 @@ func _attach_ambient(background: Node) -> void:
 	var layer := AmbientLayer.attach(self, path, background)
 	if layer != null:
 		layer.pause_source = func() -> bool:
-			return _settings_open or _help_shown \
+			return _pause_open or _settings_open or _help_shown \
 				or (controller != null and controller.status == GameController.Status.PAUSED)
 
 # The big hero lives inside BoardFrame so the layer order is frame < hero < cards.
@@ -680,9 +764,9 @@ func _place_mascot() -> void:
 		# alpha-bound normalisation across all moods.
 		var hero_rect: Rect2 = _layout.get("hero_rect", LevelLayout.LANDSCAPE_HERO_RECT)
 		mascot.size = hero_rect.size
-		mascot.global_position = hero_rect.position + get_global_rect().position
+		mascot.global_position = hero_rect.position + _layout_origin()
 		# The hero fills the left column: the bubble floats over the empty Clearing Zone bar instead.
-		mascot.free_bounds = _rect("instruction_area")
+		mascot.free_bounds = _global_layout_rect("instruction_area")
 		mascot.side_bubble_bounds = Rect2()
 	else:
 		# Portrait: the hero stands on the left edge (partly off-screen), in front of the board
@@ -691,10 +775,23 @@ func _place_mascot() -> void:
 		var hero := _portrait_hero_rect()
 		var scale_to_fit := minf(hero.size.x / Mascot.BASE_SIZE.x, hero.size.y / Mascot.BASE_SIZE.y)
 		mascot.size = Mascot.BASE_SIZE * scale_to_fit
-		mascot.global_position = Vector2(hero.position.x, hero.end.y - mascot.size.y) + get_global_rect().position
+		mascot.global_position = Vector2(hero.position.x, hero.end.y - mascot.size.y) + _layout_origin()
 		mascot.side_bubble_bounds = Rect2()
-		mascot.free_bounds = _rect("instruction_area")
+		mascot.free_bounds = _global_layout_rect("instruction_area")
 	mascot.visible = not _ended
+
+# W2.5: LevelLayout rects are local to the Layout node, which sits inside the safe area.
+var _safe_insets := Rect2()
+
+func _layout_origin() -> Vector2:
+	var layout := get_node_or_null("Layout") as Control
+	if layout != null:
+		return layout.get_global_rect().position
+	return get_global_rect().position + _safe_insets.position
+
+func _global_layout_rect(rect_name: String) -> Rect2:
+	var r := _rect(rect_name)
+	return Rect2(r.position + _layout_origin(), r.size)
 
 # Portrait hero box (may extend off the left edge); empty in landscape or without the mascot.
 func _portrait_hero_rect() -> Rect2:
@@ -703,14 +800,20 @@ func _portrait_hero_rect() -> Rect2:
 	return _layout.get("hero_rect", Rect2())
 
 func _say(event: String, context: Dictionary = {}) -> void:
-	if mascot != null and not _ended:
+	# During the tutorial its own bubble does the talking: no reaction lines over it.
+	if mascot != null and not _ended and _tutorial == null:
 		mascot.say(event, context)
 
 # The how-to-play line shown at the start of a Level or Round: Ace says it in its bubble;
 # with the mascot turned off a standalone bubble in the same free area shows it instead.
 # Both go away by themselves after INSTRUCTION_SECONDS, so the board is never covered.
+# On the tutorial board the director starts its first step here instead.
 func _say_instruction() -> void:
-	if _ended or _settings_open:
+	if _tutorial != null:
+		if not _ended:
+			_tutorial.start()
+		return
+	if _ended or _settings_open or _pause_open:
 		return
 	var text := Localizer.t("instruction")
 	if mascot != null:
@@ -721,7 +824,7 @@ func _say_instruction() -> void:
 func _show_instruction_bubble(text: String) -> void:
 	if _ended:
 		return
-	var area: Rect2 = _rect("instruction_area")
+	var area: Rect2 = _global_layout_rect("instruction_area")
 	if area.size.x <= 0.0 or area.size.y <= 0.0:
 		return
 	if _instruction_bubble != null and is_instance_valid(_instruction_bubble):
@@ -811,7 +914,7 @@ func _make_drop_shadow(texture: Texture2D, rect: Rect2, softness: float = 1.8, s
 
 # The painted gold back arrow, cropped to its visible pixels (alpha > 24; the 1254x1254 PNG
 # has a faint halo almost to its edges) so it fills the button like the other HUD icons.
-static func _back_arrow_texture() -> Texture2D:
+func _back_arrow_texture() -> Texture2D:
 	if _back_arrow_cache == null:
 		var source := UiHelpers.hires_texture(BACK_ARROW_ART)
 		if source == null:
@@ -958,12 +1061,13 @@ func _build_hud(parent: Control) -> void:
 		help.pressed.connect(_on_help)
 		hud.add_child(help)
 
-	# The gear opens the in-game settings; it has the sound toggle's footprint and style.
-	var gear_texture := UiHelpers.hires_texture(V2_GEAR_ART)
-	var gear := _make_icon_button("SettingsButton", gear_texture, _rect("gear"), true, header_inset if header_inset > 0.0 else 3.0)
-	gear.tooltip_text = Localizer.t("settings")
-	gear.pressed.connect(_on_settings)
-	hud.add_child(gear)
+	# W1.1: the pause button takes the gear's slot (same octagonal frame); Settings are the Options
+	# row inside the pause menu.
+	var pause_texture := UiHelpers.hires_texture(PAUSE_ICON_ART)
+	var pause_button := _make_icon_button("PauseButton", pause_texture, _rect("gear"), true, header_inset if header_inset > 0.0 else 3.0)
+	pause_button.tooltip_text = Localizer.t("pause")
+	pause_button.pressed.connect(_on_back)
+	hud.add_child(pause_button)
 
 	_sound_icon = null
 	var sound := _make_icon_button("SoundButton", _sound_texture(), _rect("sound"), true, header_inset if header_inset > 0.0 else 2.0)
@@ -1071,6 +1175,148 @@ func _build_hud_pills(hud: Control) -> void:
 	else:
 		score_label = null
 		_build_stars_plaque(hud)
+	_build_rim_hints(hud)
+
+# W2.7: two quiet lines on the Board frame's top rim, either side of the stars plaque (score plate in
+# Endless). Left: how long the current star count still holds ("3★ por mais 47 s"; campaign only, gone at
+# 1 star). Right: the Level's progress, cards still to clear and free Clearing Zone slots, as pack icons
+# with numbers (the card, and the same socket the Zone draws for a free slot).
+const RIM_HINT_FONT := 9
+const RIM_HINT_MIN_FONT := 7
+const RIM_HINT_CORNER_GAP := 4.0  # clear of the frame art's corner block (its leaves) by at least this
+const RIM_HINT_PLAQUE_GAP := 4.0
+const RIM_HINT_STAR_ICON := 11.0
+const RIM_HINT_STAR_ART := "res://assets/ui/map/star.png"
+var _star_hint: HBoxContainer
+var _star_hint_count: Label
+var _star_hint_time: Label
+var _progress_hint: HBoxContainer
+var _progress_cards: Label
+var _rim_hint_signature := ""
+
+func _rim_band() -> Rect2:
+	var board := _rect("board_frame")
+	return Rect2(board.position.x, board.position.y, board.size.x, LevelLayout.LANDSCAPE_FRAME_HOLE.y)
+
+func _build_rim_hints(hud: Control) -> void:
+	_rim_hint_signature = ""
+	_star_hint = null
+	_progress_hint = null
+	var band := _rim_band()
+	var plaque := _rect("score_pill") if _endless != null else _rect("plaque")
+	if not band.has_area() or not plaque.has_area():
+		return
+	# The corner block of the frame art (BoardFrameArt draws it at SCALE, shrunk when the frame is small).
+	var board_size := _rect("board_frame").size
+	var min_size := BoardFrameArt.minimum_size()
+	var corner := BoardFrameArt.CORNER * BoardFrameArt.SCALE * minf(1.0, minf(board_size.x / min_size.x, board_size.y / min_size.y)) + RIM_HINT_CORNER_GAP
+	var left := Rect2(band.position.x + corner, band.position.y,
+		maxf(0.0, plaque.position.x - RIM_HINT_PLAQUE_GAP - band.position.x - corner), band.size.y)
+	var right_x := plaque.end.x + RIM_HINT_PLAQUE_GAP
+	var right := Rect2(right_x, band.position.y, maxf(0.0, band.end.x - corner - right_x), band.size.y)
+	if _endless == null and left.size.x > 0.0:
+		_star_hint = _rim_box("StarTimeHint", left, BoxContainer.ALIGNMENT_END)
+		_star_hint_count = _rim_label("StarTimeCount")
+		_star_hint.add_child(_star_hint_count)
+		_star_hint.add_child(_rim_icon("StarTimeIcon", RIM_HINT_STAR_ART, Vector2(RIM_HINT_STAR_ICON, RIM_HINT_STAR_ICON)))
+		_star_hint_time = _rim_label("StarTimeText")
+		_star_hint.add_child(_star_hint_time)
+		hud.add_child(_star_hint)
+	if right.size.x > 0.0:
+		_progress_hint = _rim_box("LevelProgressHint", right, BoxContainer.ALIGNMENT_BEGIN)
+		_progress_cards = _rim_label("LevelProgressText")  # words, not icons: unreadable at rim size
+		_progress_hint.add_child(_progress_cards)
+		hud.add_child(_progress_hint)
+	_update_rim_hints()
+
+func _rim_box(node_name: String, rect: Rect2, alignment: BoxContainer.AlignmentMode) -> HBoxContainer:
+	var box := HBoxContainer.new()
+	box.name = node_name
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = alignment
+	box.add_theme_constant_override("separation", 2)
+	box.clip_contents = true
+	_place(box, rect)
+	return box
+
+func _rim_label(node_name: String) -> Label:
+	var label := Label.new()
+	label.name = node_name
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", RIM_HINT_FONT)
+	label.add_theme_color_override("font_color", TEXT_PRIMARY)
+	label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.95))
+	label.add_theme_constant_override("outline_size", 3)
+	return label
+
+func _rim_icon(node_name: String, path: String, icon_size: Vector2) -> TextureRect:
+	var icon := _make_art(node_name, UiHelpers.hires_texture(path), Rect2(Vector2.ZERO, icon_size), true)
+	icon.custom_minimum_size = icon_size
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if path == ZONE_SLOT_FRAME_ART:
+		icon.modulate = Color(ZONE_SLOT_TINT.r, ZONE_SLOT_TINT.g, ZONE_SLOT_TINT.b, 1.0)
+	return icon
+
+# "47 s" under a minute, "1:05" from there.
+static func _rim_time_text(seconds: int) -> String:
+	seconds = maxi(0, seconds)
+	return "%d s" % seconds if seconds < 60 else "%d:%02d" % [seconds / 60, seconds % 60]
+
+# Whole seconds the current star count still holds (the stars count whole clock seconds, so a star
+# goes when the clock passes its threshold), or -1 when there is nothing left to lose.
+func _star_seconds_left(stars: int) -> int:
+	var key := "three_stars" if stars == 3 else ("two_stars" if stars == 2 else "")
+	if key.is_empty() or not controller.time_thresholds.has(key):
+		return -1
+	return int(floorf(float(controller.time_thresholds[key]))) - floori(controller.timer.elapsed_seconds())
+
+func _cards_left() -> int:
+	return controller.board.remaining_count() + controller.deck_a.remaining_count() + controller.deck_b.remaining_count() \
+		+ controller.zone.size() + controller.reserve.size()
+
+func _update_rim_hints() -> void:
+	if controller == null:
+		return
+	var playing := controller.status == GameController.Status.PLAYING or controller.status == GameController.Status.PAUSED
+	var stars := controller.calculate_stars(controller.timer.elapsed_seconds())
+	var left := _star_seconds_left(stars) if playing else -1
+	var cards := _cards_left()
+	var free := maxi(0, controller.clearing_capacity - controller.zone.size())
+	var signature := "%s|%d|%d|%d|%d|%s|%s" % [str(playing), stars, left, cards, free, Localizer.current, str(_tutorial != null)]
+	if signature == _rim_hint_signature:
+		return
+	_rim_hint_signature = signature
+	if _star_hint != null and is_instance_valid(_star_hint):
+		_star_hint.visible = left >= 0 and _tutorial == null  # the tutorial has no stars (W4.1)
+		if left >= 0:
+			_star_hint_count.text = str(stars)
+			_star_hint_time.text = Localizer.t("hud_star_time") % _rim_time_text(left)
+			_fit_rim_box(_star_hint, [_star_hint_count, _star_hint_time])
+	if _progress_hint != null and is_instance_valid(_progress_hint):
+		_progress_hint.visible = _tutorial == null  # hidden with the stars in the tutorial (W4.1)
+		_progress_cards.text = Localizer.t("hud_progress_one" if free == 1 else "hud_progress") % [cards, free]
+		_fit_rim_box(_progress_hint, [_progress_cards])
+
+# Shrinks the box's labels (down to RIM_HINT_MIN_FONT) until the row fits its rim segment.
+func _fit_rim_box(box: HBoxContainer, _labels: Array) -> void:
+	for font_size in range(RIM_HINT_FONT, RIM_HINT_MIN_FONT - 1, -1):
+		var width := 0.0
+		var count := 0
+		for child in box.get_children():
+			var control := child as Control
+			if control == null or not control.visible:
+				continue
+			count += 1
+			if control is Label:
+				var label := control as Label
+				label.add_theme_font_size_override("font_size", font_size)
+				width += label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			else:
+				width += control.custom_minimum_size.x
+		width += float(box.get_theme_constant("separation")) * maxf(0.0, count - 1)
+		if width <= box.size.x:
+			return
 
 func _make_flat_button_compact(button: Button) -> void:
 	var empty := StyleBoxEmpty.new()
@@ -1206,9 +1452,15 @@ func _raise_reserve_drawer(parent: Control) -> void:
 func _reserve_collapsible() -> bool:
 	return not _is_landscape and _rect("reserve_tab").has_area()
 
-# Collapsed, the painted box rests with only its top RESERVE_PEEK px on screen.
+# Collapsed, the painted box rests with only its top RESERVE_PEEK px of painted rim on screen (the
+# layout lifts it by the art's transparent top, W2.4).
 func _reserve_closed_y() -> float:
-	return _rect("reserve_tab").position.y
+	var closed := _rect("reserve_closed")
+	return closed.position.y if closed.has_area() else _rect("reserve_tab").position.y
+
+# Where the grab strip starts inside the box: the top of the painted rim.
+func _reserve_tab_top() -> float:
+	return _rect("reserve").size.y * LevelLayout.RESERVE_ART_TOP_GAP if _rect("reserve_closed").has_area() else 0.0
 
 func _reserve_open_y() -> float:
 	return _rect("reserve").position.y
@@ -1216,22 +1468,16 @@ func _reserve_open_y() -> float:
 # The grab strip on the top edge of the Reserve box (carries the card count). Collapsed it is the
 # whole visible peek; open it shrinks to the carved rim so the cards below stay tappable.
 func _build_reserve_tab(panel: Control) -> void:
-	var tab_rect := Rect2(Vector2.ZERO, Vector2(_rect("reserve_tab").size.x, LevelLayout.RESERVE_PEEK))
+	var tab_rect := Rect2(Vector2(0.0, _reserve_tab_top()), Vector2(_rect("reserve_tab").size.x, LevelLayout.RESERVE_PEEK))
 	_reserve_tab = Control.new()
 	_reserve_tab.name = "ReserveTab"
 	_reserve_tab.mouse_filter = Control.MOUSE_FILTER_STOP
 	_place(_reserve_tab, tab_rect)
 	_reserve_tab.gui_input.connect(_on_reserve_tab_input)
-	var glyph := Panel.new()
-	glyph.name = "ReserveTabGlyph"
-	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var glyph_style := StyleBoxFlat.new()
-	glyph_style.bg_color = Color("#f1e3b8")
-	glyph_style.border_color = Color("#d9a441")
-	glyph_style.set_border_width_all(1)
-	glyph_style.set_corner_radius_all(2)
-	glyph.add_theme_stylebox_override("panel", glyph_style)
-	_place(glyph, Rect2(tab_rect.size.x * 0.5 - 20.0, 9.0, 9.0, 12.0))
+	# Glyph and count sit right of the rim's central gold gem (about 20 px wide), centred on the strip.
+	# The glyph is the Collection pack's card (gold border, filled) in miniature, at its own proportion.
+	var glyph := _make_art("ReserveTabGlyph", UiHelpers.hires_texture(RESERVE_TAB_CARD_ART),
+		Rect2(tab_rect.size.x * 0.5 + RESERVE_TAB_GEM_CLEARANCE, (tab_rect.size.y - RESERVE_TAB_CARD_SIZE.y) * 0.5, RESERVE_TAB_CARD_SIZE.x, RESERVE_TAB_CARD_SIZE.y), true)
 	_reserve_tab.add_child(glyph)
 	_reserve_tab_count = Label.new()
 	_reserve_tab_count.name = "ReserveTabCount"
@@ -1241,7 +1487,7 @@ func _build_reserve_tab(panel: Control) -> void:
 	UiHelpers.add_text_shadow(_reserve_tab_count, 1)
 	_reserve_tab_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_reserve_tab_count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_place(_reserve_tab_count, Rect2(tab_rect.size.x * 0.5 - 6.0, 8.0, 40.0, 14.0))
+	_place(_reserve_tab_count, Rect2(tab_rect.size.x * 0.5 + RESERVE_TAB_GEM_CLEARANCE + 12.0, 0.0, 40.0, tab_rect.size.y))
 	_reserve_tab.add_child(_reserve_tab_count)
 	panel.add_child(_reserve_tab)
 	_update_reserve_tab()
@@ -1249,6 +1495,9 @@ func _build_reserve_tab(panel: Control) -> void:
 # Tap toggles; a drag follows the finger (up opens, down closes). Released past the threshold
 # (40% of the travel) the drawer settles open, otherwise it falls back.
 const RESERVE_DRAG_THRESHOLD := 6.0
+const RESERVE_TAB_GEM_CLEARANCE := 14.0
+const RESERVE_TAB_CARD_ART := "res://assets/ui/collection/card_frame_standard.png"
+const RESERVE_TAB_CARD_SIZE := Vector2(10.0, 15.0)  # ~384x594 card proportion
 const RESERVE_DRAG_OPEN_RATIO := 0.4
 const RESERVE_OPEN_GRAB := 14.0
 var _reserve_press_y := -1.0
@@ -1298,6 +1547,19 @@ func _reserve_release() -> void:
 # still does its job (a Hold, a card, a deck).
 func _input(event: InputEvent) -> void:
 	_track_contact(event)
+	# Result screens (W1.4): read here, before the GUI, because with nothing focused the Viewport itself
+	# would answer Tab by focusing the first focusable Control (a HUD icon) instead of the default plate.
+	if _ended and not _help_shown and not _settings_open and not (event is InputEventMouse):
+		var viewport := get_viewport()
+		if _handle_end_input(event) and viewport != null:
+			viewport.set_input_as_handled()
+		return
+	if _pause_open:
+		if _handle_pause_input(event):
+			var pause_viewport := get_viewport()
+			if pause_viewport != null:
+				pause_viewport.set_input_as_handled()
+		return
 	if not _reserve_open or _reserve_panel == null or _reserve_dragging or not (event is InputEventMouseButton and event.pressed):
 		return
 	if _reserve_panel.get_global_rect().has_point(event.position):
@@ -1411,7 +1673,12 @@ func _build_controls(parent: Control) -> void:
 		var button_rect: Rect2 = _layout["power_buttons"][i]
 		box.add_child(_make_power_button(str(PowerManager.POWERS[i]), button_rect.size))
 
-# One power: its icon and the "xN" stock side by side; the full name stays in the tooltip.
+# W2.2: height of the short power name under each icon (design px) and its font size.
+const POWER_NAME_HEIGHT := 10.0
+const POWER_NAME_FONT := 8
+
+# One power: its icon and the "xN" stock, with its short name underneath (W2.2; the tooltip keeps
+# it on PC too). At 0 the power greys out and a tap says how to earn more (_on_power_empty).
 func _make_power_button(p: String, button_size: Vector2) -> Button:
 	var btn := Button.new()
 	btn.name = "Power_%s" % p
@@ -1428,10 +1695,17 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	# Press, not release: a tap counts the moment it lands, even if render() rebuilds under it.
 	btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	btn.pressed.connect(_on_power.bind(p))
+	# A disabled button never emits pressed: catch the tap on an empty power here.
+	btn.gui_input.connect(func(event: InputEvent):
+		if btn.disabled and event is InputEventMouseButton and event.pressed \
+				and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			_on_power_empty(p))
 	power_buttons[p] = btn
 	# Icons are 20% larger than the original 30 / 28 px. Icon + "xN" form one row centred in the
 	# cell (both axes) in both orientations, so the set sits in the middle of the wooden plate.
+	# The name row below takes POWER_NAME_HEIGHT: the icon shrinks only as much as that needs.
 	var icon_size := 36.0 if not _is_landscape else 33.6
+	icon_size = clampf(button_size.y - POWER_NAME_HEIGHT - 2.0, 24.0, icon_size)
 	var icon := TextureRect.new()
 	icon.name = "PowerIcon"
 	icon.texture = UiHelpers.hires_texture("res://assets/ui/icons/icon_power_%s.png" % p)
@@ -1497,7 +1771,43 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	else:
 		content_row.add_child(count_lbl)
 	btn.set_meta("count_label", count_lbl)
+	# W2.2: the short name ("Segurar" / "Desfazer" / "Embaralhar") under the icon, in both
+	# orientations; the icon row keeps the rest of the cell.
+	content_row.offset_bottom = -POWER_NAME_HEIGHT
+	var name_lbl := Label.new()
+	name_lbl.name = "PowerName"
+	name_lbl.text = _power_name(p)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.clip_text = false
+	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
+	name_lbl.add_theme_constant_override("outline_size", 3)
+	name_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
+	var name_size := POWER_NAME_FONT
+	var face := name_lbl.get_theme_font("font")
+	while name_size > 7 and face != null and face.get_string_size(name_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > button_size.x - 2.0:
+		name_size -= 1
+	name_lbl.add_theme_font_size_override("font_size", name_size)
+	name_lbl.anchor_left = 0.0
+	name_lbl.anchor_right = 1.0
+	name_lbl.anchor_top = 1.0
+	name_lbl.anchor_bottom = 1.0
+	name_lbl.offset_top = -POWER_NAME_HEIGHT - 2.0
+	name_lbl.offset_bottom = 0.0
+	btn.add_child(name_lbl)
+	btn.set_meta("name_label", name_lbl)
+	btn.set_meta("icon_box", icon_box)
 	return btn
+
+# W2.2: a tap on a power with no stock says how to get more (Ace's bubble, like the other hints).
+func _on_power_empty(p: String) -> void:
+	if not _accepts_taps() or mascot == null or _ended or _tutorial != null:
+		return
+	var reason := Localizer.t("power_empty_level") % _power_name(p)
+	if _endless != null:
+		reason = Localizer.t("power_empty_endless") % [_power_name(p), EndlessRun.GRANT_EVERY_ROUNDS]
+	mascot.say_text(reason, 0.0, "")
 
 func _make_deck_button(deck_id: String) -> Button:
 	var btn := Button.new()
@@ -1555,6 +1865,7 @@ func render() -> void:
 		if not is_instance_valid(node):
 			node = _make_card_button(card, depth, _on_card.bind(card.id), card_size, false)
 			_hook_juice(node)
+			node.gui_input.connect(_on_board_card_gui_input.bind(card.id, node))
 			_board_nodes[card.id] = node
 			board_container.add_child(node)
 		elif str(node.get_meta("card_type", "")) != card.type:
@@ -1657,6 +1968,14 @@ func render() -> void:
 		count_lbl.text = "x%d" % count
 		btn.disabled = count <= 0
 		btn.modulate = Color(1, 1, 1, 0.55) if count <= 0 else Color.WHITE
+		# W2.2: at 0 the icon and its name also go grey, so "off" reads at a glance.
+		var icon_box: Control = btn.get_meta("icon_box", null)
+		if icon_box != null:
+			icon_box.self_modulate = Color.WHITE
+			icon_box.modulate = Color(0.5, 0.5, 0.5) if count <= 0 else Color.WHITE
+		var name_lbl: Label = btn.get_meta("name_label", null)
+		if name_lbl != null:
+			name_lbl.modulate = Color(0.6, 0.6, 0.6) if count <= 0 else Color.WHITE
 	_refresh_score()
 	_place_mascot()
 
@@ -2258,16 +2577,27 @@ func _make_card_display(type: String, card_size: Vector2, zone_shadow: bool = fa
 # the dark kit slot used by an empty Support Deck.
 func _make_empty_slot(card_size: Vector2, on_zone: bool = false) -> Control:
 	if on_zone:
-		# Cards sit directly on the bar: an empty zone slot is reserved space only.
-		# The style keeps the legacy slot contract but draws nothing (no square plate).
-		var empty := Panel.new()
+		# W2.4: every free slot of the Clearing Zone shows from the start as a dim socket (the Collection
+		# pack's open gold card frame, 9-sliced square), so the empty bar reads as "7 places to fill".
+		var empty := Control.new()
+		empty.name = "ZoneEmptySlot"
 		empty.custom_minimum_size = card_size
 		empty.size = card_size
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var empty_style := StyleBoxFlat.new()
-		empty_style.bg_color = Color(0.48, 0.22, 0.05, 0.34)
-		empty_style.draw_center = false
-		empty.add_theme_stylebox_override("panel", empty_style)
+		# Landscape: the cards float taller than the thin bar, so the socket keeps to the wood between
+		# the carved diamonds on its rims (a card-wide band, centred like the floating card).
+		var socket := Rect2(Vector2.ZERO, card_size)
+		if _is_landscape:
+			var band := minf(card_size.y, _rect("zone").size.y * ZONE_SLOT_LANDSCAPE_BAND)
+			socket = Rect2(ZONE_SLOT_LANDSCAPE_INSET, (card_size.y - band) * 0.5, card_size.x - ZONE_SLOT_LANDSCAPE_INSET * 2.0, band)
+		var frame_data := UiHelpers.trimmed_nine_patch(UiHelpers.hires_texture(ZONE_SLOT_FRAME_ART), socket.size, ZONE_SLOT_FRAME_MARGINS, "zone_slot_frame")
+		if not frame_data.is_empty():
+			var frame := UiHelpers.nine_patch_rect(frame_data, socket.size)
+			frame.position = socket.position
+			frame.name = "ZoneSlotFrame"
+			frame.draw_center = false
+			frame.modulate = ZONE_SLOT_TINT
+			empty.add_child(frame)
 		return empty
 	var slot := Panel.new()
 	slot.custom_minimum_size = card_size
@@ -2427,10 +2757,11 @@ func _on_help() -> void:
 		mascot.hide_bubble()
 	# The Fantasy Collection pack panel, built by the same helper as the main menu's Help (HelpPanel):
 	# veil (a tap outside closes), plaque, description board and the red X; Esc / Back close it too.
-	var overlay := HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _close_help)
+	var overlay := HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _close_help, {"tabs": true})
 	overlay.name = "HelpOverlay"
 	overlay.z_index = 900
 	add_child(overlay)
+	_sync_pause_overlay()
 
 func _close_help() -> void:
 	var overlay := get_node_or_null("HelpOverlay")
@@ -2439,7 +2770,10 @@ func _close_help() -> void:
 	overlay.name = "HelpOverlayClosing"
 	overlay.queue_free()
 	_help_shown = false
-	if controller != null:
+	# Help reached from the pause menu (portrait: Options > Help) goes back to the pause.
+	if _pause_open:
+		_sync_pause_overlay()
+	elif controller != null and not _settings_open:
 		controller.resume()
 
 # --- In-game settings ---------------------------------------------------------------------
@@ -2465,6 +2799,7 @@ func _on_settings() -> void:
 	if mascot != null:
 		mascot.hide_bubble()
 	_build_settings_overlay()
+	_sync_pause_overlay()
 
 # Portrait: Help is reached from the settings overlay (which resumes the Level when it closes).
 func _on_settings_help() -> void:
@@ -2476,12 +2811,51 @@ func _close_settings() -> void:
 	if overlay != null:
 		overlay.name = "SettingsOverlayClosing"
 		overlay.queue_free()
+	_settings_sound_page = false
+	_settings_display_page = false
+	DisplaySettings.revert(Game)  # an unanswered "Keep these settings?" does not survive the panel
 	if not _settings_open:
 		return
 	_settings_open = false
 	_orientation_change_armed = false
-	if controller != null:
+	# Options opened from the pause menu close back onto it; the clock stays stopped.
+	if _pause_open:
+		_sync_pause_overlay()
+	elif controller != null and not _help_shown:
 		controller.resume()
+
+# W2.1 Sound page: the gear panel swaps its rows in place (the Level stays paused underneath).
+func _show_settings_page(sound_page: bool, display_page: bool = false) -> void:
+	_settings_sound_page = sound_page
+	_settings_display_page = display_page
+	var overlay := get_node_or_null("SettingsOverlay")
+	if overlay != null:
+		overlay.name = "SettingsOverlayClosing"
+		overlay.queue_free()
+	_build_settings_overlay()
+
+func _on_settings_sound_page() -> void:
+	_show_settings_page(true)
+
+# Check / X: back to the main rows from the Sound page, otherwise close the panel.
+func _on_settings_display_page() -> void:
+	_show_settings_page(false, true)
+
+func _on_settings_close_page() -> void:
+	if _settings_display_page and DisplaySettings.pending():
+		# Esc / back on "Keep these settings?" = Revert (the page stays open).
+		DisplaySettings.revert(Game)
+		_show_settings_page(false, true)
+		return
+	if _settings_sound_page or _settings_display_page:
+		_show_settings_page(false)
+		return
+	_close_settings()
+
+func _on_settings_audio_restore() -> void:
+	Game.reset_audio_defaults()
+	_refresh_sound_icon()
+	_show_settings_page(true)
 
 func _build_settings_overlay() -> void:
 	var overlay := Control.new()
@@ -2504,8 +2878,12 @@ func _build_settings_overlay() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
-	var row_count := 3 + (1 if DeviceTiltService.is_available() else 0) \
-		+ (0 if _rect("help").has_area() else 1)
+	var row_count := 3 + (1 if SettingsUi.gyro_on_main_page() else 0) \
+		+ (0 if _rect("help").has_area() else 1) + (1 if SettingsUi.extra_page_available() and not _is_landscape else 0)
+	if _settings_sound_page:
+		row_count = 5  # three labelled sliders + Restore defaults (SettingsUi.add_sound_rows)
+	elif _settings_display_page:
+		row_count = SettingsUi.display_row_count(Game.settings)
 	var panel := _make_settings_panel(row_count)
 	center.add_child(panel)
 	var col := panel.find_child("SettingsBody", true, false) as VBoxContainer
@@ -2520,7 +2898,8 @@ func _build_settings_overlay() -> void:
 	var title_texture := UiHelpers.hires_texture(V2_KIT_DIR + title_art)
 	var plate_height := 38.0 if _is_landscape else 46.0
 	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
-		header.add_child(SettingsUi.title_plate("SettingsTitle", Localizer.t("settings"), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0))
+		var title_key := "sound_label" if _settings_sound_page else (SettingsUi.extra_page_title_key() if _settings_display_page else "settings")
+		header.add_child(SettingsUi.title_plate("SettingsTitle", Localizer.t(title_key), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0))
 	elif title_texture != null:
 		var heading_art := TextureRect.new()
 		heading_art.name = "SettingsTitle"
@@ -2559,31 +2938,49 @@ func _build_settings_overlay() -> void:
 		rows_center.add_child(rows)
 	else:
 		rows = col
-	rows.add_child(_make_settings_row("LanguageButton", Localizer.t("language"), _on_settings_language, row_height, V2_CONFIG_ROW_ART[0]))
-	rows.add_child(_make_settings_row("OrientationButton", _settings_orientation_text(), _on_settings_orientation, row_height, V2_CONFIG_ROW_ART[1]))
-	rows.add_child(_make_settings_row("AmbientFxButton", _settings_ambient_fx_text(), _on_settings_ambient_fx, row_height, V2_CONFIG_ROW_ART[2]))
-	if DeviceTiltService.is_available():
-		rows.add_child(_make_settings_row("GyroParallaxButton", _settings_gyro_parallax_text(), _on_settings_gyro_parallax, row_height, V2_CONFIG_ROW_ART[2]))
-	if not _rect("help").has_area():
-		rows.add_child(_make_settings_row("HelpButton", Localizer.t("help"), _on_settings_help, row_height, V2_CONFIG_ROW_ART[0]))
-	var volume := VolumeRow.new(row_height)
-	volume.changed.connect(_refresh_sound_icon)
-	volume.custom_minimum_size.x = 0
-	volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var volume_backing: StyleBox = StyleBoxEmpty.new()
-	if not _is_landscape:
-		if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
-			volume_backing = SettingsUi.row_style(SettingsUi.OPTION_ART, row_height)
+	if _settings_sound_page:
+		SettingsUi.add_sound_rows(rows, row_height, _is_landscape, _refresh_sound_icon, _on_settings_audio_restore)
+	elif _settings_display_page:
+		SettingsUi.add_display_rows(rows, row_height, _is_landscape,
+			func(node_name: String, text: String, callback: Callable, index: int) -> Control:
+				return _make_settings_row(node_name, text, callback, row_height, V2_CONFIG_ROW_ART[index % 2]),
+			# The gyroscope row changes the cards' parallax: rebuild the screen (the panel survives it).
+			func():
+				if DisplaySettings.is_supported():
+					_show_settings_page(false, true)
+				else:
+					_rebuild_for_settings())
+	else:
+		rows.add_child(_make_settings_row("LanguageButton", Localizer.t("language"), _on_settings_language, row_height, V2_CONFIG_ROW_ART[0]))
+		rows.add_child(_make_settings_row("OrientationButton", _settings_orientation_text(), _on_settings_orientation, row_height, V2_CONFIG_ROW_ART[1]))
+		rows.add_child(_make_settings_row("AmbientFxButton", _settings_ambient_fx_text(), _on_settings_ambient_fx, row_height, V2_CONFIG_ROW_ART[2]))
+		# On a phone the gyroscope row is on the Device page (W2.9).
+		if SettingsUi.gyro_on_main_page():
+			rows.add_child(_make_settings_row("GyroParallaxButton", _settings_gyro_parallax_text(), _on_settings_gyro_parallax, row_height, V2_CONFIG_ROW_ART[2]))
+		if not _rect("help").has_area():
+			rows.add_child(_make_settings_row("HelpButton", Localizer.t("help"), _on_settings_help, row_height, V2_CONFIG_ROW_ART[0]))
+		# W2.1: the volume lives on the Sound page (one slider per category); this row opens it.
+		# W2.10 / W2.9: extra page = Display on PC, Device (Vibration) on a phone; in landscape it shares
+		# the Sound row (no room for one more row).
+		if SettingsUi.extra_page_available() and _is_landscape:
+			rows.add_child(SettingsUi.page_pair_row(row_height, _on_settings_sound_page, _on_settings_display_page))
 		else:
-			volume_backing = _v2_row_style(V2_CONFIG_ROW_ART[0], Color.WHITE, row_height)
-	volume.add_theme_stylebox_override("panel", volume_backing)
-	rows.add_child(volume)
+			rows.add_child(_make_settings_row("SoundPageButton", Localizer.t("sound_label"), _on_settings_sound_page, row_height, V2_CONFIG_ROW_ART[1]))
+			if SettingsUi.extra_page_available():
+				rows.add_child(_make_settings_row("DisplayPageButton", Localizer.t(SettingsUi.extra_page_title_key()), _on_settings_display_page, row_height, V2_CONFIG_ROW_ART[0]))
 	SettingsUi.unify_fonts(rows)
+	# W2.10: while "Keep these settings?" is open only Keep / Revert answer it (Esc / back = Revert).
+	if _settings_display_page and DisplaySettings.pending():
+		var keep_version := SettingsUi.version_footer()
+		if keep_version != null:
+			panel.add_child(keep_version)
+		_connect_settings_clicks(overlay)
+		return
 	# Same pattern in both orientations: red X at the panel's top-right corner, green check on the
-	# bottom edge.
+	# bottom edge. On the Sound page they go back to the main rows.
 	var close := _make_v2_action_icon(
 		"SettingsClose", V2_ACCEPT_ART, Localizer.t("confirm"),
-		_close_settings, Vector2(317.04, 65.61), true)
+		_on_settings_close_page, Vector2(317.04, 65.61), true)
 	close.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	close.offset_left = -158.52
 	close.offset_top = -65.61
@@ -2592,7 +2989,7 @@ func _build_settings_overlay() -> void:
 	panel.add_child(close)
 	var corner_close := _make_v2_action_icon(
 		"SettingsCornerClose", V2_CLOSE_ART, Localizer.t("close"),
-		_close_settings, Vector2(280.0, 78.0), true)
+		_on_settings_close_page, Vector2(280.0, 78.0), true)
 	corner_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	corner_close.offset_left = -280.0
 	corner_close.offset_top = 0.0
@@ -2600,6 +2997,9 @@ func _build_settings_overlay() -> void:
 	corner_close.offset_bottom = 78.0
 	_align_action_face_right(corner_close)
 	panel.add_child(corner_close)
+	var version := SettingsUi.version_footer()
+	if version != null:
+		panel.add_child(version)
 	# Every option inside the gear window clicks with the same sound as the gear itself.
 	_connect_settings_clicks(overlay)
 
@@ -2799,19 +3199,22 @@ func _rebuild_for_settings() -> void:
 	await get_tree().process_frame
 	if is_inside_tree() and controller != null:
 		render()
+		if _tutorial != null:
+			_tutorial.relayout()
 
 func _refresh_sound_icon() -> void:
 	if _sound_icon != null and is_instance_valid(_sound_icon):
 		_sound_icon.texture = _sound_texture()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
-		if _help_shown:
-			_close_help()
-			get_viewport().set_input_as_handled()
-		elif _settings_open:
-			_close_settings()
-			get_viewport().set_input_as_handled()
+	# Esc / B (ui_cancel) and Esc / Start (pause) are one "back" (W1.1/W1.2). Result screens answer
+	# in _input (W1.4).
+	if _ended and not _help_shown and not _settings_open:
+		return
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		var viewport := get_viewport()
+		if _handle_back(true) and viewport != null:
+			viewport.set_input_as_handled()
 
 # --- Moves --------------------------------------------------------------------------------
 # A tap goes to the controller immediately, whatever is still animating: state is the source
@@ -2877,9 +3280,136 @@ func _accepts_taps() -> bool:
 		return false
 	return _take_contact()
 
+# --- Covered card feedback (W2.6) ------------------------------------------------------------------
+# A covered (dimmed) board card is a disabled Button: it never emits `pressed`, but gui_input still
+# reaches it. A press there gives a short horizontal wiggle of the card face and a dry sound, with no
+# penalty. The "covered card" hint shows only the first COVERED_HINT_TIMES times (saved).
+const BLOCKED_SHAKE_SECONDS := 0.24
+const BLOCKED_SHAKE_PX := 3.0
+const BLOCKED_FEEDBACK_GAP_MS := 120
+const COVERED_HINT_ID := "covered_card"
+const COVERED_HINT_TIMES := 3
+var _blocked_feedback_ms := -100000
+# Taps on covered cards this screen (checks).
+var blocked_taps := 0
+
+func _on_board_card_gui_input(event: InputEvent, card_id: String, btn: Button) -> void:
+	if not is_instance_valid(btn) or not btn.disabled:
+		return
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	_on_blocked_card(card_id, btn)
+
+func _on_blocked_card(_card_id: String, btn: Button) -> void:
+	if _ended or controller == null or controller.status != GameController.Status.PLAYING:
+		return
+	var now := Time.get_ticks_msec()
+	if now - _blocked_feedback_ms < BLOCKED_FEEDBACK_GAP_MS:
+		return
+	_blocked_feedback_ms = now
+	blocked_taps += 1
+	_play_effect("play_blocked")
+	_wiggle_card_face(btn)
+	_hint_covered_card()
+
+# Wiggles the face (the button's first child), not the button: render() owns the button's position.
+func _wiggle_card_face(btn: Button) -> void:
+	if btn.get_child_count() == 0:
+		return
+	var face := btn.get_child(0) as Control
+	if face == null:
+		return
+	if btn.has_meta("blocked_tween"):
+		var previous = btn.get_meta("blocked_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	face.position.x = 0.0
+	var step := BLOCKED_SHAKE_SECONDS / 5.0
+	var t := face.create_tween()
+	for x in [-BLOCKED_SHAKE_PX, BLOCKED_SHAKE_PX, -BLOCKED_SHAKE_PX * 0.6, BLOCKED_SHAKE_PX * 0.4, 0.0]:
+		t.tween_property(face, "position:x", float(x), step)
+	btn.set_meta("blocked_tween", t)
+
+func _hint_covered_card() -> void:
+	_hints.note_action(_play_clock)
+	if _hint_blocked():
+		return
+	var key := _hints.on_error("covered", _play_clock, Game.progress.hints_seen, false)
+	if key == "":
+		return
+	mascot.say_text(Localizer.t(key), 0.0, "")
+	Game.save_progress()  # the "first 3 times ever" counter lives in progress.hints_seen
+
+# ---- Mascot hints (W4.3): MascotHints decides when and which; this feeds it the play clock and the state.
+var _hints := MascotHints.new()
+var _play_clock := 0.0  # seconds spent PLAYING (pause, Help and Settings freeze it)
+
+# No hint while the tutorial, an overlay or the end is on screen, or without a visible mascot.
+func _hint_blocked() -> bool:
+	return mascot == null or not mascot.idle_tips or _ended or _tutorial != null \
+		or _help_shown or _settings_open or _pause_open or not mascot.visible \
+		or controller.status != GameController.Status.PLAYING
+
+func _hint_tick() -> void:
+	if _hint_blocked() or mascot.bubble_active():
+		return
+	var key := _hints.tick(_play_clock, _hint_state(), false)
+	if key == "":
+		return
+	if key == MascotHints.GENERIC_KEY:
+		mascot.say(mascot.idle_event)
+	else:
+		mascot.say_text(Localizer.t(key), 0.0, "")
+
+# What the hint picker looks at: the Zone, the free cards, the decks and the power stock.
+func _hint_state() -> Dictionary:
+	var zone_counts := {}
+	for card in controller.zone.cards:
+		zone_counts[card.type] = int(zone_counts.get(card.type, 0)) + 1
+	var free_counts := {}
+	for card in controller.board.cards:
+		if card.location == Card.Location.BOARD and not card.is_removed() and card.state == Card.State.AVAILABLE:
+			free_counts[card.type] = int(free_counts.get(card.type, 0)) + 1
+	var pair_third_free := false
+	var reachable := false
+	for type in zone_counts:
+		if int(zone_counts[type]) >= 2 and int(free_counts.get(type, 0)) >= 1:
+			pair_third_free = true
+	var types := {}
+	for type in zone_counts:
+		types[type] = true
+	for type in free_counts:
+		types[type] = true
+	for type in types:
+		if int(zone_counts.get(type, 0)) + int(free_counts.get(type, 0)) >= 3:
+			reachable = true
+	var powers := {}
+	for p in PowerManager.POWERS:
+		powers[p] = controller.powers.get_count(p)
+	return {
+		"zone_size": controller.zone.size(),
+		"pair_third_free": pair_third_free,
+		"trio_reachable": reachable,
+		"deck_cards": controller.deck_a.remaining_count() + controller.deck_b.remaining_count(),
+		"powers": powers,
+	}
+
+# A tap on an empty Support Deck: said once per Level (through the same anti-spam gate).
+func _hint_deck_empty() -> void:
+	if _hint_blocked():
+		return
+	var key := _hints.on_error("deck_empty", _play_clock, Game.progress.hints_seen, false)
+	if key != "":
+		mascot.say_text(Localizer.t(key), 0.0, "")
+
 func _on_card(card_id: String) -> void:
 	if not _accepts_taps():
 		return
+	if _tutorial != null and not _tutorial.allows_card(card_id):
+		_tutorial.refused()
+		return
+	_hints.note_action(_play_clock)
 	var card := controller.board.get_card(card_id)
 	if card == null:
 		return
@@ -2895,7 +3425,13 @@ func _on_card(card_id: String) -> void:
 func _on_deck(deck_id: String) -> void:
 	if not _accepts_taps():
 		return
+	if _tutorial != null and not _tutorial.allows_deck():
+		_tutorial.refused()
+		return
 	var deck: DeckManager = controller.deck_a if deck_id == "a" else controller.deck_b
+	_hints.note_action(_play_clock)
+	if deck.remaining_count() == 0:
+		_hint_deck_empty()
 	var card_type := deck.current_type()
 	var source_rect := _deck_face_rect(deck_a_btn if deck_id == "a" else deck_b_btn)
 	var snap := _snapshot_zone()
@@ -2911,6 +3447,7 @@ func _on_reserve_return(card_id: String) -> void:
 	var card := _reserve_card(card_id)
 	if card == null:
 		return
+	_hints.note_action(_play_clock)
 	var source_rect := _reserve_card_rect(card_id)
 	var snap := _snapshot_zone()
 	var result := controller.return_from_reserve(card_id)
@@ -2926,6 +3463,9 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 			_say("zone_warning")
 		_check_end()
 		return
+	if _tutorial != null:
+		# Deferred: the step's next target is picked once render() has placed the new state.
+		_tutorial.call_deferred("on_move", result)
 	var matched: Array = result["matched_ids"]
 	# Score right away: a winning move ends the round once its flash has played.
 	_record_endless_match(matched.size())
@@ -2987,6 +3527,10 @@ func _drawn_card_id(snap_ids: Array, matched: Array, target_index: int) -> Strin
 func _on_power(power: String) -> void:
 	if not _accepts_taps() or _power_animation_active:
 		return
+	if _tutorial != null and not _tutorial.allows_power(power):
+		_tutorial.refused()
+		return
+	_hints.note_action(_play_clock)
 	_play_effect("play_power", power)
 	# Hold, Undo and Refresh move or remove zone cards: land the cards still flying in first,
 	# so no ghost or hidden slot outlives the zone it was heading for.
@@ -3016,6 +3560,8 @@ func _on_power(power: String) -> void:
 		Game.save_progress()
 	_say("power_used")
 	render()
+	if _tutorial != null:
+		_tutorial.call_deferred("on_power", power)
 	var flights: Array = []
 	var hidden_nodes: Array = []
 	match power:
@@ -3660,6 +4206,8 @@ func _zone_slot_rect(rects: Array, index: int) -> Rect2:
 func _play_match(group: MatchGroup) -> void:
 	match_flashes += 1
 	_play_effect("play_match")
+	# W2.9: a light vibration on every trio (handhelds only, option in Settings).
+	Game.vibrate(Game.HAPTIC_TRIO_MS)
 	_say("match")
 	# Phase Q combo shake: trauma stacks per match, combo_changed is the future combo-SFX hook.
 	if _shake != null:
@@ -3923,7 +4471,11 @@ func _end_deal() -> void:
 	_finish_deal_state()
 	for card_id in _deal_nodes.keys().duplicate():
 		_settle_deal_card(card_id)
-	if controller != null and controller.status == GameController.Status.PLAYING and not _help_shown and not _settings_open:
+	# W1.3: a pause asked for during the deal (focus lost, Esc, back) opens now, before the clock runs.
+	if _pause_pending:
+		_pause_pending = false
+		_open_pause(false)
+	if controller != null and controller.status == GameController.Status.PLAYING and not _help_shown and not _settings_open and not _pause_open:
 		# Phase R: play starts now, so the clock starts now — from zero, whatever any earlier
 		# resume (focus, overlay) may have banked while the level was still setting up.
 		controller.timer.reset()
@@ -3956,6 +4508,44 @@ func _check_end() -> void:
 		_clear_fx()
 	_show_end(win)
 
+# --- Tutorial (W4.1, docs/spec-tutorial.md) ------------------------------------------------
+# The board is ordinary Level data (levels/tutorial.json, mode "tutorial"); this only hangs the
+# TutorialDirector on top and quiets what the first run does not need (stars, clock, idle tips).
+
+func _setup_tutorial(level: Dictionary) -> void:
+	# Also on a prewarmed screen (the loading screen builds it ahead): it only starts after the intro.
+	if _tutorial != null:
+		return
+	_tutorial = TutorialDirector.new()
+	_tutorial.setup(self, level, Game.tutorial_replay)
+	add_child(_tutorial)
+	# Pause: Restart becomes "Skip tutorial", Quit skips to the menu (Ponte's contract).
+	set_pause_skip_action(func(exit_to_menu: bool) -> void:
+		if _tutorial != null:
+			_tutorial.skip(exit_to_menu))
+	_tutorial_hud()
+
+# Re-applied after every layout rebuild: the director goes back on top, the HUD pieces the
+# tutorial does not use are hidden and the Skip plate takes the logo's place.
+func _tutorial_hud() -> void:
+	if _tutorial == null:
+		return
+	move_child(_tutorial, get_child_count() - 1)
+	if mascot != null and is_instance_valid(mascot):
+		mascot.idle_tips = false
+	for piece in ["StarsPill", "ClockPill"]:
+		var node := find_child(piece, true, false) as CanvasItem
+		if node != null:
+			node.visible = false
+	var logo_rect := _rect("logo")
+	var logo := find_child("Logo", true, false) as Control
+	if logo != null:
+		logo.visible = false
+		logo_rect = logo.get_global_rect()
+	else:
+		logo_rect.position += global_position
+	_tutorial.place_skip(logo_rect)
+
 func _show_end(win: bool) -> void:
 	if _ended:
 		return
@@ -3964,6 +4554,16 @@ func _show_end(win: bool) -> void:
 	# are done; the victory/defeat/hero-card FX run on tweens), so stop paying for it per frame.
 	set_process(false)
 	_juice_end_now()
+	if _tutorial != null:
+		# The tutorial board has no stars, rewards or result screen: a goodbye line, then on to the
+		# next Level (TutorialDirector.on_won). It cannot be lost (no decks, no clock); if it ever
+		# is, it simply starts over.
+		if win:
+			_play_effect("play_level_complete")
+			_tutorial.on_won()
+		else:
+			Game.start_tutorial(Game.tutorial_replay, false)
+		return
 	if mascot != null:
 		mascot.visible = false
 	if _instruction_bubble != null and is_instance_valid(_instruction_bubble):
@@ -4105,9 +4705,10 @@ func _show_defeat_screen() -> void:
 	panel.add_child(retry)
 	var quit := _make_defeat_button(
 		"DefeatQuit", str(DEFEAT_QUIT_ART[locale]), _defeat_quit_rect(),
-		"menu", _on_back)
+		"quit", _on_end_quit)
 	quit.z_index = 2
 	panel.add_child(quit)
+	_arm_end_buttons([retry, quit])
 
 # Hero -> defeat art, per the HeroRoster contract. Everything that is not bunny/cat/sacer
 # uses the archer plate; the caller falls back to the archer file if a PNG is missing.
@@ -4325,10 +4926,7 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	if not endless:
 		specs.append(["VictoryRetry", VICTORY_DIR + str(VICTORY_RETRY_ART[locale]), "retry",
 			func(): Game.restart_level()])
-	var quit_cb: Callable = func(): Game.go_to_menu()
-	if endless:
-		quit_cb = _on_back
-	specs.append(["VictoryQuit", V2_KIT_DIR + str(END_EXIT_ART[locale]), "menu", quit_cb])
+	specs.append(["VictoryQuit", V2_KIT_DIR + str(END_EXIT_ART[locale]), "quit", _on_end_quit])
 
 	var gap := 3.0
 	var btn_w := hole.size.x * 0.94
@@ -4386,6 +4984,7 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 			pop.tween_property(plaque, "modulate:a", 1.0, 0.2)
 
 	var by := top_rect.end.y + 4.0 + maxf(0.0, avail_buttons - btn_h_total * shrink) * 0.5
+	var end_buttons: Array = []
 	for i in specs.size():
 		var spec: Array = specs[i]
 		var tex: Texture2D = textures[i]
@@ -4403,7 +5002,9 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 		_place(btn, rect)
 		btn.z_index = 2
 		panel.add_child(btn)
+		end_buttons.append(btn)
 		by += size.y + gap * shrink
+	_arm_end_buttons(end_buttons)
 
 # The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
 const HERO_CARD_REVEAL_DELAY := 0.8
@@ -4463,8 +5064,11 @@ func _show_endless_end(win: bool) -> void:
 		info.add_child(_make_end_label("%s: %d" % [Localizer.t("best_score"), Game.progress.endless_best], 14, TEXT_MUTED))
 	_add_end_mascot(info, false, "lose", {})
 	var buttons := _add_end_buttons(info)
-	buttons.add_child(_make_end_art_button("new_game", "play_again", func(): Game.start_endless(false)))
-	buttons.add_child(_make_end_art_button("exit", "menu", _on_back))
+	var again := _make_end_art_button("new_game", "play_again", func(): Game.start_endless(false))
+	var leave := _make_end_art_button("exit", "quit", _on_end_quit)
+	buttons.add_child(again)
+	buttons.add_child(leave)
+	_arm_end_buttons([again, leave], false)
 
 # Shared end-of-round panel shell: dark shade + centered warm panel. Returns the
 # VBox the caller fills with rows.
@@ -4599,11 +5203,452 @@ func _add_end_mascot(parent: Container, win: bool, event: String, context: Dicti
 	row.add_child(speech)
 	parent.add_child(row)
 
-# Back button: a quit mid-run still counts (score recorded and saved) before the menu.
+# Back button (HUD): the same "back" as Esc and the Android back — it opens the pause menu, where
+# Quit asks for confirmation, so a stray tap never throws the attempt away.
 func _on_back() -> void:
-	if _endless != null:
+	_handle_back(false)
+
+# --- Pause menu, back and auto-pause (W1.1, W1.2, W1.3) ------------------------------------------
+# The pause stops the controller clock (never get_tree().paused: ambience, tweens and music keep
+# running) and its shade blocks the Board. Rows: Continue, Restart (or Skip tutorial), Options
+# (the in-game settings on top; closing them comes back here) and Quit (to the map). Restart and
+# Quit ask for a second tap. See docs/spec-pause-back.md.
+const PAUSE_CONFIRM_SECONDS := 3.0
+const PAUSE_DUCK_DB := -8.0
+const PAUSE_Z := 880
+
+var _pause_open := false
+# Asked for while the cards are still being dealt: opens when the deal ends.
+var _pause_pending := false
+# Tutorial hook (data, not a Level number): when valid, Restart becomes "Skip tutorial" and Quit
+# skips too, both without confirmation. Called as skip_action.call(exit_to_menu: bool); it records
+# the tutorial and changes the scene itself.
+var _pause_skip_action := Callable()
+# Row waiting for its confirming second tap: "restart", "leave" or "".
+var _pause_armed := ""
+var _pause_arm_token := 0
+var _pause_leaving := false
+var _pause_via_keys := false
+var _pause_duck_applied := false
+
+func set_pause_skip_action(action: Callable) -> void:
+	_pause_skip_action = action
+	if _pause_open:
+		_build_pause_overlay()
+
+func _can_pause() -> bool:
+	return controller != null and not _ended and not prewarm_only and not _orientation_restarting \
+		and not _pause_leaving and is_inside_tree()
+
+# The single "back" of a Level: closes the top overlay, else toggles the pause. A result screen
+# quits to the map (its own Quit plate).
+func _handle_back(from_key: bool) -> bool:
+	if controller == null and has_node("BoardErrorPanel"):
+		# W3.6: the Level could not be prepared; back is the same as the way-out button.
+		_on_board_error_leave()
+		return true
+	if _help_shown:
+		_close_help()
+		return true
+	if _settings_open:
+		# One screen per back: the Sound page goes back to the main rows first (W2.1).
+		_on_settings_close_page()
+		return true
+	if _ended:
+		if find_child("HeroCardReveal", true, false) != null:
+			return false
+		for i in range(_end_buttons.size() - 1, -1, -1):
+			var b := _end_buttons[i]
+			if is_instance_valid(b) and b.is_visible_in_tree():
+				b.pressed.emit()
+				return true
+		return false
+	if _pause_open:
+		_close_pause()
+		return true
+	_pause_via_keys = from_key
+	_open_pause(true)
+	return true
+
+func _on_go_back() -> void:
+	var reveal := find_child("HeroCardReveal", true, false)
+	if reveal != null and reveal.has_method("handle_back"):
+		reveal.call("handle_back")
+		return
+	_handle_back(false)
+
+# FOCUS_OUT / APPLICATION_PAUSED. Help or Settings on screen already hold the clock.
+func _auto_pause() -> void:
+	if _pause_open or not _can_pause():
+		return
+	if _help_shown or _settings_open:
+		controller.pause()
+		return
+	_pause_via_keys = false
+	_open_pause(false)
+
+func _open_pause(with_sound: bool = true) -> void:
+	if _pause_open or not _can_pause():
+		return
+	if not deal_complete:
+		_pause_pending = true
+		return
+	if _help_shown or _settings_open:
+		return
+	_pause_open = true
+	_pause_pending = false
+	controller.pause()
+	_set_pause_duck(true)
+	if with_sound:
+		_play_effect("play_ui_setting")
+	# Same clean-up as the settings: the level-name intro (z1500) and Ace's line must not sit over it.
+	var intro := find_child("IntroOverlay", true, false)
+	if intro != null:
+		intro.queue_free()
+	if _instruction_bubble != null and is_instance_valid(_instruction_bubble):
+		_instruction_bubble.queue_free()
+		_instruction_bubble = null
+	if mascot != null:
+		mascot.hide_bubble()
+	_set_reserve_open(false, false)
+	_disarm_pause_confirm()
+	_build_pause_overlay()
+
+func _close_pause() -> void:
+	if not _pause_open:
+		return
+	_pause_open = false
+	_disarm_pause_confirm()
+	var overlay := get_node_or_null("PauseOverlay")
+	if overlay != null:
+		overlay.name = "PauseOverlayClosing"
+		overlay.queue_free()
+	_set_pause_duck(false)
+	if controller != null and deal_complete and not _help_shown and not _settings_open:
+		controller.resume()
+
+# Audio.set_music_duck lowers only the music under the pause (never the Music bus directly).
+func _set_pause_duck(on: bool) -> void:
+	if on == _pause_duck_applied:
+		return
+	_pause_duck_applied = on
+	var audio := Audio
+	if audio != null and audio.has_method("set_music_duck"):
+		audio.call("set_music_duck", PAUSE_DUCK_DB if on else 0.0)
+
+# The pause panel hides while Options or Help are on top of it.
+func _sync_pause_overlay() -> void:
+	var overlay := get_node_or_null("PauseOverlay") as Control
+	if overlay == null:
+		return
+	var shown := _pause_open and not _settings_open and not _help_shown
+	if shown == overlay.visible:
+		return
+	overlay.visible = shown
+	if shown and _pause_via_keys:
+		var options := overlay.find_child("PauseOptionsButton", true, false) as Button
+		if options != null:
+			options.grab_focus()
+
+func _pause_rows() -> Array[Button]:
+	var rows: Array[Button] = []
+	var overlay := get_node_or_null("PauseOverlay")
+	if overlay == null:
+		return rows
+	for row_name in ["PauseResumeButton", "PauseRestartButton", "PauseOptionsButton", "PauseLeaveButton"]:
+		var b := overlay.find_child(row_name, true, false) as Button
+		if b != null:
+			rows.append(b)
+	return rows
+
+func _build_pause_overlay() -> void:
+	# A rebuild (language, orientation) starts with no pending confirmation.
+	_pause_armed = ""
+	_pause_arm_token += 1
+	var old := get_node_or_null("PauseOverlay")
+	if old != null:
+		old.name = "PauseOverlayClosing"
+		old.queue_free()
+	var overlay := Control.new()
+	overlay.name = "PauseOverlay"
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.z_index = PAUSE_Z
+	overlay.visible = not _settings_open and not _help_shown
+	add_child(overlay)
+	if overlay.get_parent() != self:
+		# add_child failed (the tree was busy): never go on building on a node that is not in the tree.
+		overlay.free()
+		_build_pause_overlay.call_deferred()
+		return
+	# A tap on the shade is Continue, so the pause can never trap the player.
+	var shade := ColorRect.new()
+	shade.name = "PauseShade"
+	shade.color = Color(0, 0, 0, 0.6)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	shade.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and _pause_open and not _pause_leaving:
+			_close_pause()
+	)
+	overlay.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(center)
+	var panel := _make_settings_panel(4)
+	panel.name = "PausePanel"
+	center.add_child(panel)
+	var col := panel.find_child("SettingsBody", true, false) as VBoxContainer
+	if col == null:
+		return
+	var header := HBoxContainer.new()
+	header.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(header)
+	var plate_height := 38.0 if _is_landscape else 46.0
+	header.add_child(SettingsUi.title_plate("PauseTitle", Localizer.t("pause"), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0))
+	var row_height := 32 if _is_landscape else 36
+	var rows: VBoxContainer
+	if _is_landscape:
+		var rows_center := HBoxContainer.new()
+		rows_center.alignment = BoxContainer.ALIGNMENT_CENTER
+		rows_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(rows_center)
+		rows = VBoxContainer.new()
+		rows.name = "PauseRows"
+		rows.custom_minimum_size.x = 260.0
+		rows.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		rows.add_theme_constant_override("separation", 2)
+		rows_center.add_child(rows)
+	else:
+		rows = col
+	var skip := _pause_skip_action.is_valid()
+	var buttons: Array[Button] = [
+		_make_settings_row("PauseResumeButton", Localizer.t("resume"), _close_pause, row_height, V2_CONFIG_ROW_ART[0]),
+		_make_settings_row("PauseRestartButton", _pause_row_text("restart"), _on_pause_restart, row_height, V2_CONFIG_ROW_ART[1]),
+		_make_settings_row("PauseOptionsButton", Localizer.t("options"), _on_pause_options, row_height, V2_CONFIG_ROW_ART[0]),
+		_make_settings_row("PauseLeaveButton", _pause_row_text("leave"), _on_pause_leave, row_height, V2_CONFIG_ROW_ART[1]),
+	]
+	buttons[1].set_meta("pause_key", "restart")
+	buttons[3].set_meta("pause_key", "leave")
+	if skip:
+		buttons[1].set_meta("skip", true)
+	for b in buttons:
+		rows.add_child(b)
+		b.focus_mode = Control.FOCUS_ALL
+		# Moving to another row drops a pending confirmation.
+		b.focus_entered.connect(_on_pause_row_focus.bind(b))
+	KeyFocus.chain(buttons, true)
+	SettingsUi.unify_fonts(rows)
+	for b in buttons:
+		b.set_meta("unified_font_size", b.get_theme_font_size("font_size"))
+	var corner_close := _make_v2_action_icon(
+		"PauseCornerClose", V2_CLOSE_ART, Localizer.t("resume"),
+		_close_pause, Vector2(280.0, 78.0), true)
+	corner_close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	corner_close.offset_left = -280.0
+	corner_close.offset_top = 0.0
+	corner_close.offset_right = 0.0
+	corner_close.offset_bottom = 78.0
+	corner_close.focus_mode = Control.FOCUS_NONE
+	_align_action_face_right(corner_close)
+	panel.add_child(corner_close)
+	_connect_settings_clicks(overlay)
+	if overlay.visible and _pause_via_keys:
+		buttons[0].grab_focus()
+	elif get_viewport() != null:
+		# Nothing behind the shade (a HUD icon) keeps the keyboard focus.
+		var focus_owner := get_viewport().gui_get_focus_owner()
+		if focus_owner != null and not overlay.is_ancestor_of(focus_owner):
+			focus_owner.release_focus()
+
+func _pause_row_text(key: String) -> String:
+	if key == "restart":
+		if _pause_skip_action.is_valid():
+			return Localizer.t("tut_skip")
+		return Localizer.t("restart_confirm") if _pause_armed == "restart" else Localizer.t("restart")
+	return Localizer.t("leave_confirm") if _pause_armed == "leave" else Localizer.t("leave_level")
+
+func _refresh_pause_row(key: String) -> void:
+	var name_by_key := {"restart": "PauseRestartButton", "leave": "PauseLeaveButton"}
+	var overlay := get_node_or_null("PauseOverlay")
+	if overlay == null or not name_by_key.has(key):
+		return
+	var b := overlay.find_child(str(name_by_key[key]), true, false) as Button
+	if b == null:
+		return
+	b.text = _pause_row_text(key)
+	b.tooltip_text = b.text
+	var row_height := 32 if _is_landscape else 36
+	if SettingsUi.texture(SettingsUi.OPTION_ART) != null:
+		var base_size := 16 if row_height >= 36 else 14
+		# Only the armed row refits (a longer "tap again" line must not shrink the other rows).
+		var unified := int(b.get_meta("unified_font_size", base_size))
+		SettingsUi.fit_text(b, SettingsUi.Kind.VARIANT, row_height, unified, 260.0)
+
+func _arm_pause_confirm(key: String) -> void:
+	var previous := _pause_armed
+	_pause_armed = key
+	_pause_arm_token += 1
+	if previous != "" and previous != key:
+		_refresh_pause_row(previous)
+	_refresh_pause_row(key)
+	var token := _pause_arm_token
+	get_tree().create_timer(PAUSE_CONFIRM_SECONDS, true).timeout.connect(func():
+		if is_instance_valid(self) and token == _pause_arm_token:
+			_disarm_pause_confirm())
+
+func _disarm_pause_confirm() -> void:
+	if _pause_armed == "":
+		return
+	var previous := _pause_armed
+	_pause_armed = ""
+	_pause_arm_token += 1
+	_refresh_pause_row(previous)
+
+func _on_pause_row_focus(row: Button) -> void:
+	if _pause_armed != "" and str(row.get_meta("pause_key", "")) != _pause_armed:
+		_disarm_pause_confirm()
+
+func _on_pause_restart() -> void:
+	if not _pause_open or _pause_leaving:
+		return
+	if _pause_skip_action.is_valid():
+		_leave_pause_scene(func(): _pause_skip_action.call(false))
+		return
+	if _pause_armed != "restart":
+		_arm_pause_confirm("restart")
+		return
+	_leave_pause_scene(func():
+		if _endless != null:
+			# A new run: the one in progress is recorded first.
+			if not _endless.is_over:
+				_finish_endless_run()
+			Game.start_endless(false)
+		else:
+			Game.restart_level())
+
+func _on_pause_leave() -> void:
+	if not _pause_open or _pause_leaving:
+		return
+	if _pause_skip_action.is_valid():
+		_leave_pause_scene(func(): _pause_skip_action.call(true))
+		return
+	if _pause_armed != "leave":
+		_arm_pause_confirm("leave")
+		return
+	_leave_pause_scene(func():
+		if _endless != null and not _endless.is_over:
+			_finish_endless_run()
+		Game.go_to_map())
+
+# One scene change per pause: a double tap or Enter after the click never starts a second one.
+func _leave_pause_scene(action: Callable) -> void:
+	if _pause_leaving:
+		return
+	_pause_leaving = true
+	_disarm_pause_confirm()
+	_set_pause_duck(false)
+	action.call()
+
+func _on_pause_options() -> void:
+	if not _pause_open or _pause_leaving:
+		return
+	_disarm_pause_confirm()
+	_on_settings()
+
+# Keys while the pause is up: the first arrow / Tab lands on Continue (nothing behind the shade
+# takes the focus), Enter with nothing focused is Continue. A focused row handles Enter itself.
+func _handle_pause_input(event: InputEvent) -> bool:
+	if _help_shown or _settings_open:
+		return false
+	if event is InputEventMouseButton or event is InputEventScreenTouch:
+		_pause_via_keys = false
+		return false
+	if event is InputEventMouse:
+		return false
+	if not (event is InputEventKey or event is InputEventJoypadButton or event is InputEventJoypadMotion):
+		return false
+	var rows := _pause_rows()
+	if rows.is_empty():
+		return false
+	var focused := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if focused is Button and rows.has(focused):
+		_pause_via_keys = true
+		return false
+	if KeyFocus.is_nav(event):
+		_pause_via_keys = true
+		rows[0].grab_focus()
+		return true
+	if event.is_action_pressed("ui_accept"):
+		_pause_via_keys = true
+		rows[0].pressed.emit()
+		return true
+	return false
+
+# The run so far counts if the app is killed in the background (the run itself goes on).
+func _checkpoint_endless_best() -> void:
+	if _endless == null or _endless.is_over:
+		return
+	if Game.progress != null and Game.progress.record_endless_result(_endless.score, _endless.rounds_cleared):
+		Game.save_progress()
+
+# --- End screens: keyboard, gamepad and one action per screen (W1.4) -------------------------------
+# The plates of the result screen, in order: the first is the default (Enter with nothing focused
+# presses it, the arrows start on it) and the last is "Quit" (Esc / B press it).
+var _end_buttons: Array[Button] = []
+var _end_action_taken := false
+
+# "Quit" from a result screen goes to the world map; an Endless run is recorded first.
+func _on_end_quit() -> void:
+	if _endless != null and not _endless.is_over:
 		_finish_endless_run()
-	Game.go_to_menu()
+	Game.go_to_map()
+
+func _arm_end_buttons(buttons: Array, vertical: bool = true) -> void:
+	_end_buttons.clear()
+	_end_action_taken = false
+	for b in buttons:
+		var btn := b as Button
+		if btn == null or not is_instance_valid(btn):
+			continue
+		KeyFocus.make_focusable(btn)
+		# A second tap, a double click or Enter right after a click must not start a second scene change.
+		for connection in btn.pressed.get_connections():
+			var action: Callable = connection["callable"]
+			btn.pressed.disconnect(action)
+			btn.pressed.connect(_run_end_action.bind(action))
+		_end_buttons.append(btn)
+	KeyFocus.chain(_end_buttons, vertical)
+
+func _run_end_action(action: Callable) -> void:
+	if _end_action_taken:
+		return
+	_end_action_taken = true
+	action.call()
+
+# Keys on a result screen with nothing focused yet. A focused plate handles Enter itself (BaseButton).
+func _handle_end_input(event: InputEvent) -> bool:
+	if _end_buttons.is_empty() or find_child("HeroCardReveal", true, false) != null:
+		return false
+	var live: Array[Button] = []
+	for b in _end_buttons:
+		if is_instance_valid(b) and b.is_visible_in_tree():
+			live.append(b)
+	if live.is_empty():
+		return false
+	if event.is_action_pressed("ui_cancel"):
+		live[live.size() - 1].pressed.emit()
+		return true
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused is Button and live.has(focused):
+		return false
+	if event.is_action_pressed("ui_accept"):
+		live[0].pressed.emit()
+		return true
+	if KeyFocus.is_nav(event):
+		live[0].grab_focus()
+		return true
+	return false
 
 # Ends the run in memory, then writes the best score to disk. Idempotent.
 func _finish_endless_run() -> Dictionary:
@@ -4783,6 +5828,8 @@ func _play_intro() -> void:
 	var intro_text: String
 	if _endless != null:
 		intro_text = Localizer.t("round_title") % _endless.current_round
+	elif _tutorial != null:
+		intro_text = Localizer.t("tut_title")
 	else:
 		intro_text = "%s %s" % [Localizer.t("level"), controller.level_id]
 	var title := _make_intro_plaque(intro_text, get_viewport_rect().size)
@@ -4808,22 +5855,53 @@ func _play_intro() -> void:
 	# After the how-to line, the hero says one neutral intro line (hero_intro_*).
 	# Skip it if a match/warning bubble is already showing or the level ended.
 	await get_tree().create_timer(INSTRUCTION_SECONDS + 0.25).timeout
-	if _ended or not is_inside_tree() or mascot == null or not is_instance_valid(mascot):
+	if _ended or not is_inside_tree() or mascot == null or not is_instance_valid(mascot) or _tutorial != null:
 		return
 	# bubble_active() also covers a bubble that is still waiting to be placed (alpha 0 for a few frames).
 	if not mascot.bubble_active():
 		mascot.say("intro")
 
-func _show_error(msg: String) -> void:
+# W3.6: a Level that cannot be prepared never shows the raw error to the player. The raw text goes to
+# the log; the screen says it in plain words and offers "Try again" and a way out (back to the map,
+# or the menu during the tutorial). The Android back does the same as the way-out button.
+func _show_error(raw_message: String) -> void:
+	push_warning("Level could not be prepared: %s" % raw_message)
+	var holder := CenterContainer.new()
+	holder.name = "BoardErrorPanel"
+	holder.z_index = 100
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(260, 0)
+	box.add_theme_constant_override("separation", 12)
 	var label := Label.new()
-	label.text = "%s: %s" % [Localizer.t("error"), msg]
+	label.name = "BoardErrorText"
+	label.text = Localizer.t("board_error")
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.custom_minimum_size = Vector2(260, 0)
+	label.add_theme_font_size_override("font_size", 16)
 	label.add_theme_color_override("font_color", TEXT_PRIMARY)
-	label.z_index = 100
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.add_theme_color_override("font_outline_color", Color(0.16, 0.10, 0.08))
+	label.add_theme_constant_override("outline_size", 4)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(label)
+	box.add_child(label)
+	box.add_child(_make_settings_row("BoardErrorRetry", Localizer.t("retry"), _on_board_error_retry, 40, V2_CONFIG_ROW_ART[0]))
+	box.add_child(_make_settings_row("BoardErrorLeave", Localizer.t("back"), _on_board_error_leave, 40, V2_CONFIG_ROW_ART[1]))
+	holder.add_child(box)
+	add_child(holder)
+	# Centered in the board window (the frame), not the whole screen, so it sits inside the picture.
+	if board_container != null and is_instance_valid(board_container) and board_container.size.x > 0.0:
+		holder.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		holder.global_position = board_container.global_position
+		holder.size = board_container.size
+
+func _on_board_error_retry() -> void:
+	Game.restart_level()
+
+func _on_board_error_leave() -> void:
+	if Game.tutorial_active:
+		Game.go_to_menu()
+	else:
+		Game.go_to_map()
 
 func _format_time(sec: float) -> String:
 	var s := int(sec)

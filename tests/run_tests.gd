@@ -42,6 +42,7 @@ const SUITE_PATHS := [
 	"res://tests/test_hero_card_art.gd",
 	"res://tests/test_board_envelope.gd",
 	"res://tests/test_board_spread.gd",
+	"res://tests/test_gameplay_wave4.gd",
 ]
 
 const THROWAWAY_SAVE := "user://run_tests_throwaway_save.json"

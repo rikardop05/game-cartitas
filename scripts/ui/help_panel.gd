@@ -22,9 +22,16 @@ const SIDE_SRC := 85.0       # source px of the side border: text starts past it
 const DIM := 0.95            # the same veil as the Collection detail (CollectionScreen.DETAIL_DIM)
 const MARGIN := 8.0
 const CLOSE_PX := 48.0
+# W4.2 tabs: the Settings option plates (977x126 / 983x131), centred under the plaque. The touch row is
+# TAB_H tall; the art is only as tall as its width gives.
+const TAB_H := 30.0
+const TAB_ART_W := 170.0
+const TAB_ASPECT := 977.0 / 126.0
+const TAB_OFF_ART := "res://assets/ui/settings/option_normal.png"
+const TAB_ON_ART := "res://assets/ui/settings/option_highlight.png"
 
 # Layout of the pieces for a viewport (pure, so the headless suite can check it).
-static func layout(view: Vector2, text_height_at: Callable) -> Dictionary:
+static func layout(view: Vector2, text_height_at: Callable, tab_h: float = 0.0) -> Dictionary:
 	var landscape := view.x >= view.y
 	var plaque_h := 46.0 if landscape else 48.0
 	var plaque_w := minf(plaque_h * PLAQUE_ASPECT, view.x - 2.0 * (MARGIN + CLOSE_PX + 8.0))
@@ -37,7 +44,7 @@ static func layout(view: Vector2, text_height_at: Callable) -> Dictionary:
 	var inset_top := FIXED_TOP * BOARD_SCALE + 2.0
 	var inset_bottom := FIXED_BOTTOM * BOARD_SCALE + 2.0
 	var text_w := board_w - 2.0 * inset_x
-	var max_board_h := view.y - MARGIN - plaque_h - gap - bottom_margin
+	var max_board_h := view.y - MARGIN - plaque_h - gap - bottom_margin - tab_h  # tab_h: the Rules / How to play row (0 without tabs)
 	# Largest type that makes the whole text fit; below 11 px it scrolls instead.
 	var size := 14
 	var wanted_h := 0.0
@@ -48,21 +55,26 @@ static func layout(view: Vector2, text_height_at: Callable) -> Dictionary:
 		size -= 1
 	size = maxi(size, 11)
 	wanted_h = float(text_height_at.call(size, text_w)) + inset_top + inset_bottom
-	var board_h := minf(wanted_h, max_board_h)
-	var stack_h := plaque_h + gap + board_h
+	# With tabs both pages share one board, as tall as the screen allows (How to play needs the room).
+	var board_h := max_board_h if tab_h > 0.0 else minf(wanted_h, max_board_h)
+	var stack_h := plaque_h + gap + tab_h + board_h
 	var top := maxf(MARGIN, (view.y - bottom_margin - stack_h) * 0.5)
 	var plaque := Rect2((view.x - plaque_w) * 0.5, top, plaque_w, plaque_h)
-	var board := Rect2((view.x - board_w) * 0.5, plaque.end.y + gap, board_w, board_h)
+	var tabs := Rect2((view.x - board_w) * 0.5, plaque.end.y + gap, board_w, tab_h) if tab_h > 0.0 else Rect2()
+	var board := Rect2((view.x - board_w) * 0.5, plaque.end.y + gap + tab_h, board_w, board_h)
 	var text := Rect2(board.position + Vector2(inset_x, inset_top), Vector2(text_w, board_h - inset_top - inset_bottom))
 	return {
-		"plaque": plaque, "board": board, "text": text, "font_size": size,
+		"plaque": plaque, "board": board, "text": text, "font_size": size, "tabs": tabs,
 		"scrolls": wanted_h > max_board_h + 0.5,
 		"close": Rect2(view.x - MARGIN - CLOSE_PX, MARGIN, CLOSE_PX, CLOSE_PX),
 	}
 
 # The overlay Control, sized to `view`. `title` and `body` are already localized by the caller (Localizer);
 # `on_close` runs for the red X and for a tap on the veil (the owner also wires Esc / Back).
-static func build(view: Vector2, title: String, body: String, on_close: Callable) -> Control:
+## `options` (all optional): "tabs" (bool) adds the Rules / How to play tabs (W4.2); "review" (Callable) shows
+## "Replay tutorial" on the How to play page (the main menu's Help only).
+static func build(view: Vector2, title: String, body: String, on_close: Callable, options: Dictionary = {}) -> Control:
+	var tabs_on := bool(options.get("tabs", false))
 	var root := Control.new()
 	root.name = "HelpPanel"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -88,7 +100,7 @@ static func build(view: Vector2, title: String, body: String, on_close: Callable
 		var line_h := font.get_height(font_size)
 		var lines := roundf(font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y / maxf(1.0, line_h))
 		return lines * (line_h + float(probe.get_theme_constant("line_spacing"))) + 6.0
-	var spec := layout(view, measure)
+	var spec := layout(view, measure, TAB_H if tabs_on else 0.0)
 	probe.free()
 	var plaque_rect: Rect2 = spec["plaque"]
 	var board_rect: Rect2 = spec["board"]
@@ -139,13 +151,87 @@ static func build(view: Vector2, title: String, body: String, on_close: Callable
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.custom_minimum_size = Vector2(text_rect.size.x - (10.0 if bool(spec["scrolls"]) else 0.0), 0.0)
+	if tabs_on and not bool(spec["scrolls"]):
+		# With tabs the board is always tall: a short text sits in the middle of its stone, not at the top.
+		label.custom_minimum_size.y = text_rect.size.y
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", int(spec["font_size"]))
 	label.add_theme_color_override("font_color", UiHelpers.TEXT_PRIMARY)
 	UiHelpers.add_text_shadow(label, 3)
 	scroll.add_child(label)
 
+	if tabs_on:
+		_add_tabs(root, spec, scroll, options.get("review", Callable()))
+
 	root.add_child(_close_button(spec["close"], on_close))
 	return root
+
+# The two tabs under the plaque (the Settings option plates: highlighted = active) and the How to play
+# page, which takes the Rules text's place inside the same board.
+static func _add_tabs(root: Control, spec: Dictionary, rules_scroll: Control, review: Callable) -> void:
+	var tabs_rect: Rect2 = spec["tabs"]
+	var text_rect: Rect2 = spec["text"]
+	var how := HowToPlay.create(text_rect.size, review)
+	how.position = text_rect.position
+	how.visible = false
+	root.add_child(how)
+	var tab_w := minf(TAB_ART_W, (tabs_rect.size.x - 6.0) * 0.5)
+	var art_h := minf(TAB_H, tab_w / TAB_ASPECT)
+	var buttons: Array[Button] = []
+	var faces: Array[TextureRect] = []
+	var show := func(which: int):
+		rules_scroll.visible = which == 0
+		how.visible = which == 1
+		for i in 2:
+			faces[i].texture = UiHelpers.hires_texture(TAB_ON_ART if i == which else TAB_OFF_ART)
+			buttons[i].set_meta("active", i == which)
+	for i in 2:
+		var btn := Button.new()
+		btn.name = "HelpTabRules" if i == 0 else "HelpTabHow"
+		btn.flat = true
+		btn.focus_mode = Control.FOCUS_ALL
+		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+			btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var text := Localizer.t("help_tab_rules" if i == 0 else "help_tab_how")
+		btn.set_meta("label", text)
+		btn.tooltip_text = text
+		btn.size = Vector2(tab_w, tabs_rect.size.y)
+		btn.position = Vector2(tabs_rect.get_center().x + (-tab_w - 3.0 if i == 0 else 3.0), tabs_rect.position.y)
+		var face := TextureRect.new()
+		face.name = "Face"
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_SCALE
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		face.position = Vector2(0.0, (tabs_rect.size.y - art_h) * 0.5)
+		face.size = Vector2(tab_w, art_h)
+		btn.add_child(face)
+		var label := Label.new()
+		label.name = "TabText"
+		label.text = text
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# The stone is only ~70% of the plate's height, but the text is allowed the whole plate (no vertical
+		# clip) so it can use the largest type its width allows (W4.2 review: tabs read small in portrait).
+		label.position = face.position + Vector2(tab_w * 0.1, -1.0)  # the font sits low in its line
+		label.size = Vector2(tab_w * 0.8, art_h)
+		label.theme = root.theme  # measure with the real (warm theme) font, not the engine default
+		var font := label.get_theme_font("font")
+		var px := 15
+		while px > 8 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > label.size.x - 2.0:
+			px -= 1
+		label.add_theme_font_size_override("font_size", px)
+		label.add_theme_color_override("font_color", UiHelpers.GOLD)
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+		label.add_theme_constant_override("outline_size", 2)
+		btn.add_child(label)
+		root.add_child(btn)
+		buttons.append(btn)
+		faces.append(face)
+	for i in 2:
+		buttons[i].pressed.connect(show.bind(i))
+	show.call(0)
 
 # The red X of the pack (a 48 px touch target); the same action as Back / Esc.
 static func _close_button(rect: Rect2, on_close: Callable) -> Button:

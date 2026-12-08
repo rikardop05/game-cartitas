@@ -1,7 +1,7 @@
 # Spec: Combos por velocidade e tela de resultado detalhada (W4.4, W4.5)
 
 > Ciclo `docs/plan-qa-report-2026-12.md`, Onda 4, papel Gameplay & Tutorial. Origem: relatório de QA, §6.4.
-> Status: **rascunho para aprovação** (orquestrador + usuário). Nada é codado antes do aceite.
+> Status: **aprovado em 08/12/2026** com as decisões da seção 6 e a recompensa por 3★ da seção 4.
 > As regras do §3 do plano valem para tudo abaixo: sem condicional por número de Level, textos só pelo `Localizer`, arte dos packs (o que faltar vira pedido de asset), capturas antes/depois em 640x360, 360x640, 360x800 e 740x360, em PT e EN.
 
 ## 1. O que já existe (base conferida no código)
@@ -74,8 +74,8 @@
 |---|---|---|
 | Tempo | `timer.elapsed_seconds()` no fim | "Tempo 00:42" / "Time 00:42", mais "Novo recorde!" quando bate o melhor tempo salvo |
 | Maior combo | `ComboTracker.best_level` | "Maior combo x4" / "Best combo x4" (some quando foi x1) |
-| Bônus de precisão | ver 3.2 | 3 linhas com marca de feito ou não feito |
-| Medalha | ver 3.3 | medalha ganha agora, ou já ganha antes, ou vazia |
+| Bônus de precisão | ver 3.2 | 3 selos de feito ou não feito, como estatística |
+| Medalha | ver 3.3 | só quando a medalha do Level foi ganha agora ou já existe |
 
 As estrelas continuam na placa `victory_stars_N` de hoje, no mesmo lugar e no mesmo tamanho. A tela nova **acrescenta** e não troca nada.
 
@@ -85,18 +85,24 @@ As estrelas continuam na placa `victory_stars_N` de hoje, no mesmo lugar e no me
 |---|---|---|
 | Sem poderes | nenhum poder usado na partida | "Sem poderes" / "No powers" |
 | Primeira tentativa | o Level nunca foi perdido nem reiniciado antes desta vitória (contador salvo `attempts` no `levels[id]`) | "De primeira" / "First try" |
-| Mesa limpa | **proposta:** a Zona de Limpeza nunca chegou ao aviso (6 de 7 cartas) durante a partida | "Zona sob controle" / "Zone under control" |
+| Mesa limpa | a Zona de Limpeza nunca chegou ao aviso (capacidade − 1, ou seja 6 de 7) durante a partida (**decidido em 08/12, C3**) | "Zona sob controle" / "Zone under control" |
 
-"Mesa limpa", no relatório, não diz o que mede, porque toda vitória já limpa a mesa. A proposta acima mede jogo limpo sem chegar perto da derrota, e o dado já existe (é o aviso de `zone_warning`). Outra opção seria "sem usar os Baralhos de Apoio". **Pergunta C3.**
+**Decidido em 08/12:** os 3 bônus são **só estatística e selos** na tela de resultado. Não são requisito da medalha nem de nenhuma recompensa. A tela guarda o melhor conjunto já feito por Level (`bonuses`).
 
-### 3.3 Medalha bônus (separada das 3★)
+### 3.3 Medalha do Level (decidida em 08/12, ver também a seção 4)
 
-- **Regra:** vitória com os **3 bônus** ao mesmo tempo. A medalha é salva por Level (`levels[id].medal = true`) e nunca se perde.
-- **Separada das estrelas:** não muda estrela, desbloqueio, recompensa nem Carta de Herói. Os recordes atuais continuam válidos. Ela é uma marca a mais.
+- **Regra:** a medalha de um Level sai numa vitória com **3★** quando o jogador **já tinha a Carta de Herói** daquele Level antes dela.
+  - Na primeira vitória com 3★, nada muda: ela continua liberando a Carta de Herói.
+  - A medalha é a recompensa por **repetir** o Level com 3★.
+  - Há **uma medalha por Level** (até 15 com os 15 Levels atuais). Ela é salva (`levels[id].medal = true`) e nunca se perde.
+- **Separada das estrelas:** não muda estrela, desbloqueio, recompensa de poderes nem a Carta de Herói. Os recordes atuais continuam válidos.
+- **Total:** as medalhas somam num total (`ProgressManager.medal_count()`), que libera a arte final (seção 4).
+- **Saves antigos:** não recebem medalha retroativa, porque ela exige uma nova vitória com 3★. Quem já tem a carta ganha a medalha na próxima vez que fizer 3★ naquele Level.
+- **Levels sem `hero_card`:** a regra é "a carta do Level já é sua". Um Level sem carta não tem medalha. É dado, não condicional por número de Level.
 - **Arte (A-4, entregue):** `assets/ui/rewards/medal.png`, 512x512, medalha dourada com coroa, pata e louros, na fita vermelha.
-  - **Medalha ganha agora:** cai com pop e brilho.
-  - **Ganha antes:** aparece direto, sem animação.
-  - **Não ganha:** só há o estado "ganha". **Proposta:** a mesma arte com o material de escurecimento que as cartas cobertas já usam (`_dim_material`), em ~40% de opacidade, como um encaixe vazio. Se o revisor reprovar, a medalha simplesmente não aparece quando não foi ganha, e o estado vazio vira pedido de asset.
+  - **Medalha ganha agora:** cai com pop e brilho, com a linha "Medalha conquistada! (N/15)" / "Medal earned! (N/15)".
+  - **Ganha antes:** aparece pequena, direto, sem animação.
+  - **Não ganha:** a medalha não aparece. Sem estado vazio desenhado, nada improvisado.
 - **No mapa ou no detalhe do Level:** fica com a W4.6 (UI), junto com o recorde por Level. Eu entrego os campos salvos (3.5).
 
 ### 3.4 Layout e sequência
@@ -110,7 +116,7 @@ As estrelas continuam na placa `victory_stars_N` de hoje, no mesmo lugar e no me
   2. O tempo conta de 00:00 até o valor final (0,5 s).
   3. O combo aparece.
   4. Os bônus marcam um a um (0,15 s cada).
-  5. A medalha cai com pop, se ganha.
+  5. A medalha cai com pop, se foi ganha agora.
   6. Os botões ficam ativos desde o início: ninguém espera a animação para seguir.
 - **Ordem com a Carta de Herói:** hoje a revelação sai num timer fixo de 0,8 s. Passa a sair **quando a contagem termina** (sinal `tally_finished`, ou na hora se o jogador pulou). Assim as duas nunca se sobrepõem.
 - **Arte dos bônus:** a marca de feito ou não feito usa `collection/star_filled.png` e `star_outline.png` em escala pequena. Se o revisor achar que isso confunde com as estrelas do Level, vira **pedido de asset A-5** (selo de bônus feito/vazio).
@@ -118,21 +124,35 @@ As estrelas continuam na placa `victory_stars_N` de hoje, no mesmo lugar e no me
 
 ### 3.5 Dados salvos (aditivos, combinados com a Forja, W3.5)
 
-`levels[id]` ganha `best_time` (float, s), `best_combo` (int), `attempts` (int, soma em toda derrota e em todo reinício), `medal` (bool) e `bonuses` (o melhor conjunto já feito, para a W4.6 mostrar se quiser).
+- **`levels[id]` ganha:**
+  - `best_time` (float em s; padrão: ausente)
+  - `best_combo` (int)
+  - `attempts` (int: soma em toda derrota e em todo reinício)
+  - `medal` (bool)
+  - `bonuses` (Array de String com os bônus já feitos alguma vez: `no_powers`, `first_try`, `zone_calm`)
+- **No topo do `progress`:** `final_art_unlocked` (Array de String com os ids das artes finais já liberadas e vistas, ver 4.3).
 
-Segue o mesmo acordo do tutorial com a Forja: eu adiciono os campos com `from_dict` tolerante (padrão e checagem de tipo), e a Forja decide se eles entram na migração v1→v2 ou se bastam os padrões. Um save antigo carrega sem erro. Como a W4.6 também lê esses campos, os nomes são combinados com o Vitral antes de codar.
+Segue o mesmo acordo do tutorial com a Forja: eu adiciono os campos com `from_dict` tolerante (padrão e checagem de tipo), e a Forja decide se eles entram na migração v1→v2 ou se bastam os padrões. Um save antigo carrega sem erro. Como a W4.6 também lê esses campos, os nomes são mandados ao Vitral.
 
 ### 3.6 Aceite
 
-- A vitória mostra tempo, combo, os 3 bônus e a medalha no visual do painel de hoje, em 640x360, 360x640, 360x800 e 740x360, PT e EN, sem texto cortado.
+- A vitória mostra tempo, combo, os 3 selos de bônus e a medalha (quando há) no visual do painel de hoje, em 640x360, 360x640, 360x800 e 740x360, PT e EN, sem texto cortado.
 - As estrelas, o desbloqueio e a Carta de Herói não mudam por causa de combo, bônus ou medalha.
+- A primeira vitória com 3★ entrega a Carta de Herói, como hoje. Uma vitória com 3★ já tendo a carta entrega a medalha uma vez só.
 - A revelação da Carta de Herói só entra depois da contagem, ou logo após um toque que pula.
 - A medalha persiste e um save antigo carrega.
-- **Testes:** unidade das regras de bônus e medalha, smoke de vitória com e sem bônus, e `capture_end_screens` estendido. Capturas antes/depois.
+- **Testes:** unidade das regras de bônus, medalha e total; smoke de vitória (primeira 3★ = carta, repetição com 3★ = medalha, 2★ = nada); `capture_end_screens` estendido. Capturas antes/depois.
 
-## 4. Seção em aberto: possível tela de recompensa por 3 estrelas
+## 4. Recompensa por 3 estrelas (decidida em 08/12, entra neste ciclo)
 
-> **Escopo não fixado.** O usuário ainda decide se ela existe e o que libera (arte ou carta do herói da fase). Esta seção só descreve como ela se encaixaria no que já existe.
+> **Decisão do usuário:** entra neste ciclo **sem mudar nada que já existe**.
+> 1. A primeira vez com 3★ continua liberando a Carta de Herói.
+> 2. Repetir o Level com 3★, já tendo a carta, libera a **medalha** daquele Level (3.3).
+> 3. As medalhas somam num total. Ao completar o total, uma **arte final** é liberada. Ela ainda não existe: o limiar e o id ficam em dado, e nada aparece até o asset existir.
+> 4. Uma medalha por Level, no máximo 15, e a arte final exige as 15.
+> 5. Os 3 bônus são estatística, não requisito.
+>
+> Entre os formatos que estavam em aberto, isto é o **(b)**: uma recompensa para o caso que hoje não dá nada. A arte final fica no fim da trilha das medalhas.
 
 ### 4.1 O que já existe e se sobrepõe
 
@@ -149,32 +169,49 @@ A **revelação da Carta de Herói já é uma recompensa por 3★:** `grant_hero
 | Onde se revê | Coleção (`Game.open_collection(id, "levels")`, selo "novo" por `seen`) | Coleção ou uma galeria, com o mesmo controle de `seen` / `mark_seen`. |
 | Saves antigos | `migrate_collection` entrega como "não vista" as cartas de Levels que já estão em 3★ | O mesmo padrão: quem já tem 3★ recebe a recompensa sem tela, só com o selo "novo". |
 
-### 4.3 Formatos possíveis (para a decisão, sem recomendação de escopo)
+### 4.3 Como fica (implementação)
 
-- **(a) Estender a revelação atual:** depois da carta, uma segunda página com a arte do herói da fase. É uma tela só, com um passo a mais.
-- **(b) Recompensa para o caso que hoje não dá nada:** repetir um Level que já tem a carta e fazer 3★ de novo (ou ganhar a medalha, 3.3) libera a arte. A revelação de hoje continua igual.
-- **(c) Trocar o objeto:** a 3★ libera a arte, e a carta passa para outra conquista (ex.: a medalha). Muda a regra atual da coleção e exige migração.
+- **Dado:** `data/rewards.json`, sem nada no código preso a número de Level:
 
-Qualquer formato respeita: a medalha bônus continua **separada** das 3★ (W4.5), e a arte usada é entregue pelos packs (pedido de asset se faltar).
+  ```json
+  { "final_art": { "id": "final_art_1", "medals_required": 15, "art": "res://assets/ui/rewards/final_art_1.png" } }
+  ```
+
+  O limiar é o `medals_required` do arquivo. Se faltar, vale o número de Levels com `hero_card`.
+- **Concessão:** `ProgressManager.grant_medal(level_id, stars, hero_card, had_card_before)` devolve `true` quando a medalha é nova.
+  - Quem chama é `Game.complete_level`, e a ordem importa: primeiro ele verifica se a carta já era do jogador, só depois chama `grant_hero_card`. Assim a primeira 3★ dá carta e nunca dá medalha na mesma vitória.
+  - Em seguida, `ProgressManager.final_art_ready(rule)` diz se o total chegou ao limiar e a arte ainda não foi marcada.
+- **O que a tela lê:** `Game.last_hero_card` continua igual. Entram `Game.last_medal: bool` e `Game.last_final_art: Dictionary` (vazio quando não há).
+- **Sequência depois da vitória** (uma tela por vez, nunca sobrepostas):
+  1. A contagem do resultado (3.4).
+  2. A Carta de Herói, se nova (como hoje).
+  3. A medalha ganha agora aparece no próprio painel, sem tela extra.
+  4. A arte final, se liberada agora **e** se o arquivo existir (`ResourceLoader.exists`).
+- **Arte final:** usa a `HeroCardReveal` com a face trocada pela ilustração: verso, giro, raios, título "Arte final desbloqueada!" e Continuar.
+  - O id é marcado em `final_art_unlocked` **só quando a tela é mostrada**. Assim, se o asset ainda não existir quando as 15 medalhas forem completadas, a arte aparece na próxima vitória depois que o arquivo chegar. Até lá, nada aparece.
+  - Onde ela é revista depois (Coleção ou galeria) fica para quando o asset existir. Neste ciclo não há entrada nenhuma para ela no menu.
+- **Contador de medalhas:** a linha da medalha no resultado mostra "N/15", com o limiar do dado. Mostrar o contador no mapa ou na Coleção fica com a W4.6 (Vitral), que recebe `medal_count()` pronto.
+- **Pedido de asset A-6:** a arte final (`final_art_1.png`, em proporção de carta ou de tela, a combinar com o artista). Sem ela, nada aparece.
 
 ## 5. Pedidos de asset
 
 | ID | Asset | Sem ele |
 |---|---|---|
 | A-3 | **Entregue em 08/12:** `assets/ui/fx/combo_plate.png` (1499x384) | n/a |
-| A-4 | **Entregue em 08/12:** `assets/ui/rewards/medal.png` (512x512, só o estado "ganha") | Estado vazio: a mesma arte escurecida, se o revisor aprovar; senão a medalha não aparece |
+| A-4 | **Entregue em 08/12:** `assets/ui/rewards/medal.png` (512x512, só o estado "ganha") | A medalha não ganha não aparece |
+| A-6 | Arte final das 15 medalhas (`assets/ui/rewards/final_art_1.png`) | Nada aparece até o arquivo existir |
 | A-5 (se o revisor pedir) | Selo de bônus feito/vazio | `star_filled` / `star_outline` pequenos |
 
-## 6. Perguntas para o usuário
+## 6. Decisões do usuário (08/12)
 
-- **C1:** Os poderes **não** quebram o combo, só o tempo. Ok?
-- **C2:** A campanha continua **sem pontos**, com o combo virando estatística (recomendado), ou ganha pontuação?
-- **C3:** O que é "mesa limpa": a Zona nunca chegou ao aviso de 6/7 (proposta) ou não usar os Baralhos de Apoio?
-- **C4:** A medalha exige os **3 bônus** juntos (proposta) ou existem níveis (bronze, prata, ouro por número de bônus)?
-- **C5:** ~~Encomendar a medalha e a placa?~~ Resolvida: as duas chegaram em 08/12. Fica só a questão do estado vazio da medalha (3.3).
-- **Recompensa por 3★:** a decisão fica aberta (seção 4).
+- **C1:** os poderes não quebram o combo, só o tempo.
+- **C2:** a campanha continua sem pontos, e o combo vira estatística.
+- **C3:** "Mesa limpa" = a Zona nunca chegou ao aviso de 6/7.
+- **C4:** substituída pela regra da seção 4. A medalha vem de repetir o Level com 3★ já tendo a carta, e os bônus são só estatística.
+- **C5:** a placa de combo e a medalha foram entregues.
+- **Recompensa por 3★:** entra neste ciclo (seção 4).
 
 ## 7. Arquivos previstos
 
-- **Novos:** `scripts/core/combo_tracker.gd`, `scripts/core/result_summary.gd` (regras puras de bônus e medalha), testes em `tests/run_tests.gd` e um smoke de vitória detalhada.
-- **Alterados (compartilhados, com aviso):** `level_screen.gd` (`_play_match`, `_show_victory_screen`, a ordem da revelação), `screen_shake.gd` (recebe o nível), `audio_manager.gd` (pitch), `endless_run.gd` (multiplicador), `progress_manager.gd` (campos de `levels[id]`), `mascot_lines.gd` e `localizer.gd` (pool `combo`, chaves `combo_*`, `result_*`, `bonus_*`, `medal_*`).
+- **Novos:** `scripts/core/combo_tracker.gd`, `scripts/core/result_summary.gd` (regras puras de bônus), `data/rewards.json`, testes em `tests/run_tests.gd` e um smoke de vitória detalhada.
+- **Alterados (compartilhados, com aviso):** `level_screen.gd` (`_play_match`, `_show_victory_screen`, a ordem da revelação), `screen_shake.gd` (recebe o nível), `audio_manager.gd` (pitch), `endless_run.gd` (multiplicador), `progress_manager.gd` (campos de `levels[id]`, `grant_medal`, `medal_count`, `final_art_unlocked`), `game.gd` (`last_medal`, `last_final_art`), `hero_card_reveal.gd` (face de arte final), `mascot_lines.gd` e `localizer.gd` (pool `combo`, chaves `combo_*`, `result_*`, `bonus_*`, `medal_*`, `final_art_*`).

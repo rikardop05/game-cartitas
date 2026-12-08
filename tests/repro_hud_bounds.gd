@@ -22,7 +22,7 @@ const CLOCK_TOP_BLEED := 16.0
 const HEADER_ART_BLEED := 6.0
 # Landscape's slim bottom band gives 27 design px slots (54 px on a 720p phone); >= 22 is the floor.
 const ZONE_MIN_CARD_PX := 24.0
-const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "SettingsButton", "SoundButton", "ClockPill", "Stopwatch"]
+const COMMON_REQUIRED := ["Layout", "Hud", "BoardFrame", "DeckA", "DeckB", "Reserve", "ClearingZone", "Powers", "MascotArea", "BackButton", "PauseButton", "SoundButton", "ClockPill", "Stopwatch"]
 # Help lives in the settings overlay in both orientations (no extra landscape control).
 const LANDSCAPE_EXTRA := []
 # Portrait: the Reserve is a drawer, so its footer tab is part of the HUD contract.
@@ -406,7 +406,7 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 			_check(width <= plank_text.size.x, "clock-text", "'%s' (%.1f px) fits the time label (%.1f px)" % [sample, width, plank_text.size.x])
 	_assert_inside(nodes["BackButton"], hud, "header:back-in-Hud")
 	_check(not nodes.has("HelpButton"), "help", "no top-bar Help button in either orientation (it is in settings)")
-	_assert_inside(nodes["SettingsButton"], hud, "header:settings-in-Hud")
+	_assert_inside(nodes["PauseButton"], hud, "header:settings-in-Hud")
 	_assert_inside(nodes["SoundButton"], hud, "header:sound-in-Hud")
 	var logo := nodes["Hud"].find_child("Logo", true, false) as TextureRect
 	_check(logo != null, "logo", "Claw & Crown wordmark exists in both orientations")
@@ -414,7 +414,7 @@ func _assert_top_bar(nodes: Dictionary, landscape: bool, endless: bool) -> void:
 		_assert_inside(logo, hud, "header:logo-in-Hud")
 		_check(logo.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
 			"logo", "wordmark preserves its painted aspect")
-	var gear := nodes["SettingsButton"] as Control
+	var gear := nodes["PauseButton"] as Control
 	var sound := nodes["SoundButton"] as Control
 	_check(gear.size.is_equal_approx(sound.size), "gear", "gear and sound controls have matching touch areas")
 	var gear_icon := gear.get_node_or_null("Icon") as TextureRect
@@ -601,7 +601,7 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, viewport_bounds: Rect2
 	# the panels and cards (clear of the powers, the board, the zone, the decks, the Reserve).
 	var avoid := {}
 	if landscape:
-		for region in ["ClockPill", "BackButton", "SettingsButton", "SoundButton", "Powers", "Reserve"]:
+		for region in ["ClockPill", "BackButton", "PauseButton", "SoundButton", "Powers", "Reserve"]:
 			avoid[region] = nodes[region].get_global_rect()
 		var hud := nodes["Hud"] as Control
 		var plaque: Control = hud.find_child("StarsPill", true, false)
@@ -618,7 +618,7 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, viewport_bounds: Rect2
 	else:
 		# Portrait: the bubble sits over the (empty) Clearing Zone bar; it must clear everything else,
 		# including the wordmark, the header icons and the Board.
-		for region in ["Powers", "Reserve", "ClockPill", "BackButton", "SettingsButton", "SoundButton"]:
+		for region in ["Powers", "Reserve", "ClockPill", "BackButton", "PauseButton", "SoundButton"]:
 			avoid[region] = nodes[region].get_global_rect()
 		var hud_p := nodes["Hud"] as Control
 		var logo_p := hud_p.find_child("Logo", true, false) as Control

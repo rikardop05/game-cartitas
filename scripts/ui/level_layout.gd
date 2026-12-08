@@ -72,6 +72,12 @@ const HERO_Z := 1
 const RESERVE_ART_ASPECT := 1829.0 / 741.0
 const RESERVE_BOX_HEIGHT := 100.0
 const RESERVE_PEEK := 24.0
+## The art's top 104 of 741 rows are transparent above its carved rim (only the corner blocks rise into
+## them): collapsed, the box sits this much higher so the PEEK strip shows painted rim, never empty
+## alpha, and the card count on it stays whole on screen (W2.4).
+const RESERVE_ART_TOP_GAP := 104.0 / 741.0
+## The corner blocks start at row 58 of 741: the deck row stays clear of them.
+const RESERVE_ART_CORNER_TOP := 58.0 / 741.0
 const FOREGROUND_Z := 8
 ## Portrait footer numbers (design px): wide low Clearing Zone, big decks with compact Powers between.
 const PORTRAIT_ZONE_ROW_INSET := 34.0
@@ -135,10 +141,12 @@ static func _portrait(size: Vector2) -> Dictionary:
 	var reserve_x := (w - reserve_width) * 0.5
 	var reserve_tab := Rect2(reserve_x, h - RESERVE_PEEK, reserve_width, RESERVE_PEEK)
 	var reserve := Rect2(reserve_x, h - reserve_height - 6.0, reserve_width, reserve_height)
-	# Footer (bottom up): the Reserve tab peeks at the very bottom, the deck/powers row sits on it, the
-	# zone bar floats over the row's top edge gap, and the Board takes everything above.
+	# Collapsed, the box rises by its transparent top so the peek is painted rim (count included).
+	var reserve_closed := Rect2(reserve_x, h - RESERVE_PEEK - reserve_height * RESERVE_ART_TOP_GAP, reserve_width, reserve_height)
+	# Footer (bottom up): the Reserve tab peeks at the very bottom, the deck/powers row sits on it (clear of
+	# the box's corner blocks), the zone bar floats over the row's top edge gap, and the Board takes the rest.
 	var deck_side := minf(PORTRAIT_DECK_SIDE, (w - edge * 2.0 - PORTRAIT_POWERS_MIN_WIDTH - 10.0) * 0.5)
-	var deck_y := h - RESERVE_PEEK - 4.0 - deck_side
+	var deck_y := reserve_closed.position.y + reserve_height * RESERVE_ART_CORNER_TOP - 2.0 - deck_side
 	# The tall wooden panel sits right of the hero's strip (reference: ~12%..89% of the width).
 	var zone := Rect2(
 		minf(floorf((w - edge) - zone_width * PORTRAIT_ZONE_ART_RIGHT), w - zone_width),
@@ -238,6 +246,7 @@ static func _portrait(size: Vector2) -> Dictionary:
 		"powers_inner": powers_inner,
 		"reserve": reserve,
 		"reserve_tab": reserve_tab,
+		"reserve_closed": reserve_closed,
 		"reserve_inner": reserve_inner,
 		"zone": zone,
 		"zone_cards": zone_cards,

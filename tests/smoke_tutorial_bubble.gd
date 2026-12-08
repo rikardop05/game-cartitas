@@ -32,8 +32,10 @@ func _wait_level():
 func _line_keys() -> Array:
 	var keys: Array = ["instruction"]
 	for key in Localizer.STRINGS:
-		if str(key).begins_with("mascot_"):
-			keys.append(str(key))
+		# Hero lines, first-time hints (W2.6/W4.3) and tutorial steps (W4.1) all use the same bubble.
+		var k := str(key)
+		if k.begins_with("mascot_") or k.begins_with("hint_") or (k.begins_with("tut_") and k != "tut_skip" and k != "tut_replay" and k != "tut_title"):
+			keys.append(k)
 	return keys
 
 func _run() -> void:

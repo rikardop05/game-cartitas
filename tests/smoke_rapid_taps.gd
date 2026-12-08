@@ -269,13 +269,18 @@ func _check_zone_clean(scene, types: Array, when: String) -> void:
 	for i in zone.get_child_count():
 		var slot := zone.get_child(i) as Control
 		_check(slot.visible and is_equal_approx(slot.modulate.a, 1.0), "%s: zone slot %d is visible and opaque (alpha %s)" % [when, i, str(slot.modulate.a)])
-		var style := slot.get_theme_stylebox("panel") as StyleBoxFlat
-		if style == null:
-			continue
 		if i < types.size():
+			var style := slot.get_theme_stylebox("panel") as StyleBoxFlat
+			if style == null:
+				continue
 			_check(style.bg_color == CardTypeRegistry.color(types[i]), "%s: zone slot %d shows card type %s" % [when, i, str(types[i])])
 		else:
-			_check(style.bg_color == EMPTY_SLOT_COLOR, "%s: zone slot %d is an empty slot" % [when, i])
+			# W2.4: a free slot is the dim socket (ZoneEmptySlot with its ZoneSlotFrame): no card face, no
+			# panel override, and it must not carry a card type colour.
+			# (Names are not stable: siblings with the same name get an auto name, so look for the frame child.)
+			_check(slot is not Panel and slot.get_node_or_null("ZoneSlotFrame") != null,
+				"%s: zone slot %d is an empty slot (the socket frame, not a card)" % [when, i])
+			_check(not slot.has_theme_stylebox_override("panel"), "%s: zone slot %d carries no card face" % [when, i])
 	_check(c.zone.size() == types.size(), "%s: the controller zone holds %d cards (got %d)" % [when, types.size(), c.zone.size()])
 	_check(scene.visuals_settled(), "%s: no ghost node is left" % when)
 	_check(scene._flights.is_empty(), "%s: no flight is left pending" % when)

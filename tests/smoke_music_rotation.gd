@@ -120,8 +120,24 @@ func _scenario() -> void:
 	if level_back == null:
 		_fail("Level HUD has no BackButton")
 		return
+	# W1.1/W1.4: the HUD back opens the pause; Quit (confirmed) goes to the world map, whose back
+	# goes to the menu.
 	level_back.pressed.emit()
-	var menu_after_game = await _wait_scene("MainMenu", level_two_after_defeat)
+	if not await _wait_until(func(): return level_two_after_defeat.find_child("PauseLeaveButton", true, false) != null):
+		_fail("the HUD back did not open the pause menu")
+		return
+	var pause_leave := level_two_after_defeat.find_child("PauseLeaveButton", true, false) as Button
+	pause_leave.pressed.emit()
+	pause_leave.pressed.emit()
+	var map_after_game = await _wait_scene("LevelSelectMap", level_two_after_defeat)
+	if map_after_game == null:
+		return
+	var map_back := map_after_game.find_child("BackButton", true, false) as Button
+	if map_back == null:
+		_fail("world map has no BackButton")
+		return
+	map_back.pressed.emit()
+	var menu_after_game = await _wait_scene("MainMenu", map_after_game)
 	if menu_after_game == null:
 		return
 	_check(_audio.current_track_path() == AudioManager.MENU_TRACK, "returning to the menu crossfades to Beyond the Walls")

@@ -1,6 +1,8 @@
 class_name CollectionScreen
 extends Control
 
+const SafeArea := preload("res://scripts/ui/safe_area.gd")
+
 # Hero Card Collection: one slot per Level that defines a hero_card, in Level order.
 # Earned slots show the card face (HeroCardArt) in a frame, with a "New" seal until seen;
 # locked slots show a silhouette (or the card back) with the Level and its current stars,
@@ -71,6 +73,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_on_back()
 
+# W1.2: the Android back follows the same rule as Esc (quit_on_go_back is off).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _detail != null:
+			_close_detail()
+		else:
+			_on_back()
+
 # ---- data ---------------------------------------------------------------------------
 
 static func _load_cards() -> Array[Dictionary]:
@@ -120,6 +130,12 @@ func _build_scene() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.name = "CollectionScroll"
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# W2.5: the grid scrolls inside the safe area (camera cutout).
+	var safe := SafeArea.insets(get_viewport())
+	_scroll.offset_left = safe.position.x
+	_scroll.offset_top = safe.position.y
+	_scroll.offset_right = -safe.size.x
+	_scroll.offset_bottom = -safe.size.y
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
 	_grid_holder = CenterContainer.new()
@@ -135,11 +151,16 @@ func _build_header() -> void:
 	var header := PanelContainer.new()
 	header.name = "CollectionHeader"
 	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = _header_height()
+	# W2.5: the band reaches the top edge; its Back and title start below / beside the cutout.
+	var safe := SafeArea.insets(get_viewport())
+	header.offset_bottom = safe.position.y + _header_height()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.10, 0.12, 0.10, 0.84)
 	style.border_color = Color("#c49a55", 0.8)
 	style.border_width_bottom = 2
+	style.content_margin_left = safe.position.x
+	style.content_margin_top = safe.position.y
+	style.content_margin_right = safe.size.x
 	header.add_theme_stylebox_override("panel", style)
 	add_child(header)
 	var row := HBoxContainer.new()
@@ -488,15 +509,24 @@ static func make_card_visual(card: Dictionary, card_size: Vector2, locked: bool,
 		backdrop.add_theme_stylebox_override("panel", back_style)
 		root.add_child(backdrop)
 
-	var resolved := HeroCardArt.resolve_face(str(card["art"]), str(card["hero"]))
-	var texture: Texture2D = resolved["texture"]
-	var placeholder: bool = resolved["is_placeholder"]
+	var texture: Texture2D = null
+	var placeholder: bool
 	var use_back := false
-	if locked and placeholder:
-		var back_texture := HeroCardArt.back_texture()
-		if back_texture != null:
-			texture = back_texture
-			use_back = true
+	if locked:
+		# A locked card only draws a black silhouette: do not load the big lossless portrait for it.
+		placeholder = not HeroCardArt.has_final_art(str(card["art"]))
+		if placeholder:
+			var back_texture := HeroCardArt.back_texture()
+			if back_texture != null:
+				texture = back_texture
+				use_back = true
+		if not use_back:
+			texture = HeroCardArt.silhouette_texture(HeroCardArt.face_path(str(card["art"]), str(card["hero"])))
+	if texture == null:
+		# Unlocked cards (and a locked one without a silhouette) use the portrait itself.
+		var resolved := HeroCardArt.resolve_face(str(card["art"]), str(card["hero"]))
+		texture = resolved["texture"]
+		placeholder = resolved["is_placeholder"]
 	var face_clip := Control.new() # clips the hero to the opening
 	face_clip.name = "FaceClip"
 	face_clip.position = inner.position

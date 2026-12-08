@@ -1,7 +1,7 @@
 # Spec: Tutorial, aba "Como jogar" e dicas do mascote (W4.1, W4.2, W4.3)
 
 > Ciclo `docs/plan-qa-report-2026-12.md`, Onda 4, papel Gameplay & Tutorial.
-> Status: **rascunho para aprovação** (orquestrador + usuário). Nada é codado antes do aceite.
+> Status: **aprovado em 08/12/2026.** Q1 a Q5 seguem as recomendações: tabuleiro próprio, Desfazer de graça, "Rever tutorial" só no menu, sem liga/desliga de dicas, e a pata entregue.
 > As regras permanentes do plano (§3) valem para tudo abaixo: sem condicional por número de Level (ADR-0001), textos só pelo `Localizer`, nada de placeholder visual, capturas antes/depois em 640x360, 360x640, 360x800 e 740x360, em PT e EN.
 
 ## 1. O que já existe (base conferida no código)
@@ -88,14 +88,18 @@ Cada passo tem um **texto** (chave do Localizer), um **alvo** destacado e uma **
   - **Margem transparente:** a fonte tem margem transparente em cima e embaixo (a placa visível vai de y ~160 a ~575). O posicionamento (`_place_bubble`, `free_bounds`, o teste de não cobrir o tabuleiro) usa o retângulo **visível**, não o da textura.
   - **Rabicho:** ainda volta ao artista (precisa de borda dourada). **Até ele chegar, o balão novo não tem rabicho**: o rabicho atual desenhado por código (contorno marrom) destoaria da borda dourada. Quando a arte chegar, ela entra como peça separada ancorada na borda de baixo ou na lateral, sem mudar o 9-slice.
   - **Quem faz:** o `Mascot` é do meu escopo (W4.3), então a troca vai junto com as dicas. A `InstructionBubble` fica em `level_screen.gd`, que é compartilhado, e o orquestrador é avisado antes. `smoke_tutorial_bubble` passa a conferir o retângulo visível nas 3 vistas, PT/EN.
-- **Destaque do alvo:** um véu escuro (o mesmo `ColorRect` de sombra que a Ajuda e a derrota já usam) com um recorte sobre o alvo, mais a moldura `assets/ui/kit/v2/card_available_frame.png` (ou `collection/card_frame_selected.png`) pulsando em volta da carta. Para Zona e botões, o recorte segue o retângulo real do nó.
+- **Destaque do alvo:** um véu escuro (shader com recorte suave) com um recorte sobre o alvo, mais o `assets/ui/fx/impact/ring.png` dourado pulsando em volta e a pata. Para Zona e botões, o recorte segue o retângulo real do nó.
+  - *Implementação (08/12):* as molduras citadas antes (`card_available_frame.png` e `card_frame_selected.png`) não servem de contorno: a primeira é uma pedra cheia e a segunda tem o centro roxo preenchido. Por isso o destaque ficou com véu + anel + pata, sem pedido de asset novo.
+- **Texto do tutorial (implementação):** o tutorial tem o próprio `SpeechBubble` (`scripts/ui/speech_bubble.gd`, a arte nova sem rabicho), em vez do balão do mascote. Em paisagem o balão do mascote fica sobre a barra da Zona e some quando há cartas nela, então não serve aqui. A placa vai para a primeira faixa livre que não cubra o alvo nem as cartas da Zona: a `instruction_area`, o topo ou o pé do tabuleiro.
+- **Tabuleiro por envelope (implementação):** o gerador monta o tabuleiro para o envelope real de cada aparelho, e uma seed só não garante a lição em todos (em 740x360 a seed 7005 não tinha trinca livre). `TutorialDirector.load_board` tenta a partir da seed do JSON, até 60 seeds seguidas, e usa o primeiro tabuleiro com uma trinca toda livre e pelo menos uma carta coberta. É determinístico por envelope. O `smoke_tutorial` confere 8 envelopes medidos (360x640, 360x740, 360x800, 412x915, 640x360, 740x360, 800x360, 480x360).
+- **Sem estrelas, relógio e logo (implementação):** em vez de deixar o espaço vazio, `StarsPill`, `ClockPill` e `Logo` ficam ocultos, e a placa Pular ocupa o lugar do logo. Isso é reaplicado a cada reconstrução do layout.
 - **Indicador de toque: entregue (A-1)** em `assets/ui/tutorial/pointer_paw.png`. É uma pata com luva apontando, 512x512, com a ponta do dedo no canto superior esquerdo.
   - **Posição:** o pivô é a ponta do dedo, cerca de (8%, 8%) da imagem, e ela fica sobre o centro do alvo. O corpo da pata vai para baixo e para a direita.
   - **Tamanho:** ~44 px de lado em 640x360 e 360x640.
   - **Movimento:** só há um quadro, então o "toque" é um tween de escala e posição (aproxima uns 4 px e encolhe para 0,92 a cada 1,2 s), junto com o `ring.png` expandindo no alvo.
   - **Alvo perto da borda direita ou de baixo:** a pata é espelhada (`flip_h`/`flip_v`) para não sair da tela, com o pivô espelhado junto.
   - Nada é desenhado por código.
-- **Pular:** placa `collection/generated/menu_plate_blank.png` com "Pular" pelo Localizer, no canto superior direito, com 44 px ou mais de toque e fora da área do recorte. Sem confirmação, porque dá para rever pela Ajuda.
+- **Pular:** placa `collection/generated/menu_plate_blank.png` com "Pular tutorial" (`tut_skip`) pelo Localizer, no lugar do logo do HUD, com 44 px ou mais de toque e fora da área do recorte. Sem confirmação, porque dá para rever pela Ajuda.
 - **Humor do mascote:** HAPPY nos passos de explicação e na trinca, IDLE no jogo livre.
 
 ### 2.6 Integração com outros papéis

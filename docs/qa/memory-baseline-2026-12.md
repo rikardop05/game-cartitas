@@ -38,6 +38,33 @@ Pico observado: 368,7 MB de PSS e 164,2 MB de Graphics na primeira amostra do Le
 4. **O Native Heap do Level (~158 MB) pesa tanto quanto a parte gráfica.** É onde ficam as imagens decodificadas na CPU e o estado das cenas. Com texturas lossless, sem compressão VRAM (o caso de hoje), cada imagem também passa pela RAM.
 5. **Meta proposta para o W3.1:** no pior caso, Graphics **≤ 120 MB** e PSS **≤ 300 MB**, mantendo heróis e expressões lossless (D1). A compressão reduz o `Gfx dev` e parte do Native Heap. A retenção entre telas (item 3) precisa de investigação própria, porque a compressão sozinha não resolve.
 
+## W3.1 + limpeza de caches juntos (08/12, 17:10–17:30, Note9, retrato)
+
+APK `ClawAndCrown-w31-clean.apk` (196,7 MB): tronco de 08/12 16:56 (com a limpeza de caches, auto-pausa, Inclinação 3 s) + os 161 `.import` comprimidos do W3.1 (heróis, cartas e expressões lossless). Mediana de 3 amostras. Sequência: menu frio → mapa → **Level 9** (o mapa abriu rolado perto do 9; o Level 5 do baseline não estava à vista) → Pausa → Sair → mapa → menu → Coleção.
+
+| Tela | PSS (MB) | Graphics (MB) | Gfx dev | Native Heap |
+|---|---:|---:|---:|---:|
+| Menu frio | ~299,7 (ver nota 1) | 110,5 | 7,2 | 84,4 |
+| Mapa | 319,6 | 117,7 | 14,5 | 115,5 |
+| Level 9 | 369,6 | 154,6 | 51,3 | 127,3 |
+| Mapa após o Level | 366,8 | 133,4 | 30,2 | 146,7 |
+| Menu após o Level | 348,4 | 134,9 | 31,6 | 126,8 |
+| **Coleção (pior caso, vinda do menu após o Level)** | **304,8** | **125,6** | 39,4 | 98,5 |
+
+Contra a meta (pior caso = Coleção): **Graphics 125,6 MB (meta ≤ 120: faltam 5,6 MB); PSS 304,8 MB (meta ≤ 300: faltam 4,8 MB)**. Contra o baseline da mesma tela (393,9 PSS / 175,6 Graphics): −89 MB de PSS e −50 MB de Graphics (−28% no Graphics). O pico agora é o Level (154,6 Graphics, 369,6 PSS): as cartas de herói lossless (D1) dominam ali; o baseline do Level 5 tinha 155 MB de Graphics, então o Level em si não melhorou — melhorou o que fica depois dele.
+
+Notas: (1) o PSS do menu frio é a linha `TOTAL` de uma leitura avulsa (299.716 KB), não da mediana do script. (2) O Level 9 tem mais cartas de herói na mesa que o Level 5: não é comparação exata. (3) O `Code` do PSS é ~61 MB (APK maior mapeado em memória). (4) Durante a medição o app foi para segundo plano uma vez (processo vivo, sem crash; o lmkd matou apps do sistema): repeti a Coleção na mesma sessão. (5) A orientação salva estava em Paisagem (a Lupa autorizou trocar): medi em Retrato e devolvi Paisagem no fim.
+
+## Investigação dos ~6 MB restantes na Coleção (08/12, sonda no PC, tronco com W3.1 + limpeza)
+
+`tests/probe_texture_memory.gd`, Coleção no fim da sequência: `texture_mem` 111,6 MB (PC). O que a Coleção mantém em cache (35 imagens): os **14 retratos de herói** (`assets/ui/heroes/hero_*.png`, 12 deles ~1040×1450, 4,4–6,0 MB RGBA cada, lossless por D1), mais o fundo da própria Coleção (`menu_bg_library`, necessário), `card_bg_forest` (necessário) e quadros pequenos. **Nada vindo do menu ou do Level fica retido** (a limpeza de caches funciona): o cache da Coleção é só o que ela mesma carrega.
+
+Achado: **os cartões bloqueados desenham o retrato lossless inteiro e só o escurecem** (`face.modulate = Color(0.04, 0.04, 0.07)` em `make_card_visual`, `collection_screen.gd`). Ou seja, cada herói ainda bloqueado carrega ~5,5 MB de RGBA (+ mipmaps) para mostrar uma silhueta preta. Com o save de teste (8/15 liberadas) são ~6 heróis só de silhueta: **~35–45 MB de memória gráfica** que não aparecem como arte. É de longe a maior folga (os 6 MB da meta são uma fração disso), e não toca na arte dos heróis desbloqueados (D1 intacto).
+
+Proposta (não implementada; `collection_screen.gd` é da Vitral e a decisão é do orquestrador): gerar com um script de `tools/` uma silhueta nova por herói (`assets/ui/collection/silhouettes/<hero>_sil.png`, ~384 px de largura, só alfa; o cartão mostra o herói a ≤ ~320 px no Note9) e usar essa textura nos cartões bloqueados no lugar do retrato escurecido. Não há perda visual porque a silhueta já é preta. Quem usa `make_card_visual` com `locked=true` (Coleção e a revelação) precisa da mesma troca.
+
+Sem esse corte, o fundo do menu não é problema: cada fundo de menu comprimido pesa ~1,5–3 MB no aparelho e só um fica carregado por vez.
+
 ## Como repetir
 
 ```bash

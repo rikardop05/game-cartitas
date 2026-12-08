@@ -38,6 +38,10 @@ const HEADER_LEFT_SRC := 200.0
 const HEADER_RIGHT_SRC := 155.0
 const HEADER_VISIBLE_HEIGHT := 182.0
 
+# Where the version footer sits on the Options panel art, as panel fractions: the plain stone of the
+# bottom frame between the check badge and the right corner block.
+const VERSION_BAND := Rect2(0.60, 0.885, 0.22, 0.07)
+
 # Text sits this far in from the gem ends of a row.
 const ROW_TEXT_MARGIN := 22
 
@@ -64,6 +68,53 @@ static func apply_font(node: Control, size: int) -> void:
 		node.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
 		node.add_theme_constant_override("outline_size", 0)
 	node.add_theme_font_size_override("font_size", size)
+
+# The game version, read from the single source (project.godot application/config/version, W3.3).
+static func version_text() -> String:
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	return "" if version.is_empty() else Localizer.t("settings_version") % version
+
+# Small, quiet version footer for a Settings panel (menu and Level use the same one). It is laid
+# over the panel art's bottom frame, right of the centred check badge, so it never moves a row.
+# Returns null when the project has no version. The word ("Versão") is in the pack font; the number
+# is in the body-text font (as the Hero Card lore), because the pack font draws "." as a middle dot.
+static func version_footer() -> Control:
+	var version := str(ProjectSettings.get_setting("application/config/version", ""))
+	if version.is_empty():
+		return null
+	var parts := Localizer.t("settings_version").split("%s")
+	var row := HBoxContainer.new()
+	row.name = "SettingsVersion"
+	row.tooltip_text = version_text()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 3)
+	row.modulate = Color(1, 1, 1, 0.85)
+	row.anchor_left = VERSION_BAND.position.x
+	row.anchor_right = VERSION_BAND.end.x
+	row.anchor_top = VERSION_BAND.position.y
+	row.anchor_bottom = VERSION_BAND.end.y
+	var word := Label.new()
+	word.name = "SettingsVersionWord"
+	word.text = parts[0].strip_edges()
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	word.size_flags_vertical = Control.SIZE_FILL
+	apply_font(word, 9)
+	if not word.text.is_empty():
+		row.add_child(word)
+	var number := Label.new()
+	number.name = "SettingsVersionNumber"
+	number.text = version + (parts[1].strip_edges() if parts.size() > 1 else "")
+	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	number.size_flags_vertical = Control.SIZE_FILL
+	number.add_theme_font_size_override("font_size", 8)
+	number.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
+	number.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.9))
+	number.add_theme_constant_override("outline_size", 2)
+	row.add_child(number)
+	return row
 
 static func art_path(kind: Kind) -> String:
 	match kind:
@@ -168,6 +219,305 @@ static func apply_row(btn: Button, kind: Kind, row_height: int, font_color: Colo
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+
+# W2.1 Sound page, shared by the menu Options and the in-Level gear panel so both stay identical:
+# one labelled VolumeRow per category, then "Restore defaults". [category, label key]; "" is the
+# General level (it carries the mute). Ambient has a bus and a saved level (Game.bus_volume) but no
+# row until the game ships ambient sound: add ["ambient", "volume_ambient"] here then.
+const SOUND_ROWS := [["", "volume_master"], ["music", "volume_music"], ["sfx", "volume_sfx"]]
+
+static func add_sound_rows(rows: VBoxContainer, row_height: int, landscape: bool, on_changed: Callable, on_restore: Callable) -> void:
+	var label_size := 12 if landscape else 14
+	for entry in SOUND_ROWS:
+		var category: String = entry[0]
+		var label := Label.new()
+		label.name = "VolumeLabel_" + ("master" if category.is_empty() else category)
+		label.text = Localizer.t(entry[1])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_font(label, label_size)
+		rows.add_child(label)
+		var volume := VolumeRow.new(row_height, category, false)
+		volume.tooltip_text = label.text
+		volume.custom_minimum_size.x = 0
+		volume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var backing: StyleBox = StyleBoxEmpty.new()
+		if not landscape and texture(OPTION_ART) != null:
+			backing = row_style(OPTION_ART, row_height)
+		volume.add_theme_stylebox_override("panel", backing)
+		if on_changed.is_valid():
+			volume.changed.connect(on_changed)
+		rows.add_child(volume)
+	# Last row: [note badge = Mute] and [Restore defaults] filling the rest. The mute keeps every level
+	# (General goes to 0 and comes back to its last value). The badge is icon only (gold note = on,
+	# greyed note = muted), tooltip "Mute", with a 44 px touch target that overhangs the row.
+	var bottom := HBoxContainer.new()
+	bottom.name = "SoundActions"
+	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
+	bottom.add_theme_constant_override("separation", SOUND_ACTION_GAP)
+	rows.add_child(bottom)
+	# Capped: the gem ends scale with the height, and at the tall portrait rows they would eat the label.
+	var plate_height := minf(float(row_height), SOUND_ACTION_MAX_HEIGHT)
+	var slot := Control.new()
+	slot.name = "MuteSlot"
+	slot.custom_minimum_size = Vector2(MUTE_TOUCH_SIZE, plate_height)
+	slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bottom.add_child(slot)
+	var mute := Button.new()
+	mute.name = "MuteButton"
+	mute.tooltip_text = Localizer.t("audio_mute")
+	mute.focus_mode = Control.FOCUS_ALL
+	mute.expand_icon = true
+	mute.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mute.vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+	var badge_pad := (MUTE_TOUCH_SIZE - plate_height * MUTE_BADGE_SHARE) * 0.5
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var empty := StyleBoxEmpty.new()
+		empty.set_content_margin_all(badge_pad)
+		mute.add_theme_stylebox_override(state, empty)
+	mute.position = Vector2(0.0, (plate_height - MUTE_TOUCH_SIZE) * 0.5)
+	mute.size = Vector2(MUTE_TOUCH_SIZE, MUTE_TOUCH_SIZE)
+	mute.mouse_entered.connect(func(): mute.modulate = Color(1.12, 1.12, 1.12))
+	mute.mouse_exited.connect(func(): mute.modulate = Color.WHITE)
+	_set_mute_glyph(mute)
+	# A slider dragged to 0 (or back) mutes too: keep the plate's glyph in step.
+	for node in rows.find_children("*", "VolumeRow", true, false):
+		node.connect("changed", func(_v = null): _set_mute_glyph(mute))
+	mute.pressed.connect(func():
+		var game := (Engine.get_main_loop() as SceneTree).root.get_node("Game")
+		game.set_sound(not game.sound_enabled())
+		_set_mute_glyph(mute)
+		for node in rows.find_children("*", "VolumeRow", true, false):
+			node.call("_sync")
+		if on_changed.is_valid():
+			on_changed.call())
+	slot.add_child(mute)
+	var restore := small_plate_button("AudioRestoreButton", Localizer.t("audio_restore_defaults"),
+		Vector2(SOUND_ROW_WIDTH - MUTE_TOUCH_SIZE - SOUND_ACTION_GAP, plate_height), SOUND_ACTION_FONT_SIZE, OPTION_VARIANT_ART)
+	restore.pressed.connect(on_restore)
+	bottom.add_child(restore)
+
+const SOUND_ROW_WIDTH := 260.0
+const SOUND_ACTION_MAX_HEIGHT := 28.0
+const SOUND_ACTION_GAP := 6
+const SOUND_ACTION_FONT_SIZE := 14
+# Mute badge: touch target (design px, overhangs the row) and the drawn badge height vs the row.
+const MUTE_TOUCH_SIZE := 44.0
+const MUTE_BADGE_SHARE := 1.3
+# Clear stone between a small plate's label and its gem ends (design px), as on the full rows.
+const SMALL_PLATE_GEM_CLEARANCE := 4.0
+const SMALL_PLATE_GLYPH_SHARE := 0.55
+# Fixed gem ends of the option plates (src px of the 977 px art); the stone between them stretches.
+const OPTION_SLICES := [[0, 110, true], [110, 867, false], [867, 977, true]]
+
+# W2.10 Display page (PC only), shared by the menu Options and the Level gear panel. `make_row` is the
+# screen's own option-row factory: make_row.call(node_name, text, callback, index) -> Control, so
+# the rows look exactly like the main page. `refresh` rebuilds the page (after a change, and when the
+# "Keep these settings?" countdown ends or is answered).
+#
+# On a phone the same page slot is the Device page (W2.9): Vibration (and, later, the refresh rate).
+# `device_page` forces that content (tests run on PC).
+static func extra_page_available() -> bool:
+	var game := (Engine.get_main_loop() as SceneTree).root.get_node("Game")
+	return DisplaySettings.is_supported() or DisplaySettings.simulate_phone or bool(game.call("haptics_supported"))
+
+static func extra_page_title_key() -> String:
+	return "display_label" if DisplaySettings.is_supported() else "device_label"
+
+static func add_display_rows(rows: VBoxContainer, row_height: int, landscape: bool, make_row: Callable, refresh: Callable, device_page: bool = false) -> void:
+	var game := (Engine.get_main_loop() as SceneTree).root.get_node("Game")
+	if device_page or not DisplaySettings.is_supported():
+		# Device page: the gyroscope parallax (when there is a sensor) and Vibration.
+		var index := 0
+		if gyro_on_device_page():
+			rows.add_child(make_row.call("GyroParallaxButton", gyro_text(game), func():
+				game.call("set_gyro_parallax_enabled", not bool(game.call("gyro_parallax_enabled")))
+				refresh.call(), index))
+			index += 1
+		rows.add_child(make_row.call("HapticsButton", haptics_text(game), func():
+			game.call("set_haptics_enabled", not bool(game.call("haptics_enabled")))
+			if bool(game.call("haptics_enabled")):
+				# Let the player feel it (Game.HAPTIC_TRIO_MS, read off the script: Game is passed untyped).
+				game.call("vibrate", int(game.get_script().get_script_constant_map().get("HAPTIC_TRIO_MS", 35)))
+			refresh.call(), index))
+		return
+	if DisplaySettings.pending():
+		_add_display_keep(rows, row_height, landscape, game, refresh)
+		return
+	var settings: Dictionary = game.settings
+	var index := 0
+	for key in DisplaySettings.row_keys(settings):
+		var row: Control
+		match key:
+			"display_mode":
+				row = make_row.call("DisplayModeButton", DisplaySettings.mode_text(settings), func():
+					DisplaySettings.change(game, "display_mode", DisplaySettings.next_in(DisplaySettings.MODES, DisplaySettings.mode(settings)))
+					refresh.call(), index)
+			"window_size":
+				row = make_row.call("DisplaySizeButton", DisplaySettings.size_text(settings, landscape), func():
+					DisplaySettings.change(game, "window_size", DisplaySettings.next_size(settings, landscape))
+					refresh.call(), index)
+			"monitor":
+				row = make_row.call("DisplayMonitorButton", DisplaySettings.monitor_text(settings), func():
+					DisplaySettings.change(game, "monitor", DisplaySettings.next_monitor(settings))
+					refresh.call(), index)
+			"vsync":
+				row = make_row.call("DisplayVsyncButton", DisplaySettings.vsync_text(settings), func():
+					DisplaySettings.change(game, "vsync", not DisplaySettings.vsync(settings))
+					refresh.call(), index)
+			"fps_limit":
+				row = make_row.call("DisplayFpsButton", DisplaySettings.fps_text(settings), func():
+					DisplaySettings.change(game, "fps_limit", DisplaySettings.next_in(DisplaySettings.FPS_OPTIONS, DisplaySettings.fps_limit(settings)))
+					refresh.call(), index)
+		if row != null:
+			rows.add_child(row)
+		index += 1
+
+# Landscape on PC: the Sound and Display page buttons share one row (two pack plates), so the main
+# page keeps its height (the landscape panel has no room for one more full row).
+static func page_pair_row(row_height: int, sound_cb: Callable, display_cb: Callable) -> HBoxContainer:
+	var pair := HBoxContainer.new()
+	pair.name = "PageButtons"
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.add_theme_constant_override("separation", SOUND_ACTION_GAP)
+	var plate := Vector2((SOUND_ROW_WIDTH - SOUND_ACTION_GAP) * 0.5, float(row_height))
+	var sound := small_plate_button("SoundPageButton", Localizer.t("sound_label"), plate, SOUND_ACTION_FONT_SIZE, OPTION_ART)
+	sound.pressed.connect(sound_cb)
+	pair.add_child(sound)
+	var display := small_plate_button("DisplayPageButton", Localizer.t(extra_page_title_key()), plate, SOUND_ACTION_FONT_SIZE, OPTION_VARIANT_ART)
+	display.pressed.connect(display_cb)
+	pair.add_child(display)
+	return pair
+
+# Rows of the Display page right now (the keep prompt takes 3).
+static func display_row_count(settings: Dictionary) -> int:
+	if not DisplaySettings.is_supported():
+		return 1 + (1 if gyro_on_device_page() else 0)  # Device page: [gyroscope] + Vibration
+	return 3 if DisplaySettings.pending() else DisplaySettings.row_keys(settings).size()
+
+# On a phone the gyroscope row lives on the Device page (keeps the landscape main page at 5 rows);
+# on PC (a test-forced sensor) it stays on the main page.
+static func gyro_on_device_page() -> bool:
+	var tilt := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("DeviceTiltService")
+	return tilt != null and bool(tilt.call("is_available")) and not DisplaySettings.is_supported()
+
+static func gyro_on_main_page() -> bool:
+	var tilt := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("DeviceTiltService")
+	return tilt != null and bool(tilt.call("is_available")) and DisplaySettings.is_supported()
+
+static func gyro_text(game: Node) -> String:
+	return "%s: %s" % [Localizer.t("gyro_parallax_label"), Localizer.t("option_on" if bool(game.call("gyro_parallax_enabled")) else "option_off")]
+
+static func haptics_text(game: Node) -> String:
+	return Localizer.t("settings_haptics") % Localizer.t("option_on" if bool(game.call("haptics_enabled")) else "option_off")
+
+# "Keep these settings?" + "Reverting in N s" + [Keep] [Revert]. A Timer on the countdown label
+# refreshes the seconds and rebuilds the page once the change is kept or reverted (also by timeout).
+static func _add_display_keep(parent_rows: VBoxContainer, row_height: int, landscape: bool, game: Node, refresh: Callable) -> void:
+	var label_size := 12 if landscape else 14
+	# Centred in the height the panel body leaves under the title.
+	var rows := VBoxContainer.new()
+	rows.name = "DisplayKeepBlock"
+	rows.alignment = BoxContainer.ALIGNMENT_CENTER
+	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation", 6)
+	parent_rows.add_child(rows)
+	parent_rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var holder := parent_rows.get_parent() as Control
+	if holder is HBoxContainer:  # landscape rows sit in a centring HBox
+		holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var prompt := Label.new()
+	prompt.name = "DisplayKeepPrompt"
+	prompt.text = Localizer.t("display_keep_prompt")
+	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_font(prompt, label_size + 2)
+	rows.add_child(prompt)
+	var countdown := Label.new()
+	countdown.name = "DisplayKeepCountdown"
+	countdown.text = Localizer.t("display_keep_countdown") % DisplaySettings.seconds_left()
+	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_font(countdown, label_size)
+	rows.add_child(countdown)
+	var tick := Timer.new()
+	tick.wait_time = 0.2
+	tick.autostart = true
+	tick.timeout.connect(func():
+		if not DisplaySettings.pending():
+			tick.stop()
+			refresh.call()
+			return
+		countdown.text = Localizer.t("display_keep_countdown") % DisplaySettings.seconds_left())
+	countdown.add_child(tick)
+	var actions := HBoxContainer.new()
+	actions.name = "DisplayKeepActions"
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation", SOUND_ACTION_GAP)
+	rows.add_child(actions)
+	var plate := Vector2((SOUND_ROW_WIDTH - SOUND_ACTION_GAP) * 0.5, minf(float(row_height), SOUND_ACTION_MAX_HEIGHT))
+	var keep := small_plate_button("DisplayKeepButton", Localizer.t("display_keep"), plate, SOUND_ACTION_FONT_SIZE, OPTION_ART)
+	keep.pressed.connect(func():
+		DisplaySettings.keep(game)
+		refresh.call())
+	actions.add_child(keep)
+	var revert := small_plate_button("DisplayRevertButton", Localizer.t("display_revert"), plate, SOUND_ACTION_FONT_SIZE, OPTION_VARIANT_ART)
+	revert.pressed.connect(func():
+		DisplaySettings.revert(game)
+		refresh.call())
+	actions.add_child(revert)
+
+# Drawn width of one gem end of a small plate `height` tall (the 110 px end of the 126 px tall art).
+static func small_plate_gem_width(height: float) -> float:
+	return height * 110.0 / 126.0
+
+static func _set_mute_glyph(btn: Button) -> void:
+	var game := (Engine.get_main_loop() as SceneTree).root.get_node("Game")
+	btn.icon = texture(MUSIC_ON_ART if game.sound_enabled() else MUSIC_OFF_ART)
+	btn.set_meta("muted", not game.sound_enabled())
+
+# A short pack plate (the option bar sliced: gem ends fixed, stone stretched) with a label, and an
+# optional glyph: for two plates sharing one row. Hover / press tint the art like the full rows.
+static func small_plate_button(node_name: String, text: String, plate_size: Vector2, font_size: int, art_path: String, with_glyph: bool = false) -> Button:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.text = text
+	btn.tooltip_text = text
+	btn.custom_minimum_size = plate_size
+	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	btn.expand_icon = false
+	btn.add_theme_constant_override("icon_max_width", int(plate_size.y * SMALL_PLATE_GLYPH_SHARE))
+	btn.add_theme_constant_override("h_separation", 2)
+	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# The gem ends are drawn at the plate's height; text keeps just clear of them.
+	var text_margin := small_plate_gem_width(plate_size.y) + SMALL_PLATE_GEM_CLEARANCE
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var empty := StyleBoxEmpty.new()
+		empty.content_margin_left = text_margin
+		empty.content_margin_right = text_margin
+		btn.add_theme_stylebox_override(state, empty)
+	var tex := texture(art_path)
+	if tex != null:
+		var art := UiHelpers.sliced_bar(tex, plate_size, OPTION_SLICES, "settings_small_plate_" + art_path.get_file())
+		art.name = "PlateArt"
+		art.show_behind_parent = true
+		art.set_meta("source_path", art_path)
+		btn.add_child(art)
+		btn.mouse_entered.connect(func(): art.modulate = Color(1.12, 1.12, 1.12))
+		btn.mouse_exited.connect(func(): art.modulate = Color.WHITE)
+		btn.button_down.connect(func(): art.modulate = Color(0.85, 0.85, 0.85))
+		btn.button_up.connect(func(): art.modulate = Color(1.12, 1.12, 1.12) if btn.is_hovered() else Color.WHITE)
+	apply_font(btn, font_size)
+	var face := font()
+	if face != null:
+		var inner := plate_size.x - text_margin * 2.0 - 4.0
+		if with_glyph:
+			inner -= plate_size.y * SMALL_PLATE_GLYPH_SHARE + 2.0
+		var size := font_size
+		while size > 9 and face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > inner:
+			size -= 1
+		btn.add_theme_font_size_override("font_size", size)
+	return btn
 
 # Which of the two idle plates a row uses (alternating keeps the stack from looking copy-pasted).
 static func kind_for_index(index: int) -> Kind:

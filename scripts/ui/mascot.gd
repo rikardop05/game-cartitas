@@ -10,8 +10,10 @@ extends Control
 #
 # Usage: add it as a child, give it a size (default 64x96), then call
 # say("match") / say("win", {"stars": 3}) / set_mood(Mascot.Mood.SAD).
-# With idle_tips on it shows a rotating "idle_tip" (see idle_event) every 10-14 s
-# while visible. The line picker is the session-wide Game.mascot_lines().
+# The mascot no longer speaks on a timer (W4.3): the Level screen's MascotHints decides when
+# (8 s without a player action, or right after an error) and which hint, and asks for it with
+# say() / say_text(). `idle_tips` = false switches those hints off. The line picker is the
+# session-wide Game.mascot_lines().
 
 enum Mood { IDLE, HAPPY, WORRIED, SAD }
 
@@ -30,7 +32,6 @@ const CARD_FACE := Color("#fff1d2")
 # Common heroes show mood with a subtle tint only; the character never moves.
 const WORRIED_TINT := Color(0.84, 0.88, 0.99)
 const SAD_TINT := Color(0.72, 0.74, 0.80)
-const TIP_DELAY := Vector2(10.0, 14.0)
 # On-screen texel scale below which the portrait samples its mipmaps (see _sync_texture_filter).
 const MIPMAP_BELOW_SCALE := 0.5
 const BUBBLE_FONT_SIZE := 9
@@ -57,7 +58,7 @@ const EVENT_MOODS := {
 }
 
 var lines: MascotLines
-var idle_tips := true
+var idle_tips := true  # read by the screen's hint logic (false = no hints)
 # Global rect of a free band beside the mascot. When it has an area the bubble sits to
 # the right of the mascot inside it (tail pointing left) instead of above it, so the
 # screen can keep the bubble off buttons and counters.
@@ -102,7 +103,6 @@ var _tail: Control
 var _fade_tween: Tween
 var _clock := 0.0
 var _last_said := {}
-var _tip_in := 0.0
 var _bubble_left := 0.0
 var _layout_frames := 0
 var _mood_left := 0.0
@@ -131,7 +131,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_bubble()
-	_arm_tip_timer()
 	resized.connect(_place_rig)
 	# A window resize changes the stretch (physical scale) without resizing the Mascot.
 	get_viewport().size_changed.connect(queue_redraw)
@@ -219,20 +218,11 @@ func _process(delta: float) -> void:
 		_bubble_left -= delta
 		if _bubble_left <= 0.0:
 			hide_bubble()
-			_arm_tip_timer()
-	elif idle_tips:
-		_tip_in -= delta
-		if _tip_in <= 0.0:
-			if say(idle_event) == "":
-				_arm_tip_timer()
 
 func _apply_event_mood(event: String) -> void:
 	if EVENT_MOODS.has(event):
 		var entry: Array = EVENT_MOODS[event]
 		set_mood(entry[0], float(entry[1]))
-
-func _arm_tip_timer() -> void:
-	_tip_in = _rng.randf_range(TIP_DELAY.x, TIP_DELAY.y)
 
 func _apply_mood_look() -> void:
 	if HeroRoster.has_expressions(character):

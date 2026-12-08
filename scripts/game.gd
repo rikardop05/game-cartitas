@@ -48,6 +48,17 @@ func load_save() -> void:
 	# Old profiles may still contain the removed Mascot On/Off preference.
 	settings.erase("mascot")
 	apply_orientation()
+	# W2.10: saved window mode / size / monitor / VSync / FPS (PC only; a --window dev size wins).
+	if dev_window_size == Vector2i.ZERO and not is_handheld():
+		DisplaySettings.apply(self)
+
+# W2.10: Alt+Enter / F11 (input action toggle_fullscreen) switch windowed <-> fullscreen anywhere.
+# _input, so a focused button never eats Alt+Enter as ui_accept first.
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_fullscreen", false, true) and DisplaySettings.is_supported() \
+			and dev_window_size == Vector2i.ZERO:
+		get_viewport().set_input_as_handled()
+		DisplaySettings.toggle_fullscreen(self)
 
 # True while a Level is on screen on a handheld: the screen is then fixed to the orientation the
 # Level was generated for (the Board geometry depends on it). Outside a Level it follows the sensor.
@@ -243,7 +254,8 @@ func apply_orientation() -> void:
 	var client_area := Vector2i(
 		maxi(1, usable.size.x - decorations.x),
 		maxi(1, usable.size.y - decorations.y))
-	var fitted := fit_window(client_area, landscape)
+	# W2.10: the size chosen on the Display page when it still fits this monitor, else the automatic fit.
+	var fitted := DisplaySettings.window_size_for(settings, client_area, landscape, fit_window(client_area, landscape))
 	window.size = fitted
 	var decorated_size := fitted + decorations
 	window.position = usable.position + Vector2i(
@@ -300,6 +312,35 @@ func set_ambient_fx_enabled(enabled: bool) -> void:
 	ambient_fx_changed.emit(enabled)
 	save_progress()
 
+# --- Haptics (W2.9) --------------------------------------------------------------------------------
+# A light vibration on a trio (longer on a combo from x3). Only handhelds vibrate: on PC the option
+# is hidden and vibrate() does nothing. On by default; saves from before the option have no key.
+const HAPTIC_TRIO_MS := 35
+const HAPTIC_COMBO_MS := 60
+# Calls of vibrate() that reached the device (or would have, with `haptics_force` in tests).
+var haptic_calls := 0
+# Tests set it to count vibrations on a desktop run (nothing is sent to the OS there).
+var haptics_force := false
+
+func haptics_supported() -> bool:
+	return OS.has_feature("mobile")
+
+func haptics_enabled() -> bool:
+	return bool(settings.get("haptics", true))
+
+func set_haptics_enabled(enabled: bool) -> void:
+	settings["haptics"] = enabled
+	save_progress()
+
+func vibrate(duration_ms: int) -> void:
+	if not haptics_enabled() or duration_ms <= 0:
+		return
+	if haptics_supported():
+		Input.vibrate_handheld(duration_ms)
+		haptic_calls += 1
+	elif haptics_force:
+		haptic_calls += 1
+
 # Sound effects volume, 0..1. Saves from before the slider only had settings["sound"].
 func volume() -> float:
 	var fallback := 1.0 if bool(settings.get("sound", true)) else 0.0
@@ -323,6 +364,31 @@ func sound_enabled() -> bool:
 func set_sound(enabled: bool) -> void:
 	set_volume(float(settings.get("last_volume", 1.0)) if enabled else 0.0)
 
+# W2.1 volume per category. volume() above is the General (Master) level and keeps its mute; each
+# category below scales its own bus on top of it, so muting never loses these values.
+# "ambient" has a bus and a saved value but no slider until the game has ambient sound.
+const AUDIO_CATEGORIES := ["music", "sfx", "ambient"]
+
+func bus_volume(category: String) -> float:
+	var levels: Dictionary = settings.get("bus_volumes", {})
+	return clampf(float(levels.get(category, 1.0)), 0.0, 1.0)
+
+func set_bus_volume(category: String, value: float, persist: bool = true) -> void:
+	if not AUDIO_CATEGORIES.has(category):
+		return
+	var levels: Dictionary = settings.get("bus_volumes", {})
+	levels[category] = clampf(value, 0.0, 1.0)
+	settings["bus_volumes"] = levels
+	if persist:
+		save_progress()
+	volume_changed.emit(volume(), sound_enabled())
+
+# "Restore defaults" of the Sound page: everything back to full, sound on.
+func reset_audio_defaults() -> void:
+	settings["bus_volumes"] = {}
+	settings["last_volume"] = 1.0
+	set_volume(1.0)
+
 func mascot_lines() -> MascotLines:
 	if _mascot_lines == null:
 		_mascot_lines = MascotLines.new()
@@ -338,23 +404,32 @@ func set_locale(locale: String) -> void:
 
 func start_level(level_id, with_loading: bool = true) -> void:
 	endless_run = null
+	tutorial_active = false
 	current_level_id = str(level_id)
 	if with_loading:
 		_show_loading("res://scenes/level.tscn", true)
 	else:
-		get_tree().change_scene_to_file("res://scenes/level.tscn")
+		_change_scene("res://scenes/level.tscn")
 
 func start_endless(with_loading: bool = true) -> void:
 	endless_run = EndlessRun.new()
+	tutorial_active = false
 	if with_loading:
 		_show_loading("res://scenes/level.tscn", true)
 	else:
-		get_tree().change_scene_to_file("res://scenes/level.tscn")
+		_change_scene("res://scenes/level.tscn")
 
 func _show_loading(target_scene: String, is_level: bool) -> void:
 	pending_loading_scene = target_scene
 	pending_loading_is_level = is_level
-	get_tree().change_scene_to_file("res://scenes/loading.tscn")
+	_change_scene("res://scenes/loading.tscn")
+
+# The one way Game changes screens: drops the texture caches of the screen being left (W3.1
+# retention fix, docs/qa/memory-baseline-2026-12.md), then swaps the scene. The loading screen
+# builds the Level inside itself, so the Level warms the caches again while the loading shows.
+func _change_scene(path: String) -> void:
+	UiHelpers.clear_screen_caches()
+	get_tree().change_scene_to_file(path)
 
 # Collection screen hand-off: which card to highlight and where "back" goes
 # ("menu" or "levels"). Read by collection_screen.gd.
@@ -365,14 +440,55 @@ func open_collection(highlight_id: String = "", return_to: String = "menu") -> v
 	endless_run = null
 	collection_highlight = highlight_id
 	collection_return = return_to
-	get_tree().change_scene_to_file("res://scenes/collection.tscn")
+	_change_scene("res://scenes/collection.tscn")
 
 func restart_level() -> void:
 	get_tree().reload_current_scene()
 
 func go_to_menu() -> void:
 	endless_run = null
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	tutorial_active = false
+	_change_scene("res://scenes/main.tscn")
+
+# --- First-run tutorial (W4.1, docs/spec-tutorial.md) ----------------------------------------------
+# The tutorial board (LevelLoader.TUTORIAL_PATH) plays on the Level screen while tutorial_active is
+# true. `tutorial_replay` is true when it was reopened from the menu Help (it then goes back to the
+# menu); on the first run it goes on to the Level named by the data file's "next".
+var tutorial_active := false
+var tutorial_replay := false
+
+# True when "Play" must open the tutorial first (fresh profile that never finished or skipped it).
+func tutorial_pending() -> bool:
+	return not progress.tutorial_done
+
+func start_tutorial(replay: bool = false, with_loading: bool = true) -> void:
+	endless_run = null
+	tutorial_active = true
+	tutorial_replay = replay
+	current_level_id = "tutorial"
+	if with_loading:
+		_show_loading("res://scenes/level.tscn", true)
+	else:
+		_change_scene("res://scenes/level.tscn")
+
+# Finished or skipped: saves tutorial_done and makes the ONE scene change (the pause menu's
+# skip_action calls this and changes nothing itself). `exit_to_menu` = the pause menu's Quit.
+func finish_tutorial(next_level: String, exit_to_menu: bool = false) -> void:
+	progress.tutorial_done = true
+	save_progress()
+	var replay := tutorial_replay
+	tutorial_active = false
+	tutorial_replay = false
+	if exit_to_menu or replay or next_level == "" or not LevelLoader.level_exists(next_level):
+		go_to_menu()
+	else:
+		start_level(next_level)
+
+# "Quit" on the end-of-Level screens (defeat, victory, Endless) returns to the world map, where the
+# player picks the next Level or the Endless node.
+func go_to_map() -> void:
+	endless_run = null
+	_change_scene("res://scenes/level_select.tscn")
 
 # Hero Card won by the last complete_level call ({"id","hero","art","level"}), or {} when
 # none was granted. The reveal overlay reads it; Endless never calls complete_level.

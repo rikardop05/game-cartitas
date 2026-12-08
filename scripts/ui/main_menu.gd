@@ -3,6 +3,7 @@ extends Control
 enum Screen { MENU, OPTIONS, HELP }
 
 # Same warm palette as the level screen, so menu and game read as one product.
+const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const WARM_BACKGROUND := UiHelpers.WARM_BACKGROUND
 const TEXT_MUTED := UiHelpers.TEXT_MUTED
 const GOLD := UiHelpers.GOLD
@@ -12,7 +13,6 @@ const GOLD := UiHelpers.GOLD
 const V2_DIR := "res://assets/ui/kit/v2/"
 const MENU_BUTTON_SIZE := Vector2(190, 55)
 const MENU_BUTTON_ASPECT := 1130.0 / 330.0
-const MENU_BUTTON_HEIGHT_PORTRAIT := 45.0
 const MENU_BUTTON_HEIGHT_LANDSCAPE := 42.0
 const MENU_BUTTON_ART := {
 	"play": "Iniciar).png",
@@ -29,6 +29,15 @@ const MENU_GAP_STARS := 6.0
 const MENU_EDGE := 14.0
 const STARS_BAND := 22.0
 const LANDSCAPE_MARGIN := 6.0
+
+# Portrait, from the user's reference print (08/12), all as fractions of the sign so they hold on every
+# height: the logo is LOGO_WIDTH_SHARE_PORTRAIT of the sign's art width; its base (ribbon, leaves, the
+# crown's diamond) covers ~3/4 of the sign's top stone band, i.e. it overlaps the sign by
+# LOGO_OVERLAP_SHARE_PORTRAIT of the sign's height; the menu plates are MENU_BUTTON_WIDTH_SHARE_PORTRAIT
+# of the sign's width (~0.63 of the pillar-to-pillar stone).
+const LOGO_WIDTH_SHARE_PORTRAIT := 0.83
+const LOGO_OVERLAP_SHARE_PORTRAIT := 0.157
+const MENU_BUTTON_WIDTH_SHARE_PORTRAIT := 0.535
 
 # Landscape tuning (hand-adjusted in the editor at 1280x720 = 640x360 logical px), kept as
 # fractions of the board so it holds on other window sizes.
@@ -50,7 +59,9 @@ const BOARDS := {
 		"art_bottom": 1234.0 / 1387.0,
 		"art_left": 15.0 / 1134.0,
 		"art_right": 1118.0 / 1134.0,
-		"stone": Rect2(0.216, 0.216, 0.570, 0.508),
+		# The whole dark slate between the pillars (y 0.197-0.807 of the art), less a small margin, so
+		# four reference-size plates fit.
+		"stone": Rect2(0.216, 0.205, 0.570, 0.575),
 	},
 	"landscape": {
 		"art": "panel_menu_board.png",
@@ -108,6 +119,10 @@ const PARALLAX_BLEED := 12.0
 
 var _screen: Screen = Screen.MENU
 var _reset_armed := false
+# W2.1: the Options panel shows its Sound page (volume per category) instead of the main rows.
+var _sound_page := false
+# W2.10 (PC only): the Options panel shows its Display page (mode, window, monitor, VSync, FPS).
+var _display_page := false
 var _bg_layer: Control
 var _board_layer: Control
 var _hero: TextureRect
@@ -324,11 +339,28 @@ func _on_viewport_resized() -> void:
 	call_deferred("_relayout_after_resize")
 
 func _relayout_after_resize() -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# Deferred: the menu may already have left the tree (a scene change right after a resize), and
+	# then get_tree() is null. Check before each wait.
+	for i in 2:
+		if not is_inside_tree():
+			_resize_queued = false
+			return
+		await get_tree().process_frame
 	_resize_queued = false
 	if is_inside_tree():
 		_build()
+
+# W3.7: the Quit plate exists only on desktop. `mobile_override` lets tests force a platform
+# (-1 = the real OS, 0 = desktop, 1 = mobile).
+static var mobile_override := -1
+
+static func _is_mobile() -> bool:
+	if mobile_override >= 0:
+		return mobile_override == 1
+	return OS.has_feature("mobile")
+
+func _quit_available() -> bool:
+	return not _is_mobile()
 
 func _build_menu() -> void:
 	var landscape := _landscape()
@@ -474,7 +506,9 @@ func _make_menu_panel() -> Control:
 			"ContinueButton", "continue", str(CONTINUE_ART[locale]), _on_continue))
 	_menu_buttons.append(_make_menu_button("PlayButton", "play", MENU_BUTTON_ART["play"], _on_play))
 	_menu_buttons.append(_make_menu_button("OptionsButton", "options", MENU_BUTTON_ART["options"], _on_options))
-	_menu_buttons.append(_make_menu_button("QuitButton", "quit", MENU_BUTTON_ART["quit"], _on_quit))
+	# W3.7: Quit is a desktop convention; on Android/iOS the system closes the app.
+	if _quit_available():
+		_menu_buttons.append(_make_menu_button("QuitButton", "quit", MENU_BUTTON_ART["quit"], _on_quit))
 	for btn in _menu_buttons:
 		panel.add_child(btn)
 	return panel
@@ -596,7 +630,10 @@ func _layout_board() -> void:
 		return
 	if not is_instance_valid(_panel) or not is_instance_valid(_logo) or not is_instance_valid(_stars):
 		return
-	var view := get_viewport_rect().size
+	# W2.5: the sign, its buttons and the corner icons are laid out in the safe area (camera cutout);
+	# the painting behind them stays full-bleed.
+	var safe := SafeArea.rect(get_viewport())
+	var view := safe.size
 	var landscape := _landscape()
 	var spec := _board_spec()
 	var aspect: float = spec["aspect"]
@@ -609,9 +646,15 @@ func _layout_board() -> void:
 		var height := minf(view.y - 12.0, view.x * 0.45 / aspect)
 		board_size = Vector2(height * aspect, height)
 	else:
-		var reserved := logo_size.y + MENU_GAP_LOGO + MENU_GAP_STARS + STARS_BAND + MENU_EDGE * 2.0
-		var height := minf((view.y - reserved) / visible_fraction, (view.x - 12.0) / aspect)
+		# Portrait: the logo is LOGO_WIDTH_SHARE_PORTRAIT of the sign's width (so it scales with the
+		# sign on every height), and the sign shrinks only when logo + sign would not fit below the
+		# top icons. Logo height per unit of sign height: k.
+		var logo_aspect := logo_size.x / maxf(1.0, logo_size.y)
+		var k := LOGO_WIDTH_SHARE_PORTRAIT * aspect / logo_aspect
+		var fixed := _icons_bottom() + MENU_GAP_STARS + STARS_BAND + MENU_EDGE
+		var height := minf((view.y - fixed) / (visible_fraction + k - LOGO_OVERLAP_SHARE_PORTRAIT), (view.x - 12.0) / aspect)
 		board_size = Vector2(height * aspect, height)
+		logo_size = Vector2(LOGO_WIDTH_SHARE_PORTRAIT * board_size.x, k * height)
 	var visible_height := visible_fraction * board_size.y
 	var origin := Vector2.ZERO
 	var logo_pos := Vector2.ZERO
@@ -626,14 +669,18 @@ func _layout_board() -> void:
 			maxf(2.0, visible_top - LOGO_RISE_LANDSCAPE))
 		stars_pos = Vector2(0.0, view.y - STARS_BAND - 2.0)
 	else:
-		var logo_overlap := 24.0
+		# The ribbon and crown at the logo's base sit over the top of the sign's stone arch.
+		var logo_overlap := board_size.y * LOGO_OVERLAP_SHARE_PORTRAIT
 		var total := logo_size.y + visible_height - logo_overlap + MENU_GAP_STARS + STARS_BAND
-		var top := maxf(6.0, (view.y - total) * 0.5)
+		var top := maxf(_icons_bottom(), (view.y - total) * 0.5)
 		origin = Vector2((view.x - board_size.x) * 0.5, top + logo_size.y - logo_overlap - art_top * board_size.y)
 		logo_pos = Vector2((view.x - logo_size.x) * 0.5, top)
 		stars_pos = Vector2(0.0, top + logo_size.y - logo_overlap + visible_height + MENU_GAP_STARS)
 	origin.x = _clamp_inside(origin.x, view.x, spec["art_left"], spec["art_right"], board_size.x)
 	origin.y = _clamp_inside(origin.y, view.y, art_top, art_bottom, board_size.y)
+	origin += safe.position
+	logo_pos += safe.position
+	stars_pos += safe.position
 	# Both the sign and its shadow live in the parallax layer; subtract the layer's
 	# current offset so the origin stays expressed in the untransformed layout space.
 	var layer_offset := _board_layer.position
@@ -664,7 +711,7 @@ func _layout_board() -> void:
 	var stone: Rect2 = spec["stone"]
 	var area := Rect2(stone.position * board_size, stone.size * board_size)
 	var gap := 4.0 if landscape else 5.0
-	var max_height := MENU_BUTTON_HEIGHT_LANDSCAPE if landscape else MENU_BUTTON_HEIGHT_PORTRAIT
+	var max_height := MENU_BUTTON_HEIGHT_LANDSCAPE if landscape else board_size.x * MENU_BUTTON_WIDTH_SHARE_PORTRAIT / MENU_BUTTON_ASPECT
 	var button_height := minf(max_height, (area.size.y - gap * (_menu_buttons.size() - 1)) / float(_menu_buttons.size()))
 	var button_width := minf(area.size.x - 8.0, button_height * MENU_BUTTON_ASPECT)
 	var button_size := Vector2(button_width, button_height)
@@ -682,7 +729,11 @@ func _layout_board() -> void:
 	# Total stars are available in the level selector; on the menu they collide with the scenic
 	# composition at narrow and tablet aspect ratios, so keep the accessible node but hide it.
 	_stars.visible = false
-	_place_icons(Vector2(view.x - 8.0 - _icons_width(), 7.0))
+	_place_icons(safe.position + Vector2(view.x - 8.0 - _icons_width(), 7.0))
+
+# Lowest y of the top-right icon row (placed at y = 7) plus a small gap: the portrait logo starts below it.
+func _icons_bottom() -> float:
+	return 7.0 + MENU_ICON_SIZE + 4.0
 
 func _icons_width() -> float:
 	var gap := 10.0
@@ -807,30 +858,96 @@ func _build_options() -> void:
 	# Landscape: the reset plate is as wide as the option bars (native aspect), so it is taller than a row.
 	# Portrait: the option bars are limited by the panel body (~263 px); the reset takes 90% of that.
 	var reset_height := SettingsUi.reset_row_height(row_height) if landscape else SettingsUi.reset_row_height(row_height, 263.0, 0.9)
-	var row_count := 5 + (1 if DeviceTiltService.is_available() else 0)
+	var row_count := 5 + (1 if SettingsUi.gyro_on_main_page() else 0) + (1 if SettingsUi.extra_page_available() and not landscape else 0)
+	if _sound_page:
+		row_count = 5  # three labelled sliders + Restore defaults (SettingsUi.add_sound_rows)
+	elif _display_page:
+		row_count = SettingsUi.display_row_count(Game.settings)
 	var panel := _make_options_panel(landscape, row_count, row_height)
 	col.add_child(panel)
 	var vbox := panel.find_child("OptionsBody", true, false) as VBoxContainer
 	if vbox == null:
 		return
 	vbox.add_child(_make_options_title(OPTIONS_TITLE_HEIGHT_LANDSCAPE if landscape else OPTIONS_TITLE_HEIGHT_PORTRAIT))
+	if _sound_page:
+		_build_sound_page(panel, vbox, row_height, landscape)
+		return
+	if _display_page:
+		SettingsUi.add_display_rows(vbox, row_height, landscape,
+			func(node_name: String, text: String, callback: Callable, index: int) -> Control:
+				return _make_option_row(node_name, text, text, callback, row_height, CONFIG_ROW_ART[index % 2]),
+			_build)
+		SettingsUi.unify_fonts(vbox)
+		if DisplaySettings.pending():
+			# Only Keep / Revert answer "Keep these settings?" (Esc / back = Revert): no check / X.
+			var version := SettingsUi.version_footer()
+			if version != null:
+				panel.add_child(version)
+		else:
+			_add_options_actions(panel)
+		return
 	vbox.add_child(_make_option_row("LanguageButton", Localizer.t("language"), Localizer.t("language"), _on_toggle_language, row_height, CONFIG_ROW_ART[0]))
 	vbox.add_child(_make_option_row("OrientationButton", _orientation_label(), Localizer.t("orientation_label"), _on_toggle_orientation, row_height, CONFIG_ROW_ART[1]))
 	var ambient_label := _ambient_fx_label()
 	vbox.add_child(_make_option_row("AmbientFxButton", ambient_label, ambient_label, _on_toggle_ambient_fx, row_height, CONFIG_ROW_ART[2]))
-	if DeviceTiltService.is_available():
+	# On a phone the gyroscope row is on the Device page (W2.9), keeping landscape at 5 rows.
+	if SettingsUi.gyro_on_main_page():
 		var gyro_label := _gyro_parallax_label()
 		vbox.add_child(_make_option_row("GyroParallaxButton", gyro_label, gyro_label, _on_toggle_gyro_parallax, row_height, CONFIG_ROW_ART[2]))
-	var volume := VolumeRow.new(row_height)
-	_style_v2_volume_row(volume, CONFIG_ROW_ART[0], row_height, landscape)
-	vbox.add_child(volume)
+	# W2.1: the volume lives on the Sound page (one slider per category); this row opens it.
+	# W2.10 / W2.9: the extra page is Display on PC (window mode, size, monitor, VSync, FPS) and Device
+	# on a phone (Vibration). In landscape it shares the Sound row (no room for one more full row).
+	if SettingsUi.extra_page_available() and landscape:
+		vbox.add_child(SettingsUi.page_pair_row(row_height, _on_open_sound_page, _on_open_display_page))
+	else:
+		vbox.add_child(_make_option_row("SoundPageButton", Localizer.t("sound_label"), Localizer.t("sound_label"), _on_open_sound_page, row_height, CONFIG_ROW_ART[0]))
+		if SettingsUi.extra_page_available():
+			var extra_label := Localizer.t(SettingsUi.extra_page_title_key())
+			vbox.add_child(_make_option_row("DisplayPageButton", extra_label, extra_label, _on_open_display_page, row_height, CONFIG_ROW_ART[1]))
 	if _reset_armed:
 		vbox.add_child(_make_reset_confirm(reset_height))
 	else:
 		vbox.add_child(_make_option_row("ResetButton", Localizer.t("reset"), Localizer.t("reset"), _on_reset, reset_height, CONFIG_ROW_ART[1]))
 	SettingsUi.unify_fonts(vbox)
+	_add_options_actions(panel)
+
+# W2.1 Sound page: same panel, title "Sound", the shared labelled sliders + Restore defaults.
+func _build_sound_page(panel: Control, vbox: VBoxContainer, row_height: int, landscape: bool) -> void:
+	SettingsUi.add_sound_rows(vbox, row_height, landscape, Callable(), _on_audio_restore)
+	_add_options_actions(panel)
+
+func _on_open_sound_page() -> void:
+	_sound_page = true
+	_reset_armed = false
+	_build()
+
+func _on_open_display_page() -> void:
+	_display_page = true
+	_reset_armed = false
+	_build()
+
+func _on_audio_restore() -> void:
+	Game.reset_audio_defaults()
+	_build()
+
+# Check / X: on the Sound page they go back to the main Options rows; there they close Options.
+func _on_options_close() -> void:
+	if _display_page and DisplaySettings.pending():
+		# Esc / back on "Keep these settings?" = Revert (the page stays open).
+		DisplaySettings.revert(Game)
+		_build()
+		return
+	if _sound_page or _display_page:
+		_sound_page = false
+		_display_page = false
+		_build()
+		return
+	_on_back()
+
+# The green check on the bottom edge, the red X at the top-right corner and the version footer.
+func _add_options_actions(panel: Control) -> void:
 	var confirm := _make_options_action_icon(
-		"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_back,
+		"OptionsConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_options_close,
 		Vector2(317.04, 65.61))
 	confirm.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	confirm.offset_left = -158.52
@@ -839,7 +956,7 @@ func _build_options() -> void:
 	confirm.offset_bottom = 0.0
 	panel.add_child(confirm)
 	var close := _make_options_action_icon(
-		"OptionsClose", CLOSE_V2_ART, Localizer.t("close"), _on_back,
+		"OptionsClose", CLOSE_V2_ART, Localizer.t("close"), _on_options_close,
 		Vector2(280.0, 78.0))
 	close.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	close.offset_left = -280.0
@@ -848,11 +965,15 @@ func _build_options() -> void:
 	close.offset_bottom = 78.0
 	_align_action_face_right(close)
 	panel.add_child(close)
+	var version := SettingsUi.version_footer()
+	if version != null:
+		panel.add_child(version)
 
 # v2 settings title plate, localized: "Configuração" (config_2) or "Settings" (Configu).
 func _make_options_title(height: float) -> Control:
 	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
-		return SettingsUi.title_plate("OptionsTitle", Localizer.t("settings"), height, int(round(height * 0.62)), Color.WHITE, OPTIONS_TITLE_MAX_WIDTH)
+		var title_key := "sound_label" if _sound_page else (SettingsUi.extra_page_title_key() if _display_page else "settings")
+		return SettingsUi.title_plate("OptionsTitle", Localizer.t(title_key), height, int(round(height * 0.62)), Color.WHITE, OPTIONS_TITLE_MAX_WIDTH)
 	var art: String = OPTIONS_TITLE_ART["pt" if Localizer.current == "pt" else "en"]
 	var texture := _v2_texture(art)
 	if texture == null:
@@ -1095,12 +1216,80 @@ func _apply_v2_volume_handle(row: Control) -> void:
 func _build_help() -> void:
 	# The same Fantasy Collection pack panel as the Level's Help (HelpPanel): veil, plaque, description
 	# board and the red X. A tap outside, the X, Esc and Back all return to the menu.
-	add_child(HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _on_back))
+	# W4.2: Rules / How to play tabs; "Replay tutorial" lives only here (it leaves the screen, so never in a Level).
+	add_child(HelpPanel.build(get_viewport_rect().size, Localizer.t("help"), Localizer.t("help_text"), _on_back,
+		{"tabs": true, "review": func(): Game.start_tutorial(true)}))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _screen == Screen.HELP and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_on_back()
+	elif _screen == Screen.OPTIONS and event.is_action_pressed("ui_cancel"):
+		# One screen per back: the Sound page returns to the main rows, then Options close.
+		get_viewport().set_input_as_handled()
+		_on_options_close()
+
+# --- Android back (W1.2) -------------------------------------------------------------------------
+# quit_on_go_back is off: Options and Help step back like Esc; on the root menu the first back only
+# warns ("press back again to exit", 3 s) and a second back inside that window closes the game.
+const QUIT_CONFIRM_MS := 3000
+var _quit_armed_until := 0
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_go_back()
+
+func _on_go_back() -> void:
+	match _screen:
+		Screen.OPTIONS:
+			_on_options_close()
+		Screen.HELP:
+			_on_back()
+		_:
+			if Time.get_ticks_msec() < _quit_armed_until:
+				_on_quit()
+				return
+			_quit_armed_until = Time.get_ticks_msec() + QUIT_CONFIRM_MS
+			_show_quit_toast()
+
+# The warning uses the theme's tooltip plate (TooltipPanel / TooltipLabel), above the bottom edge.
+func _show_quit_toast() -> void:
+	var old := get_node_or_null("QuitToast")
+	if old != null:
+		old.name = "QuitToastClosing"
+		old.queue_free()
+	var toast := PanelContainer.new()
+	toast.name = "QuitToast"
+	toast.theme_type_variation = &"TooltipPanel"
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.z_index = 1000
+	var text := Label.new()
+	text.name = "Text"
+	text.theme_type_variation = &"TooltipLabel"
+	text.text = Localizer.t("quit_app_confirm")
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.add_child(text)
+	add_child(toast)
+	toast.reset_size()
+	var toast_size := toast.get_combined_minimum_size()
+	var view := get_viewport_rect().size
+	toast.size = toast_size
+	toast.position = Vector2(round((view.x - toast_size.x) * 0.5), round(view.y - toast_size.y - view.y * 0.12))
+	# Never over the menu plate: landscape puts the plate on the left, so the warning centres in the
+	# free space to its right.
+	var board := find_child("Board", true, false) as Control
+	if board != null and board.is_visible_in_tree():
+		var plate := board.get_global_rect().grow(8.0)
+		if plate.intersects(Rect2(toast.position, toast_size)):
+			var free_x := plate.end.x
+			if view.x - free_x >= toast_size.x:
+				toast.position.x = round(free_x + (view.x - free_x - toast_size.x) * 0.5)
+			else:
+				toast.position.y = round(minf(plate.end.y + 8.0, view.y - toast_size.y - 4.0))
+	var tween := toast.create_tween()
+	tween.tween_interval(QUIT_CONFIRM_MS / 1000.0 - 0.3)
+	tween.tween_property(toast, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(toast.queue_free)
 
 # Gold painted back arrow. Keep the full rectangular hit target independent of the icon's
 # visible alpha bounds; only the atlas region is cropped so the imported mipmaps stay intact.
@@ -1175,6 +1364,10 @@ func _cropped_back_icon() -> Texture2D:
 	return _back_icon_texture_cache
 
 func _on_play() -> void:
+	# W4.1: a new profile goes into the first-run tutorial (players from before it are marked done).
+	if Game.tutorial_pending():
+		Game.start_tutorial(false)
+		return
 	call_deferred("_open_level_select")
 
 func _open_level_select() -> void:
@@ -1208,6 +1401,9 @@ func _on_quit() -> void:
 func _on_back() -> void:
 	_screen = Screen.MENU
 	_reset_armed = false
+	_sound_page = false
+	_display_page = false
+	DisplaySettings.revert(Game)  # an unanswered "Keep these settings?" does not survive Options
 	_build()
 
 # Erasing progress is irreversible, so the first tap only arms it and the check mark confirms.
