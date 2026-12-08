@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du8h8von4v0dy"
-path="res://.godot/imported/match_burst.png-f04bf6110a0b73d52580a2302671fc37.ctex"
+path.bptc="res://.godot/imported/match_burst.png-f04bf6110a0b73d52580a2302671fc37.bptc.ctex"
+path.astc="res://.godot/imported/match_burst.png-f04bf6110a0b73d52580a2302671fc37.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/fx/match_burst.png"
-dest_files=["res://.godot/imported/match_burst.png-f04bf6110a0b73d52580a2302671fc37.ctex"]
+dest_files=["res://.godot/imported/match_burst.png-f04bf6110a0b73d52580a2302671fc37.bptc.ctex", "res://.godot/imported/match_burst.png-f04bf6110a0b73d52580a2302671fc37.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfi4p26heg8ko"
-path="res://.godot/imported/wind_alt.png-2d56538491c459ef436354d221dc5cae.ctex"
+path.bptc="res://.godot/imported/wind_alt.png-2d56538491c459ef436354d221dc5cae.bptc.ctex"
+path.astc="res://.godot/imported/wind_alt.png-2d56538491c459ef436354d221dc5cae.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/fx/ambient/wind_alt.png"
-dest_files=["res://.godot/imported/wind_alt.png-2d56538491c459ef436354d221dc5cae.ctex"]
+dest_files=["res://.godot/imported/wind_alt.png-2d56538491c459ef436354d221dc5cae.bptc.ctex", "res://.godot/imported/wind_alt.png-2d56538491c459ef436354d221dc5cae.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnw6fcxt2meng"
-path="res://.godot/imported/combo_burst.png-35b8d8c5fd677fb5fe9fa5dbc7e18ebe.ctex"
+path.bptc="res://.godot/imported/combo_burst.png-35b8d8c5fd677fb5fe9fa5dbc7e18ebe.bptc.ctex"
+path.astc="res://.godot/imported/combo_burst.png-35b8d8c5fd677fb5fe9fa5dbc7e18ebe.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/fx/combo_burst/combo_burst.png"
-dest_files=["res://.godot/imported/combo_burst.png-35b8d8c5fd677fb5fe9fa5dbc7e18ebe.ctex"]
+dest_files=["res://.godot/imported/combo_burst.png-35b8d8c5fd677fb5fe9fa5dbc7e18ebe.bptc.ctex", "res://.godot/imported/combo_burst.png-35b8d8c5fd677fb5fe9fa5dbc7e18ebe.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

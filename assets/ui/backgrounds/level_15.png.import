@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cieqqn0c7tt25"
-path="res://.godot/imported/level_15.png-1c1b90d854eb9402faaffbd6b0dd5fa0.ctex"
+path.s3tc="res://.godot/imported/level_15.png-1c1b90d854eb9402faaffbd6b0dd5fa0.s3tc.ctex"
+path.etc2="res://.godot/imported/level_15.png-1c1b90d854eb9402faaffbd6b0dd5fa0.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/backgrounds/level_15.png"
-dest_files=["res://.godot/imported/level_15.png-1c1b90d854eb9402faaffbd6b0dd5fa0.ctex"]
+dest_files=["res://.godot/imported/level_15.png-1c1b90d854eb9402faaffbd6b0dd5fa0.s3tc.ctex", "res://.godot/imported/level_15.png-1c1b90d854eb9402faaffbd6b0dd5fa0.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.85
 compress/uastc_level=0

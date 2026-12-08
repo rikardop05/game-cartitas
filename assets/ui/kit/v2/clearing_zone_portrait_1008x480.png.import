@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dayfhstxv35rx"
-path="res://.godot/imported/clearing_zone_portrait_1008x480.png-ee54e292f3b426ea797d959910812951.ctex"
+path.bptc="res://.godot/imported/clearing_zone_portrait_1008x480.png-ee54e292f3b426ea797d959910812951.bptc.ctex"
+path.astc="res://.godot/imported/clearing_zone_portrait_1008x480.png-ee54e292f3b426ea797d959910812951.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/kit/v2/clearing_zone_portrait_1008x480.png"
-dest_files=["res://.godot/imported/clearing_zone_portrait_1008x480.png-ee54e292f3b426ea797d959910812951.ctex"]
+dest_files=["res://.godot/imported/clearing_zone_portrait_1008x480.png-ee54e292f3b426ea797d959910812951.bptc.ctex", "res://.godot/imported/clearing_zone_portrait_1008x480.png-ee54e292f3b426ea797d959910812951.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

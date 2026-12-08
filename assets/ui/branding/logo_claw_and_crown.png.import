@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clovbbnwdtylm"
-path="res://.godot/imported/logo_claw_and_crown.png-a32e39cb46a3d3bad337749d1a5f9e5c.ctex"
+path.bptc="res://.godot/imported/logo_claw_and_crown.png-a32e39cb46a3d3bad337749d1a5f9e5c.bptc.ctex"
+path.astc="res://.godot/imported/logo_claw_and_crown.png-a32e39cb46a3d3bad337749d1a5f9e5c.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/branding/logo_claw_and_crown.png"
-dest_files=["res://.godot/imported/logo_claw_and_crown.png-a32e39cb46a3d3bad337749d1a5f9e5c.ctex"]
+dest_files=["res://.godot/imported/logo_claw_and_crown.png-a32e39cb46a3d3bad337749d1a5f9e5c.bptc.ctex", "res://.godot/imported/logo_claw_and_crown.png-a32e39cb46a3d3bad337749d1a5f9e5c.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

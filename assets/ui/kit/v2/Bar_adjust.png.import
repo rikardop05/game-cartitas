@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://glopj8s3xkk7"
-path="res://.godot/imported/Bar_adjust.png-58360253f75c3a1c0f385ccf847914fa.ctex"
+path.bptc="res://.godot/imported/Bar_adjust.png-58360253f75c3a1c0f385ccf847914fa.bptc.ctex"
+path.astc="res://.godot/imported/Bar_adjust.png-58360253f75c3a1c0f385ccf847914fa.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/kit/v2/Bar_adjust.png"
-dest_files=["res://.godot/imported/Bar_adjust.png-58360253f75c3a1c0f385ccf847914fa.ctex"]
+dest_files=["res://.godot/imported/Bar_adjust.png-58360253f75c3a1c0f385ccf847914fa.bptc.ctex", "res://.godot/imported/Bar_adjust.png-58360253f75c3a1c0f385ccf847914fa.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

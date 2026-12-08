@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hk5hfim2w11a"
-path="res://.godot/imported/icon_stopwatch.png-8b13a184def28dbb3c38847cc36d4f95.ctex"
+path.bptc="res://.godot/imported/icon_stopwatch.png-8b13a184def28dbb3c38847cc36d4f95.bptc.ctex"
+path.astc="res://.godot/imported/icon_stopwatch.png-8b13a184def28dbb3c38847cc36d4f95.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/hud/icon_stopwatch.png"
-dest_files=["res://.godot/imported/icon_stopwatch.png-8b13a184def28dbb3c38847cc36d4f95.ctex"]
+dest_files=["res://.godot/imported/icon_stopwatch.png-8b13a184def28dbb3c38847cc36d4f95.bptc.ctex", "res://.godot/imported/icon_stopwatch.png-8b13a184def28dbb3c38847cc36d4f95.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -36,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wuhfl6crvykv"
-path="res://.godot/imported/loading_bg_council.png-41bbd5638b4603dc79270807dde06805.ctex"
+path.s3tc="res://.godot/imported/loading_bg_council.png-41bbd5638b4603dc79270807dde06805.s3tc.ctex"
+path.etc2="res://.godot/imported/loading_bg_council.png-41bbd5638b4603dc79270807dde06805.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/loading/loading_bg_council.png"
-dest_files=["res://.godot/imported/loading_bg_council.png-41bbd5638b4603dc79270807dde06805.ctex"]
+dest_files=["res://.godot/imported/loading_bg_council.png-41bbd5638b4603dc79270807dde06805.s3tc.ctex", "res://.godot/imported/loading_bg_council.png-41bbd5638b4603dc79270807dde06805.etc2.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.85
 compress/uastc_level=0

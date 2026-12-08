@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://05s4iph476mj"
-path="res://.godot/imported/defeat_retry_pt.png-f9b019391da1a58b8bbca8457e5d0b96.ctex"
+path.bptc="res://.godot/imported/defeat_retry_pt.png-f9b019391da1a58b8bbca8457e5d0b96.bptc.ctex"
+path.astc="res://.godot/imported/defeat_retry_pt.png-f9b019391da1a58b8bbca8457e5d0b96.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/defeat/defeat_retry_pt.png"
-dest_files=["res://.godot/imported/defeat_retry_pt.png-f9b019391da1a58b8bbca8457e5d0b96.ctex"]
+dest_files=["res://.godot/imported/defeat_retry_pt.png-f9b019391da1a58b8bbca8457e5d0b96.bptc.ctex", "res://.godot/imported/defeat_retry_pt.png-f9b019391da1a58b8bbca8457e5d0b96.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

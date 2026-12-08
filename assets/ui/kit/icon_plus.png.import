@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ol8x2ns2lcs4"
-path="res://.godot/imported/icon_plus.png-efbb818adc2fe7163d655bad85a4698b.ctex"
+path.bptc="res://.godot/imported/icon_plus.png-efbb818adc2fe7163d655bad85a4698b.bptc.ctex"
+path.astc="res://.godot/imported/icon_plus.png-efbb818adc2fe7163d655bad85a4698b.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/kit/icon_plus.png"
-dest_files=["res://.godot/imported/icon_plus.png-efbb818adc2fe7163d655bad85a4698b.ctex"]
+dest_files=["res://.godot/imported/icon_plus.png-efbb818adc2fe7163d655bad85a4698b.bptc.ctex", "res://.godot/imported/icon_plus.png-efbb818adc2fe7163d655bad85a4698b.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
