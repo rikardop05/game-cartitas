@@ -39,6 +39,7 @@ if [ "${BATTERY_REAL_USER_DATA:-0}" != "1" ]; then
 fi
 LOG="${BATTERY_LOG:-$(mktemp -t cartitas-battery.XXXXXX)}"
 TIMEOUT="${BATTERY_TIMEOUT:-1500}"
+CRASH_RETRY="smoke_back_nav"   # checks allowed one retry on a native crash (exit 139); see O-41
 : > "$LOG"
 failed=()
 passed=0
@@ -49,6 +50,14 @@ run() { # name, ok-regex, godot args...
 	out=$(timeout "$TIMEOUT" "$GODOT" --path "$ROOT" "$@" 2>&1)
 	code=$?
 	{ echo "== $name (exit $code)"; echo "$out"; } >> "$LOG"
+	# O-41: smoke_back_nav hits a native Godot 4.7 SIGSEGV under load (no script error; about 1 in 3
+	# with 12 copies in parallel, never seen in isolation). One retry, only for that exit, said aloud.
+	if [ "$code" -eq 139 ] && [[ " $CRASH_RETRY " == *" $name "* ]] && ! echo "$out" | grep -qE "SCRIPT ERROR|Parse Error"; then
+		echo "  RETRY $name (engine crash, exit 139; see O-41)"
+		out=$(timeout "$TIMEOUT" "$GODOT" --path "$ROOT" "$@" 2>&1)
+		code=$?
+		{ echo "== $name RETRY (exit $code)"; echo "$out"; } >> "$LOG"
+	fi
 	if [ "$code" -ne 0 ] || echo "$out" | grep -qE "SCRIPT ERROR|Parse Error" || ! echo "$out" | grep -qE "$ok"; then
 		failed+=("$name"); echo "  FAIL  $name (exit $code)"
 		echo "$out" | grep -E "SCRIPT ERROR|Parse Error|FAIL|failed" | head -8 | sed 's/^/        /'
