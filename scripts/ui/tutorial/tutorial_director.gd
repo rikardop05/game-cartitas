@@ -462,7 +462,13 @@ func _show_pointer(rect: Rect2, on: bool) -> void:
 # the how-to band, then the top or the bottom of the Board.
 func _show_text(text: String, avoid: Rect2) -> void:
 	var view := get_viewport_rect().size
-	var bands: Array[Rect2] = [_screen_rect("instruction_area")]
+	var bands: Array[Rect2] = []
+	# Landscape: the top-left corner (right of the Back arrow) comes first, like the mascot's bubble.
+	if bool(_screen.get("_is_landscape")):
+		var corner: Rect2 = _screen.call("_landscape_bubble_band")
+		if corner.has_area():
+			bands.append(corner)
+	bands.append(_screen_rect("instruction_area"))
 	var board := _screen_rect("board_inner")
 	if board.has_area():
 		bands.append(Rect2(board.position, Vector2(board.size.x, 48.0)))
@@ -479,53 +485,52 @@ func _show_text(text: String, avoid: Rect2) -> void:
 				avoid_rects.append(node.get_global_rect().grow(HOLE_PAD))
 	if not _screen.controller.zone.cards.is_empty():
 		avoid_rects.append(_screen_rect("zone_cards"))
+	# Any other playable card on the Board counts too (a free card the step does not name still must not be covered).
+	var card_rects: Array[Rect2] = []
+	for node in (_screen._board_nodes as Dictionary).values():
+		var card := node as Control
+		if card != null and is_instance_valid(card) and card.is_visible_in_tree():
+			card_rects.append(card.get_global_rect().grow(-1.5))
 	var best_pos := Vector2.ZERO
 	var best_cost := INF
 	var best_w := 0.0
+	var best_one_line := false
+	# Each band is tried with the preferred layout, then with smaller type (down to 8, the limit used everywhere) on one line.
 	for band in bands:
 		if not band.has_area():
 			continue
 		var max_w := minf(band.size.x, view.x - 8.0)
-		_bubble.set_text(text, max_w, 10, 8)
-		var plate := _bubble.visible_rect().size
-		var span := maxf(0.0, band.size.x - plate.x)
-		for k in 6:
-			var x := band.position.x + span * (float(k) / 5.0)
-			var pos := Vector2(x, band.get_center().y - plate.y * 0.5)
-			pos.x = clampf(pos.x, 4.0, maxf(4.0, view.x - 4.0 - plate.x))
-			pos.y = clampf(pos.y, 4.0, maxf(4.0, view.y - 4.0 - plate.y))
-			var placed := Rect2(pos, plate)
-			var cost := 0.0
-			for r in avoid_rects:
-				cost += placed.intersection(r).get_area()
-			if cost < best_cost - 0.5:
-				best_cost = cost
-				best_pos = pos
-				best_w = max_w
-	_bubble.set_text(text, best_w, 10, 8)
+		for one_line in [false, true]:   # the plain layout, then a smaller type on one line
+			_bubble.set_text(text, max_w, 10, 8, one_line)
+			if _bubble.overflow:
+				continue   # this band is too narrow for the text: never let it spill out of the plate
+			var plate := _bubble.visible_rect().size
+			var span_x := maxf(0.0, band.size.x - plate.x)
+			var span_y := maxf(0.0, band.size.y - plate.y)
+			for ky in 3:
+				for k in 8:
+					var pos := Vector2(
+						band.position.x + span_x * (float(k) / 7.0),
+						band.position.y + span_y * (float(ky) / 2.0) if span_y > 1.0 else band.get_center().y - plate.y * 0.5)
+					pos.x = clampf(pos.x, 4.0, maxf(4.0, view.x - 4.0 - plate.x))
+					pos.y = clampf(pos.y, 1.0, maxf(1.0, view.y - 4.0 - plate.y))
+					var placed := Rect2(pos, plate)
+					var cost := 0.0
+					for r in avoid_rects:
+						cost += placed.intersection(r).get_area() * 100.0   # the target, the next one, the Zone's cards
+					for r in card_rects:
+						cost += placed.intersection(r).get_area()
+					if cost < best_cost - 0.5:
+						best_cost = cost
+						best_pos = pos
+						best_w = max_w
+						best_one_line = one_line
+			if best_cost <= 0.5:
+				break
+		if best_cost <= 0.5:
+			break
+	_bubble.set_text(text, best_w, 10, 8, best_one_line)
 	_bubble.place_plate_at(best_pos)
-	# The tail points at the speaker, the mascot (when it is on screen).
-	var speaker = _screen.get("mascot")
-	if speaker != null and is_instance_valid(speaker) and (speaker as Control).is_visible_in_tree():
-		_bubble.point_at((speaker as Control).get_global_rect().get_center().x)
-		# The tail is decoration: it shows only where it stays on screen and covers neither the board's
-		# play area nor a card this step needs (a two-line plate has a tail too big for the free strip).
-		var tail := _bubble.tail_global_rect()
-		var fits := Rect2(Vector2.ZERO, view).encloses(tail)
-		for r in avoid_rects:
-			if tail.intersects(r):
-				fits = false
-		if board.has_area() and tail.intersects(board):
-			fits = false
-		# Nor the Zone or the powers panel, with or without cards in it.
-		for key in ["zone", "powers"]:
-			var area := _screen_rect(key)
-			if area.has_area() and tail.intersects(area):
-				fits = false
-		if not fits:
-			_bubble.clear_tail()
-	else:
-		_bubble.clear_tail()
 	_bubble.visible = true
 
 # Ids of the board cards a step points at (all free copies of the trio type for the trio steps).

@@ -12,6 +12,8 @@ const VIEWS := [
 	{"tag": "360x800", "orientation": "portrait", "window": Vector2i(540, 1200)},
 	{"tag": "640x360", "orientation": "landscape", "window": Vector2i(960, 540)},
 	{"tag": "740x360", "orientation": "landscape", "window": Vector2i(1110, 540)},
+	{"tag": "1280x720", "orientation": "landscape", "window": Vector2i(1280, 720)},
+	{"tag": "1480x720", "orientation": "landscape", "window": Vector2i(1480, 720)},
 ]
 
 func _init() -> void:

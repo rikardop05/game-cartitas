@@ -42,8 +42,6 @@ const BUBBLE_MIN_FONT := 8
 # The painted plate's rubies and leaves take this much width beyond the text (design px).
 const BUBBLE_PLATE_EXTRA := 48.0
 const BUBBLE_SIDE_GAP := 5.0
-const TAIL_EDGE_GAP := 1.5     # air between the tail's tip and the screen's bottom edge (more would push the plate onto the board)
-const TAIL_MAX_RAISE := 22.0 # most the plate may rise out of its band to keep the painted tail on screen
 const BUBBLE_SIDE_MARGIN := 4.0
 const BUBBLE_MIN_SECONDS := 3.5
 # Event -> minimum seconds between two bubbles of that event, so frequent events
@@ -75,6 +73,11 @@ var free_bounds := Rect2()
 # Callable(Rect2 global) -> bool set by the screen: true when that area would cover playable
 # cards (cards in the Clearing Zone). The bubble is hidden instead of placed there.
 var cover_check := Callable()
+# true: the plate sits at the top-left of free_bounds (landscape: the corner right of the Back arrow)
+# instead of above the mascot.
+var top_left_anchor := false
+# Where a line goes when it does not fit the corner (landscape: the free bar over the Clearing Zone).
+var fallback_bounds := Rect2()
 # Pool used by the idle-tip timer; Endless switches it to "idle_tip_endless" so the
 # campaign-only tip about stars is never shown there.
 var idle_event := "idle_tip"
@@ -258,8 +261,8 @@ func _build_bubble() -> void:
 	_bubble_root.visible = false
 	add_child(_bubble_root)
 
-	# The painted plate (W4.3 / P-2): the same SpeechBubble the tutorial uses, with the painted tail pointing
-	# at the mascot (_place_bubble). The text label lives inside it.
+	# The painted plate (W4.3 / P-2): the same SpeechBubble the tutorial uses, without a tail.
+	# The text label lives inside it.
 	_bubble = SpeechBubble.new()
 	_bubble.name = "Bubble"
 	_bubble_root.add_child(_bubble)
@@ -268,7 +271,7 @@ func _build_bubble() -> void:
 func _show_bubble(text: String, seconds: float = 0.0) -> void:
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
-	_bubble.set_text(text, _bubble_max_width(), BUBBLE_FONT_SIZE + 1, BUBBLE_MIN_FONT)
+	_bubble.set_text(text, _bubble_max_width(), BUBBLE_FONT_SIZE + 1, BUBBLE_MIN_FONT, top_left_anchor)
 	# Hidden until placed (a couple of frames), so it never flashes at the old spot.
 	_bubble_root.modulate.a = 0.0
 	_bubble_root.visible = true
@@ -310,27 +313,42 @@ func _place_bubble() -> void:
 	if not _side_mode() and free_bounds.has_area():
 		area = free_bounds
 	global_target.x = clampf(global_target.x, area.position.x, maxf(area.position.x, area.end.x - plate.x))
-	# The painted tail hangs below the plate: its room is part of the bubble.
-	var tail_h := _bubble.tail_below()
 	global_target.y = clampf(global_target.y, area.position.y, maxf(area.position.y, area.end.y - plate.y))
-	# The plate may rise a little out of its band so the tail stays on screen.
-	var raise := global_target.y + plate.y + tail_h - (bounds.y - TAIL_EDGE_GAP)
-	var with_tail := raise <= TAIL_MAX_RAISE   # a big (multi-line) plate has a tail too tall for the strip: none
-	if with_tail:
-		global_target.y = minf(global_target.y, bounds.y - TAIL_EDGE_GAP - plate.y - tail_h)
+	if top_left_anchor and not _side_mode() and free_bounds.has_area():
+		# A fixed corner (top-left, right of the Back arrow): the plate hangs from the band's top edge.
+		global_target = area.position
 	_bubble.place_plate_at(global_target)
-	if with_tail:
-		_bubble.point_at(global_position.x + size.x * 0.5)   # the tail points at the speaker
-	else:
-		_bubble.clear_tail()
-	# Never over playable cards: the screen says whether the plate or its tail would cover any.
-	if cover_check.is_valid():
-		var covered: bool = cover_check.call(_bubble.plate_global_rect())
-		if not covered and _bubble.has_tail():
-			covered = cover_check.call(_bubble.tail_global_rect())
-		if covered:
-			hide_bubble(true)
-			return
+	var corner := top_left_anchor and not _side_mode() and free_bounds.has_area()
+	# A text that does not fit its plate is never shown spilling over the frame.
+	var ok := not _bubble.overflow
+	if corner and _bubble.plate_global_rect().end.y > area.end.y + 0.5:
+		ok = false   # taller than the corner strip: it would reach the clock or the Board
+	# Never over playable cards: the screen says whether the plate would cover any.
+	if ok and cover_check.is_valid() and cover_check.call(_bubble.plate_global_rect()):
+		ok = false
+		# In the corner a smaller type (a shorter plate) may still clear the cards: try each size down to the minimum.
+		if corner:
+			var text := _bubble.text()
+			var max_w := _bubble_max_width()
+			for px in range(_bubble.font_size - 1, BUBBLE_MIN_FONT - 1, -1):
+				_bubble.set_text(text, max_w, px, BUBBLE_MIN_FONT, true)
+				_bubble.place_plate_at(area.position)
+				if not _bubble.overflow and not cover_check.call(_bubble.plate_global_rect()):
+					ok = true
+					break
+	if not ok and corner and fallback_bounds.has_area():
+		# The corner strip is too small for this line: use the free bar over the Zone (hidden there if cards sit on it).
+		var wide := BUBBLE_WIDE_MAX_WIDTH + BUBBLE_PLATE_EXTRA
+		_bubble.set_text(_bubble.text(), clampf(fallback_bounds.size.x, 60.0, wide), BUBBLE_FONT_SIZE + 1, BUBBLE_MIN_FONT)
+		var p := _bubble.visible_rect().size
+		var pos := global_position + Vector2(size.x * 0.5 - p.x * 0.5, -p.y - BUBBLE_GAP)
+		pos.x = clampf(pos.x, fallback_bounds.position.x, maxf(fallback_bounds.position.x, fallback_bounds.end.x - p.x))
+		pos.y = clampf(pos.y, fallback_bounds.position.y, maxf(fallback_bounds.position.y, fallback_bounds.end.y - p.y))
+		_bubble.place_plate_at(pos)
+		ok = not _bubble.overflow and not (cover_check.is_valid() and cover_check.call(_bubble.plate_global_rect()))
+	if not ok:
+		hide_bubble(true)
+		return
 	# Fully opaque at once: a fade-in made the bubble read as see-through over the HUD.
 	_bubble_root.modulate.a = 1.0
 

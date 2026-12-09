@@ -766,9 +766,17 @@ func _build_mascot() -> void:
 	else:
 		add_child(mascot)
 
-# The mascot's bubble floats over the Clearing Zone bar: with cards there it must stay hidden.
+# The mascot's bubble must never cover a playable card (Board or Clearing Zone): it is hidden instead.
 func _bubble_would_cover_cards(area: Rect2) -> bool:
-	if controller == null or controller.zone.cards.is_empty():
+	if controller == null:
+		return false
+	# Playable cards on the Board (the top rows may sit under the band) ...
+	for node in _board_nodes.values():
+		var card := node as Control
+		if card != null and is_instance_valid(card) and card.is_visible_in_tree() and area.intersects(card.get_global_rect().grow(-1.5)):
+			return true   # (1.5 dp of slack: the button box is a little larger than the painted frame)
+	# ... and the cards in the Clearing Zone.
+	if controller.zone.cards.is_empty():
 		return false
 	var slots := _rect("zone_cards")
 	return area.intersects(Rect2(slots.position + get_global_rect().position, slots.size))
@@ -790,9 +798,12 @@ func _place_mascot() -> void:
 		mascot.size = hero_rect.size
 		mascot.global_position = hero_rect.position + _layout_origin()
 		# The hero fills the left column: the bubble floats over the empty Clearing Zone bar instead.
-		mascot.free_bounds = _global_layout_rect("instruction_area")
+		mascot.free_bounds = _landscape_bubble_band()
+		mascot.top_left_anchor = true
+		mascot.fallback_bounds = _global_layout_rect("instruction_area")
 		mascot.side_bubble_bounds = Rect2()
 	else:
+		mascot.top_left_anchor = false
 		# Portrait: the hero stands on the left edge (partly off-screen), in front of the board
 		# frame and behind the deck/powers/zone panels; the cards start to her right.
 		mascot.size = Mascot.BASE_SIZE * MASCOT_SCALE_PORTRAIT
@@ -816,6 +827,25 @@ func _layout_origin() -> Vector2:
 func _global_layout_rect(rect_name: String) -> Rect2:
 	var r := _rect(rect_name)
 	return Rect2(r.position + _layout_origin(), r.size)
+
+# Landscape: the mascot's bubble sits in the top-left corner: right of the Back arrow, above the clock and
+# the Board's cards (it may rest on the frame's top rim), and ends before the "3 stars for X" rim hint.
+func _landscape_bubble_band() -> Rect2:
+	var back := _rect("back")
+	var inner := _rect("board_inner")
+	var plaque := _rect("plaque")
+	if not back.has_area() or not inner.has_area() or not plaque.has_area():
+		return Rect2()
+	var hint_w := RIM_HINT_BAND_RESERVE
+	var left := back.end.x + 4.0
+	var right := plaque.position.x - RIM_HINT_PLAQUE_GAP - hint_w - 4.0
+	var top := 3.0   # a little air under the top edge of the safe area
+	# The plate hangs from the top edge (a two-line plate is ~30 dp): it may rest on the frame's top rim,
+	# and the card check hides it if it would reach a card.
+	var bottom := maxf(inner.position.y - 2.0, top + 34.0)
+	if right - left < 60.0:
+		return Rect2()
+	return Rect2(Vector2(left, top) + _layout_origin(), Vector2(right - left, bottom - top))
 
 # Portrait hero box (may extend off the left edge); empty in landscape or without the mascot.
 func _portrait_hero_rect() -> Rect2:
@@ -1209,6 +1239,7 @@ const RIM_HINT_FONT := 9
 const RIM_HINT_MIN_FONT := 7
 const RIM_HINT_CORNER_GAP := 4.0  # clear of the frame art's corner block (its leaves) by at least this
 const RIM_HINT_PLAQUE_GAP := 4.0
+const RIM_HINT_BAND_RESERVE := 90.0   # width kept for the "3 stars for X" rim hint when sizing the bubble band
 const RIM_HINT_STAR_ICON := 11.0
 const RIM_HINT_STAR_ART := "res://assets/ui/map/star.png"
 var _star_hint: HBoxContainer
@@ -4575,7 +4606,7 @@ func _tutorial_hud() -> void:
 	move_child(_tutorial, get_child_count() - 1)
 	if mascot != null and is_instance_valid(mascot):
 		mascot.idle_tips = false
-	for piece in ["StarsPill", "ClockPill"]:
+	for piece in ["StarsPill", "ClockPill", "ClockShadow"]:
 		var node := find_child(piece, true, false) as CanvasItem
 		if node != null:
 			node.visible = false

@@ -10,7 +10,7 @@ const VIEWS := [
 	{"tag": "360x640", "orientation": "portrait", "window": Vector2i(450, 800)},
 	{"tag": "360x800", "orientation": "portrait", "window": Vector2i(450, 1000)},
 ]
-const HINTS := ["mascot_tip_1", "hint_covered", "mascot_tip_9"]
+const HINTS := ["instruction", "mascot_tip_1", "hint_covered", "mascot_tip_9"]
 
 func _init() -> void:
 	call_deferred("_run")
@@ -46,7 +46,7 @@ func _run() -> void:
 			root.size = view["window"]
 			game.sync_content_scale()
 			await _frames(4)
-			game.current_level_id = "1"
+			game.current_level_id = args[3] if args.size() > 3 else "1"
 			game.endless_run = null
 			var level := (load("res://scenes/level.tscn") as PackedScene).instantiate()
 			root.add_child(level)

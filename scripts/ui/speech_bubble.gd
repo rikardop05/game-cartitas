@@ -6,7 +6,7 @@ extends Control
 # picks one scale k (source px -> design px) for the whole art, the left and right caps (rubies)
 # are drawn at that scale and only the middle slice grows with the text. Stretching it vertically
 # deforms the rubies, so a longer text wraps to (at most) MAX_LINES lines and the type shrinks.
-# No tail yet: the gold-rimmed tail is still with the artist (docs/spec-tutorial.md 2.5).
+# No tail (the user found it disconnected): just the plate. assets/ui/speech/speech_bubble_tail.png stays unused.
 
 const ART := "res://assets/ui/speech/speech_bubble.png"
 const SRC := Vector2(2172.0, 724.0)
@@ -20,31 +20,19 @@ const MAX_LINES := 2
 const TEXT_PAD := 10.0                     # extra air (design px, both sides together) between text and rubies
 const INK := Color("#3a2410")
 
-# The painted tail (assets/ui/speech/speech_bubble_tail.png, 1248x873): drawn BEHIND the plate, its top
-# edge (a thin gold line) tucked under the plate's bottom border so that line never shows and the seam is
-# covered by the border. Scale is proportional to the border thickness of the plate. The tip is at the
-# bottom-left of the art; it is mirrored when the speaker is on the right.
-const TAIL_ART := "res://assets/ui/speech/speech_bubble_tail.png"
-const TAIL_SRC := Rect2(70.0, 72.0, 1107.0, 730.0)   # the useful box of the art (alpha bounds)
-const TAIL_TIP_X_SRC := 145.0                          # tip, from the left of that box
-const TAIL_BORDER_SRC := 75.0                          # gold wall thickness in the tail art
-const BUBBLE_BORDER_SRC := 65.0                        # bottom border thickness in the plate art (500..565)
-const TAIL_MAX_K := 0.08                               # plate scale (design px per source px) the tail stops growing at
-const TAIL_JOIN_SRC := 520.0                          # plate y (source px) where the tail's top edge sits: mid border
-
 var font_size := 10
+# true when the last set_text could not fit the text in MAX_LINES even at the minimum type: callers
+# must give that plate more width (or another place) instead of letting the text spill over the frame.
+var overflow := false
 var _texture: Texture2D
 var _label: Label
 var _k := 0.1
-var _tail_texture: Texture2D
-var _tail_target_x := INF   # global x the tail points at; INF = no tail
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# The 2172 px art is drawn ~10x smaller: sample its mipmaps, like the other big pack pieces.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_texture = UiHelpers.hires_texture(ART)
-	_tail_texture = UiHelpers.hires_texture(TAIL_ART)
 	_label = Label.new()
 	_label.name = "BubbleText"
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -60,13 +48,14 @@ static func art_available() -> bool:
 
 # Lays the text out for at most `max_width` design px of plate. Sets this control's size: the whole
 # art box (transparent margins included); visible_rect() is the plate itself.
-func set_text(text: String, max_width: float, preferred_font: int = 10, min_font: int = 8) -> void:
+func set_text(text: String, max_width: float, preferred_font: int = 10, min_font: int = 8, prefer_one_line: bool = false) -> void:
 	_label.text = text
 	# The font the Label really draws with (its theme chain), not the engine default: once in a tree the two differ.
 	var font := _label.get_theme_font("font")
 	var size_px := preferred_font
 	var lines := 1
 	var text_w := 0.0
+	overflow = false
 	while true:
 		var line_h := font.get_height(size_px)
 		# Plate scale for this line count, then the text width that scale leaves inside the parchment.
@@ -77,11 +66,15 @@ func set_text(text: String, max_width: float, preferred_font: int = 10, min_font
 			lines = 1
 			text_w = one_line
 			break
+		if prefer_one_line and size_px > min_font:
+			size_px -= 1   # a short, wide strip: shrink the type before taking a second line
+			continue
 		k_try = (line_h * float(MAX_LINES) + 4.0) / (TEXT_BOTTOM_SRC - TEXT_TOP_SRC)
 		room = max_width - 2.0 * TEXT_X_SRC * k_try - TEXT_PAD
 		var wrapped := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, room, size_px)
 		if wrapped.y <= line_h * float(MAX_LINES) + 1.0 or size_px <= min_font:
 			lines = MAX_LINES
+			overflow = wrapped.y > line_h * float(MAX_LINES) + 1.0   # even the smallest type needs more than 2 lines
 			text_w = minf(room, wrapped.x)
 			break
 		size_px -= 1
@@ -112,51 +105,6 @@ func _recenter_label() -> void:
 	var center_y := (TEXT_TOP_SRC + TEXT_BOTTOM_SRC) * 0.5 * _k
 	_label.position.y = center_y - _label.size.y * 0.5
 
-# Points the tail at the speaker (global x). Call after the bubble is placed; it redraws.
-func point_at(global_x: float) -> void:
-	if _tail_texture == null:
-		return
-	_tail_target_x = global_x
-	queue_redraw()
-
-func clear_tail() -> void:
-	_tail_target_x = INF
-	queue_redraw()
-
-func has_tail() -> bool:
-	return _tail_texture != null and _tail_target_x != INF
-
-func _tail_scale() -> float:
-	# Proportional to the border, but never past a one-line plate's: a two-line plate (taller, thicker
-	# border) keeps the same modest tail instead of one that swallows the Zone below it.
-	return BUBBLE_BORDER_SRC * minf(_k, TAIL_MAX_K) / TAIL_BORDER_SRC
-
-# How far the tail hangs below the painted plate (0 without a tail): callers leave this much room.
-func tail_below() -> float:
-	if _tail_texture == null:
-		return 0.0
-	return maxf(0.0, TAIL_JOIN_SRC * _k + TAIL_SRC.size.y * _tail_scale() - VISIBLE_BOTTOM_SRC * _k)
-
-# Local x of the tail's left edge and whether it is mirrored, for the current target.
-func _tail_layout() -> Dictionary:
-	var s := _tail_scale()
-	var width := TAIL_SRC.size.x * s
-	var local_x := _tail_target_x - global_position.x
-	var plate_mid := size.x * 0.5
-	var mirrored := local_x > plate_mid
-	var tip := TAIL_TIP_X_SRC * s
-	var left := local_x - tip if not mirrored else local_x + tip - width
-	left = clampf(left, 0.0, maxf(0.0, size.x - width))
-	return {"left": left, "mirrored": mirrored, "width": width, "scale": s}
-
-func tail_global_rect() -> Rect2:
-	if not has_tail():
-		return Rect2()
-	var layout := _tail_layout()
-	var s: float = layout["scale"]
-	return Rect2(global_position + Vector2(layout["left"], TAIL_JOIN_SRC * _k),
-		Vector2(layout["width"], TAIL_SRC.size.y * s))
-
 func text() -> String:
 	return _label.text
 
@@ -175,8 +123,6 @@ func plate_global_rect() -> Rect2:
 func _draw() -> void:
 	if _texture == null:
 		return
-	if has_tail():
-		_draw_tail()   # first: the plate (and its bottom border) is drawn over the tail's top edge
 	var tex_size := _texture.get_size()
 	var sx := tex_size.x / SRC.x  # hires_texture may hand back a scaled copy
 	var sy := tex_size.y / SRC.y
@@ -189,20 +135,3 @@ func _draw() -> void:
 			Rect2(CAP_SRC * sx, 0, (SRC.x - 2.0 * CAP_SRC) * sx, SRC.y * sy))
 	draw_texture_rect_region(_texture, Rect2(cap + middle, 0, cap, h),
 		Rect2((SRC.x - CAP_SRC) * sx, 0, CAP_SRC * sx, SRC.y * sy))
-
-func _draw_tail() -> void:
-	var layout := _tail_layout()
-	var tsize := _tail_texture.get_size()
-	# hires_texture may hand back a scaled copy of the 1248x873 art.
-	var tx := tsize.x / 1248.0
-	var ty := tsize.y / 873.0
-	var src := Rect2(TAIL_SRC.position.x * tx, TAIL_SRC.position.y * ty, TAIL_SRC.size.x * tx, TAIL_SRC.size.y * ty)
-	var s: float = layout["scale"]
-	var dest := Rect2(layout["left"], TAIL_JOIN_SRC * _k, layout["width"], TAIL_SRC.size.y * s)
-	if bool(layout["mirrored"]):
-		# Mirror around the tail's own vertical centre line.
-		draw_set_transform(Vector2(dest.position.x + dest.size.x, 0.0), 0.0, Vector2(-1.0, 1.0))
-		draw_texture_rect_region(_tail_texture, Rect2(0.0, dest.position.y, dest.size.x, dest.size.y), src)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		draw_texture_rect_region(_tail_texture, dest, src)

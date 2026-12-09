@@ -612,9 +612,12 @@ func _assert_instruction_bubble(scene, nodes: Dictionary, viewport_bounds: Rect2
 		var logo := hud.find_child("Logo", true, false) as Control
 		if logo != null:
 			avoid["Logo"] = logo.get_global_rect()
-		var board: Control = scene.get("board_container")
-		if board != null:
-			avoid["Board"] = board.get_global_rect()
+		# The corner plate may rest on the frame's top rim (the window's empty padding); what it must
+		# never touch is a card of the Board.
+		for node in (scene.get("_board_nodes") as Dictionary).values():
+			var card := node as Control
+			if card != null and is_instance_valid(card) and card.is_visible_in_tree():
+				avoid["Card %s" % card.name] = card.get_global_rect().grow(-1.5)
 	else:
 		# Portrait: the bubble sits over the (empty) Clearing Zone bar; it must clear everything else,
 		# including the wordmark, the header icons and the Board.
