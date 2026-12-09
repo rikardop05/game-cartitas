@@ -757,6 +757,7 @@ func _build_mascot() -> void:
 	mascot.z_index = LevelLayout.HERO_Z
 	mascot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mascot.visible = false  # shown by _place_mascot once the layout is known
+	mascot.cover_check = _bubble_would_cover_cards
 	if _endless != null:
 		mascot.idle_event = "idle_tip_endless"
 	var frame := find_child("BoardFrame", true, false) as Control
@@ -764,6 +765,13 @@ func _build_mascot() -> void:
 		frame.add_child(mascot)
 	else:
 		add_child(mascot)
+
+# The mascot's bubble floats over the Clearing Zone bar: with cards there it must stay hidden.
+func _bubble_would_cover_cards(area: Rect2) -> bool:
+	if controller == null or controller.zone.cards.is_empty():
+		return false
+	var slots := _rect("zone_cards")
+	return area.intersects(Rect2(slots.position + get_global_rect().position, slots.size))
 
 func _place_mascot() -> void:
 	if mascot == null:

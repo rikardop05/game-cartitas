@@ -19,6 +19,7 @@
 - **ITENS DE APARELHO (esperam o usuário com o Note9; nada de adb até lá):**
   1. Conferir **Inclinação** em Ajustes > Aparelho (linha acima de Vibração) e a paralaxe das cartas ao inclinar, em APK com os sensores habilitados. Se faltar, pedir logcat à Forja.
   2. Contraste das dicas da moldura (nit do W2.7, fonte 9 dp) e o rodapé em retrato do W2.4 no aparelho.
+  2b. Rodapé "Versão 0.1.0" (W3.3, aprovado pela Lupa no PC): confirmar no Note9 o número "0.1.0", que tem traço mais fino que a palavra e ~8 dp. Se ainda estiver pequeno, subir só o tamanho do número em `SettingsUi.version_footer()` (hoje 8; palavra 9). A linha Vídeo nas Configurações do PC não aparece no Note9 (W2.10, esperado).
   3. Forja: medição de memória do O-34. Lupa: cintilação W3.1, fim de fase, herói, vibração, tutorial/W4.x.
 - **Pendência com o usuário:** testar o monitor duplo do W2.10.
 

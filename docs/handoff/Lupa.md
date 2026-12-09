@@ -78,3 +78,7 @@ Revisoes fechadas hoje: W2.5/W2.8/W3.7/W4.6 (Ponte), O-34 (Forja), W2.6, W2.7. D
 5. W4.5: contagem do tempo, pop da medalha, toque nos botoes com o cartao por cima.
 6. Sair com 2 toques; Android back no painel de erro W3.6 e no tabuleiro de fallback.
 7. Opcionais: W2.1 mudo PT 360x640; W2.7 singular "1 livre".
+
+## 09/12 — Note9 voltou; Forja usa primeiro (export + instalacao 02bad10 + medicao A/B, ~40-60 min)
+- NAO usar adb ate a Forja avisar "aparelho livre". IP novo: 192.168.15.11:5555 (o .2 nao responde). Nunca rodar `adb kill-server`.
+- Depois: rodar a lista de aparelho (secao "Estado final da etapa PC") + rodape W2.4, contraste das dicas da moldura, placa da pausa sem engrenagem, rabicho do balao no tutorial, medalha/resultado. Vereditos ao orquestrador; desvios ao dono de cada item.

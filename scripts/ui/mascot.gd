@@ -72,6 +72,9 @@ var side_bubble_bounds := Rect2()
 # rect means the whole viewport). The screen sets it to the free band above the
 # mascot so the bubble never reaches the board.
 var free_bounds := Rect2()
+# Callable(Rect2 global) -> bool set by the screen: true when that area would cover playable
+# cards (cards in the Clearing Zone). The bubble is hidden instead of placed there.
+var cover_check := Callable()
 # Pool used by the idle-tip timer; Endless switches it to "idle_tip_endless" so the
 # campaign-only tip about stars is never shown there.
 var idle_event := "idle_tip"
@@ -320,6 +323,14 @@ func _place_bubble() -> void:
 		_bubble.point_at(global_position.x + size.x * 0.5)   # the tail points at the speaker
 	else:
 		_bubble.clear_tail()
+	# Never over playable cards: the screen says whether the plate or its tail would cover any.
+	if cover_check.is_valid():
+		var covered: bool = cover_check.call(_bubble.plate_global_rect())
+		if not covered and _bubble.has_tail():
+			covered = cover_check.call(_bubble.tail_global_rect())
+		if covered:
+			hide_bubble(true)
+			return
 	# Fully opaque at once: a fade-in made the bubble read as see-through over the HUD.
 	_bubble_root.modulate.a = 1.0
 

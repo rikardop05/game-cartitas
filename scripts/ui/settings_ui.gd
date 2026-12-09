@@ -74,6 +74,12 @@ static func apply_font(node: Control, size: int) -> void:
 		node.add_theme_constant_override("outline_size", 0)
 	node.add_theme_font_size_override("font_size", size)
 
+# The footer sits on the panel's light beige stone: dark ink with a thin light rim reads far better than
+# the light-on-light it had (~2.5:1 on the Note9).
+const VERSION_TEXT_COLOR := Color(0.16, 0.08, 0.04)
+const VERSION_OUTLINE_COLOR := Color(1.0, 0.95, 0.82, 0.9)
+const VERSION_OUTLINE_SIZE := 1
+
 # The game version, read from the single source (project.godot application/config/version, W3.3).
 static func version_text() -> String:
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))
@@ -94,7 +100,6 @@ static func version_footer() -> Control:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 3)
-	row.modulate = Color(1, 1, 1, 0.85)
 	row.anchor_left = VERSION_BAND.position.x
 	row.anchor_right = VERSION_BAND.end.x
 	row.anchor_top = VERSION_BAND.position.y
@@ -106,6 +111,10 @@ static func version_footer() -> Control:
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	word.size_flags_vertical = Control.SIZE_FILL
 	apply_font(word, 9)
+	# Plain white pack font on the stone read ~2.5:1 (Note9, W3.3): dark ink + thin light rim.
+	word.add_theme_color_override("font_color", VERSION_TEXT_COLOR)
+	word.add_theme_color_override("font_outline_color", VERSION_OUTLINE_COLOR)
+	word.add_theme_constant_override("outline_size", VERSION_OUTLINE_SIZE)
 	if not word.text.is_empty():
 		row.add_child(word)
 	var number := Label.new()
@@ -115,9 +124,9 @@ static func version_footer() -> Control:
 	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	number.size_flags_vertical = Control.SIZE_FILL
 	number.add_theme_font_size_override("font_size", 8)
-	number.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
-	number.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.9))
-	number.add_theme_constant_override("outline_size", 2)
+	number.add_theme_color_override("font_color", VERSION_TEXT_COLOR)
+	number.add_theme_color_override("font_outline_color", VERSION_OUTLINE_COLOR)
+	number.add_theme_constant_override("outline_size", VERSION_OUTLINE_SIZE)
 	row.add_child(number)
 	return row
 
