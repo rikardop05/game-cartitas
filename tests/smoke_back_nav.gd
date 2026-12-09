@@ -88,14 +88,20 @@ func _run() -> void:
 	var map = await _scene("LevelSelectMap", menu_id)
 	if map == null:
 		return _finish()
+	# Scene ids are read BEFORE the action that frees the scene: calling a method (even get_instance_id)
+	# on a variable that already points to a freed scene is undefined behaviour in Godot 4.7 and
+	# SIGSEGVs the engine natively (O-41, tests/smoke_back_nav.gd crash on Esc).
+	var map_id: int = map.get_instance_id()
 	map.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	var menu2 = await _scene("MainMenu", map.get_instance_id())
+	var menu2 = await _scene("MainMenu", map_id)
 	_check(menu2 != null, "map: back goes to the menu")
+	var menu2_id: int = menu2.get_instance_id() if menu2 != null else 0
 	_game.go_to_map()
-	var map2 = await _scene("LevelSelectMap", menu2.get_instance_id() if menu2 != null else 0)
+	var map2 = await _scene("LevelSelectMap", menu2_id)
 	if map2 != null:
+		var map2_id: int = map2.get_instance_id()
 		await _key(KEY_ESCAPE)
-		_check(await _scene("MainMenu", map2.get_instance_id()) != null, "map: Esc goes to the menu")
+		_check(await _scene("MainMenu", map2_id) != null, "map: Esc goes to the menu")
 
 	# Collection opened from the map: the detail closes first, then back returns to the map.
 	_game.progress = ProgressManager.new()
@@ -120,8 +126,9 @@ func _run() -> void:
 			coll.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 			await _frames(3)
 			_check(coll.get("_detail") == null and current_scene == coll, "collection: back closes the detail first")
+		var coll_id: int = coll.get_instance_id()
 		coll.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-		_check(await _scene("LevelSelectMap", coll.get_instance_id()) != null, "collection: back returns to the map that opened it")
+		_check(await _scene("LevelSelectMap", coll_id) != null, "collection: back returns to the map that opened it")
 	_finish()
 
 func _finish() -> void:
