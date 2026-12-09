@@ -163,6 +163,7 @@ const CONFIRM_KEYS := ["display_mode", "window_size", "monitor"]
 static var _pending_has := false
 static var _pending_shot: Dictionary = {}
 static var _pending_deadline_ms := 0
+static var _pending_key := ""  # the row that opened the countdown (the prompt names its new value)
 
 static func pending() -> bool:
 	return _pending_has
@@ -175,6 +176,8 @@ static func seconds_left() -> int:
 # Sets one option (null = erase it, back to its default), applies it, and either saves it or opens
 # the keep countdown.
 static func change(game: Node, key: String, value) -> void:
+	if locked(key):
+		return  # nothing to apply (embedded in the editor / --window): never pretend it changed
 	var settings: Dictionary = game.settings
 	var before := snapshot(settings)
 	if value == null:
@@ -190,6 +193,7 @@ static func change(game: Node, key: String, value) -> void:
 	if not _pending_has:
 		_pending_shot = before  # a chain of changes reverts to where the first one started
 	_pending_has = true
+	_pending_key = key
 	_pending_deadline_ms = Time.get_ticks_msec() + KEEP_SECONDS * 1000
 	_ensure_timer(game)
 
@@ -221,8 +225,124 @@ static func _ensure_timer(game: Node) -> void:
 	game.add_child(timer)
 	timer.start()
 
+# --- Locked rows: the game cannot change the window here -----------------------------------------
+# Run from the Godot editor (4.4+) the game is EMBEDDED in the editor's Game tab: its window cannot be
+# resized, put in fullscreen or moved to another monitor, and a --window=WxH dev argument pins the
+# window size too. Mode / Resolution / Monitor then say so instead of pretending they changed.
+const LOCKABLE_KEYS := ["display_mode", "window_size", "monitor"]
+# Tests: -1 = the real environment, 0 = not locked, 1 = embedded in the editor, 2 = --window argument.
+static var lock_override := -1
+
+# "" (free), "editor" or "window_arg".
+static func locked_reason() -> String:
+	if lock_override >= 0:
+		return ["", "editor", "window_arg"][lock_override]
+	if Engine.is_embedded_in_editor():
+		return "editor"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--window="):
+			return "window_arg"
+	return ""
+
+static func locked(key: String) -> bool:
+	return LOCKABLE_KEYS.has(key) and locked_reason() != ""
+
+static func locked_value_text() -> String:
+	return Localizer.t("display_locked_" + locked_reason())
+
+# --- The list a row opens ----------------------------------------------------------------------
+# Clicking Mode / Resolution / Monitor / FPS limit opens the list of what that row offers (this
+# monitor, this orientation); picking one applies it at once and opens the keep countdown.
+const PICKER_KEYS := ["display_mode", "window_size", "monitor", "fps_limit"]
+static var _picker_key := ""
+
+static func picking() -> bool:
+	return _picker_key != ""
+
+static func picker_key() -> String:
+	return _picker_key
+
+static func open_picker(key: String) -> void:
+	if PICKER_KEYS.has(key) and not locked(key):
+		_picker_key = key
+
+static func close_picker() -> void:
+	_picker_key = ""
+
+# The list's heading: the row's name, without a value.
+static func picker_caption(key: String) -> String:
+	match key:
+		"display_mode":
+			return Localizer.t("display_row_mode")
+		"window_size":
+			return Localizer.t("display_row_size")
+		"monitor":
+			return Localizer.t("display_row_monitor")
+	return Localizer.t("display_row_fps")
+
+# [{label, value}] for a row; `value` is what change() takes (null = automatic size).
+static func picker_options(key: String, landscape: bool) -> Array:
+	var options: Array = []
+	match key:
+		"display_mode":
+			for m in MODES:
+				options.append({"label": Localizer.t("display_mode_" + m), "value": m})
+		"window_size":
+			for size in size_options(landscape):
+				if size == Vector2i.ZERO:
+					options.append({"label": Localizer.t("display_auto"), "value": null})
+				else:
+					options.append({"label": "%dx%d" % [size.x, size.y], "value": [maxi(size.x, size.y), mini(size.x, size.y)]})
+		"monitor":
+			for i in maxi(1, DisplayServer.get_screen_count()):
+				var screen_size := DisplayServer.screen_get_size(i)
+				options.append({"label": "%s  %dx%d" % [Localizer.t("display_monitor") % (i + 1), screen_size.x, screen_size.y], "value": i})
+		"fps_limit":
+			for limit in FPS_OPTIONS:
+				options.append({"label": Localizer.t("display_fps_unlimited") if limit == 0 else str(limit), "value": limit})
+	return options
+
+# The value the row has right now, in the same form as the options' `value`.
+static func picker_current_value(settings: Dictionary, key: String, landscape: bool):
+	match key:
+		"display_mode":
+			return mode(settings)
+		"window_size":
+			var size := effective_size(settings, landscape)
+			return null if size == Vector2i.ZERO else [maxi(size.x, size.y), mini(size.x, size.y)]
+		"monitor":
+			var screen := monitor(settings)
+			return screen if screen >= 0 else DisplayServer.window_get_current_screen()
+	return fps_limit(settings)
+
+static func picker_current_index(settings: Dictionary, key: String, landscape: bool) -> int:
+	var current = picker_current_value(settings, key, landscape)
+	var options := picker_options(key, landscape)
+	for i in options.size():
+		if str(options[i]["value"]) == str(current):
+			return i
+	return 0
+
+# Picks an entry of the open list: closes the list, applies it (the countdown opens for mode / size / monitor).
+static func choose(game: Node, key: String, value) -> void:
+	close_picker()
+	change(game, key, value)
+
+# What the "Keep these settings?" prompt shows as the new value (the row's text), or "".
+static func pending_summary(settings: Dictionary, landscape: bool) -> String:
+	match _pending_key:
+		"display_mode":
+			return mode_text(settings)
+		"window_size":
+			return size_text(settings, landscape)
+		"monitor":
+			return monitor_text(settings)
+	return ""
+
 # --- Row texts and the options each row cycles through ------------------------------------------
 static func mode_text(settings: Dictionary) -> String:
+	if locked("display_mode"):
+		return Localizer.t("display_mode") % locked_value_text()
 	return Localizer.t("display_mode") % Localizer.t("display_mode_" + mode(settings))
 
 static func size_options(landscape: bool) -> Array:
@@ -230,18 +350,37 @@ static func size_options(landscape: bool) -> Array:
 	options.append_array(window_sizes(client_area(), landscape))
 	return options
 
-static func size_text(settings: Dictionary, landscape: bool) -> String:
+# The saved size when this monitor offers it, else ZERO (automatic). A size picked on a bigger monitor
+# is not applied on a smaller one (window_size_for falls back to the automatic fit), so the row must
+# read, and step from, "automatic" too; otherwise the next click would "go to automatic" and change nothing.
+static func effective_size(settings: Dictionary, landscape: bool) -> Vector2i:
 	var size := saved_size(settings, landscape)
-	var value := Localizer.t("display_auto") if size == Vector2i.ZERO else "%dx%d" % [size.x, size.y]
+	return size if size_options(landscape).has(size) else Vector2i.ZERO
+
+static func size_text(settings: Dictionary, landscape: bool) -> String:
+	if locked("window_size"):
+		return Localizer.t("display_window_size") % locked_value_text()
+	var size := effective_size(settings, landscape)
+	var value: String
+	if size != Vector2i.ZERO:
+		value = "%dx%d" % [size.x, size.y]
+	elif mode(settings) == "windowed" and DisplayServer.window_get_size().x > 0:
+		# Automatic: also say which size the automatic fit gave (the window's client size right now).
+		var current := DisplayServer.window_get_size()
+		value = Localizer.t("display_auto_size") % ("%dx%d" % [current.x, current.y])
+	else:
+		value = Localizer.t("display_auto")
 	return Localizer.t("display_window_size") % value
 
 static func next_size(settings: Dictionary, landscape: bool):
-	var next: Vector2i = next_in(size_options(landscape), saved_size(settings, landscape))
+	var next: Vector2i = next_in(size_options(landscape), effective_size(settings, landscape))
 	if next == Vector2i.ZERO:
 		return null
 	return [maxi(next.x, next.y), mini(next.x, next.y)]
 
 static func monitor_text(settings: Dictionary) -> String:
+	if locked("monitor"):
+		return Localizer.t("display_monitor_text") % locked_value_text()
 	var screen := monitor(settings)
 	if screen < 0:
 		screen = DisplayServer.window_get_current_screen()

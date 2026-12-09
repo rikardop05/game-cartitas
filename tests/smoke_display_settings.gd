@@ -80,6 +80,17 @@ func _pure_checks() -> void:
 	DisplaySettings.keep(_game)
 	_check(not _game.settings.has("window_size"), "Automatic erases the saved size")
 
+# A Display row opens the list of its options; this picks one entry of it (the row's list, entry `index`).
+func _pick(menu: Node, row_name: String, index: int) -> void:
+	var row := menu.find_child(row_name, true, false) as Button
+	row.pressed.emit()
+	await _frames(4)
+	var choice := menu.find_child("DisplayChoice%d" % index, true, false) as Button
+	_check(choice != null, "%s opens a list with entry %d" % [row_name, index])
+	if choice != null:
+		choice.pressed.emit()
+	await _frames(4)
+
 func _menu_checks() -> void:
 	var menu := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(menu)
@@ -96,14 +107,12 @@ func _menu_checks() -> void:
 	_check(menu.find_child("DisplayModeButton", true, false) != null and menu.find_child("DisplaySizeButton", true, false) != null
 		and menu.find_child("DisplayVsyncButton", true, false) != null and menu.find_child("DisplayFpsButton", true, false) != null,
 		"the Display page lists mode, window size, VSync and FPS")
-	var fps := menu.find_child("DisplayFpsButton", true, false) as Button
 	var before := DisplaySettings.fps_limit(_game.settings)
-	fps.pressed.emit()
-	await _frames(4)
-	_check(DisplaySettings.fps_limit(_game.settings) == DisplaySettings.next_in(DisplaySettings.FPS_OPTIONS, before),
-		"the FPS row cycles the limit")
-	(menu.find_child("DisplayModeButton", true, false) as Button).pressed.emit()
-	await _frames(4)
+	var wanted_index := (DisplaySettings.FPS_OPTIONS.find(before) + 1) % DisplaySettings.FPS_OPTIONS.size()
+	await _pick(menu, "DisplayFpsButton", wanted_index)
+	_check(DisplaySettings.fps_limit(_game.settings) == DisplaySettings.FPS_OPTIONS[wanted_index],
+		"the FPS row opens its list and picking applies the limit")
+	await _pick(menu, "DisplayModeButton", 1)  # Borderless
 	_check(menu.find_child("DisplayKeepPrompt", true, false) != null and menu.find_child("DisplayKeepButton", true, false) != null
 		and menu.find_child("DisplayRevertButton", true, false) != null, "a mode change shows Keep these settings? with Keep / Revert")
 	(menu.find_child("DisplayRevertButton", true, false) as Button).pressed.emit()
@@ -111,8 +120,7 @@ func _menu_checks() -> void:
 	_check(DisplaySettings.mode(_game.settings) == "windowed" and menu.find_child("DisplayModeButton", true, false) != null,
 		"Revert restores the mode and shows the rows again")
 	# Timeout: the countdown reverts by itself.
-	(menu.find_child("DisplayModeButton", true, false) as Button).pressed.emit()
-	await _frames(2)
+	await _pick(menu, "DisplayModeButton", 1)
 	DisplaySettings._pending_deadline_ms = Time.get_ticks_msec()
 	var deadline := Time.get_ticks_msec() + 3000
 	while DisplaySettings.pending() and Time.get_ticks_msec() < deadline:
@@ -125,8 +133,7 @@ func _menu_checks() -> void:
 	_check(menu.find_child("DisplayModeButton", true, false) != null, "after the timeout the page shows its rows again")
 	# While the question is open only Keep / Revert answer it; Esc / back (= close) is Revert and the
 	# page stays; a second close goes back to the main rows.
-	(menu.find_child("DisplayModeButton", true, false) as Button).pressed.emit()
-	await _frames(2)
+	await _pick(menu, "DisplayModeButton", 1)
 	_check(menu.find_child("OptionsConfirm", true, false) == null and menu.find_child("OptionsClose", true, false) == null,
 		"the keep question hides the panel's check and X")
 	menu.call("_on_options_close")

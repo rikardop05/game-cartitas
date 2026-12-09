@@ -2869,6 +2869,7 @@ func _close_settings() -> void:
 	_settings_sound_page = false
 	_settings_display_page = false
 	DisplaySettings.revert(Game)  # an unanswered "Keep these settings?" does not survive the panel
+	DisplaySettings.close_picker()
 	if not _settings_open:
 		return
 	_settings_open = false
@@ -2894,12 +2895,17 @@ func _on_settings_sound_page() -> void:
 
 # Check / X: back to the main rows from the Sound page, otherwise close the panel.
 func _on_settings_display_page() -> void:
+	DisplaySettings.close_picker()
 	_show_settings_page(false, true)
 
 func _on_settings_close_page() -> void:
 	if _settings_display_page and DisplaySettings.pending():
 		# Esc / back on "Keep these settings?" = Revert (the page stays open).
 		DisplaySettings.revert(Game)
+		_show_settings_page(false, true)
+		return
+	if _settings_display_page and DisplaySettings.picking():
+		DisplaySettings.close_picker()  # the list closes onto the rows
 		_show_settings_page(false, true)
 		return
 	if _settings_sound_page or _settings_display_page:

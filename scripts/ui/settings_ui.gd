@@ -358,34 +358,78 @@ static func add_display_rows(rows: VBoxContainer, row_height: int, landscape: bo
 	if DisplaySettings.pending():
 		_add_display_keep(rows, row_height, landscape, game, refresh)
 		return
+	if DisplaySettings.picking():
+		_add_display_picker(rows, row_height, landscape, game, make_row, refresh)
+		return
 	var settings: Dictionary = game.settings
 	var index := 0
 	for key in DisplaySettings.row_keys(settings):
 		var row: Control
+		# Mode / Resolution / Monitor / FPS limit open the list of what the row offers; VSync is a toggle.
+		var open_list := func():
+			DisplaySettings.open_picker(key)
+			refresh.call()
 		match key:
 			"display_mode":
-				row = make_row.call("DisplayModeButton", DisplaySettings.mode_text(settings), func():
-					DisplaySettings.change(game, "display_mode", DisplaySettings.next_in(DisplaySettings.MODES, DisplaySettings.mode(settings)))
-					refresh.call(), index)
+				row = make_row.call("DisplayModeButton", DisplaySettings.mode_text(settings), open_list, index)
 			"window_size":
-				row = make_row.call("DisplaySizeButton", DisplaySettings.size_text(settings, landscape), func():
-					DisplaySettings.change(game, "window_size", DisplaySettings.next_size(settings, landscape))
-					refresh.call(), index)
+				row = make_row.call("DisplaySizeButton", DisplaySettings.size_text(settings, landscape), open_list, index)
 			"monitor":
-				row = make_row.call("DisplayMonitorButton", DisplaySettings.monitor_text(settings), func():
-					DisplaySettings.change(game, "monitor", DisplaySettings.next_monitor(settings))
-					refresh.call(), index)
+				row = make_row.call("DisplayMonitorButton", DisplaySettings.monitor_text(settings), open_list, index)
 			"vsync":
 				row = make_row.call("DisplayVsyncButton", DisplaySettings.vsync_text(settings), func():
 					DisplaySettings.change(game, "vsync", not DisplaySettings.vsync(settings))
 					refresh.call(), index)
 			"fps_limit":
-				row = make_row.call("DisplayFpsButton", DisplaySettings.fps_text(settings), func():
-					DisplaySettings.change(game, "fps_limit", DisplaySettings.next_in(DisplaySettings.FPS_OPTIONS, DisplaySettings.fps_limit(settings)))
-					refresh.call(), index)
+				row = make_row.call("DisplayFpsButton", DisplaySettings.fps_text(settings), open_list, index)
 		if row != null:
+			if DisplaySettings.locked(key) and row is BaseButton:
+				# Embedded in the editor / --window: the row says so and does not pretend to work.
+				(row as BaseButton).disabled = true
 			rows.add_child(row)
 		index += 1
+
+# The list a Display row opened: its name, then one plate per option (scrolls past four), the current one
+# marked with dots. Picking applies it at once (mode / resolution / monitor then open "Keep these settings?").
+# The check / X on the panel close the list without changing anything.
+const PICKER_VISIBLE_ROWS := 4
+
+static func _add_display_picker(rows: VBoxContainer, row_height: int, landscape: bool, game: Node, make_row: Callable, refresh: Callable) -> void:
+	var key := DisplaySettings.picker_key()
+	var caption := Label.new()
+	caption.name = "DisplayPickCaption"
+	caption.text = DisplaySettings.picker_caption(key)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_font(caption, 14 if landscape else 16)
+	rows.add_child(caption)
+	var options := DisplaySettings.picker_options(key, landscape)
+	var current := DisplaySettings.picker_current_index(game.settings, key, landscape)
+	var separation := 4
+	var scroll := ScrollContainer.new()
+	scroll.name = "DisplayChoiceScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var visible_rows := mini(options.size(), PICKER_VISIBLE_ROWS)
+	scroll.custom_minimum_size.y = float(visible_rows * row_height + (visible_rows - 1) * separation)
+	var list := VBoxContainer.new()
+	list.name = "DisplayChoiceList"
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", separation)
+	scroll.add_child(list)
+	for i in options.size():
+		var value = options[i]["value"]
+		var label := str(options[i]["label"])
+		if i == current:
+			label = "> %s <" % label  # plain ASCII: the pack font has no middle dot / bullet
+		var row: Control = make_row.call("DisplayChoice%d" % i, label, func():
+			DisplaySettings.choose(game, key, value)
+			refresh.call(), i)
+		row.set_meta("choice_value", value)
+		list.add_child(row)
+	rows.add_child(scroll)
+	# Bring the current choice into view when the list is longer than the window.
+	scroll.set_deferred("scroll_vertical", maxi(0, current - (PICKER_VISIBLE_ROWS - 1)) * (row_height + separation))
 
 # Landscape on PC: the Sound and Display page buttons share one row (two pack plates), so the main
 # page keeps its height (the landscape panel has no room for one more full row).
@@ -407,6 +451,8 @@ static func page_pair_row(row_height: int, sound_cb: Callable, display_cb: Calla
 static func display_row_count(settings: Dictionary) -> int:
 	if not DisplaySettings.is_supported():
 		return 1 + (1 if gyro_on_device_page() else 0)  # Device page: [gyroscope] + Vibration
+	if DisplaySettings.picking() and not DisplaySettings.pending():
+		return 5  # heading + four plates: the same height as the fullest page
 	return 3 if DisplaySettings.pending() else DisplaySettings.row_keys(settings).size()
 
 # On a phone the gyroscope row lives on the Device page (keeps the landscape main page at 5 rows);
@@ -447,6 +493,17 @@ static func _add_display_keep(parent_rows: VBoxContainer, row_height: int, lands
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	apply_font(prompt, label_size + 2)
 	rows.add_child(prompt)
+	# What was just changed, so the prompt is not a blank screen that hides the new value.
+	var summary_text := DisplaySettings.pending_summary(game.settings, landscape)
+	if summary_text != "":
+		var summary := Label.new()
+		summary.name = "DisplayKeepChange"
+		summary.text = summary_text
+		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		summary.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
+		apply_font(summary, label_size + 2)
+		rows.add_child(summary)
 	var countdown := Label.new()
 	countdown.name = "DisplayKeepCountdown"
 	countdown.text = Localizer.t("display_keep_countdown") % DisplaySettings.seconds_left()

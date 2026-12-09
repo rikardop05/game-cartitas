@@ -923,6 +923,7 @@ func _on_open_sound_page() -> void:
 
 func _on_open_display_page() -> void:
 	_display_page = true
+	DisplaySettings.close_picker()
 	_reset_armed = false
 	_build()
 
@@ -935,6 +936,11 @@ func _on_options_close() -> void:
 	if _display_page and DisplaySettings.pending():
 		# Esc / back on "Keep these settings?" = Revert (the page stays open).
 		DisplaySettings.revert(Game)
+		_build()
+		return
+	if _display_page and DisplaySettings.picking():
+		# Esc / back / check / X on an open list close the list, back onto the rows.
+		DisplaySettings.close_picker()
 		_build()
 		return
 	if _sound_page or _display_page:
@@ -1404,6 +1410,7 @@ func _on_back() -> void:
 	_sound_page = false
 	_display_page = false
 	DisplaySettings.revert(Game)  # an unanswered "Keep these settings?" does not survive Options
+	DisplaySettings.close_picker()
 	_build()
 
 # Erasing progress is irreversible, so the first tap only arms it and the check mark confirms.
