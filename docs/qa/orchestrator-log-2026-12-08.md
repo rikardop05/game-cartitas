@@ -89,3 +89,8 @@ Bateria: 53/54. A falha é o `smoke_music_rotation`, que oscila só sob carga (p
 - **Destravar o Note9** (travou de novo com PIN): estão esperando a medição do W3.1 e o teste da pausa no aparelho.
 - Gerar a keystore de release (W3.4): o roteiro está em `docs/android-release-signing.md`.
 - Rabicho do balão com borda dourada (pedido de asset).
+
+## W3.4 concluído (09/12)
+- O usuário gerou a keystore de release fora do repositório (`%USERPROFILE%\keys\clawandcrown-release.jks`, alias `clawandcrown`). A senha ficou só com ele.
+- `tools/export_android_release.sh` gerou `build/android/ClawAndCrown-release.apk` (192 MB). O `apksigner` verificou com v2=true e v3=true; SHA-256 do certificado `8dd9f9fa2cf84514485469d0b163ef7bcde8c54f646fd5b454caf5a944c57c39`. Critério de aceite do W3.4 atendido.
+- Atenção para a publicação: o Google Play exige AAB em apps novos, e o APK universal de 192 MB está perto do limite de 200 MB do módulo base. Avaliar AAB e asset packs antes de enviar (fora deste ciclo).
