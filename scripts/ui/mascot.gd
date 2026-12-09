@@ -42,6 +42,8 @@ const BUBBLE_MIN_FONT := 8
 # The painted plate's rubies and leaves take this much width beyond the text (design px).
 const BUBBLE_PLATE_EXTRA := 48.0
 const BUBBLE_SIDE_GAP := 5.0
+const TAIL_EDGE_GAP := 1.5     # air between the tail's tip and the screen's bottom edge (more would push the plate onto the board)
+const TAIL_MAX_RAISE := 22.0 # most the plate may rise out of its band to keep the painted tail on screen
 const BUBBLE_SIDE_MARGIN := 4.0
 const BUBBLE_MIN_SECONDS := 3.5
 # Event -> minimum seconds between two bubbles of that event, so frequent events
@@ -253,8 +255,8 @@ func _build_bubble() -> void:
 	_bubble_root.visible = false
 	add_child(_bubble_root)
 
-	# The painted plate (W4.3 / P-2): the same SpeechBubble the tutorial uses, with no tail until the artist
-	# delivers a gold-rimmed one. The text label lives inside it.
+	# The painted plate (W4.3 / P-2): the same SpeechBubble the tutorial uses, with the painted tail pointing
+	# at the mascot (_place_bubble). The text label lives inside it.
 	_bubble = SpeechBubble.new()
 	_bubble.name = "Bubble"
 	_bubble_root.add_child(_bubble)
@@ -305,8 +307,19 @@ func _place_bubble() -> void:
 	if not _side_mode() and free_bounds.has_area():
 		area = free_bounds
 	global_target.x = clampf(global_target.x, area.position.x, maxf(area.position.x, area.end.x - plate.x))
+	# The painted tail hangs below the plate: its room is part of the bubble.
+	var tail_h := _bubble.tail_below()
 	global_target.y = clampf(global_target.y, area.position.y, maxf(area.position.y, area.end.y - plate.y))
+	# The plate may rise a little out of its band so the tail stays on screen.
+	var raise := global_target.y + plate.y + tail_h - (bounds.y - TAIL_EDGE_GAP)
+	var with_tail := raise <= TAIL_MAX_RAISE   # a big (multi-line) plate has a tail too tall for the strip: none
+	if with_tail:
+		global_target.y = minf(global_target.y, bounds.y - TAIL_EDGE_GAP - plate.y - tail_h)
 	_bubble.place_plate_at(global_target)
+	if with_tail:
+		_bubble.point_at(global_position.x + size.x * 0.5)   # the tail points at the speaker
+	else:
+		_bubble.clear_tail()
 	# Fully opaque at once: a fade-in made the bubble read as see-through over the HUD.
 	_bubble_root.modulate.a = 1.0
 

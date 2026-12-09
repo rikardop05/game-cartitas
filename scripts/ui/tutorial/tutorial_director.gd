@@ -504,6 +504,28 @@ func _show_text(text: String, avoid: Rect2) -> void:
 				best_w = max_w
 	_bubble.set_text(text, best_w, 10, 8)
 	_bubble.place_plate_at(best_pos)
+	# The tail points at the speaker, the mascot (when it is on screen).
+	var speaker = _screen.get("mascot")
+	if speaker != null and is_instance_valid(speaker) and (speaker as Control).is_visible_in_tree():
+		_bubble.point_at((speaker as Control).get_global_rect().get_center().x)
+		# The tail is decoration: it shows only where it stays on screen and covers neither the board's
+		# play area nor a card this step needs (a two-line plate has a tail too big for the free strip).
+		var tail := _bubble.tail_global_rect()
+		var fits := Rect2(Vector2.ZERO, view).encloses(tail)
+		for r in avoid_rects:
+			if tail.intersects(r):
+				fits = false
+		if board.has_area() and tail.intersects(board):
+			fits = false
+		# Nor the Zone or the powers panel, with or without cards in it.
+		for key in ["zone", "powers"]:
+			var area := _screen_rect(key)
+			if area.has_area() and tail.intersects(area):
+				fits = false
+		if not fits:
+			_bubble.clear_tail()
+	else:
+		_bubble.clear_tail()
 	_bubble.visible = true
 
 # Ids of the board cards a step points at (all free copies of the trio type for the trio steps).
