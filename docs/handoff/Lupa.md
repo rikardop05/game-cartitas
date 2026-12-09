@@ -82,3 +82,8 @@ Revisoes fechadas hoje: W2.5/W2.8/W3.7/W4.6 (Ponte), O-34 (Forja), W2.6, W2.7. D
 ## 09/12 — Note9 voltou; Forja usa primeiro (export + instalacao 02bad10 + medicao A/B, ~40-60 min)
 - NAO usar adb ate a Forja avisar "aparelho livre". IP novo: 192.168.15.11:5555 (o .2 nao responde). Nunca rodar `adb kill-server`.
 - Depois: rodar a lista de aparelho (secao "Estado final da etapa PC") + rodape W2.4, contraste das dicas da moldura, placa da pausa sem engrenagem, rabicho do balao no tutorial, medalha/resultado. Vereditos ao orquestrador; desvios ao dono de cada item.
+
+## 09/12 — resumo do dia (PC e aparelho)
+- Aparelho 92c8aae (docs/qa/review_device_92c8aae.md): balao do mascote some com Zona 1/2/4 cartas = APROVADO; rodape 0.1.0 legivel (~5.5 dp) = APROVADO. Nao verificado: balao volta apos esvaziar a Zona; 5/7 cartas.
+- Tutorial no PC, perfil novo (docs/qa/review_tutorial_pc_fresh.md, driver em docs/qa/tutorial_pc_fresh/drive_tutorial.gd, `--window=WxH`): r1 desvio (placa cobria c1) -> r2 (3 linhas estouravam em 1280x720) -> r3 APROVADO. Artefato: retangulo escuro = ClockShadow nao escondido no tutorial (level_screen.gd:4609; dono Trinca). Placa sai do canto: 1280x720 PT 5/9, EN 6/9; 1480x720 e 740x360 0/9.
+- Proxima tarefa (APK decc04b): tutorial completo no Note9 com perfil novo + dicas do mascote em tabuleiro cheio; Forja faz backup/limpa/restaura o save. Capturas em docs/qa/device_f9f3da6/, relatorio docs/qa/review_device_f9f3da6.md. So usar adb apos "aparelho livre". Ao final avisar a Forja para restaurar o save.
