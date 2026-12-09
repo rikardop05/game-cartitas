@@ -79,11 +79,44 @@ Sintoma (Note9): Level 9 com Native Heap 179 MB (e 199 MB no mapa depois de sair
 - **Gerador de tabuleiro/fallback W3.6** (`tests/probe_level_gen.gd`, Level 9, 20 cargas com sementes aleatórias): 58–550 ms, +0,2 MB, nenhuma usou o fallback. Não é o gerador.
 - **Conclusão:** não é código. O `EGL mtrack` já varia 84–100 MB entre aberturas, o Graphics do Level 9 também variou entre sessões do mesmo APK (155 → 137 MB) e o aparelho estava sob pressão de memória (o lmkd matou apps do sistema durante a sessão). Hipótese mais provável: variância do alocador/driver do Note9 entre sessões (o Native Heap guarda cópias do driver e não devolve ao sistema). **Para fechar: repetir no aparelho 2 aberturas por APK (com e sem silhuetas, mesmo tronco) e comparar a mediana, sem trocar a orientação entre as medições.**
 
+## A/B das silhuetas no Note9 (09/12, HEAD 02bad10, retrato, 2 aberturas por APK)
+
+APKs idênticos exceto `collection_screen.gdc` (com e sem a troca por silhuetas). Sequência: menu frio → Continuar (Level 9) → Pausa/Sair → mapa → menu → Coleção (topo). 3 amostras por tela; valores da última amostra, em MB. IP do aparelho mudou para 192.168.15.11:5555.
+
+| Tela (métrica) | COM sil r1 | COM sil r2 | SEM sil r1 | SEM sil r2 |
+|---|---:|---:|---:|---:|
+| EGL mtrack (sessão) | 102,7 | 102,7 | 85,6 | 102,7 |
+| Level 9: Graphics / Gfx dev | 160,9 / 57,6 | 163,8 / 60,5 | 167,8 / 81,7 | 164,6 / 61,3 |
+| Level 9: Native Heap | 175,2 | 120,2 | 179,3 | 176,1 |
+| Level 9: PSS | 422,8 | 370,0 | 433,1 | 426,6 |
+| Coleção: Graphics / Gfx dev | 145,3 / 42,1 | 145,3 / 42,0 | 126,3 / 40,2 | 143,6 / 40,3 |
+| Coleção: PSS | 383,6 | 361,3 | 399,0 | 362,4 |
+
+- **Silhuetas: nenhum ganho mensurável no aparelho** (Gfx dev da Coleção 42,0 vs 40,3; o Graphics varia com o EGL mtrack da sessão, 85,6 ou 102,7). O ganho de ~54 MB do PC não apareceu no `dumpsys`. Visualmente são idênticas (aprovado pela Lupa), então a troca é inofensiva, mas o benefício de memória NÃO está confirmado no Note9.
+- **Native Heap do Level:** o mesmo APK deu 175,2 e 120,2 MB em duas aberturas (COM sil) e 176–179 (SEM sil). A "subida de 52 MB" é variância entre aberturas, não vem de código nem das silhuetas: o intervalo 120–179 aparece nos dois APKs.
+- Todos os números do Level 9 ficam bem acima da medição de 08/12 (PSS 369,6, Graphics 154,6): o tronco atual (Onda 4: tutorial, dicas, combos) pesa mais no Level; ver a tabela acima antes de dar a meta O-26 como cumprida.
+
+## O-38: assets novos da Onda 4 em VRAM/size_limit (09/12, Note9, retrato, 2 aberturas)
+
+Mudança só em `.import` (D1 intacta): `speech_bubble` (2172x724) e `speech_bubble_tail` (1248x873) → VRAM (mode=2, mipmaps; o código usa coordenadas em px da fonte, então NÃO usei size_limit nelas); `combo_plate` size_limit 512 (exibida a 110–120 px de largura), `medal` e `pointer_paw` size_limit 256 (exibidas a 15–64 px), `icon_pause` size_limit 256; mipmaps ligados nos 3 que não tinham. Estimativa de textura residente: −10,8 MB (15,4 → ~4,6).
+
+| Métrica (última amostra) | Antes (COM sil r1 / r2) | Depois (O38 r1 / r2) |
+|---|---:|---:|
+| Level 9: Gfx dev | 57,6 / 60,5 | 49,5 / 50,2 |
+| Level 9: Graphics (EGL 102,7 / 85,6) | 160,9 / 163,8 | 152,8 / 136,4 |
+| Coleção: Gfx dev | 42,1 / 42,0 | 42,1 / 41,9 |
+| Menu frio: Gfx dev | 8,2–8,5 | 8,2–8,4 |
+
+- **Level 9: −8 a −10 MB de Gfx dev** (métrica estável). A Coleção não usa esses assets e não mudou; o ganho está todo no Level.
+- Em sessões com EGL 85,6 o Graphics do Level 9 fica em 136 e o da Coleção em 128 (≈ a meta O-26 de 120–125); com EGL 102,7, 153 e 145. O Native Heap continua bimodal (≈119 ou ≈177 MB entre aberturas do mesmo APK).
+- As vinhetas do HowToPlay e o resto da Onda 4 só usam assets já comprimidos (barra, moldura, combo_burst) ou o `pointer_paw`, já tratado.
+- Capturas antes/depois (balão, rabicho, dicas da mascote, painel de resultado/medalha, placa COMBO, HowToPlay): `docs/visual-reference/w4_assets_vram/`; o balão e o rabicho saem mais suaves (mipmaps). Scripts: `tests/capture_combo_plate.gd` (novo).
+
 ## Como repetir
 
 ```bash
 export MSYS_NO_PATHCONV=1
-ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe -s 192.168.15.2:5555"
+ADB="$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe -s 192.168.15.11:5555"
 $ADB shell am force-stop com.cartitas.clawandcrown
 $ADB shell monkey -p com.cartitas.clawandcrown -c android.intent.category.LAUNCHER 1
 # navegue até a tela e espere ~10 s (Level: ~30 s)

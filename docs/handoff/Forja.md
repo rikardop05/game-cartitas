@@ -73,14 +73,14 @@ Papel: W0.4 e Onda 3 (W3.1–W3.6, W3.8, W3.9) de `docs/plan-qa-report-2026-12.m
 - Bateria headless: rodar em segundo plano (passa de 10 min). Falhas de layout/envelope e o SCRIPT ERROR de `test_gameplay_wave4.gd:97` em 08/12 12:50 eram trabalho em andamento de Ponte/Trinca (avisados), não da limpeza de caches.
 - No mapa do aparelho, a câmera rola sozinha ao abrir: tire um screencap antes de tocar no pino.
 - No tronco, a seta do HUD do Level abre a Pausa; o Sair pede 2 toques em até 3 s e vai para o mapa. Um screencap+pull entre os toques passa dos 3 s; use `adb shell "input tap X Y; sleep 0.6; input tap X Y"`.
-- O export Android derruba a conexão Wi-Fi do adb: rode `adb connect 192.168.15.2:5555` depois. Com `MSYS_NO_PATHCONV=1`, passe caminhos ao adb como `E:/...`, não `/e/...`.
+- O export Android derruba a conexão Wi-Fi do adb: rode `adb connect 192.168.15.11:5555` depois (IP desde 09/12; o .2 antigo não responde; se mudar de novo, `adb mdns services` mostra o novo). Com `MSYS_NO_PATHCONV=1`, passe caminhos ao adb como `E:/...`, não `/e/...`.
 - Screencaps do aparelho saem em 1440x2960; a visualização reduz ×1,15. Menu do tronco (retrato): Continuar (747,1443), Iniciar (747,1679); Coleção no topo (991,115); seta do Level/mapa (90–110, 86–121).
 - Capturas do menu: fixe `settings["menu_bg_index"]=0` e `seed()`, senão o fundo muda entre execuções.
 
 ## Comandos úteis
 ```bash
 export MSYS_NO_PATHCONV=1
-ADB="C:/Users/Ricardo/AppData/Local/Android/Sdk/platform-tools/adb.exe -s 192.168.15.2:5555"
+ADB="C:/Users/Ricardo/AppData/Local/Android/Sdk/platform-tools/adb.exe -s 192.168.15.11:5555"
 # Memória: 3 amostras (TOTAL PSS, Graphics, EGL mtrack, Gfx dev, Native Heap)
 $ADB shell dumpsys meminfo com.cartitas.clawandcrown
 # Sonda de textura no PC (janela, GPU):
