@@ -384,6 +384,8 @@ const STRINGS := {
 	"bonus_zone_calm": {"en": "Zone under control", "pt": "Zona sob controle"},
 	"medal_earned": {"en": "Medal earned! (%d/%d)", "pt": "Medalha conquistada! (%d/%d)"},
 	"final_art_title": {"en": "Final art unlocked!", "pt": "Arte final desbloqueada!"},
+	"final_art_name": {"en": "Final art", "pt": "Arte final"},
+	"final_art_progress": {"en": "Medals %d/%d", "pt": "Medalhas %d/%d"},
 }
 
 static func t(key: String) -> String:

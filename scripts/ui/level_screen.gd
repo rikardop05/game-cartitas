@@ -5117,6 +5117,7 @@ func _add_result_panel(overlay: Control, screen: Vector2, board_rect: Rect2) -> 
 # Hero Card reveal (when this win gave one) waits for the result tally to end, so the two never overlap.
 func _queue_victory_rewards() -> void:
 	if Game.last_hero_card.is_empty():
+		_queue_final_art_reveal()
 		return
 	var card: Dictionary = Game.last_hero_card.duplicate()
 	var panel := find_child("ResultPanel", true, false) as ResultPanel
@@ -5127,6 +5128,37 @@ func _queue_victory_rewards() -> void:
 			_show_hero_card_reveal(card)
 		return
 	_schedule_hero_card_reveal(card)
+
+# The final art (all the medals, data/rewards.json) enters like the Hero Card reveal: after the result tally.
+# Only a medal win can unlock it, and that win gives no Hero Card, so the two never compete.
+func _queue_final_art_reveal() -> void:
+	if Game.last_final_art.is_empty():
+		return
+	var rule: Dictionary = Game.last_final_art.duplicate()
+	var panel := find_child("ResultPanel", true, false) as ResultPanel
+	if panel != null and not panel.is_finished():
+		await panel.tally_finished
+		await get_tree().create_timer(0.3).timeout
+	else:
+		await get_tree().create_timer(HERO_CARD_REVEAL_DELAY).timeout
+	if is_inside_tree():
+		show_final_art_reveal(rule)
+
+func show_final_art_reveal(rule: Dictionary) -> FinalArtReveal:
+	if find_child("FinalArtReveal", true, false) != null:
+		return find_child("FinalArtReveal", true, false) as FinalArtReveal
+	var reveal := FinalArtReveal.new()
+	reveal.z_index = HERO_CARD_REVEAL_Z
+	reveal.setup(rule, get_viewport_rect().size)
+	add_child(reveal)
+	var art_id := str(rule.get("id", ""))
+	# Shown once: a completed reveal marks it (a quit before the end shows it again next time).
+	reveal.revealed.connect(func(_id: String):
+		Game.progress.mark_final_art_shown(art_id)
+		Game.save_progress())
+	reveal.continued.connect(func(): reveal.queue_free())
+	reveal.play()
+	return reveal
 
 # The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
 const HERO_CARD_REVEAL_DELAY := 0.8
@@ -5377,7 +5409,7 @@ func _handle_back(from_key: bool) -> bool:
 		_on_settings_close_page()
 		return true
 	if _ended:
-		if find_child("HeroCardReveal", true, false) != null:
+		if find_child("HeroCardReveal", true, false) != null or find_child("FinalArtReveal", true, false) != null:
 			return false
 		for i in range(_end_buttons.size() - 1, -1, -1):
 			var b := _end_buttons[i]
@@ -5394,6 +5426,8 @@ func _handle_back(from_key: bool) -> bool:
 
 func _on_go_back() -> void:
 	var reveal := find_child("HeroCardReveal", true, false)
+	if reveal == null:
+		reveal = find_child("FinalArtReveal", true, false)
 	if reveal != null and reveal.has_method("handle_back"):
 		reveal.call("handle_back")
 		return
