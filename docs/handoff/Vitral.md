@@ -8,13 +8,18 @@
   - W2.9 (linha Vibração na página Aparelho, com o rótulo "Inclinação")
   - W2.2 (poderes com nome e saldo)
   - W2.4 (rodapé em retrato), aprovado em docs/qa/review_W2.4_rodape.md e no after2.
-- **Em andamento: W2.7** (dica de tempo para a próxima estrela e progresso da fase). O código está pronto e foi **enviado à Lupa** com as capturas de docs/visual-reference/w2_7_hints/after; ela ainda não respondeu.
-  - Se a Lupa aprovar, reporte ao orquestrador com `maestri ask "Claude Code" "<relatório>"`.
-  - Se devolver, ajuste e reenvie só o que foi pedido. Ela pode pedir texto no lugar dos ícones; a alternativa já sugerida é "Restam 27 · 5 livres", que exigiria chaves novas no localizer.
-- **Próximos na fila:**
-  1. Apoio de UI ao W4.2: a Trinca faz o "Rever tutorial" na Ajuda do menu e avisa antes.
-  2. Apoio de UI ao W4.5, com a Trinca.
-- **Pendência externa:** a Forja vai mandar capturas do Note9 da página Aparelho (W2.9/W2.10) e confirmar que a página Vídeo não aparece no Android. Confira também o rodapé do W2.4 no aparelho quando houver APK novo.
+- **W2.7 APROVADO** pela Lupa (reenvio) e reportado (O-23). Dicas na moldura: esquerda "N★ por mais X s" (só campanha), direita texto "Restam 27 · 5 livres" / "27 left · 5 free" (chaves hud_progress e hud_progress_one; ícones removidos). A folga das folhas vem da arte (BoardFrameArt corner × escala + 4 dp). Capturas em docs/visual-reference/w2_7_hints/after2.
+- **Correções posteriores (todas commitadas, a6c2aa0):**
+  - smoke_rapid_taps: o slot livre agora é o encaixe ZoneSlotFrame (não Panel, sem override de panel); mais estrito, nada afrouxado. Os nomes dos slots não são estáveis.
+  - test_level_layout: `reserve_closed` sai pela base de propósito; o teste exige topo e laterais na tela e faixa visível >= RESERVE_PEEK. test_board_envelope: L2/L4 em retrato passaram a 59,2 px (O-27).
+  - O-28 Inclinação ausente no Note9: (a) device_tilt.gd, sonda de 3 s com cada frame contando no máximo 0,1 s, e nova sonda no RESUMED; (b) causa real provável: sensores Android vêm DESLIGADOS no Godot 4.x, então habilitei `input_devices/sensors/enable_gravity` e `enable_gyroscope` no project.godot. Teste: test_device_tilt (23 asserts).
+  - O-34 silhuetas da Coleção: `HeroCardArt.silhouette_texture` e `make_card_visual` (cartão bloqueado não carrega o retrato lossless). A Lupa aprovou; a Forja mede no aparelho.
+  - Revisão visual do W4.2 enviada à Trinca (fonte pequena das abas e do "Rever tutorial" em retrato, texto encostando nos estandartes). A Lupa também devolveu o botão e a vinheta 5; a Trinca corrige.
+- **Próximos na fila (não comecei):** apoio de UI ao W4.5 com a Trinca, quando ela avisar; e rodar capturas PT/EN da Ajuda no PC depois que ela fechar os ajustes do W4.2.
+- **ITENS DE APARELHO (esperam o usuário com o Note9; nada de adb até lá):**
+  1. Conferir **Inclinação** em Ajustes > Aparelho (linha acima de Vibração) e a paralaxe das cartas ao inclinar, em APK com os sensores habilitados. Se faltar, pedir logcat à Forja.
+  2. Contraste das dicas da moldura (nit do W2.7, fonte 9 dp) e o rodapé em retrato do W2.4 no aparelho.
+  3. Forja: medição de memória do O-34. Lupa: cintilação W3.1, fim de fase, herói, vibração, tutorial/W4.x.
 - **Pendência com o usuário:** testar o monitor duplo do W2.10.
 
 ## Arquivos
@@ -38,6 +43,7 @@ Nada foi commitado; você **não commita**. Os arquivos editados neste ciclo:
   - tut_skip
   - hud_star_time (W2.7)
 - **scripts/ui/volume_row.gd**: parâmetro `with_mute`.
+- **Também mexi, com aval do orquestrador/dono:** scripts/core/device_tilt.gd (O-28), project.godot (só a seção `[input_devices]`), scripts/ui/hero_card_art.gd e `make_card_visual` em scripts/ui/collection_screen.gd (O-34), tests/smoke_rapid_taps.gd, tests/test_level_layout.gd, tests/test_board_envelope.gd, tests/test_device_tilt.gd. Chaves novas no localizer: hud_progress e hud_progress_one.
 - **Testes:**
   - Novos: tests/smoke_display_settings.gd, tests/smoke_powers_hud.gd, tests/capture_display_page.gd, tests/capture_powers_hud.gd, tests/capture_sound_page.gd, tests/capture_footer.gd, tests/capture_rim_hints.gd, tests/probe_footer_bounds.gd, tests/probe_display_modes.gd.
   - Editados: tests/smoke_main_menu.gd e tests/smoke_reserve_drawer.gd (que ganhou 360x740, a checagem "aba inteira na tela" e a de um encaixe por espaço livre).

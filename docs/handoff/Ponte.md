@@ -1,56 +1,43 @@
-# Handoff — Ponte (FLUXO & INPUT) — 08/12/2026 ~13:10
+# Handoff — Ponte (FLUXO & INPUT) — estado final da etapa PC, 08/12/2026
 
-## Estado
-- Concluídos e aprovados: W0.1/W0.2 (achado), W1.4/W1.5 (`docs/qa/review_W1.4_W1.5_fluxo_input.md`), W1.1–W1.3 pausa / voltar do Android / auto-pausa (`docs/qa/review_W1.1_W1.3_pausa.md`; o desvio do BackNav foi aceito pelo orquestrador).
-- **Fatia atual (código pronto e testado, FALTAM as capturas "before", a revisão da Lupa e o relatório):**
-  - W2.8: tocar no cadeado de um Level, de 16–30 ou do Infinito mostra o que falta. É o rótulo "LockHint" ao lado do cadeado, por 3 s, e também entra no tooltip. Fica em `level_select_map.gd`: `_lock_requirement`, `_endless_requirement`, `_show_lock_hint` e `_hide_lock_hint`.
-  - W4.6: o recorde aparece no mapa.
-    - Ícone de medalha "LevelMedal%02d" ao lado das estrelas (`res://assets/ui/rewards/medal.png`).
-    - " · recorde mm:ss" e " · medalha" no tooltip e no FocusLabel.
-    - Os dados vêm só dos MÉTODOS da Trinca (`best_time(id)` −1 se não há recorde, `has_medal(id)`), protegidos por has_method.
-    - No toque, só a medalha aparece; o tempo fica no tooltip e no foco.
-  - W3.7: Sair escondido no mobile. Está em `main_menu.gd`: `_is_mobile()` + `static var mobile_override` (os testes usam 1).
-  - Erro `main_menu.gd:339`: `_relayout_after_resize` confere `is_inside_tree()` antes de cada await.
-  - W2.5: safe area. Ver `scripts/ui/safe_area.gd` (sem class_name; preload). O fundo continua de ponta a ponta; o conteúdo fica no retângulo seguro.
-    - Level: offsets do nó Layout; `_layout_origin()` e `_global_layout_rect()`.
-    - Mapa: header e MapViewport.
-    - Menu: board, logo e ícones.
-    - Collection: scroll e header.
-    - O Note9 não tem notch, então os testes usam `SafeArea.simulated_insets` (px de janela).
-  - Correção de agora: o `smoke_main_menu` 'portrait map supports drag-pan' quebrou por causa do meu `_apply_safe_area()`. Ele regravava os offsets do MapViewport em todo `_layout_map` e desfazia um size posto de fora. Agora só grava quando os insets mudam (`_safe_applied_header` e `_safe_applied_map`). smoke_main_menu, smoke_map_input e smoke_safe_area estão OK.
-- **Capturas:** `docs/visual-reference/w2_5_safe_area/`.
-  - `after_*`: 72 arquivos completos. São level, pause, map, map_lockhint, map_endlesshint, map_record, menu, menu_mobile e collection, em 360x640, 360x800, 640x360 e 740x360, PT/EN, com o recorte simulado como uma faixa preta.
-  - `before_*`: INCOMPLETAS (1 arquivo). O HEAD b84b98c não tem `Game.go_to_map()`.
-  - Para terminar: no script de captura, trocar `_game.go_to_map()` por `change_scene_to_file("res://scenes/<cena do mapa no HEAD>")` quando `not _game.has_method("go_to_map")`, e rodar de novo só o "before".
-  - O script é `C:\Users\Ricardo\AppData\Local\Temp\claude\s\737747784124\scratchpad\cap_safe.gd` (args: `<out_dir> before|after`).
-  - O worktree do HEAD fica em `C:/Users/Ricardo/AppData/Local/Temp/claude/s/737747784124/scratchpad/before_wt2`. Remover depois com `git worktree remove --force <caminho>`.
-- **Na fila (pedido do orquestrador, NÃO iniciado por causa da pausa):** auto-pausa por home no Note9. No relatório parcial da Lupa (`docs/qa/note9_roteiro/RELATORIO_parcial.md`), o relógio andou cerca de 13 s em segundo plano e a pausa não estava aberta ao voltar.
-  - Investigar NOTIFICATION_APPLICATION_PAUSED e FOCUS_OUT no `level_screen.gd` (`_auto_pause`) e se o relógio usa tempo de parede.
-  - Garantir que o recorde do Endless (`_checkpoint_endless_best`) e o save sobrevivem quando o sistema mata o processo.
-- Depois: o roteiro restante da Lupa no Note9, a revisão da fatia acima e a bateria.
+Tudo commitado pelo orquestrador (a6c2aa0). Em PAUSA até o usuário voltar com o Note9. Nada novo iniciado.
 
-## Arquivos (não commitados, meus nesta fatia)
-- `scripts/ui/safe_area.gd` (novo).
-- `scripts/ui/level_select_map.gd`: W2.8, W4.6, W2.5 e `_place_endless_button`.
-- `scripts/ui/main_menu.gd`: W3.7, :339 e W2.5. A Vitral também mexe nele; avise antes.
-- `scripts/ui/level_screen.gd`: pausa e W2.5. É COMPARTILHADO com Vitral, Trinca e Forja; releia antes de cada Edit.
-- `scripts/ui/collection_screen.gd` (W2.5) e `scripts/ui/localizer.gd` (chaves lock_hint_*, map_best_time, map_medal, pause*, quit_app_confirm).
-- `project.godot` (quit_on_go_back=false e ações pause/toggle_fullscreen) e `hero_card_reveal.gd` (handle_back).
-- Testes: `smoke_pause`, `smoke_back_nav`, `smoke_map_input` e `smoke_safe_area` (novos), além de ajustes em smoke_settings, smoke_endless, smoke_music_rotation e repro_hud_bounds.
+## Entregue e aprovado pela Lupa
+- **W0.1/W0.2, W1.1–W1.5:** pausa, botão voltar do Android, auto-pausa, derrota/vitória, clique no mapa no PC. Revisões em `docs/qa/review_W1.*`.
+- **W2.5 (safe area), W2.8 (dica do cadeado), W3.7 (Sair escondido no mobile), W4.6 (recorde/medalha no mapa):** capturas em `docs/visual-reference/w2_5_safe_area/` e `w2_8_w4_6_fix/`. O O-33 fixou o rótulo numa faixa de borda no mapa (`_place_fixed_hint`, `_fit_label`).
+- **Prioridade 1/2:** `smoke_endless` corrigido (teste: `tutorial_done=true` e texto do tooltip via Localizer). Auto-pausa ao ir para o Home: aprovada no Note9 pela Lupa. Notificações do SO chegam com o nó "bloqueado"; por isso `_auto_pause`, `_restore_pause_after_background` e `_build_pause_overlay` usam `call_deferred`. Testes usam `propagate_notification`.
+- **W3.6 (fallback do gerador + erro amigável):** `scripts/core/level_board_fallback.gd` (tabuleiro plano de 1 camada, verificado pelo SolvabilityChecker), seam `LevelLoader.simulate_generation_failure`, painel `BoardErrorPanel` no `_show_error` (Tentar de novo / Voltar; Android back sai). `tests/smoke_board_fallback.gd` com 342 checks. Capturas em `w3_6_board_error/`.
+- **W4.4 (combos):**
+  - `scripts/core/combo_tracker.gd`: janela de 7 s no tempo de jogo (`_play_clock`), x1→x5, `best_level` e `combo_count`. O W4.5 da Trinca lê `_combo.best_level`.
+  - `screen_shake.gd` `add_match(level)`; `endless_run.record_match(n, mult)`; pool `combo` em `mascot_lines.gd` e `mascot.gd`; chaves `npc_*_combo_1..3` no Localizer.
+  - `level_screen.gd`: `_combo`, `MatchGroup.combo_level`, registro em `_apply_move`, `_play_match` (pitch, shake, haptics, fala), `_show_combo_popup` (placa A-3, z 2100 acima das FX; o balão do mascote some enquanto a placa está no ar e a fala vem 0,8 s depois).
+  - Testes: `test_combo_tracker.gd`, `smoke_combo.gd`, `test_screen_shake.gd` ajustado. Capturas em `docs/visual-reference/w4_4_combo/` (32).
+
+## ITENS DE APARELHO (Note9, só a Forja instala APK; sem adb até o usuário voltar)
+1. W3.6: botão voltar do Android na tela de erro do tabuleiro, e o tabuleiro de fallback real num Level (usa `simulate_generation_failure` só em teste; no aparelho precisa de um Level que falhe de fato ou de build de teste).
+2. W4.4: sentir a janela de 7 s (ajustável 6–8 s em `ComboTracker.COMBO_WINDOW_S`), a vibração (`Game.HAPTIC_COMBO_MS`, a partir do x3) e o pitch por degrau.
+3. W4.4: confirmar que a lasca de balão à esquerda da placa em 740x360 x5 some inteira.
+4. W4.4: contraste do rótulo "COMBO xN" sobre a explosão em retrato (nit da Lupa; se fraco, aumentar `outline_size` em `_show_combo_popup`).
+5. W2.5: safe area com recorte real (o Note9 não tem notch; só simulado por `SafeArea.simulated_insets`).
+
+## Pendências conhecidas (não minhas)
+- `test_gameplay_wave4` não compilava por `ResultSummary` (W4.5 da Trinca); precisa de `Godot --headless --path . --import` após criar classe nova.
+- Estrelinha solta no topo da moldura no estado de erro do tabuleiro (W3.6): nó não identificado, pré-existente. Não corrigida.
+- Erro `Cannot blit_rect in compressed image formats` em smokes headless vem de `ui_helpers.gd` com as texturas comprimidas da Forja (W3.1); inofensivo.
 
 ## Combinados com o time
-- Trinca: getters do ProgressManager só por método (`best_time`, `best_combo`, `attempts`, `level_bonuses`, `has_medal`, `medal_count`). A gravação entra no W4.5 dela. O tutorial usa `set_pause_skip_action(callable)`, e `skip_action.call(exit_to_menu)` faz a troca de cena.
-- Vitral: avisar de cada chave nova do Localizer. No level_screen, a gaveta da Reserva usa `_layout['viewport']` ou o tamanho do Layout, não get_viewport_rect(), porque os rects do LevelLayout são locais ao Layout.
-- **Os 2 FAIL de layout da bateria das 12:50** (test_level_layout reserve_closed fora da tela; test_board_envelope L2/L4 "did not shrink") vêm do W2.4 da Vitral em `level_layout.gd` (reserve_closed e deck_y novo). Não são do W2.5. A Vitral foi avisada com o diagnóstico; o arquivo é dela.
-- Forja: só ela instala APK no Note9. Ela mexe em `game.gd` (`_change_scene`) e no `_back_arrow_cache` do level_screen.
+- Trinca: getters do ProgressManager só por método (`best_time`, `best_combo`, `attempts`, `level_bonuses`, `has_medal`, `medal_count`).
+- Vitral: avisar de cada chave nova do Localizer. `level_screen.gd`, `main_menu.gd` e `localizer.gd` são compartilhados: releia antes de cada Edit.
+- Forja: só ela instala APK no Note9.
 
 ## Armadilhas
-- Em Godot, regravar `offset_*` de um Control ancorado recalcula o size e desfaz um size posto de fora. Grave offsets só quando o valor de entrada muda.
-- O `run_tests.gd` completo estoura 500 s antes dos suites de layout. Para rodá-los direto, use um runner com `load(path).new()` e cada `test_*` (`Assert.clear()` e `Assert.failures`).
-- Pausa pedida durante o deal só abre depois: os testes esperam até 600 frames.
-- Edite .gd e .tscn só com Edit/Write. Releia antes de editar: outros agentes mudam os arquivos.
+- Edite .gd/.tscn só com Edit/Write. O Edit exige Read prévio e falha se o arquivo mudou; releia.
+- Classe nova (`class_name`) exige `--import` antes dos testes.
+- `run_tests.gd` completo leva ~20 min (suíte estatística do gerador): rode em segundo plano com timeout alto.
+- Notificações do SO (PAUSED/FOCUS_OUT) bloqueiam `add_child` no nó: use `call_deferred`.
+- Nas capturas, a janela pode perder o foco e disparar a auto-pausa: feche com `_close_pause` no script.
 
 ## Comandos úteis
-- Smoke: `SB=$(mktemp -d); export APPDATA=$(cygpath -w $SB); ./Godot/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/smoke_safe_area.gd`
+- Smoke: `SB=$(mktemp -d); export APPDATA=$(cygpath -w $SB); ./Godot/Godot_v4.7-stable_win64_console.exe --headless --path . --script res://tests/smoke_combo.gd`
 - Bateria: `bash tools/run_battery.sh` (BATTERY_LOG=...).
-- Capturas: o mesmo binário, sem `--headless`, com o script do scratchpad acima.
+- Capturas: mesmo binário sem `--headless`; scripts de captura no scratchpad da sessão (cap_combo.gd, cap_err.gd, cap_safe.gd).

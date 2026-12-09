@@ -37,6 +37,11 @@ const HEADER_SLICES := [[0, 200, true], [200, 500, false], [500, 655, true]]
 const HEADER_LEFT_SRC := 200.0
 const HEADER_RIGHT_SRC := 155.0
 const HEADER_VISIBLE_HEIGHT := 182.0
+# The Pause plate: same art and slices as the header but without the gear, so its title centres on
+# the whole free stone (x ~95..565 of 655) instead of the part right of the gear.
+const PAUSE_HEADER_ART := DIR + "pause_header.png"
+const PAUSE_TEXT_LEFT_SRC := 95.0
+const PAUSE_TEXT_RIGHT_SRC := 90.0
 
 # Where the version footer sits on the Options panel art, as panel fractions: the plain stone of the
 # bottom frame between the check badge and the right corner block.
@@ -525,8 +530,8 @@ static func kind_for_index(index: int) -> Kind:
 
 # The localized title plate: the header art (gear included) drawn sliced at `height`, with the text
 # (already localized by the caller) centred on its stone. The plate is as wide as its text needs.
-static func title_plate(node_name: String, text: String, height: float, font_size: int, font_color: Color, max_width: float = 0.0) -> Control:
-	var tex := texture(HEADER_ART)
+static func title_plate(node_name: String, text: String, height: float, font_size: int, font_color: Color, max_width: float = 0.0, art_path: String = HEADER_ART, text_left_src: float = HEADER_LEFT_SRC, text_right_src: float = HEADER_RIGHT_SRC) -> Control:
+	var tex := texture(art_path)
 	var scale := height / HEADER_VISIBLE_HEIGHT
 	var holder := Control.new()
 	holder.name = node_name
@@ -544,8 +549,8 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 	label.add_theme_color_override("font_color", font_color)
 	apply_font(label, font_size)
 	var face := label.get_theme_font("font")
-	var left := HEADER_LEFT_SRC * scale
-	var right := HEADER_RIGHT_SRC * scale
+	var left := text_left_src * scale
+	var right := text_right_src * scale
 	var text_width := 0.0
 	if face != null:
 		text_width = face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
@@ -560,7 +565,7 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 	if tex != null:
 		var art := UiHelpers.sliced_bar(tex, Vector2(width, height), HEADER_SLICES, "settings_ui_header")
 		art.name = "TitleArt"
-		art.set_meta("source_path", HEADER_ART)
+		art.set_meta("source_path", art_path)
 		holder.add_child(art)
 	label.position = Vector2(left, 0.0)
 	label.size = Vector2(maxf(8.0, width - left - right), height)

@@ -66,3 +66,15 @@
 ## Atualizacao 08/12 ~18:00 — usuario saiu com o Note9: NADA de adb ate ele voltar
 Lista de itens de aparelho para depois (Lupa): cintilacao W3.1 em movimento (menu/Colecao), tela de fim de fase (voltar = Sair), carta de heroi (voltar pula animacao), vibracao em trinca em partida real, tutorial W4.1 / W4.x no aparelho, baloes PT do mascote, Sair com 2 toques. Forja: medicao de memoria O-34. Fechados no aparelho: W1.3 (diag2), W2.9 Inclinacao+paralaxe, back/pausa/Video.
 Revisoes fechadas hoje: W2.5/W2.8/W3.7/W4.6 (Ponte), O-34 (Forja), W2.6, W2.7. Devolvidos aguardando reenvio da Trinca: W4.1, W4.2.
+
+## Estado final da etapa PC (08/12, apos commit a6c2aa0) — PAUSA ate o usuario voltar com o Note9
+**Aprovado nas capturas (PC):** W1.3, W2.9 (aparelho), W2.5, W2.8, W3.7, W4.6, O-34, W3.6 (2 nits), W4.1 (2 nits), W4.2 (checagem parcial), W4.4 (2 nits), W4.3, W4.5. Reviews em docs/qa/review_*.md; roteiro parcial em docs/qa/note9_roteiro/RELATORIO_parcial.md.
+**Nits residuais (nao bloqueiam):** recapturar after_map_lockhint_640x360_left_pt.png (rotulo solto, Ponte); W4.2: conferir "Rever tutorial" nas demais capturas; W4.4: lasca de balao em 740x360 x5 e contraste do rotulo em retrato; W4.5: nit 3 de folga em 640x360; W4.3 so 8 de 24 capturas conferidas uma a uma.
+**Itens de APARELHO (so depois que o usuario devolver o Note9 e a Forja liberar; Forja primeiro para medicao O-34; so a Forja exporta/instala APK; se travado por PIN, pedir ao usuario):**
+1. Cintilacao W3.1 em movimento (menu/Colecao).
+2. Fim de fase (voltar = Sair) e carta de heroi (voltar pula animacao; hero card espera o fim da contagem do W4.5).
+3. Vibracao em trinca numa partida real; combo W4.4: lasca do balao, pitch, shake, janela de 7 s, placa com Zona cheia.
+4. Tutorial W4.1/W4.x no aparelho; baloes do mascote em PT (W4.3).
+5. W4.5: contagem do tempo, pop da medalha, toque nos botoes com o cartao por cima.
+6. Sair com 2 toques; Android back no painel de erro W3.6 e no tabuleiro de fallback.
+7. Opcionais: W2.1 mudo PT 360x640; W2.7 singular "1 livre".

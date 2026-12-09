@@ -119,6 +119,9 @@ func _run() -> void:
 		await _frames(2)
 		_check(_overlay(scene) != null and _overlay(scene).visible, tag + "the Pause button opens the pause")
 		_check(_paused(scene), tag + "the pause stops the clock")
+		var pause_art := _overlay(scene).find_child("TitleArt", true, false)
+		_check(pause_art != null and str(pause_art.get_meta("source_path", "")).ends_with("pause_header.png"),
+			tag + "the pause title uses the gearless pause_header plate")
 		if audio != null:
 			_check(is_equal_approx(float(audio.call("music_duck_db")), -8.0), tag + "the music ducks -8 dB under the pause")
 		var t0: float = scene.controller.timer.elapsed_seconds()

@@ -2,13 +2,23 @@
 
 Papel: W0.4 e Onda 3 (W3.1–W3.6, W3.8, W3.9) de `docs/plan-qa-report-2026-12.md`. A Forja é a ÚNICA que exporta e instala APK no Note9 neste ciclo; os outros pedem a ela.
 
-## Estado
-- **Concluídos e commitados:** W0.4 (baseline `docs/qa/memory-baseline-2026-12.md`), W3.2/W3.3/W3.9 (d362dd5: limpeza de presets, versão única 0.1.0 em `project.godot`, build de PC sem "demo"), W3.5 save versionado + W3.4 script de assinatura release (b84b98c).
-- **W3.1 compressão VRAM — aprovado pela Lupa (r1 e r2: `docs/qa/review_W3.1_compression_r1.md`, `..._r2.md`), ainda NÃO está no tronco.** Vive no worktree `E:\Cartitas_w31` (só `.import` + sondas). O orquestrador traz para o tronco num commit próprio. APK de teste: `E:\Cartitas_w31\build\android\ClawAndCrown-w31.apk` (194,5 MB; base 162 MB). Medido no Note9 em 08/12 (tabela abaixo).
-- **Correção da retenção entre telas — implementada no tronco, NÃO commitada** (decisão do orquestrador: a Forja implementa). `UiHelpers.clear_screen_caches()` + `Game._change_scene(path)` nos 7 pontos de troca de cena + `_back_arrow_cache` do Level virou membro da instância. Sonda no PC: memória de textura no menu depois do Level 219 → 65 MB. Captura das transições (loading, Level, revelação da Carta de Herói, Coleção) em `docs/visual-reference/retention_fix/`, sem textura faltando.
-- **APK do tronco** com vibrar + W2.9 + limpeza de caches: exportado do `E:\Cartitas_apk` e instalado no Note9 em 08/12 12:58 (VIBRATE granted=true). A Lupa foi avisada para os roteiros da pausa, do Vídeo oculto e da vibração; as capturas de Opções > Aparelho que a Vitral pediu foram repassadas a ela. `svc power stayon` desligado no fim.
-- **Próximo passo do W3.1:** medir W3.1 + limpeza juntos (ver abaixo) e mandar ao orquestrador a tabela contra a meta.
-- **Fila:** W3.8 (recomendação escrita sobre armeabi-v7a, só texto); capturas de Opções > Aparelho (Inclinação/Vibração) em retrato e paisagem + confirmar que a página Vídeo não aparece no Android (pedido da Vitral); build pedido pela Trinca quando W2.9 + W4.1 (tutorial) estiverem ligados. W3.6 é da Trinca.
+## Estado FINAL da etapa no PC (atualizado após o commit a6c2aa0) — PAUSA até o usuário voltar com o Note9
+- **Tudo commitado (a6c2aa0 e anteriores):** W0.4, W3.1 (VRAM, 373ec49), limpeza de caches entre telas, W3.2/W3.3/W3.9, W3.4/W3.5, W3.8 (`docs/qa/armeabi-v7a-evaluation-2026-12.md`: sem 32 bits, O-32), silhuetas dos cartões bloqueados (O-34: `tools/make_collection_silhouettes.gd` + `assets/ui/collection/silhouettes/`), correção do `blit_rect` (O-36: `UiHelpers._editable_image` decodifica o atlas antes do `get_region`; a sombra da seta de voltar do Level voltou; capturas em `docs/visual-reference/back_arrow_shadow/`, script `tests/capture_level_hud_back.gd`). Não há arquivos meus pendentes de commit.
+- **Números (Note9, W3.1 + limpeza, retrato):** Coleção 125,6 MB Graphics / 304,8 PSS (base 175,6 / 393,9); meta O-26 ≤120 MB de Graphics aceita com 125,6 por ora (O-31). Detalhes em `docs/qa/memory-baseline-2026-12.md`.
+- **Native Heap +52 MB no Level (diag2 17:43 → tronco):** investigado no PC, sem culpado no código (CRC do APK, memória estática igual, gerador/fallback +0,2 MB). Hipótese: variância do aparelho; só se fecha no aparelho.
+- **APK instalado hoje no Note9:** `E:\Cartitas_apk\build\android\ClawAndCrown-w31-diag2.apk` (17:43). Ele NÃO tem as silhuetas nem a correção do `blit_rect`.
+- **Estado deixado no aparelho (restaurar):** orientação do jogo em RETRATO (era paisagem) e `svc power stayon` LIGADO (desligar).
+- **Worktrees:** `E:\Cartitas_apk` (build; sincronizar com o tronco antes de exportar: copiar arquivos não `.import` e sobrepor os `.import`), `E:\Cartitas_w31`, `E:\Cartitas_w31_base` (nunca em commit). `E:\Cartitas_wt_commit` é do orquestrador.
+
+## ITENS DE APARELHO (só quando o usuário devolver o Note9 e o orquestrador liberar; avisar a Lupa antes do adb)
+1. **Medição O-34 + Native Heap:** exportar do MESMO estado do tronco dois APKs (com e sem a troca das silhuetas; reverter a troca só no `E:\Cartitas_apk`), 2 aberturas cada, mesma sequência (menu frio → mapa → Level 9 → Pausa/Sair → mapa → menu → Coleção), sem trocar a orientação no meio; comparar medianas. Resultado vai para `docs/qa/memory-baseline-2026-12.md` (seção das silhuetas está como "PENDENTE").
+2. **Instalar o APK do tronco atual** (a6c2aa0) e deixá-lo instalado; reconectar o adb após o export (`adb connect 192.168.15.2:5555`).
+3. **Restaurar:** orientação do jogo para PAISAGEM (Opções, seta de orientação; mesma permissão da Lupa) e `svc power stayon false`.
+4. Itens da Lupa no aparelho (ela decide): cintilação/ETC2 do W3.1, fim de fase, carta de herói, vibração, tutorial/W4.x.
+
+## Histórico anterior (já resolvido; mantido por contexto)
+- W3.1: aprovado pela Lupa (`docs/qa/review_W3.1_compression_r1.md`, `..._r2.md`).
+- Correção da retenção entre telas: `UiHelpers.clear_screen_caches()` + `Game._change_scene(path)` nos 7 pontos de troca; `_back_arrow_cache` do Level é membro da instância. Capturas em `docs/visual-reference/retention_fix/`.
 
 ## Medição no Note9 (MB, mediana de 3 amostras; ver `docs/qa/memory-baseline-2026-12.md` para o método)
 | Tela | PSS base → W3.1 | Graphics base → W3.1 | Gfx dev base → W3.1 |
@@ -34,7 +44,7 @@ Papel: W0.4 e Onda 3 (W3.1–W3.6, W3.8, W3.9) de `docs/plan-qa-report-2026-12.m
 - O W3.1 sozinho não fecha a meta (Graphics ≤ 120, PSS ≤ 300): falta a retenção. "Code" subiu de ~41 para ~66 MB (APK maior mapeado em memória), por isso o PSS cai menos que o Graphics. O `EGL mtrack` varia de 84 a 100 MB entre aberturas do app; compare `Gfx dev`.
 - Menu sem mipmaps no aparelho: quadros seguidos do vídeo (`screenrecord`) não mostram cintilação nem blocos no céu.
 
-## Arquivos não commitados (meus)
+## Arquivos que estavam não commitados (histórico; hoje tudo está no a6c2aa0, exceto o que a lista "Nunca entram" cobre)
 - `export_presets.cfg`: linha 134, `permissions/vibrate=true` (pedido da Trinca, aprovado pelo orquestrador).
 - `scripts/ui/ui_helpers.gd`: `ROTATED_CACHE_LIMIT`, `clear_screen_caches()`, LRU no `_rotated_cache`.
 - `scripts/game.gd`: `_change_scene(path)` e as 7 chamadas trocadas (start_level, start_endless, _show_loading, open_collection, go_to_menu, start_tutorial, go_to_map). Arquivo compartilhado com Ponte e Trinca.
@@ -56,6 +66,8 @@ Papel: W0.4 e Onda 3 (W3.1–W3.6, W3.8, W3.9) de `docs/plan-qa-report-2026-12.m
 - Vitral faz o rodapé de versão e a linha Vibração nas Opções; a Forja não mexe em `settings_ui.gd`/`localizer.gd`.
 
 ## Armadilhas
+- `AtlasTexture.get_image()` sobre textura VRAM imprime "Cannot blit_rect in compressed image formats" (get_region usa blit). Use `UiHelpers._editable_image` (decodifica o atlas antes de cortar).
+- Godot do PC: `E:/Cartitas/Godot/Godot_v4.7-stable_win64_console.exe`; para testes use `APPDATA=$TEMP/forja_ud` (user:// isolado, não toca o save real).
 - `icon_back` não pode ter `size_limit`: `level_screen.gd` recorta por `BACK_ARROW_REGION` em px da fonte, e a seta some.
 - `get_image()` de textura VRAM precisa de `decompress()`; a folha do loading está fora da compressão por isso (e por ser arte de herói).
 - Bateria headless: rodar em segundo plano (passa de 10 min). Falhas de layout/envelope e o SCRIPT ERROR de `test_gameplay_wave4.gd:97` em 08/12 12:50 eram trabalho em andamento de Ponte/Trinca (avisados), não da limpeza de caches.

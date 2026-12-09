@@ -6,16 +6,19 @@ Ordem dada pelo orquestrador: W2.6, W2.9, tutorial (W4.1-W4.3), combos e resulta
 ## Estado
 - **Bloco 1 (W2.6 + W2.9): APROVADO pela Lupa e reportado ao orquestrador.** Reviews em `docs/qa/review_W2.6_W2.9_trinca_bloco1.md` e `docs/qa/review_W2.6_tremor.md`. Nit aceito: em retrato o tremor fica quase escondido pela carta de cima.
   - Vibracao no aparelho: a Forja ja ligou `permissions/vibrate=true` em `export_presets.cfg`. Para testar no Note9, peca a ela o build (combinei pedir junto com o tutorial). O APK de debug atual nao tem a permissao.
-- **Bloco 2 (W4.1, tutorial): codigo pronto, smoke OK, ENVIADO para revisao da Lupa (08/12).** As capturas finais estao em `docs/visual-reference/gameplay_w41/` (80 quadros). Falta:
-  1. Tratar o retorno da Lupa. Ressalva conhecida: em 360x640, no passo 2, a placa fica no pe do tabuleiro e cobre a base de 2 cartas que nao sao alvo.
-  2. Com o ok da Lupa, reportar ao orquestrador.
-  3. Pedir o APK a Forja e testar no Note9 o tutorial e a vibracao.
-- **Proximos, na ordem:**
-  - W4.2: abas na Ajuda (Regras / Como jogar) e "Rever tutorial" so na Ajuda do menu. O main_menu e da Vitral: avise-a antes.
-  - W4.3: classe pura MascotHints (8 s ocioso, 12 s de intervalo global, 6 por fase, hint_deck_empty uma vez por fase). Ela substitui o timer de 10-14 s do mascot.gd, e o balao do mascote passa para SpeechBubble sem rabicho.
-  - W4.4: ComboTracker (janela de 7 s no tempo de jogo, x1 a x5), ScreenShake por nivel, pitch, popup combo_plate, falas mascot_combo, HAPTIC_COMBO_MS a partir de x3.
-  - W4.5: ResultSummary, painel de vitoria com tempo, combo, selos e medalha, record_result e record_failed_attempt, medalha e arte final em Game.complete_level (data/rewards.json).
-  - W3.6: fallback do gerador, ainda nao comecado.
+- **ESTADO FINAL NO PC (08/12, tudo commitado em a6c2aa0): em PAUSA ate o usuario voltar com o Note9. Nao comecar nada novo.**
+  - **W4.1 tutorial, W4.2 abas Regras/Como jogar + "Rever tutorial", W4.3 MascotHints (balao pintado, sem rabo), W4.5 resultado/medalha: APROVADOS pela Lupa** (reviews em `docs/qa/review_W4.*`). Capturas em `docs/visual-reference/{gameplay_w41,help_w42,hints_w43,result_w45}/`.
+  - **W4.4 (ComboTracker, shake, pitch, popup, falas, haptic x3+) passou ao Ponte (O-35).** Interface combinada: `ComboTracker` (RefCounted) com `register_match(now)`, `level_at(now)`, `multiplier()`, `best_level`, `combo_count`, guardado em `level_screen._combo`. O W4.5 le `_combo.best_level` (hoje x1 e a linha some). Do meu lado ja existem `AudioManager.play_match/combo_pitch`, as chaves `combo_popup` e `mascot_combo_1..3`, `HAPTIC_COMBO_MS`.
+  - **W3.6 (fallback do gerador): foi do Ponte e esta aprovado.**
+  - Testes: run_tests 402/0; smokes tutorial, tutorial_bubble, how_to_play, mascot_hints, result_flow, stars, powers_hud, blocked_card, hero_card_reveal OK. Os smokes how_to_play, mascot_hints e result_flow ainda nao estao em `tools/run_battery.sh` (nao e meu).
+  - **Resultado (W4.5):** `ResultSummary` (bonus, tempo), `ResultPanel` (cartao fora do quadro, plano B da spec), `Game.complete_level(stars, rewards, result)` com `last_medal/last_result/last_final_art`. A revelacao da Carta de Heroi espera `tally_finished` (+0,3 s). Falha de aparelho/arte pendente: **arte final A-6 nao existe, entao nada aparece; o gancho de revelacao dela NAO foi codificado** (fazer com `HeroCardReveal` quando o asset chegar). Selo/combo no Infinito ("Maior combo xN") tambem fica depois do W4.4.
+- **ITENS DE APARELHO (Note9, so com o usuario; APK so pela Forja):**
+  1. Tutorial completo (retrato/paisagem), Pular, Rever tutorial na Ajuda do menu.
+  2. Vibracao: opcao nas Configuracoes, haptic de carta coberta e de trinca (precisa do build com `permissions/vibrate`).
+  3. Dicas do mascote por tempo ocioso (8 s / 12 s de intervalo / 6 por fase) e balao no aparelho.
+  4. Tela de resultado: contagem do tempo, pop da medalha, revelacao da Carta de Heroi so depois da contagem, toque que pula a contagem.
+  5. Combos (quando o Ponte entregar): pitch, popup e shake no aparelho.
+- **Ao voltar:** pedir o APK a Forja, testar os itens acima, tratar o que a Lupa/usuario achar. Nit aberto: retrato do "Como jogar" com ~30% vazio abaixo da legenda.
 
 ## Arquivos (nada commitado; eu nao commito)
 - **Meus:**

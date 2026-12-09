@@ -70,6 +70,14 @@ O usuário saiu com o celular. Daqui até o fim, só testes no PC.
     - conferir se a lasca do balão some em 740x360 no x5;
     - conferir o contraste do rótulo sobre a explosão em retrato.
 
+## Fechamento no PC (08/12)
+Commits na branch `feat/qa-report-cycle`, sem push:
+- `373ec49`: W3.1
+- `59f273e`: Waves 1 a 4, checkpoint
+- `a6c2aa0`: W4.3/W4.4/W4.5, W3.6 e O-36
+
+Bateria: 53/54. A falha é o `smoke_music_rotation`, que oscila só sob carga (passa isolado em todas as reexecuções). Fica pendente endurecer o tempo desse teste.
+
 ## Pendências para o usuário
 - **Pedido de asset:** placa de título da pausa **sem a engrenagem desenhada** (o `settings_header.png` tem a engrenagem).
 - **Testar o Vídeo com dois monitores** no PC (não dá para testar aqui).

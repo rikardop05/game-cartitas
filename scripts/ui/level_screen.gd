@@ -5482,7 +5482,8 @@ func _build_pause_overlay() -> void:
 	header.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(header)
 	var plate_height := 38.0 if _is_landscape else 46.0
-	header.add_child(SettingsUi.title_plate("PauseTitle", Localizer.t("pause"), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0))
+	header.add_child(SettingsUi.title_plate("PauseTitle", Localizer.t("pause"), plate_height, int(round(plate_height * 0.62)), Color.WHITE, 255.0,
+		SettingsUi.PAUSE_HEADER_ART, SettingsUi.PAUSE_TEXT_LEFT_SRC, SettingsUi.PAUSE_TEXT_RIGHT_SRC))
 	var row_height := 32 if _is_landscape else 36
 	var rows: VBoxContainer
 	if _is_landscape:
