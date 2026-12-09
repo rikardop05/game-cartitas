@@ -11,7 +11,7 @@ O usuário autorizou seguir todas as etapas possíveis na direção já definida
 | O-4 | antes | Dono do W2.10 | Vitral, e não o Ponte | O W2.10 usa o mesmo painel e o mesmo padrão de subpágina do W2.1. O Ponte está na pausa |
 | O-5 | antes | Escopo de vídeo no PC | Modo (janela, sem bordas, exclusiva), resolução, monitor, VSync, limite de FPS, confirmação com reversão em 10 s, Alt+Enter/F11, tudo salvo | Boas práticas pedidas pelo usuário |
 | O-6 | antes | Botões do menu em retrato | Também passam a seguir o print (~0,63 da largura de pedra), além do logo | O usuário pediu "conforme o print"; a Lupa mediu a diferença |
-| O-7 | agora | Medalha (recompensa 3★) | Uma medalha por Level (máximo 15), arte final com as 15 | Evita farm. Ficou pendente de confirmação |
+| O-7 | agora | Medalha (recompensa 3★) | Uma medalha por Level (máximo 15), arte final com as 15 | Evita farm. CONFIRMADO pelo usuário em 09/12: cada Level com 3★ dá 1 medalha, e com 15 a carta final com todos os heróis é liberada. Pode mudar quando entrarem os Levels 16-30 |
 | O-8 | agora | Baseline de memória em paisagem | Não medir | Exigiria trocar a orientação salva do jogador no aparelho. O retrato é o pior caso |
 | O-9 | agora | Meta do W3.1 | Pior caso Graphics ≤ 120 MB e PSS ≤ 300 MB, heróis lossless | Proposta da Forja. É cerca de 30% abaixo do baseline |
 | O-10 | agora | Retenção de memória entre telas | Investigar depois do W3.1 (menu 238 → 370 MB depois de uma fase) | A compressão não resolve memória que fica presa |
