@@ -278,7 +278,7 @@ func _make_final_art_entry() -> Control:
 	var unlocked := Game.progress.final_art_unlocked.has(str(rule["id"]))
 	var required := int(rule.get("medals_required", LevelLoader.hero_cards_by_level().size()))
 	var texture := UiHelpers.hires_texture(str(rule["art"]))
-	var thumb_h := 38.0 if _landscape() else 32.0
+	var thumb_h := 38.0 if _landscape() else 36.0
 	var thumb := Vector2(thumb_h * float(texture.get_width()) / float(texture.get_height()), thumb_h) if texture != null else FINAL_ART_THUMB
 	var btn := Button.new()
 	btn.name = "FinalArtEntry"
@@ -319,9 +319,17 @@ func _make_final_art_entry() -> Control:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.position = Vector2(3, 3)
 	art.size = thumb
-	# Locked: dark silhouette-like veil (the same idea as the locked Hero Cards), the picture still hinted.
-	art.modulate = Color.WHITE if unlocked else Color(0.12, 0.12, 0.16, 1.0)
 	btn.add_child(art)
+	if not unlocked:
+		# Locked: a flat dark veil over the picture (the same idea as the locked Hero Cards). Darkening the
+		# texture itself (modulate) showed dither/mosaic noise on the device.
+		var veil := ColorRect.new()
+		veil.name = "FinalArtVeil"
+		veil.color = Color(0.05, 0.04, 0.09, 0.86)
+		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		veil.position = Vector2(3, 3)
+		veil.size = thumb
+		btn.add_child(veil)
 	if unlocked:
 		btn.tooltip_text = Localizer.t("final_art_name")
 		btn.pressed.connect(_open_final_art.bind(rule))
@@ -335,9 +343,14 @@ func _make_final_art_entry() -> Control:
 		label.text = label.text.replace(" ", "\n")   # "Medalhas / 7/15": two short lines fit the thumbnail
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 9)
+		# Two lines must fit the tile: size the type from its height (line height ~1.3 x size, plus margin).
+		var font_px := clampi(int(floorf((thumb.y - 6.0) / 2.9)), 6, 9)
+		label.add_theme_font_size_override("font_size", font_px)
+		label.add_theme_constant_override("line_spacing", -2)
+		label.clip_text = true
 		label.add_theme_color_override("font_color", UiHelpers.GOLD)
-		UiHelpers.add_text_shadow(label, 3)
+		label.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
+		label.add_theme_constant_override("outline_size", 3)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		label.position = Vector2(3, 3)
 		label.size = thumb

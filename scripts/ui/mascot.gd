@@ -98,8 +98,11 @@ var _level_id := ""
 # for checks.
 var frame_id := ""
 var _texture_ready := false
-# Base portrait: the framing reference for each hero's expression set.
+# Base portrait: the framing reference for each hero's expression set. Only its pixel size (aspect) is
+# needed to frame the figure, and it comes from data (HeroRoster.portrait_size), so the large texture
+# is loaded lazily, only when it is actually drawn (a hero without an expression frame, never the rig).
 var _texture: Texture2D
+var _portrait_size := Vector2.ZERO
 var _base_frame_id := ""
 # Frame for the current mood when the hero has a delivered set (null otherwise).
 var _expression_texture: Texture2D
@@ -372,9 +375,10 @@ func _draw() -> void:
 		draw_texture_rect(_expression_texture, expression_rect, false)
 		return
 	var rect := _sprite_rect()
-	if _texture != null:
-		_sync_texture_filter(rect, _texture)
-		draw_texture_rect(_texture, rect, false)
+	var base := _base_texture()
+	if base != null:
+		_sync_texture_filter(rect, base)
+		draw_texture_rect(base, rect, false)
 	else:
 		_draw_placeholder(rect)
 
@@ -397,7 +401,7 @@ func _sync_texture_filter(rect: Rect2, texture: Texture2D) -> void:
 # the level layout keeps clear of the Board. Sizing by height (not by fitting the base portrait's
 # aspect) keeps squat heroes from standing lower than the tall ones.
 func _sprite_rect() -> Rect2:
-	var source := _texture.get_size() if _texture != null else Vector2(3.0, 4.0)
+	var source := _portrait_size if _portrait_size.x > 0.0 and _portrait_size.y > 0.0 else Vector2(3.0, 4.0)
 	var framing := HeroRoster.framing(character)
 	var height := size.y * float(framing["height"])
 	var width := height * source.x / maxf(1.0, source.y)
@@ -427,6 +431,12 @@ func _expression_rect(texture: Texture2D) -> Rect2:
 	var origin := target - Vector2(visible.position) * k
 	return Rect2(origin, texture.get_size() * k)
 
+# The base portrait, loaded the first time it is actually drawn (see _texture above).
+func _base_texture() -> Texture2D:
+	if _texture == null and _base_frame_id != "":
+		_texture = UiHelpers.hires_texture(HERO_DIR % _base_frame_id)
+	return _texture
+
 func _load_texture() -> void:
 	# The base portrait is the framing reference and remains visible if a mood frame fails.
 	# Missing art falls back to the wolf knight and then to any delivered hero, never blank.
@@ -434,13 +444,18 @@ func _load_texture() -> void:
 	for id in HEROES:
 		order.append("hero_%s" % id)
 	_texture = null
+	_portrait_size = Vector2.ZERO
 	_base_frame_id = ""
 	for name in order:
-		var texture := UiHelpers.hires_texture(HERO_DIR % name)
-		if texture != null:
-			_texture = texture
-			_base_frame_id = name
-			break
+		if not ResourceLoader.exists(HERO_DIR % name):
+			continue
+		_base_frame_id = name
+		_portrait_size = HeroRoster.portrait_size(name)
+		if _portrait_size.x <= 0.0 or _portrait_size.y <= 0.0:
+			# No entry in data/hero_portrait_sizes.json: measure it from the texture (and keep it).
+			_texture = UiHelpers.hires_texture(HERO_DIR % name)
+			_portrait_size = _texture.get_size() if _texture != null else Vector2.ZERO
+		break
 	frame_id = _base_frame_id
 	_refresh_expression()
 	queue_redraw()
@@ -453,7 +468,7 @@ func _refresh_expression() -> void:
 	_expression_path = ""
 	_expression_bounds = Rect2i()
 	frame_id = _base_frame_id
-	if _texture == null:
+	if _base_frame_id == "":
 		return
 	var path := HeroRoster.expression_for(character, int(mood))
 	if path.is_empty():
@@ -472,7 +487,7 @@ func _rig_wanted() -> bool:
 	return character == RIG_CHARACTER and mood == Mood.IDLE
 
 func _sync_rig() -> void:
-	var want := _rig_wanted() and _texture != null and ResourceLoader.exists(RIG_SCENE)
+	var want := _rig_wanted() and _base_frame_id != "" and ResourceLoader.exists(RIG_SCENE)
 	if not want:
 		if _rig != null:
 			_rig.visible = false

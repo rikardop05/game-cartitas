@@ -70,9 +70,11 @@ func _assert_hero(scene, level_id: String, window_size: Vector2i) -> void:
 	_check(hero != null, "level %s has a hero instance at %s" % [level_id, str(window_size)])
 	if hero == null:
 		return
-	var texture := hero.get("_texture") as Texture2D
-	_check(texture != null and texture.get_width() > 0 and texture.get_height() > 0,
-		"level %s hero has a loaded non-empty portrait after the deal (%s)" % [level_id, str(window_size)])
+	# The base portrait texture is loaded lazily (only drawn when no expression frame exists); its pixel size
+	# comes from data/hero_portrait_sizes.json and frames the figure box.
+	var portrait_size: Vector2 = hero.get("_portrait_size")
+	_check(portrait_size.x > 0.0 and portrait_size.y > 0.0 and str(hero.get("_base_frame_id")) != "",
+		"level %s hero has a base portrait size after the deal (%s)" % [level_id, str(window_size)])
 	var expected_hero := HeroRoster.hero_for(level_id)
 	_check(hero.character == expected_hero,
 		"level %s uses %s (got %s)" % [level_id, expected_hero, hero.character])

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## W4.5: Game.complete_level end to end: first 3-star win = Hero Card and no medal, repeat 3-star win = medal once,
+## W4.5: Game.complete_level end to end: first 3-star win = Hero Card and medal (O-7), a repeat gives none again,
 ## 2 stars = nothing, bonuses and records saved, the result card builds and its tally can be skipped.
 ## Run: godot --path . --headless --script res://tests/smoke_result_flow.gd
 
@@ -25,7 +25,8 @@ func _run() -> void:
 
 	game.complete_level(3, [], result)
 	_check(not game.last_hero_card.is_empty(), "first 3-star win grants the Hero Card")
-	_check(not game.last_medal, "...and never the medal in the same win")
+	_check(game.last_medal, "...and the medal in the same win (O-7)")
+	_check(game.progress.medal_count() == 1, "one medal after the first 3-star win")
 	_check(game.last_result.get("bonuses", []).size() == 3, "clean first run earns the 3 seals")
 	_check(game.progress.best_combo("1") == 3, "best combo saved")
 	_check(is_equal_approx(game.progress.best_time("1"), 42.0), "best time saved")
@@ -36,7 +37,7 @@ func _run() -> void:
 	_check(not bool(game.last_result.get("new_record", false)), "slower is not a record")
 
 	game.complete_level(3, [], {"seconds": 40.0, "combo": 2, "powers_used": 0, "zone_peak": 2, "zone_capacity": 7})
-	_check(game.last_medal, "repeat 3-star win with the card gives the medal")
+	_check(not game.last_medal, "a repeat 3-star win does not give the medal again")
 	_check(bool(game.last_result.get("new_record", false)), "faster is a record")
 	_check(game.progress.medal_count() == 1, "one medal")
 	game.complete_level(3, [], result)

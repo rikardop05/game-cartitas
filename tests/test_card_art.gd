@@ -35,7 +35,9 @@ func test_art_keeps_full_resolution_with_mipmaps() -> void:
 			continue
 		var image := texture.get_image()
 		Assert.is_true(image != null and image.has_mipmaps(), "%s art has mipmaps for clean downscaling" % type)
-		Assert.is_true(texture.get_width() >= 480, "%s art stays high resolution (got %d px)" % [type, texture.get_width()])
+		# process/size_limit caps the board card art at 384 px (4x the largest displayed card, 77 design units
+		# in the tutorial portrait board): still far above the logical card size, so the GPU downscales it.
+		Assert.is_true(texture.get_width() >= 384, "%s art stays high resolution (got %d px)" % [type, texture.get_width()])
 	Assert.is_true(UiHelpers.card_texture("owl") == UiHelpers.card_texture("owl"), "card art is cached per type")
 
 func test_card_shadows_are_cached_per_card_face() -> void:

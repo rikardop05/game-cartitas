@@ -68,7 +68,7 @@ func _run() -> void:
 			for lv in ["1", "2", "3", "4", "5", "6", "7"]:
 				game.progress.record_victory(lv, 3, [])
 				game.progress.grant_hero_card(lv, 3, LevelLoader.hero_card_for_level(lv))
-				game.progress.grant_medal(lv, 3, LevelLoader.hero_card_for_level(lv), true)
+				game.progress.grant_medal(lv, 3, LevelLoader.hero_card_for_level(lv))
 			var scene = await _open(game)
 			var entry := scene.find_child("FinalArtEntry", true, false) as Button
 			_check(entry != null, tag + ": entry exists")
@@ -78,7 +78,8 @@ func _run() -> void:
 			var progress := entry.find_child("FinalArtProgress", true, false) as Label
 			var expect: String = Localizer.t("final_art_progress") % [game.progress.medal_count(), int(rule["medals_required"])]
 			_check(progress != null and str(progress.get_meta("text_one_line", "")) == expect, tag + ": progress text '%s'" % expect)
-			_check(progress != null and progress.size.x >= progress.get_minimum_size().x and progress.size.y >= progress.get_minimum_size().y, tag + ": progress text fits its box")
+			_check(progress != null and progress.get_minimum_size().x <= progress.size.x and progress.get_minimum_size().y <= progress.size.y - 2.0, tag + ": the two text lines fit inside the tile (min %s in %s)" % [str(progress.get_minimum_size()) if progress else "-", str(progress.size) if progress else "-"])
+			_check(entry.find_child("FinalArtVeil", true, false) != null and (entry.find_child("FinalArtThumb", true, false) as Control).modulate == Color.WHITE, tag + ": locked thumbnail darkened by a flat veil, not by modulate")
 			var counter := scene.find_child("CollectionCount", true, false) as Control
 			_check(counter != null and not counter.visible, tag + ": no second N/15 beside the entry (the card carries the progress)")
 			_check(entry.get_global_rect().end.x <= get_root_size().x, tag + ": entry inside the screen")

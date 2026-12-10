@@ -58,22 +58,30 @@ func test_record_result_keeps_the_best() -> void:
 	Assert.equals(p.level_bonuses("1").size(), 2, "bonuses accumulate")
 	Assert.is_true(p.record_result("1", 40.0, 1, []), "faster is a record")
 
-func test_first_three_star_win_gives_card_not_medal() -> void:
+func test_first_three_star_win_gives_card_and_medal() -> void:
 	var p := ProgressManager.new()
-	var had := p.has_hero_card(CARD["id"])
 	p.record_victory("1", 3, [])
-	Assert.is_false(p.grant_medal("1", 3, CARD, had), "no medal on the win that grants the card")
-	Assert.is_false(p.grant_hero_card("1", 3, CARD).is_empty(), "the card is granted as before")
+	Assert.is_false(p.grant_hero_card("1", 3, CARD).is_empty(), "the card is granted")
+	Assert.is_true(p.grant_medal("1", 3, CARD), "the same first 3-star win gives the medal (O-7)")
 
-func test_replay_three_stars_with_card_gives_medal_once() -> void:
+func test_one_medal_per_level_and_only_at_three_stars() -> void:
 	var p := ProgressManager.new()
-	p.grant_hero_card("1", 3, CARD)
-	var had := p.has_hero_card(CARD["id"])
-	Assert.is_true(p.grant_medal("1", 3, CARD, had), "replay at 3 stars with the card gives the medal")
-	Assert.is_false(p.grant_medal("1", 3, CARD, had), "only one medal per Level")
+	Assert.is_true(p.grant_medal("1", 3, CARD), "3 stars gives the medal")
+	Assert.is_false(p.grant_medal("1", 3, CARD), "only one medal per Level")
 	Assert.equals(p.medal_count(), 1, "medal counted")
-	Assert.is_false(p.grant_medal("2", 2, CARD, true), "2 stars never give a medal")
-	Assert.is_false(p.grant_medal("3", 3, {}, true), "a Level without a hero card has no medal")
+	Assert.is_false(p.grant_medal("2", 2, CARD), "2 stars never give a medal")
+	Assert.is_false(p.grant_medal("3", 3, {}), "a Level without a hero card has no medal")
+
+func test_migration_gives_medals_to_old_three_star_levels() -> void:
+	var p := ProgressManager.new()
+	p.from_dict({"levels": {"1": {"completed": true, "stars": 3}, "2": {"completed": true, "stars": 2},
+		"3": {"completed": true, "stars": 3, "medal": true}, "99": {"completed": true, "stars": 3}}})
+	var cards := {"1": CARD, "2": CARD, "3": CARD}   # "99" has no Hero Card
+	Assert.equals(p.migrate_medals(cards), 1, "only Level 1 is new (2 has 2 stars, 3 already has it, 99 has no card)")
+	Assert.is_true(p.has_medal("1"), "3 stars + card = medal")
+	Assert.is_false(p.has_medal("2"), "2 stars = no medal")
+	Assert.is_false(p.has_medal("99"), "no hero card = no medal")
+	Assert.equals(p.migrate_medals(cards), 0, "idempotent")
 
 func test_result_summary_bonuses() -> void:
 	Assert.equals(ResultSummary.bonuses(0, 0, 3, 7), ["no_powers", "first_try", "zone_calm"], "clean run earns all three")
@@ -91,9 +99,9 @@ func test_final_art_needs_the_threshold_and_shows_once() -> void:
 	var p := ProgressManager.new()
 	var rule := {"id": "final_art_1", "medals_required": 2}
 	Assert.is_false(p.final_art_ready(rule, 15), "no medals yet")
-	p.grant_medal("1", 3, CARD, true)
+	p.grant_medal("1", 3, CARD)
 	Assert.is_false(p.final_art_ready(rule, 15), "1 of 2")
-	p.grant_medal("2", 3, CARD, true)
+	p.grant_medal("2", 3, CARD)
 	Assert.is_true(p.final_art_ready(rule, 15), "threshold reached")
 	p.mark_final_art_shown("final_art_1")
 	Assert.is_false(p.final_art_ready(rule, 15), "shown once")
