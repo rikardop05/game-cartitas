@@ -119,95 +119,19 @@ const EXPRESSIONS := {
 	],
 }
 
-# Visible (alpha > 8) bounds of each expression frame, in its own texture pixels. Mascot
-# maps them onto the base portrait's drawn box so the character keeps the same height and
-# foot line across moods (the base portraits have no transparent margin: bbox = full image).
-const EXPRESSION_BOUNDS := {
-	"cat": [
-		Rect2i(1, 7, 470, 787),
-		Rect2i(3, 8, 473, 786),
-		Rect2i(12, 8, 479, 787),
-		Rect2i(2, 8, 496, 788),
-	],
-	"wolf_ranger": [
-		Rect2i(15, 2, 440, 820),
-		Rect2i(4, 4, 493, 818),
-		Rect2i(3, 3, 459, 819),
-		Rect2i(6, 4, 433, 818),
-	],
-	"boar": [
-		Rect2i(8, 2, 420, 608),
-		Rect2i(44, 4, 441, 607),
-		Rect2i(6, 10, 422, 605),
-		Rect2i(30, 19, 474, 600),
-	],
-	"mouse": [
-		Rect2i(11, 29, 498, 698),
-		Rect2i(43, 56, 464, 696),
-		Rect2i(50, 70, 451, 700),
-		Rect2i(9, 52, 505, 698),
-	],
-	"owl": [
-		Rect2i(27, 2, 443, 747),
-		Rect2i(6, 2, 468, 747),
-		Rect2i(4, 2, 424, 747),
-		Rect2i(12, 2, 532, 747),
-	],
-	"frog": [
-		Rect2i(4, 1, 462, 553),
-		Rect2i(2, 24, 441, 576),
-		Rect2i(6, 3, 496, 602),
-		Rect2i(2, 2, 448, 603),
-	],
-	"knight": [
-		Rect2i(11, 11, 412, 807),
-		Rect2i(181, 4, 431, 806),
-		Rect2i(64, 13, 414, 804),
-		Rect2i(31, 4, 427, 805),
-	],
-	"bunny": [
-		Rect2i(0, 0, 940, 1518),
-		Rect2i(0, 0, 1006, 1516),
-		Rect2i(0, 0, 962, 1517),
-		Rect2i(0, 0, 1012, 1506),
-	],
-	"wolf_knight": [
-		Rect2i(13, 15, 411, 612),
-		Rect2i(7, 8, 514, 619),
-		Rect2i(42, 14, 427, 610),
-		Rect2i(21, 34, 427, 593),
-	],
-	"cat_mage": [
-		Rect2i(12, 5, 447, 781),
-		Rect2i(53, 5, 438, 779),
-		Rect2i(9, 6, 413, 774),
-		Rect2i(3, 3, 492, 781),
-	],
-	"rhino": [
-		Rect2i(9, 4, 452, 627),
-		Rect2i(17, 5, 475, 625),
-		Rect2i(19, 8, 432, 621),
-		Rect2i(22, 5, 454, 626),
-	],
-	"sacer": [
-		Rect2i(0, 0, 303, 689),
-		Rect2i(0, 0, 300, 693),
-		Rect2i(0, 0, 302, 691),
-		Rect2i(0, 0, 284, 692),
-	],
-	"whale": [
-		Rect2i(4, 2, 453, 612),
-		Rect2i(3, 2, 423, 617),
-		Rect2i(4, 2, 503, 617),
-		Rect2i(5, 2, 423, 604),
-	],
-	"duck": [
-		Rect2i(23, 2, 424, 612),
-		Rect2i(11, 2, 404, 617),
-		Rect2i(10, 2, 443, 616),
-		Rect2i(3, 9, 394, 618),
-	],
-}
+# Visible (alpha > 8) bounds of each expression frame, NORMALISED to its texture ({res path: [x, y, w, h]},
+# 0..1), written by tools/measure_expression_bounds.gd. Mascot maps them onto the base portrait's drawn
+# box so the character keeps the same height and foot line across moods (the base portraits have no
+# transparent margin: bbox = full image). Normalised, so they stay valid when the imported size changes
+# (higher-resolution art, process/size_limit); expression_bounds() scales them by the loaded texture.
+const EXPRESSION_BOUNDS_PATH := "res://data/expression_bounds.json"
+static var _expression_bounds_table: Dictionary = {}
+static var _expression_bounds_loaded := false
+# Pixel size of each base portrait ({res path: [w, h]}, tools/measure_expression_bounds.gd). The Mascot only
+# needs the aspect of the portrait to size its figure box, so it can skip loading the large texture.
+const PORTRAIT_SIZES_PATH := "res://data/hero_portrait_sizes.json"
+static var _portrait_sizes_table: Dictionary = {}
+static var _portrait_sizes_loaded := false
 
 # Per-hero framing in the Mascot box. By default every hero stands as tall as the box (the visible
 # alpha box of each expression is scaled to the box height and keeps the foot line), whatever the
@@ -262,12 +186,44 @@ static func expression_for(hero_id: String, mood: int) -> String:
 		return ""
 	return str(frames[clampi(mood, 0, frames.size() - 1)])
 
-# Visible (alpha > 8) bounds of that frame, in its own texture pixels; Rect2i() if unknown.
+# Visible (alpha > 8) bounds of that frame, in the pixels of the texture as it is IMPORTED (the stored
+# fractions times the loaded texture size); Rect2i() if unknown.
 static func expression_bounds(hero_id: String, mood: int) -> Rect2i:
-	var bounds: Array = EXPRESSION_BOUNDS.get(str(hero_id), [])
-	if bounds.is_empty():
+	var path := expression_for(hero_id, mood)
+	if path.is_empty():
 		return Rect2i()
-	return bounds[clampi(mood, 0, bounds.size() - 1)]
+	if not _expression_bounds_loaded:
+		_expression_bounds_loaded = true
+		if FileAccess.file_exists(EXPRESSION_BOUNDS_PATH):
+			var parsed = JSON.parse_string(FileAccess.get_file_as_string(EXPRESSION_BOUNDS_PATH))
+			if parsed is Dictionary:
+				_expression_bounds_table = parsed
+	var entry = _expression_bounds_table.get(path)
+	if not (entry is Array) or entry.size() != 4:
+		return Rect2i()
+	var texture := load(path) as Texture2D
+	if texture == null:
+		return Rect2i()
+	var size := Vector2(texture.get_size())
+	var left := roundi(float(entry[0]) * size.x)
+	var top := roundi(float(entry[1]) * size.y)
+	var right := roundi((float(entry[0]) + float(entry[2])) * size.x)
+	var bottom := roundi((float(entry[1]) + float(entry[3])) * size.y)
+	return Rect2i(left, top, maxi(1, right - left), maxi(1, bottom - top))
+
+# Pixel size of the base portrait `hero_or_frame` ("hero_cat"); Vector2.ZERO when the table has no entry.
+# Only the aspect is meaningful to callers: the source may be imported at a smaller size (size_limit).
+static func portrait_size(hero_or_frame: String) -> Vector2:
+	if not _portrait_sizes_loaded:
+		_portrait_sizes_loaded = true
+		if FileAccess.file_exists(PORTRAIT_SIZES_PATH):
+			var parsed = JSON.parse_string(FileAccess.get_file_as_string(PORTRAIT_SIZES_PATH))
+			if parsed is Dictionary:
+				_portrait_sizes_table = parsed
+	var entry = _portrait_sizes_table.get(texture_path(hero_or_frame))
+	if entry is Array and entry.size() == 2 and float(entry[0]) > 0.0 and float(entry[1]) > 0.0:
+		return Vector2(float(entry[0]), float(entry[1]))
+	return Vector2.ZERO
 
 # Framing of a hero in the Mascot box: {"height": fraction of the box height, "dx": fraction of its width}.
 static func framing(hero_id: String) -> Dictionary:

@@ -94,3 +94,12 @@ Bateria: 53/54. A falha é o `smoke_music_rotation`, que oscila só sob carga (p
 - O usuário gerou a keystore de release fora do repositório (`%USERPROFILE%\keys\clawandcrown-release.jks`, alias `clawandcrown`). A senha ficou só com ele.
 - `tools/export_android_release.sh` gerou `build/android/ClawAndCrown-release.apk` (192 MB). O `apksigner` verificou com v2=true e v3=true; SHA-256 do certificado `8dd9f9fa2cf84514485469d0b163ef7bcde8c54f646fd5b454caf5a944c57c39`. Critério de aceite do W3.4 atendido.
 - Atenção para a publicação: o Google Play exige AAB em apps novos, e o APK universal de 192 MB está perto do limite de 200 MB do módulo base. Avaliar AAB e asset packs antes de enviar (fora deste ciclo).
+
+## Tratamento 2x das artes (09/12, opção 2 do usuário)
+| # | Decisão | Por quê |
+|---|---|---|
+| O-42 | Os PNGs-fonte dos personagens (cartas, heróis, expressões) passam a 2x pelo RealESRGAN anime 6B, com alfa preservado (alpha bleed antes do modelo e alfa passado pelo modelo). Os fundos RGB passam pelo 4x-UltraSharp (o anime 6B apagava a textura pintada). O bunny_rig fica fora | Piloto aprovado pelo usuário (gata) |
+| O-43 | O runtime é limitado pelo tamanho exibido (regra 4x do Note9): cartas de tabuleiro 384, heróis 1024, expressões 1024, fundos de paisagem, menu e loading 2560, retrato sem limite, card_bg 1280 | Assim o APK e a memória não crescem. As cartas de tabuleiro caem de 957 para 384 (economia de ~25 MB no Level) |
+| O-44 | EXPRESSION_BOUNDS sai de pixels e passa a frações medidas do alfa (data/expression_bounds.json). A Forja faz e avisa a Trinca | Os bounds em pixels quebrariam com o novo tamanho importado |
+| O-45 | Sem LFS. Os PNGs passam por compressão sem perda | O histórico já tem 4,8 GB. LFS traria cota e complexidade |
+| O-46 | Escolha do usuário (10/12): as 52 expressões que estavam lossless (mode 0) passam para WebP lossy q0,85 (mode 1), como os retratos base dos heróis. Revisa a D1 só para as expressões | Com as artes 2x, o APK release foi para 220 MB, acima do limite de 200 MB do Google Play. A estimativa é de 180-185 MB. A Lupa compara lado a lado antes do commit |

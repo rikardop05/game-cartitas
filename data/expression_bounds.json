@@ -1,0 +1,338 @@
+{
+  "res://assets/ui/heroes/expressions/boar/bad_choice.png": [
+    0.01498,
+    0.01664,
+    0.9712,
+    0.95483
+  ],
+  "res://assets/ui/heroes/expressions/boar/defeat.png": [
+    0.06028,
+    0.03061,
+    0.93577,
+    0.94113
+  ],
+  "res://assets/ui/heroes/expressions/boar/sequence.png": [
+    0.088,
+    0.00636,
+    0.881,
+    0.96343
+  ],
+  "res://assets/ui/heroes/expressions/boar/thinking.png": [
+    0.01876,
+    0.00486,
+    0.92384,
+    0.98379
+  ],
+  "res://assets/ui/heroes/expressions/cat/bad_choice.png": [
+    0.02539,
+    0.01064,
+    0.93359,
+    0.98373
+  ],
+  "res://assets/ui/heroes/expressions/cat/defeat.png": [
+    0.004,
+    0.01056,
+    0.991,
+    0.97702
+  ],
+  "res://assets/ui/heroes/expressions/cat/sequence.png": [
+    0.00706,
+    0.01065,
+    0.9506,
+    0.98308
+  ],
+  "res://assets/ui/heroes/expressions/cat/thinking.png": [
+    0.00201,
+    0.00942,
+    0.93876,
+    0.98681
+  ],
+  "res://assets/ui/heroes/expressions/cat_mage/bad_choice.png": [
+    0.02315,
+    0.00827,
+    0.95255,
+    0.98346
+  ],
+  "res://assets/ui/heroes/expressions/cat_mage/defeat.png": [
+    0.00703,
+    0.00633,
+    0.98594,
+    0.98481
+  ],
+  "res://assets/ui/heroes/expressions/cat_mage/sequence.png": [
+    0.10526,
+    0.00696,
+    0.85088,
+    0.98418
+  ],
+  "res://assets/ui/heroes/expressions/cat_mage/thinking.png": [
+    0.02599,
+    0.00759,
+    0.92723,
+    0.98608
+  ],
+  "res://assets/ui/heroes/expressions/duck/bad_choice.png": [
+    0.02178,
+    0.00319,
+    0.91598,
+    0.98166
+  ],
+  "res://assets/ui/heroes/expressions/duck/defeat.png": [
+    0.00658,
+    0.01494,
+    0.85965,
+    0.97013
+  ],
+  "res://assets/ui/heroes/expressions/duck/sequence.png": [
+    0.0251,
+    0.00398,
+    0.84205,
+    0.98089
+  ],
+  "res://assets/ui/heroes/expressions/duck/thinking.png": [
+    0.04806,
+    0.00406,
+    0.86503,
+    0.99107
+  ],
+  "res://assets/ui/heroes/expressions/frog/bad_choice.png": [
+    0.0129,
+    0.00493,
+    0.98115,
+    0.98851
+  ],
+  "res://assets/ui/heroes/expressions/frog/defeat.png": [
+    0.00552,
+    0.00328,
+    0.98675,
+    0.99015
+  ],
+  "res://assets/ui/heroes/expressions/frog/sequence.png": [
+    0.00561,
+    0.03891,
+    0.98767,
+    0.95364
+  ],
+  "res://assets/ui/heroes/expressions/frog/thinking.png": [
+    0.01068,
+    0.00358,
+    0.98397,
+    0.98835
+  ],
+  "res://assets/ui/heroes/expressions/knight/bad_choice.png": [
+    0.12922,
+    0.01642,
+    0.82008,
+    0.97689
+  ],
+  "res://assets/ui/heroes/expressions/knight/defeat.png": [
+    0.06531,
+    0.00676,
+    0.86837,
+    0.98649
+  ],
+  "res://assets/ui/heroes/expressions/knight/sequence.png": [
+    0.28053,
+    0.00614,
+    0.66461,
+    0.98771
+  ],
+  "res://assets/ui/heroes/expressions/knight/thinking.png": [
+    0.02561,
+    0.01462,
+    0.91425,
+    0.97929
+  ],
+  "res://assets/ui/heroes/expressions/mouse/bad_choice.png": [
+    0.10076,
+    0.0878,
+    0.84981,
+    0.85061
+  ],
+  "res://assets/ui/heroes/expressions/mouse/defeat.png": [
+    0.02118,
+    0.06617,
+    0.92449,
+    0.86891
+  ],
+  "res://assets/ui/heroes/expressions/mouse/sequence.png": [
+    0.08457,
+    0.0717,
+    0.85688,
+    0.86471
+  ],
+  "res://assets/ui/heroes/expressions/mouse/thinking.png": [
+    0.02195,
+    0.03985,
+    0.94561,
+    0.89332
+  ],
+  "res://assets/ui/heroes/expressions/owl/bad_choice.png": [
+    0.01147,
+    0.00329,
+    0.96789,
+    0.98221
+  ],
+  "res://assets/ui/heroes/expressions/owl/defeat.png": [
+    0.02298,
+    0.00398,
+    0.97518,
+    0.99004
+  ],
+  "res://assets/ui/heroes/expressions/owl/sequence.png": [
+    0.01431,
+    0.00397,
+    0.95399,
+    0.98742
+  ],
+  "res://assets/ui/heroes/expressions/owl/thinking.png": [
+    0.05765,
+    0.00333,
+    0.92558,
+    0.99268
+  ],
+  "res://assets/ui/heroes/expressions/rhino/bad_choice.png": [
+    0.0409,
+    0.01336,
+    0.88037,
+    0.97484
+  ],
+  "res://assets/ui/heroes/expressions/rhino/defeat.png": [
+    0.04717,
+    0.00863,
+    0.94864,
+    0.98116
+  ],
+  "res://assets/ui/heroes/expressions/rhino/sequence.png": [
+    0.03398,
+    0.00785,
+    0.92136,
+    0.98038
+  ],
+  "res://assets/ui/heroes/expressions/rhino/thinking.png": [
+    0.01852,
+    0.00706,
+    0.93004,
+    0.98195
+  ],
+  "res://assets/ui/heroes/expressions/sacer/bad_choice.png": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "res://assets/ui/heroes/expressions/sacer/defeat.png": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "res://assets/ui/heroes/expressions/sacer/sequence.png": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "res://assets/ui/heroes/expressions/sacer/thinking.png": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "res://assets/ui/heroes/expressions/whale/bad_choice.png": [
+    0.00982,
+    0.00397,
+    0.98527,
+    0.97933
+  ],
+  "res://assets/ui/heroes/expressions/whale/defeat.png": [
+    0.01136,
+    0.00494,
+    0.96136,
+    0.99176
+  ],
+  "res://assets/ui/heroes/expressions/whale/sequence.png": [
+    0.00694,
+    0.00483,
+    0.97917,
+    0.99114
+  ],
+  "res://assets/ui/heroes/expressions/whale/thinking.png": [
+    0.01085,
+    0.00406,
+    0.97939,
+    0.99188
+  ],
+  "res://assets/ui/heroes/expressions/wolf_knight/bad_choice.png": [
+    0.08714,
+    0.02366,
+    0.88174,
+    0.95978
+  ],
+  "res://assets/ui/heroes/expressions/wolf_knight/defeat.png": [
+    0.04312,
+    0.05338,
+    0.87577,
+    0.92936
+  ],
+  "res://assets/ui/heroes/expressions/wolf_knight/sequence.png": [
+    0.01471,
+    0.01256,
+    0.9421,
+    0.97017
+  ],
+  "res://assets/ui/heroes/expressions/wolf_knight/thinking.png": [
+    0.03017,
+    0.02433,
+    0.88362,
+    0.9584
+  ],
+  "res://assets/ui/heroes/expressions/wolf_ranger/bad_choice.png": [
+    0.00754,
+    0.00425,
+    0.98599,
+    0.99332
+  ],
+  "res://assets/ui/heroes/expressions/wolf_ranger/defeat.png": [
+    0.01474,
+    0.00547,
+    0.97846,
+    0.9921
+  ],
+  "res://assets/ui/heroes/expressions/wolf_ranger/sequence.png": [
+    0.01002,
+    0.00486,
+    0.98397,
+    0.99271
+  ],
+  "res://assets/ui/heroes/expressions/wolf_ranger/thinking.png": [
+    0.03305,
+    0.00547,
+    0.93497,
+    0.9921
+  ],
+  "res://assets/ui/heroes/hero_bunny_bad_choice.png": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+  ],
+  "res://assets/ui/heroes/hero_bunny_defeat.png": [
+    0.0,
+    0.0,
+    1.0,
+    0.99967
+  ],
+  "res://assets/ui/heroes/hero_bunny_sequence.png": [
+    0.0005,
+    0.0,
+    0.9995,
+    0.99967
+  ],
+  "res://assets/ui/heroes/hero_bunny_thinking.png": [
+    0.0,
+    0.00033,
+    1.0,
+    0.99967
+  ]
+}

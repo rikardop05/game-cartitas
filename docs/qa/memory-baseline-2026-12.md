@@ -112,6 +112,27 @@ Mudança só em `.import` (D1 intacta): `speech_bubble` (2172x724) e `speech_bub
 - As vinhetas do HowToPlay e o resto da Onda 4 só usam assets já comprimidos (barra, moldura, combo_burst) ou o `pointer_paw`, já tratado.
 - Capturas antes/depois (balão, rabicho, dicas da mascote, painel de resultado/medalha, placa COMBO, HowToPlay): `docs/visual-reference/w4_assets_vram/`; o balão e o rabicho saem mais suaves (mipmaps). Scripts: `tests/capture_combo_plate.gd` (novo).
 
+## Troca das artes por versões 2x (09/12): size_limit por grupo
+
+Os PNGs-fonte de personagens (alfa preservado) e de fundos passaram a 2x; o runtime é limitado pelo que a tela precisa (Note9 e janela 1440p = 4 px por unidade de design, nas duas orientações). Medido no E:/Cartitas por script temporário (layout, sem alterar o projeto).
+
+| Grupo | Fonte 2x | `size_limit` | Maior exibido (px) | RAM/textura antes → depois |
+|---|---|---|---|---|
+| Cartas de tabuleiro (14) | 1914² | 384 | 260–308 | 4,7 → 0,75 MB |
+| Heróis base (18) | ~2060×2900 | 1024 | 920 (mascote), ~850 (detalhe da Coleção) | 7,6 → 3,8 MB |
+| Expressões (56) | até ~1650 de altura | 1024 | 920 (mascote), 1240 (revelação paisagem) | 2,0 → 3,1 MB (+) |
+| Fundos de Level, paisagem (9) | 3344×1882 | 2560 | 2960 (Note9), 2560 (PC) | VRAM 0,75 → 1,8 MB |
+| Fundos de Level, retrato (9) | 1058×1882 | sem limite | 1440×2960 | VRAM 0,24 → 0,95 MB |
+| menu_backgrounds (6) / loading_bg (2) | 3344×1882 | 2560 | ~3072 | VRAM 0,75 → 1,8 MB |
+| card_bg da Coleção (3) | 2048×3072 | 1280 | 800×1200 | 1,5 → 1,0 MB |
+
+- Tamanho dos `.ctex` (soma por grupo, MB): cartas 4,4 → 1,1; heróis base 12,7 → 7,7; expressões 29,7 → 61,0; fundos de Level 17,9 → 48,8; menu_bg 8,4 → 21,1; card_bg 6,0 → 4,2; loading_bg 3,0 → 7,1. Em modo `mode=1` (WebP com perda, q 0,85) e `mode=0` (sem perda) o `.ctex` guarda a imagem já redimensionada.
+- **APK debug** (assinatura de debug, mesmo build do HEAD edf90c6 + 2x): 206,2 MB (0c9c778) → **254,4 MB (+48,2 MB, +23 %)**. **Release**: 200,8 MB (baseline de 09/12) → **252,5 MB (+51,7 MB)**; este valor é de um export release SEM assinatura (as credenciais de release não estão no ambiente da Forja), só para medir tamanho.
+- **Memória de texturas no PC** (`RENDERING_INFO_TEXTURE_MEM_USED`, retrato, HEAD antigo → 2x com limites): Level 9 **97,1 → 58,1 MB**; Level 5 89,4 → 54,4; menu 22,3 → 19,8; Coleção 31,0 → 32,3.
+- **Note9** (retrato, 2 aberturas, APK antigo 0c9c778 × APK 2x, mesma sessão; Gfx dev em MB): menu 7,3 → 8,2; Level (Continue) 58,5 → 61,6; Coleção 31,5 → 32,1. Variação entre aberturas do mesmo APK de até ±4 MB no Level, então a diferença no Level não é significativa e **o ganho de −39 MB medido no PC não apareceu no Gfx dev do aparelho**; a investigação (GL mtrack, outro Level) ficou pendente porque o aparelho foi retomado pelo usuário.
+- Código: `HeroRoster.EXPRESSION_BOUNDS` (Rect2i em pixels) virou frações do alfa em `data/expression_bounds.json` (gerado por `tools/measure_expression_bounds.gd`; medido == antigo em 56/56 nos PNGs 1x). `hero_card_ink.json` e as silhuetas da Coleção NÃO foram regerados (decisão do usuário; mesma proporção).
+- Capturas antes/depois (expressões, Coleção, tabuleiro, menu, loading, tutorial): `docs/visual-reference/w2x_upscale/compare_*.png` (esquerda = antes, direita = depois).
+
 ## Como repetir
 
 ```bash
