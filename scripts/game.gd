@@ -41,6 +41,7 @@ func load_save() -> void:
 		if data.has("progress"):
 			progress.from_dict(data["progress"])
 			progress.migrate_collection(LevelLoader.hero_cards_by_level())
+			progress.migrate_medals(LevelLoader.hero_cards_by_level())   # O-7: 3-star Levels from older saves
 		var saved_settings: Dictionary = data.get("settings", {})
 		settings = {"locale": "pt", "orientation": "portrait", "gyro_parallax": true}
 		settings.merge(saved_settings, true)
@@ -494,8 +495,8 @@ func go_to_map() -> void:
 # none was granted. The reveal overlay reads it; Endless never calls complete_level.
 var last_hero_card: Dictionary = {}
 
-# The medal won by the last complete_level call (a repeat 3-star win on a Level whose Hero Card was
-# already owned), the final art it unlocked ({} when none, or when its file does not exist yet) and the
+# The medal won by the last complete_level call (a 3-star win on a Level with a Hero Card, the first win
+# included: O-7), the final art it unlocked ({} when none, or when its file does not exist yet) and the
 # numbers the result panel shows ({seconds, combo, bonuses, new_record, medal, medal_owned, medal_count,
 # medal_total}). Endless never calls complete_level.
 var last_medal := false
@@ -507,14 +508,11 @@ const REWARDS_PATH := "res://data/rewards.json"
 func complete_level(stars: int, rewards: Array, result: Dictionary = {}) -> Array:
 	var level_id := current_level_id
 	var card := LevelLoader.hero_card_for_level(level_id)
-	# Order matters: whether the card was already owned is read BEFORE grant_hero_card, so the first
-	# 3-star win gives the card and never the medal in the same win.
-	var had_card := progress.has_hero_card(str(card.get("id", "")))
 	var attempts_before := progress.attempts(level_id)
 	var previous_best := progress.best_time(level_id)
 	var granted := progress.record_victory(level_id, stars, rewards)
 	last_hero_card = progress.grant_hero_card(level_id, stars, card)
-	last_medal = progress.grant_medal(level_id, stars, card, had_card)
+	last_medal = progress.grant_medal(level_id, stars, card)
 	last_result = {}
 	if not result.is_empty():
 		var seconds := float(result.get("seconds", 0.0))

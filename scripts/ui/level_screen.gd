@@ -5180,7 +5180,11 @@ func _show_hero_card_reveal(card: Dictionary) -> HeroCardReveal:
 	reveal.revealed.connect(func(_id: String):
 		Game.progress.mark_seen(card_id)
 		Game.save_progress())
-	reveal.continued.connect(func(): reveal.queue_free())
+	reveal.continued.connect(func():
+		reveal.queue_free()
+		# The 15th medal comes with the 15th card (O-7): the final art follows the card.
+		if not Game.last_final_art.is_empty():
+			show_final_art_reveal.call_deferred(Game.last_final_art.duplicate()))
 	reveal.collection_requested.connect(func(id: String): Game.open_collection(id, "levels"))
 	reveal.play()
 	return reveal

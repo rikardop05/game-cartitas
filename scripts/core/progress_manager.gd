@@ -86,19 +86,33 @@ func grant_hero_card(level_id, stars: int, hero_card: Dictionary) -> Dictionary:
 	card["level"] = str(level_id)
 	return card
 
-# The Level's medal: a 3-star win on a Level whose Hero Card the player ALREADY owned before this
-# win (`had_card_before`, checked before grant_hero_card runs). The first 3-star win keeps granting
-# the card, never the medal. One medal per Level, kept forever. A Level without a hero_card has
-# no medal. Returns true when the medal is new.
-func grant_medal(level_id, stars: int, hero_card: Dictionary, had_card_before: bool) -> bool:
+# The Level's medal (decision O-7): every Level won with 3 stars gives its medal, the first win included
+# (together with the Hero Card). One medal per Level, kept forever. A Level without a hero_card has no
+# medal. Returns true when the medal is new.
+func grant_medal(level_id, stars: int, hero_card: Dictionary) -> bool:
 	var card_id := str(hero_card.get("id", ""))
-	if stars < 3 or card_id == "" or not had_card_before or has_medal(level_id):
+	if stars < 3 or card_id == "" or has_medal(level_id):
 		return false
 	var key := str(level_id)
 	var entry: Dictionary = levels.get(key, {})
 	entry["medal"] = true
 	levels[key] = entry
 	return true
+
+# Save migration: saves made while the medal needed a repeat win. Every Level already at 3 stars that has a
+# Hero Card gets its medal (silently: no result screen, no animation). `cards_by_level` is
+# LevelLoader.hero_cards_by_level(). Returns how many medals were added.
+func migrate_medals(cards_by_level: Dictionary) -> int:
+	var added := 0
+	for key in levels.keys():
+		if not (levels[key] is Dictionary):
+			continue
+		var entry: Dictionary = levels[key]
+		if int(entry.get("stars", 0)) >= 3 and not bool(entry.get("medal", false)) and cards_by_level.has(str(key)):
+			entry["medal"] = true
+			levels[key] = entry
+			added += 1
+	return added
 
 func has_medal(level_id) -> bool:
 	return bool(levels.get(str(level_id), {}).get("medal", false))

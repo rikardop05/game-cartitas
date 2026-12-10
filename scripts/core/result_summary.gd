@@ -39,7 +39,7 @@ static func format_time(seconds: float) -> String:
 static func is_new_record(previous_best: float, seconds: float) -> bool:
 	return previous_best >= 0.0 and seconds < previous_best
 
-# The medal is only for repeating a 3-star win while already owning the Level's Hero Card; the
+# The medal is for a 3-star win on a Level that has a Hero Card (first win included, O-7); the
 # progress manager decides it (grant_medal). This only picks what the panel says about it.
 #  "earned": won now, "owned": won before, "none": no medal to show.
 static func medal_state(earned_now: bool, owned: bool) -> String:
