@@ -1,0 +1,254 @@
+12-08 17:36:30.555  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-69 rsrp=-101 rsrq=-13 rssnr=118 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:31.949  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-63 rsrp=-101 rsrq=-13 rssnr=118 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:33.756  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-65 rsrp=-102 rsrq=-14 rssnr=118 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:33.766  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-67 rsrp=-101 rsrq=-13 rssnr=118 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:33.874  1061  1061 I Zygote  : Process 15752 exited due to signal 9 (Killed)
+12-08 17:36:34.583  1419  1575 V WindowManager: Changing focus from Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} to null displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:204 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6458 com.android.server.wm.ActivityDisplay.setFocusedApp:1686 com.android.server.wm.ActivityTaskManagerService.setResumedActivityUncheckLocked:6980 com.android.server.wm.ActivityRecord.moveFocusableActivityToTop:1947 com.android.server.wm.ActivityStack.moveTaskToFrontLocked:5931 
+12-08 17:36:34.614  2917 15751 I godot   : [PONTE_PAUSE] notif=1005 pause_open=false ctrl=true status=1 overlay=false ticks=88981
+12-08 17:36:34.614  2917 15751 I godot   : [PONTE_PAUSE] notif=2017 pause_open=false ctrl=true status=1 overlay=false ticks=88982
+12-08 17:36:34.614  2917 15751 E godot   : ERROR: Parent node is busy setting up children, `add_child()` failed. Consider using `add_child.call_deferred(child)` instead.
+12-08 17:36:34.614  2917 15751 E godot   :    at: add_child (scene/main/node.cpp:1721)
+12-08 17:36:34.614  2917 15751 E godot   :    GDScript backtrace (most recent call first):
+12-08 17:36:34.614  2917 15751 E godot   :        [0] _build_pause_overlay (res://scripts/ui/level_screen.gd:5371)
+12-08 17:36:34.614  2917 15751 E godot   :        [1] _open_pause (res://scripts/ui/level_screen.gd:5309)
+12-08 17:36:34.614  2917 15751 E godot   :        [2] _auto_pause (res://scripts/ui/level_screen.gd:5282)
+12-08 17:36:34.614  2917 15751 E godot   :        [3] _notification (res://scripts/ui/level_screen.gd:511)
+12-08 17:36:34.705  1419  2062 V WindowManager: Setting visibility of Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: false, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:644 com.android.server.wm.AppWindowToken.setClientHidden:632 com.android.server.wm.AppWindowToken.onAnimationFinished:3913 com.android.server.wm.AppWindowToken.commitVisibility:914 com.android.server.wm.AppWindowToken.setVisibility:821 
+12-08 17:36:34.739  1419  1577 I WindowManager: Focus moving from Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} to null displayId=0
+12-08 17:36:34.741  1419  1577 I WindowManager: Losing focus: Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:34.754  1419  1577 D GameManagerService: notePauseComponent(), received paused-component: com.cartitas.clawandcrown
+12-08 17:36:34.757  2917  2917 I SurfaceView: onWindowVisibilityChanged(8) false org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440} of ViewRootImpl@f6b82a[GodotAppLauncher]
+12-08 17:36:34.758  2917  2917 I SurfaceView: surfaceDestroyed callback.size 1 #2 org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440}
+12-08 17:36:34.759  2917  2917 I SurfaceView: remove() org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440} Surface(name=SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0)/@0xe097dd7
+12-08 17:36:34.759   925  3314 I SurfaceFlinger: id=27116 Removed SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (144)
+12-08 17:36:34.759   925  1010 I Layer   : id=27117 removeFromCurrentState Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (144)
+12-08 17:36:34.759   925  1010 I SurfaceFlinger: id=27117 Removed Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (144)
+12-08 17:36:34.765  1419  3846 V WindowManager: Relayout Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: viewVisibility=8 req=2960x1440
+12-08 17:36:34.770   925  1010 I SurfaceFlinger: id=27115 Removed Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@0#0 (144)
+12-08 17:36:34.772  2493  2493 D Launcher: !@Boot_DEBUG: Launcher.onResume()
+12-08 17:36:34.773   925   925 I Layer   : id=27117[1] Destroyed Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0
+12-08 17:36:34.903  2917  2917 I SurfaceView: windowStopped(true) false org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440} of ViewRootImpl@f6b82a[GodotAppLauncher]
+12-08 17:36:34.947  1419  4054 E WindowManager: win=Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} destroySurfaces: appStopped=true win.mWindowRemovalAllowed=false win.mRemoveOnExit=false win.mViewVisibility=8 caller=com.android.server.wm.AppWindowToken.destroySurfaces:1249 com.android.server.wm.AppWindowToken.destroySurfaces:1230 com.android.server.wm.AppWindowToken.notifyAppStopped:1285 com.android.server.wm.ActivityRecord.activityStoppedLocked:2776 com.android.server.wm.ActivityTaskManagerService.activityStopped:2512 android.app.IActivityTaskManager$Stub.onTransact:2280 android.os.Binder.execTransactInternal:1056 
+12-08 17:36:34.948  1419  4054 I WindowManager: Destroying surface Surface(name=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917)/@0x3beb92a called by com.android.server.wm.WindowStateAnimator.destroySurface:1834 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:733 com.android.server.wm.WindowState.destroySurfaceUnchecked:3649 com.android.server.wm.WindowState.destroySurface:3623 com.android.server.wm.AppWindowToken.destroySurfaces:1249 com.android.server.wm.AppWindowToken.destroySurfaces:1230 com.android.server.wm.AppWindowToken.notifyAppStopped:1285 com.android.server.wm.ActivityRecord.activityStoppedLocked:2776 
+12-08 17:36:34.948   925  3314 I Layer   : id=27115 removeFromCurrentState Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@0#0 (151)
+12-08 17:36:34.948   925  3314 I Layer   : id=27116 removeFromCurrentState SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (151)
+12-08 17:36:34.948   925  3314 I Layer   : id=27114 removeFromCurrentState com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0 (151)
+12-08 17:36:34.971  1419  3846 V WindowManager: Relayout Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: viewVisibility=8 req=2960x1440
+12-08 17:36:35.055  2151  2151 D QSClockBellTower: Everyone heard the bell. run(currentTime:1796762195055,   getTime():Tue Dec 08 17:36:35 GMT-03:00 2026,   getTimeZone():libcore.util.ZoneInfo[id="America/Sao_Paulo",mRawOffset=-10800000,mEarliestRawOffset=-11188000,mUseDst=false,mDstSavings=0,transitions=91])
+12-08 17:36:35.149  1061  1061 I Zygote  : Process 15811 exited due to signal 9 (Killed)
+12-08 17:36:35.162  1419  3846 V WindowManager: Relayout Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: viewVisibility=8 req=2960x1440
+12-08 17:36:35.217  2917 15751 I godot   : [PONTE_PAUSE] notif=2015 pause_open=true ctrl=true status=2 overlay=false ticks=89585
+12-08 17:36:35.238   925  1152 E BufferQueueProducer: [SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0] disconnect: not connected (req=1)
+12-08 17:36:35.587  7312  7312 I AppIconSolution: return adaptive icon for com.cartitas.clawandcrown
+12-08 17:36:39.157 16770 16770 W Monkey  : args: [-p, com.cartitas.clawandcrown, -c, android.intent.category.LAUNCHER, 1]
+12-08 17:36:39.158 16770 16770 W Monkey  :  arg: "com.cartitas.clawandcrown"
+12-08 17:36:39.158 16770 16770 W Monkey  : data="com.cartitas.clawandcrown"
+12-08 17:36:39.224  1419  2014 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} from uid 2000
+12-08 17:36:39.233  1419  1577 D GameSDK@LifeCycle:   taskId=4651: com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher bounds=[0,0][1440,2960] userId=0 visible=true topActivity=ComponentInfo{com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:39.241  1419  4054 V WindowManager: Setting visibility of Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:644 com.android.server.wm.AppWindowToken.setClientHidden:632 com.android.server.wm.AppWindowToken.setVisibility:746 com.android.server.wm.ActivityRecord.setVisibility:2278 com.android.server.wm.ActivityStack.resumeTopActivityInnerLocked:3605 
+12-08 17:36:39.258  2917  2917 I SurfaceView: onWindowVisibilityChanged(4) false org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440} of ViewRootImpl@f6b82a[GodotAppLauncher]
+12-08 17:36:39.323  1419  4054 D MARsPolicyManager: onPackageResumedFG pkgName = com.cartitas.clawandcrown, userId = 0
+12-08 17:36:39.327  1419  1575 D WindowManager: setSystemUiVisibility: displayId=0, vis=0x970e, fullVis=0x0, dockVis=0x0, win=Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:39.332  1419  3820 V WindowManager: Relayout Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: viewVisibility=4 req=2960x1440
+12-08 17:36:39.343  1419  1577 D GameSDK@LifeCycle: onFocusedPackageChanged(): newPkgName: com.cartitas.clawandcrown, newPid: 2917
+12-08 17:36:39.348  1419  1577 D GameManagerService: getForegroundPair(), state=0, bounds=[0,0][1440,2960], displayId=0, userId=0, taskName=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher
+12-08 17:36:39.348  1419  1577 D GameManagerService: MultiWindowEventListener.onFocusedStackChanged(), pkgName: com.cartitas.clawandcrown, clsName: com.godot.game.GodotAppLauncher, fgActivityName:com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher, userID:0
+12-08 17:36:39.363  2917  2917 I SurfaceView: windowStopped(false) false org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440} of ViewRootImpl@f6b82a[GodotAppLauncher]
+12-08 17:36:39.372  2917 15751 I godot   : [PONTE_PAUSE] notif=1004 pause_open=true ctrl=true status=2 overlay=false ticks=93740
+12-08 17:36:39.373  2917 15751 I godot   : [PONTE_PAUSE] notif=2016 pause_open=true ctrl=true status=2 overlay=false ticks=93741
+12-08 17:36:39.373  2917 15751 E godot   : ERROR: Parent node is busy setting up children, `add_child()` failed. Consider using `add_child.call_deferred(child)` instead.
+12-08 17:36:39.373  2917 15751 E godot   :    at: add_child (scene/main/node.cpp:1721)
+12-08 17:36:39.373  2917 15751 E godot   :    GDScript backtrace (most recent call first):
+12-08 17:36:39.373  2917 15751 E godot   :        [0] _build_pause_overlay (res://scripts/ui/level_screen.gd:5371)
+12-08 17:36:39.373  2917 15751 E godot   :        [1] _restore_pause_after_background (res://scripts/ui/level_screen.gd:531)
+12-08 17:36:39.373  2917 15751 E godot   :        [2] _notification (res://scripts/ui/level_screen.gd:519)
+12-08 17:36:39.375  1419  1575 D CodecSolution: isMaxAspectPackageEx: com.cartitas.clawandcrown : true(2)
+12-08 17:36:39.376  1419  2009 D PkgPredictorService: com.cartitas.clawandcrown go to foreground!
+12-08 17:36:39.376  1419  2009 D PkgPredictorService: previous pkgs: com.cartitas.clawandcrown,com.cartitas.clawandcrown,com.cartitas.clawandcrown running pkg: com.cartitas.clawandcrown, uid: 0 is system: false
+12-08 17:36:39.377  1419  2009 D PkgPredictorService-Collector:  (hour:17 day:3 previous:[com.cartitas.clawandcrown, com.cartitas.clawandcrown, com.cartitas.clawandcrown] activityName:unknown running:com.cartitas.clawandcrown userId:0 screenOrientation:1 wifi:1 bt:1 predictTime:0 apkVersion:0.1.0 consumeTime:-1 preloaded:false>)
+12-08 17:36:39.377  1419  2009 D PkgPredictorService-NapPreloadController: User using: com.cartitas.clawandcrown
+12-08 17:36:39.378  1419  1577 D GameManagerService: noteResumeComponent(), received resumed-component: com.cartitas.clawandcrown
+12-08 17:36:39.378  1419  1577 D GamePkgDataHelper: getSosPolicy(). com.cartitas.clawandcrown
+12-08 17:36:39.378  1419  2063 D GameManagerService: onLooperPrepared(), msg: { when=0 what=10000 obj=ComponentInfo{com.cartitas.clawandcrown/com.godot.game.GodotApp} target=com.samsung.android.game.GameManagerService$FgCheckThread$1 }
+12-08 17:36:39.378  1419  2063 D GameManagerService: notifyResumePause(). of pkg: com.cartitas.clawandcrown, type: 4, isMinimized: false, isTunableApp: false
+12-08 17:36:39.378  1419  3820 D GamePkgDataHelper: getSosPolicy(). com.cartitas.clawandcrown
+12-08 17:36:39.379  1419  1577 D GameManagerService: identifyGamePackage. com.cartitas.clawandcrown, mCurrentUserId: 0, callerUserId: 0
+12-08 17:36:39.379  1419  1577 D GamePkgDataHelper: getGamePkgData(). com.cartitas.clawandcrown
+12-08 17:36:39.380  1419  1577 D GameManagerService: identifyGamePackage. com.cartitas.clawandcrown, mCurrentUserId: 0, callerUserId: 0
+12-08 17:36:39.380  1419  1577 D GamePkgDataHelper: getGamePkgData(). com.cartitas.clawandcrown
+12-08 17:36:39.399  2917  2917 I SurfaceView: onWindowVisibilityChanged(0) true org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440} of ViewRootImpl@f6b82a[GodotAppLauncher]
+12-08 17:36:39.402  1419  2014 V WindowManager: Relayout Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: viewVisibility=0 req=2960x1440
+12-08 17:36:39.404   925  2840 I SurfaceFlinger: id=27148 createSurf (2960x1440),1 flag=4, com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0
+12-08 17:36:39.404  1419  2014 D WindowManager: makeSurface duration=1 name=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917
+12-08 17:36:39.405  1419  2014 V WindowManager: Changing focus from null to Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:204 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6458 com.android.server.wm.WindowManagerService.relayoutWindow:2618 com.android.server.wm.Session.relayout:202 android.view.IWindowSession$Stub.onTransact:716 com.android.server.wm.Session.onTransact:142 
+12-08 17:36:39.405  1419  1577 I WindowManager: Focus moving from null to Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} displayId=0
+12-08 17:36:39.405  1419  1577 I WindowManager: Gaining focus: Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:39.406  2917 15751 W as.clawandcrow: 0xebadde09 skipped times: 0
+12-08 17:36:39.407  2917 15751 F libc    : Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0 in tid 15751 (GLThread 184887), pid 2917 (as.clawandcrown)
+12-08 17:36:39.425  1419  1578 D PhoneWindow: forceLight changed to true [Splash Screen com.cartitas.clawandcrown] from com.android.internal.policy.PhoneWindow.updateForceLightNavigationBar:4274 com.android.internal.policy.DecorView.updateColorViews:1547 com.android.internal.policy.PhoneWindow.dispatchWindowAttributesChanged:3252 android.view.Window.setFlags:1153 com.android.internal.policy.PhoneWindow.generateLayout:2474 
+12-08 17:36:39.425  1419  1578 D PhoneWindow: forceLight changed to false [Splash Screen com.cartitas.clawandcrown] from com.android.internal.policy.PhoneWindow.updateForceLightNavigationBar:4280 com.android.internal.policy.DecorView.updateColorViews:1547 com.android.internal.policy.PhoneWindow.dispatchWindowAttributesChanged:3252 android.view.Window.setFlags:1153 com.android.internal.policy.PhoneWindow.generateLayout:2620 
+12-08 17:36:39.428   925  2840 I SurfaceFlinger: id=27149 createSurf (0x0),-1 flag=80004, bd688eb Splash Screen com.cartitas.clawandcrown#0
+12-08 17:36:39.429  1419  1578 I ViewRootImpl@39e643a[clawandcrown]: setView = com.android.internal.policy.DecorView@8d21648 TM=true MM=false
+12-08 17:36:39.442  1419  4054 D GameManagerService: identifyForegroundApp. com.cartitas.clawandcrown, mCurrentUserId: 0, callerUserId: 0
+12-08 17:36:39.443  1419  4054 D GamePkgDataHelper: getGamePkgData(). com.cartitas.clawandcrown
+12-08 17:36:39.443  1419  1578 V WindowManager: Relayout Window{bd688eb u0 Splash Screen com.cartitas.clawandcrown}: viewVisibility=0 req=2960x1440
+12-08 17:36:39.446   925  2840 I SurfaceFlinger: id=27150 createSurf (2960x1440),1 flag=4, Splash Screen com.cartitas.clawandcrown#0
+12-08 17:36:39.446  1419  1578 D WindowManager: makeSurface duration=2 name=Splash Screen com.cartitas.clawandcrown
+12-08 17:36:39.448  1419  1578 I ViewRootImpl@39e643a[clawandcrown]: Relayout returned: old=(0,0,2960,1440) new=(0,0,2960,1440) req=(2960,1440)0 dur=5 res=0x7 s={true 491459710976} ch=true
+12-08 17:36:39.450  1419  2014 D GameManagerService: identifyGamePackage. com.cartitas.clawandcrown, mCurrentUserId: 0, callerUserId: 0
+12-08 17:36:39.450  1419  2014 D GamePkgDataHelper: getGamePkgData(). com.cartitas.clawandcrown
+12-08 17:36:39.478  1419  1578 D WindowManager: finishDrawingWindow: Window{bd688eb u0 Splash Screen com.cartitas.clawandcrown} mDrawState=DRAW_PENDING
+12-08 17:36:39.487  1419  1578 I ViewRootImpl@39e643a[clawandcrown]: MSG_RESIZED_REPORT: frame=(0,0,2960,1440) ci=(0,0,0,0) vi=(0,0,0,0) or=2
+12-08 17:36:39.493  1419  1578 V WindowManager: Relayout Window{bd688eb u0 Splash Screen com.cartitas.clawandcrown}: viewVisibility=0 req=2960x1440
+12-08 17:36:39.495  1419  1578 I ViewRootImpl@39e643a[clawandcrown]: Relayout returned: old=(0,0,2960,1440) new=(0,0,2960,1440) req=(2960,1440)0 dur=2 res=0x3 s={true 491459710976} ch=false
+12-08 17:36:39.501   925  1152 I SurfaceFlinger: id=27151 createSurf (0x0),2 flag=4, Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@1#0
+12-08 17:36:39.503   925  1009 I SurfaceFlinger: id=27152 createSurf (2960x1440),4 flag=404, SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0
+12-08 17:36:39.505   925  1009 I SurfaceFlinger: id=27153 createSurf (0x0),-1 flag=20404, Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0
+12-08 17:36:39.507  2917  2917 I SurfaceView: surfaceCreated 1 #5 org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440}
+12-08 17:36:39.507  2917  2917 I SurfaceView: surfaceChanged (2960,1440) 1 #5 org.godotengine.godot.GodotGLRenderView{9202cf6 VFE...... .F....I. 0,0-2960,1440}
+12-08 17:36:39.509  1419  2172 D MdnieScenarioControlService:  packageName : com.cartitas.clawandcrown    className : com.godot.game.GodotApp
+12-08 17:36:39.518  1419  1578 D WindowManager: finishDrawingWindow: Window{bd688eb u0 Splash Screen com.cartitas.clawandcrown} mDrawState=DRAW_PENDING
+12-08 17:36:39.526  1419  3855 V WindowManager: Relayout Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: viewVisibility=0 req=2960x1440
+12-08 17:36:39.541  2493  2493 D Launcher: !@Boot_DEBUG: Launcher - FinishFirstBind
+12-08 17:36:39.547  2917  2917 V InputMethodManager: Starting input: tba=com.cartitas.clawandcrown ic=null mNaviBarColor 0 mIsGetNaviBarColorSuccess true , NavVisible : false , NavTrans : false
+12-08 17:36:39.719  2151  2151 D QSClockBellTower: Everyone heard the bell. run(currentTime:1796762199718,   getTime():Tue Dec 08 17:36:39 GMT-03:00 2026,   getTimeZone():libcore.util.ZoneInfo[id="America/Sao_Paulo",mRawOffset=-10800000,mEarliestRawOffset=-11188000,mUseDst=false,mDstSavings=0,transitions=91])
+12-08 17:36:39.733  1419  1575 D CodecSolution: isMaxAspectPackageEx: com.cartitas.clawandcrown : true(2)
+12-08 17:36:39.755 16833 16833 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-08 17:36:39.755 16833 16833 F DEBUG   : Build fingerprint: 'samsung/crownqltezh/crownqltechn:10/QP1A.190711.020/N9600ZHU9FVH2:user/release-keys'
+12-08 17:36:39.755 16833 16833 F DEBUG   : Revision: '11'
+12-08 17:36:39.755 16833 16833 F DEBUG   : ABI: 'arm64'
+12-08 17:36:39.755 16833 16833 F DEBUG   : Timestamp: 2026-12-08 17:36:39-0300
+12-08 17:36:39.755 16833 16833 F DEBUG   : pid: 2917, tid: 15751, name: GLThread 184887  >>> com.cartitas.clawandcrown <<<
+12-08 17:36:39.755 16833 16833 F DEBUG   : uid: 10404
+12-08 17:36:39.755 16833 16833 F DEBUG   : signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0
+12-08 17:36:39.755 16833 16833 F DEBUG   : Cause: null pointer dereference
+12-08 17:36:39.755 16833 16833 F DEBUG   :     x0  0000000000000000  x1  00000073c38e9950  x2  000000000000b180  x3  0000000000000000
+12-08 17:36:39.755 16833 16833 F DEBUG   :     x4  00000073c38f4ad0  x5  000000000000b180  x6  0000000000000000  x7  3a8b4a453a1cf8f3
+12-08 17:36:39.755 16833 16833 F DEBUG   :     x8  0000000000000163  x9  0000000000000000  x10 0000000000000001  x11 00000000000000f0
+12-08 17:36:39.755 16833 16833 F DEBUG   :     x12 000000003f800000  x13 3f80000000000000  x14 00000073d54524a4  x15 ffffffffffffffff
+12-08 17:36:39.755 16833 16833 F DEBUG   :     x16 00000073d96139e0  x17 00000074c93ef380  x18 00000073c9bf4000  x19 00000073ca474048
+12-08 17:36:39.755 16833 16833 F DEBUG   :     x20 00000073c3ee9050  x21 00000073c4b55010  x22 00000073ca474450  x23 0000000000000000
+12-08 17:36:39.756 16833 16833 F DEBUG   :     x24 00000073ca474310  x25 0000004b00000000  x26 00000000000000c3  x27 00000073c3ee9300
+12-08 17:36:39.756 16833 16833 F DEBUG   :     x28 0000000000000000  x29 00000073ca4740a0
+12-08 17:36:39.756 16833 16833 F DEBUG   :     sp  00000073ca473f60  lr  00000073d7021bb8  pc  00000074c93ef308
+12-08 17:36:39.815  7312  7312 I AppIconSolution: return adaptive icon for com.cartitas.clawandcrown
+12-08 17:36:39.836  7312  7312 I AppIconSolution: return adaptive icon for com.cartitas.clawandcrown
+12-08 17:36:39.863  1419  2172 D MdnieScenarioControlService:  packageName : com.cartitas.clawandcrown    className : com.godot.game.GodotApp
+12-08 17:36:39.919 16833 16833 F DEBUG   : 
+12-08 17:36:39.919 16833 16833 F DEBUG   : backtrace:
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #00 pc 000000000007f308  /apex/com.android.runtime/lib64/bionic/libc.so (__memcpy+248) (BuildId: d00c50b4798c95f2447d684ed3ea7dcb)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #01 pc 00000000022b4bb4  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #02 pc 00000000022b394c  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #03 pc 00000000035a9190  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #04 pc 00000000035ab620  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #05 pc 00000000035a0520  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #06 pc 00000000035a12fc  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #07 pc 000000000372eba0  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #08 pc 000000000372dda0  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #09 pc 000000000169a2f4  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #10 pc 000000000167b0d0  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #11 pc 0000000004461b58  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #12 pc 00000000040b2f38  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #13 pc 000000000169a778  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #14 pc 000000000167b268  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.919 16833 16833 F DEBUG   :       #15 pc 00000000024a775c  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #16 pc 00000000024a7770  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #17 pc 0000000004462354  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #18 pc 00000000012e6308  /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/lib/arm64/libgodot_android.so (BuildId: 07ab8673c2197cb48553c07cc07d2d3ab5ca3e2e)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #19 pc 0000000000140350  /apex/com.android.runtime/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #20 pc 00000000001375b8  /apex/com.android.runtime/lib64/libart.so (art_quick_invoke_static_stub+568) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #21 pc 000000000014600c  /apex/com.android.runtime/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+276) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #22 pc 00000000002e2e18  /apex/com.android.runtime/lib64/libart.so (art::interpreter::ArtInterpreterToCompiledCodeBridge(art::Thread*, art::ArtMethod*, art::ShadowFrame*, unsigned short, art::JValue*)+384) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #23 pc 00000000002de078  /apex/com.android.runtime/lib64/libart.so (bool art::interpreter::DoCall<false, false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, art::JValue*)+892) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #24 pc 00000000005a3fa0  /apex/com.android.runtime/lib64/libart.so (MterpInvokeStatic+372) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #25 pc 0000000000131994  /apex/com.android.runtime/lib64/libart.so (mterp_op_invoke_static+20) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #26 pc 000000000000934e  [anon:dalvik-classes7.dex extracted in memory from /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/base.apk!classes7.dex] (org.godotengine.godot.GodotGLRenderView.lambda$onActivityResumed$1+10)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #27 pc 00000000005a3a98  /apex/com.android.runtime/lib64/libart.so (MterpInvokeDirect+1100) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #28 pc 0000000000131914  /apex/com.android.runtime/lib64/libart.so (mterp_op_invoke_direct+20) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #29 pc 0000000000009124  [anon:dalvik-classes7.dex extracted in memory from /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/base.apk!classes7.dex] (org.godotengine.godot.GodotGLRenderView.$r8$lambda$idEEj0Xes1JX4PC9yAyHGAq2UD8)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #30 pc 00000000005a423c  /apex/com.android.runtime/lib64/libart.so (MterpInvokeStatic+1040) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #31 pc 0000000000131994  /apex/com.android.runtime/lib64/libart.so (mterp_op_invoke_static+20) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.920 16833 16833 F DEBUG   :       #32 pc 0000000000008efc  [anon:dalvik-classes7.dex extracted in memory from /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/base.apk!classes7.dex] (org.godotengine.godot.GodotGLRenderView$$ExternalSyntheticLambda1.run+4)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #33 pc 00000000002b412c  /apex/com.android.runtime/lib64/libart.so (_ZN3art11interpreterL7ExecuteEPNS_6ThreadERKNS_20CodeItemDataAccessorERNS_11ShadowFrameENS_6JValueEbb.llvm.5034879496665571415+240) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #34 pc 0000000000592a34  /apex/com.android.runtime/lib64/libart.so (artQuickToInterpreterBridge+1032) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #35 pc 0000000000140468  /apex/com.android.runtime/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #36 pc 0000000002015d7c  /memfd:/jit-cache (deleted) (org.godotengine.godot.gl.GLSurfaceView$GLThread.guardedRun+1868)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #37 pc 000000000013763c  /apex/com.android.runtime/lib64/libart.so (art_quick_osr_stub+60) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #38 pc 00000000003377a0  /apex/com.android.runtime/lib64/libart.so (art::jit::Jit::MaybeDoOnStackReplacement(art::Thread*, art::ArtMethod*, unsigned int, int, art::JValue*)+1688) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #39 pc 00000000005ac288  /apex/com.android.runtime/lib64/libart.so (MterpMaybeDoOnStackReplacement+212) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #40 pc 0000000000136350  /apex/com.android.runtime/lib64/libart.so (MterpHelpers+240) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #41 pc 000000000000423e  [anon:dalvik-classes11.dex extracted in memory from /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/base.apk!classes11.dex] (org.godotengine.godot.gl.GLSurfaceView$GLThread.guardedRun+1182)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #42 pc 00000000005a3a98  /apex/com.android.runtime/lib64/libart.so (MterpInvokeDirect+1100) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #43 pc 0000000000131914  /apex/com.android.runtime/lib64/libart.so (mterp_op_invoke_direct+20) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #44 pc 00000000000046dc  [anon:dalvik-classes11.dex extracted in memory from /data/app/com.cartitas.clawandcrown-hBFfPEjhatFQ6Z16XFBByA==/base.apk!classes11.dex] (org.godotengine.godot.gl.GLSurfaceView$GLThread.run+52)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #45 pc 00000000002b412c  /apex/com.android.runtime/lib64/libart.so (_ZN3art11interpreterL7ExecuteEPNS_6ThreadERKNS_20CodeItemDataAccessorERNS_11ShadowFrameENS_6JValueEbb.llvm.5034879496665571415+240) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #46 pc 0000000000592a34  /apex/com.android.runtime/lib64/libart.so (artQuickToInterpreterBridge+1032) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #47 pc 0000000000140468  /apex/com.android.runtime/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #48 pc 0000000000137334  /apex/com.android.runtime/lib64/libart.so (art_quick_invoke_stub+548) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #49 pc 0000000000145fec  /apex/com.android.runtime/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+244) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #50 pc 00000000004b0ea0  /apex/com.android.runtime/lib64/libart.so (art::(anonymous namespace)::InvokeWithArgArray(art::ScopedObjectAccessAlreadyRunnable const&, art::ArtMethod*, art::(anonymous namespace)::ArgArray*, art::JValue*, char const*)+104) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #51 pc 00000000004b1fb4  /apex/com.android.runtime/lib64/libart.so (art::InvokeVirtualOrInterfaceWithJValues(art::ScopedObjectAccessAlreadyRunnable const&, _jobject*, _jmethodID*, jvalue const*)+416) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.921 16833 16833 F DEBUG   :       #52 pc 00000000004f2f6c  /apex/com.android.runtime/lib64/libart.so (art::Thread::CreateCallback(void*)+1176) (BuildId: 2f49fcb66bab915227db68bcfc9afcde)
+12-08 17:36:39.922 16833 16833 F DEBUG   :       #53 pc 00000000000e6f20  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+36) (BuildId: d00c50b4798c95f2447d684ed3ea7dcb)
+12-08 17:36:39.922 16833 16833 F DEBUG   :       #54 pc 00000000000850c8  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+64) (BuildId: d00c50b4798c95f2447d684ed3ea7dcb)
+12-08 17:36:39.943  7312  7312 I AppIconSolution: return adaptive icon for com.cartitas.clawandcrown
+12-08 17:36:39.961  7312  7312 I AppIconSolution: return adaptive icon for com.cartitas.clawandcrown
+12-08 17:36:40.536  1419 16843 W ActivityManager: crash : com.cartitas.clawandcrown,0
+12-08 17:36:40.538  1419 16843 W ActivityTaskManager:   Force finishing activity com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher
+12-08 17:36:40.552  1419 16843 V WindowManager: Changing focus from Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} to null displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:204 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6458 com.android.server.wm.ActivityDisplay.setFocusedApp:1686 com.android.server.wm.ActivityTaskManagerService.setResumedActivityUncheckLocked:6980 com.android.server.wm.ActivityRecord.moveFocusableActivityToTop:1947 com.android.server.wm.ActivityDisplay.moveHomeActivityToTop:1778 
+12-08 17:36:40.553  1419  1575 D WindowManager: setSystemUiVisibility: displayId=0, vis=0x8008, fullVis=0x0, dockVis=0x0, win=Window{bd688eb u0 Splash Screen com.cartitas.clawandcrown}
+12-08 17:36:40.553  1419 16843 V WindowManager: Setting visibility of Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}: false, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:644 com.android.server.wm.AppWindowToken.setClientHidden:632 com.android.server.wm.AppWindowToken.onAnimationFinished:3913 com.android.server.wm.AppWindowToken.commitVisibility:914 com.android.server.wm.AppWindowToken.setVisibility:821 
+12-08 17:36:40.577  1419  1578 I WindowManager: Screen frozen for +1s333ms due to Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:40.590 10647 10647 I BatteryReceiver: Received : com.samsung.android.sm.ACTION_ERROR
+12-08 17:36:40.597  1419  3641 D GameManagerService: identifyForegroundApp. com.cartitas.clawandcrown, mCurrentUserId: 0, callerUserId: 0
+12-08 17:36:40.597  1419  3641 D GamePkgDataHelper: getGamePkgData(). com.cartitas.clawandcrown
+12-08 17:36:40.599  1419  1577 I WindowManager: Focus moving from Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} to null displayId=0
+12-08 17:36:40.599  1419  1577 I WindowManager: Losing focus: Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:40.653 10647 16862 D AppErrorNotification: errorType : 24, process : com.cartitas.clawandcrown , uid : 0
+12-08 17:36:40.765  1419  1578 I ViewRootImpl@39e643a[clawandcrown]: dispatchDetachedFromWindow
+12-08 17:36:40.768  1419  1578 I WindowManager: Destroying surface Surface(name=Splash Screen com.cartitas.clawandcrown)/@0xd2d6b8c called by com.android.server.wm.WindowStateAnimator.destroySurface:1834 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:733 com.android.server.wm.WindowState.removeImmediately:2402 com.android.server.wm.WindowState.removeIfPossible:2546 com.android.server.wm.WindowState.removeIfPossible:2425 com.android.server.wm.WindowManagerService.removeWindow:2086 com.android.server.wm.Session.remove:184 android.view.ViewRootImpl.dispatchDetachedFromWindow:4960 
+12-08 17:36:40.769   925  1152 I Layer   : id=27150 removeFromCurrentState Splash Screen com.cartitas.clawandcrown#0 (153)
+12-08 17:36:40.771   925  2840 I Layer   : id=27149 removeFromCurrentState bd688eb Splash Screen com.cartitas.clawandcrown#0 (153)
+12-08 17:36:40.772   925  2840 I SurfaceFlinger: id=27149 Removed bd688eb Splash Screen com.cartitas.clawandcrown#0 (153)
+12-08 17:36:40.773   925  1009 I SurfaceFlinger: id=27150 Removed Splash Screen com.cartitas.clawandcrown#0 (153)
+12-08 17:36:40.775   925   925 I Layer   : id=27149[1] Destroyed bd688eb Splash Screen com.cartitas.clawandcrown#0
+12-08 17:36:40.775   925   925 I Layer   : id=27150[1] Destroyed Splash Screen com.cartitas.clawandcrown#0
+12-08 17:36:40.910  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-63 rsrp=-102 rsrq=-14 rssnr=108 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:40.970  1419  1937 W InputDispatcher: channel '8a20169 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher (server)' ~ Consumer closed input channel or an error occurred.  events=0x9, fd=731
+12-08 17:36:40.970  1419  1937 E InputDispatcher: channel '8a20169 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-08 17:36:40.972   925  1152 I SurfaceFlinger: id=27114 Removed com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0 (152)
+12-08 17:36:40.972   925  1152 I SurfaceFlinger: id=27151 Removed Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@1#0 (152)
+12-08 17:36:40.972   925  1152 I SurfaceFlinger: id=27152 Removed SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0 (152)
+12-08 17:36:40.972   925  1152 I SurfaceFlinger: id=27153 Removed Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0 (152)
+12-08 17:36:40.975   925   925 I Layer   : id=27114[1] Destroyed com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0
+12-08 17:36:40.975   925   925 I Layer   : id=27115[1] Destroyed Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@0#0
+12-08 17:36:40.975   925   925 I Layer   : id=27116[1] Destroyed SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0
+12-08 17:36:40.980  1061  1061 I Zygote  : Process 2917 exited due to signal 11 (Segmentation fault)
+12-08 17:36:40.985  1419  3641 I ActivityManager: Process com.cartitas.clawandcrown (pid 2917) has died: vis+99 TOP (605,1455)
+12-08 17:36:41.009  1419  3567 I WindowManager: WIN DEATH: Window{8a20169 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 17:36:41.009  1419  3567 W InputDispatcher: Attempted to unregister already unregistered input channel '8a20169 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher (server)'
+12-08 17:36:41.011  1419  3567 I WindowManager: Destroying surface Surface(name=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917)/@0xe3edc1c called by com.android.server.wm.WindowStateAnimator.destroySurface:1834 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:733 com.android.server.wm.WindowState.removeImmediately:2402 com.android.server.wm.WindowState.removeIfPossible:2546 com.android.server.wm.WindowState.access$300:264 com.android.server.wm.WindowState$DeathRecipient.binderDied:3149 android.os.BinderProxy.sendDeathNotice:685 <bottom of call stack> 
+12-08 17:36:41.011   925  2840 I Layer   : id=27148 removeFromCurrentState com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0 (149)
+12-08 17:36:41.011   925  2840 I Layer   : id=27151 removeFromCurrentState Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@1#0 (149)
+12-08 17:36:41.011   925  2840 I Layer   : id=27152 removeFromCurrentState SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0 (149)
+12-08 17:36:41.011   925  2840 I Layer   : id=27153 removeFromCurrentState Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0 (149)
+12-08 17:36:41.014   925  1009 I Layer   : id=27113 removeFromCurrentState 8a20169 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher#0 (149)
+12-08 17:36:41.014   925  2840 I SurfaceFlinger: id=27148 Removed com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0 (149)
+12-08 17:36:41.014   925  1009 I SurfaceFlinger: id=27113 Removed 8a20169 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher#0 (149)
+12-08 17:36:41.024   925   925 I Layer   : id=27113[1] Destroyed 8a20169 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher#0
+12-08 17:36:41.025   925   925 I Layer   : id=27148[1] Destroyed com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_2917#0
+12-08 17:36:41.025   925   925 I Layer   : id=27151[1] Destroyed Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@1#0
+12-08 17:36:41.025   925   925 I Layer   : id=27152[1] Destroyed SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0
+12-08 17:36:41.025   925   925 I Layer   : id=27153[1] Destroyed Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@1#0
+12-08 17:36:41.158   925  1152 I Layer   : id=27106 removeFromCurrentState AppWindowToken{cf11cc7 token=Token{ad1ae06 ActivityRecord{246d0e1 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4651}}}#0 (139)
+12-08 17:36:41.159   925  1152 I SurfaceFlinger: id=27106 Removed AppWindowToken{cf11cc7 token=Token{ad1ae06 ActivityRecord{246d0e1 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4651}}}#0 (139)
+12-08 17:36:41.171  2493  2493 D Launcher: !@Boot_DEBUG: Launcher.onResume()
+12-08 17:36:41.175   925   925 I Layer   : id=27106[1] Destroyed AppWindowToken{cf11cc7 token=Token{ad1ae06 ActivityRecord{246d0e1 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4651}}}#0
+12-08 17:36:41.323  2493  2493 D Launcher: !@Boot_DEBUG: Launcher - FinishFirstBind
+12-08 17:36:41.583  2151  2151 D QSClockBellTower: Everyone heard the bell. run(currentTime:1796762201583,   getTime():Tue Dec 08 17:36:41 GMT-03:00 2026,   getTimeZone():libcore.util.ZoneInfo[id="America/Sao_Paulo",mRawOffset=-10800000,mEarliestRawOffset=-11188000,mUseDst=false,mDstSavings=0,transitions=91])
+12-08 17:36:42.028  7312  7312 I AppIconSolution: return adaptive icon for com.cartitas.clawandcrown
+12-08 17:36:43.132 10647 16862 V FasUtils: There is com.cartitas.clawandcrown [10404] in FAS table
+12-08 17:36:43.145  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-65 rsrp=-102 rsrq=-14 rssnr=108 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:43.148  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-65 rsrp=-101 rsrq=-14 rssnr=118 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 17:36:43.164 10647 16862 W AppErrorNotification: Skip. com.cartitas.clawandcrown is not notiable item
+12-08 17:36:46.886  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-65 rsrp=-101 rsrq=-15 rssnr=120 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2

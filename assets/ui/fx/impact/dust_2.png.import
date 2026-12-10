@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vt53ckhij50f"
-path="res://.godot/imported/dust_2.png-35c79fc8c5e76113b5f9da9448b9c8b4.ctex"
+path.bptc="res://.godot/imported/dust_2.png-35c79fc8c5e76113b5f9da9448b9c8b4.bptc.ctex"
+path.astc="res://.godot/imported/dust_2.png-35c79fc8c5e76113b5f9da9448b9c8b4.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/fx/impact/dust_2.png"
-dest_files=["res://.godot/imported/dust_2.png-35c79fc8c5e76113b5f9da9448b9c8b4.ctex"]
+dest_files=["res://.godot/imported/dust_2.png-35c79fc8c5e76113b5f9da9448b9c8b4.bptc.ctex", "res://.godot/imported/dust_2.png-35c79fc8c5e76113b5f9da9448b9c8b4.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

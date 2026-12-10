@@ -35,8 +35,9 @@ func test_save_load_survives_corrupt_or_wrong_shaped_file() -> void:
 	f.close()
 	Assert.equals(SaveManager.load(path), {}, "invalid JSON falls back to empty save")
 	Assert.is_true(SaveManager.save({"ok": true}, path), "save reports success")
-	Assert.equals(SaveManager.load(path), {"ok": true}, "save overwrites the corrupt file")
+	Assert.equals(SaveManager.load(path), {"ok": true, "version": SaveManager.CURRENT_VERSION}, "save overwrites the corrupt file")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path + SaveManager.BACKUP_SUFFIX))
 
 func test_stars_kept_on_replay() -> void:
 	var p := ProgressManager.new()

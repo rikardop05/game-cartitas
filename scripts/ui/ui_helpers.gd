@@ -21,6 +21,22 @@ const CARD_TEXTURE_CACHE_LIMIT := 64
 const FRAME_CACHE_LIMIT := 64
 const ALPHA_BOUNDS_CACHE_LIMIT := 64
 const SHADOW_CACHE_LIMIT := 48
+const ROTATED_CACHE_LIMIT := 8
+
+# Drops the textures cached for the screen being left (full-size pictures, baked nine-patches,
+# shadows, rotated boards) so they are freed once that screen's nodes go away. Game calls it on
+# every screen change; without it a Level kept ~150 MB of textures alive back on the menu.
+# Nodes still on screen keep their own references, so nothing disappears mid-transition.
+# The alpha bounds cache only holds Rect2 values and stays.
+static func clear_screen_caches() -> void:
+	_card_texture_cache.clear()
+	_card_texture_cache_lru.clear()
+	_frame_cache.clear()
+	_frame_cache_lru.clear()
+	_shadow_cache.clear()
+	_shadow_cache_lru.clear()
+	_rotated_cache.clear()
+	_rotated_cache_lru.clear()
 
 static func _cache_touch(order: Array[String], key: String) -> void:
 	order.erase(key)
@@ -181,6 +197,20 @@ static func kit_panel(name: String, margin: int = 5) -> NinePatchRect:
 static func _editable_image(texture: Texture2D) -> Image:
 	if texture == null:
 		return null
+	# An AtlasTexture over a VRAM-compressed sheet cannot crop it (Image.get_region blits, which
+	# compressed formats refuse): decode the sheet first, then cut the region out of the RGBA copy.
+	if texture is AtlasTexture and (texture as AtlasTexture).atlas != null:
+		var atlas_tex := texture as AtlasTexture
+		var sheet := atlas_tex.atlas.get_image()
+		if sheet == null:
+			return null
+		sheet = sheet.duplicate()
+		if sheet.is_compressed():
+			sheet.decompress()
+		var bounds := Rect2i(Vector2i.ZERO, sheet.get_size()).intersection(Rect2i(atlas_tex.region))
+		if bounds.size.x <= 0 or bounds.size.y <= 0:
+			return null
+		return sheet.get_region(bounds)
 	var image := texture.get_image()
 	if image == null:
 		return null
@@ -725,12 +755,14 @@ static func oversampled_badge(texture: Texture2D, size: Vector2, cache_key: Stri
 	return nine_patch_rect(data, size)
 
 static var _rotated_cache: Dictionary = {}
+static var _rotated_cache_lru: Array[String] = []
 
 # A painted picture rotated 90 degrees and cached (used to lay the tall powers
 # board sideways in portrait without squashing its corner ornaments).
 static func rotated_texture(path: String, clockwise: bool = true) -> Texture2D:
 	var key := "%s|%s" % [path, str(clockwise)]
 	if _rotated_cache.has(key):
+		_cache_touch(_rotated_cache_lru, key)
 		return _rotated_cache[key]
 	var source := hires_texture(path)
 	var image := _editable_image(source)
@@ -739,7 +771,7 @@ static func rotated_texture(path: String, clockwise: bool = true) -> Texture2D:
 	image.rotate_90(ClockDirection.CLOCKWISE if clockwise else ClockDirection.COUNTERCLOCKWISE)
 	image.generate_mipmaps()
 	var result := ImageTexture.create_from_image(image)
-	_rotated_cache[key] = result
+	_cache_store(_rotated_cache, _rotated_cache_lru, key, result, ROTATED_CACHE_LIMIT)
 	return result
 
 static func _opaque_run(image: Image, step: Vector2i, start_x: int, start_y: int, threshold: int) -> int:

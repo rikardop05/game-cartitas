@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj7pafpdx7wnp"
-path="res://.godot/imported/reserve_portrait_1829x741.png-8d699e70a7d2794906e5e1b5ef70525c.ctex"
+path.bptc="res://.godot/imported/reserve_portrait_1829x741.png-8d699e70a7d2794906e5e1b5ef70525c.bptc.ctex"
+path.astc="res://.godot/imported/reserve_portrait_1829x741.png-8d699e70a7d2794906e5e1b5ef70525c.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/kit/v2/reserve_portrait_1829x741.png"
-dest_files=["res://.godot/imported/reserve_portrait_1829x741.png-8d699e70a7d2794906e5e1b5ef70525c.ctex"]
+dest_files=["res://.godot/imported/reserve_portrait_1829x741.png-8d699e70a7d2794906e5e1b5ef70525c.bptc.ctex", "res://.godot/imported/reserve_portrait_1829x741.png-8d699e70a7d2794906e5e1b5ef70525c.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

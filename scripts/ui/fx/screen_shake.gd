@@ -13,11 +13,10 @@ extends Node
 ## shake starts and written back exactly when trauma reaches 0. `LevelLayout` never positions the
 ## shaken container itself (it positions its children), so the two never fight.
 ##
-## Future combo SFX: connect `combo_changed` (1 = single match, 0 = the combo window expired) and
-## play the riser/accent there. Nothing is played today on purpose.
+## The combo level is decided by ComboTracker (game time, 7 s window); this node receives it.
 
-## Emitted on every match with the new combo level (1 = single match) and with 0 when the combo
-## window ends. Hook for combo sound effects / HUD callouts.
+## Emitted on every match with the combo level it was given (1 = single match). The combo itself
+## (window, levels) lives in ComboTracker since W4.4.
 signal combo_changed(level: int)
 
 # Accessibility: with false the combo/blocks still run (and still emit combo_changed) but nothing
@@ -33,8 +32,6 @@ const SHAKE_MAX_ROT_DEG := 2.0
 const TRAUMA_DECAY_PER_S := 1.4
 # Hard ceiling on trauma, so even a long combo stays tasteful.
 const TRAUMA_CEILING := 0.6
-# A match this soon after the previous one continues the combo; otherwise it starts a new one.
-const COMBO_WINDOW_S := 2.5
 # Trauma added per match by combo level (index 0 = first match); the last value repeats.
 const COMBO_TRAUMA: Array[float] = [0.35, 0.42, 0.48, 0.54, 0.6]
 # How fast the noise is sampled (roughly "wiggles per second" at frequency 1). Fast enough that
@@ -60,13 +57,6 @@ var _applied := false
 var _noise: FastNoiseLite = null
 
 # --- Pure rules (unit tested) -----------------------------------------------------------
-
-## Combo level this match belongs to: the previous level + 1 while inside COMBO_WINDOW_S,
-## otherwise a fresh combo starting at 1.
-static func next_combo(previous: int, seconds_since_last_match: float) -> int:
-	if previous <= 0 or seconds_since_last_match > COMBO_WINDOW_S:
-		return 1
-	return previous + 1
 
 ## Trauma added by a match at `level` (1 = single match). Monotonic and capped by the ladder.
 static func trauma_for(level: int) -> float:
@@ -108,8 +98,10 @@ static func attach(host: Node, target_control: Control) -> ScreenShake:
 # --- Runtime ----------------------------------------------------------------------------
 
 ## One Triple Match: grows the combo, adds its trauma and reports the new level.
-func add_match() -> void:
-	_combo = next_combo(_combo, _since_match)
+func add_match(level: int = 1) -> void:
+	# W4.4: the combo level comes from ComboTracker (the one rule, in game time); the shake only
+	# turns it into trauma.
+	_combo = maxi(level, 1)
 	_since_match = 0.0
 	trauma = minf(TRAUMA_CEILING, trauma + trauma_for(_combo))
 	combo_changed.emit(_combo)
@@ -123,9 +115,6 @@ func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_since_match += delta
-	if _combo > 0 and _since_match > COMBO_WINDOW_S:
-		_combo = 0
-		combo_changed.emit(0)   # combo ended: future SFX hook (silence the riser here)
 	trauma = decayed(trauma, delta)
 	_time += delta * NOISE_SPEED
 	_apply()

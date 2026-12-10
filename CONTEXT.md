@@ -4,8 +4,11 @@ A card-matching puzzle game built in Godot. The player clears a board by selecti
 
 ## Language
 
+Code and docs use the English terms below. Player-facing text goes through `Localizer` (`scripts/ui/localizer.gd`): the English strings keep these names, and the Portuguese strings use the **PT (UI)** name given under each term (glossary D2 of `docs/plan-qa-report-2026-12.md`). No English term appears in a PT string, except proper names and the game title.
+
 **Level**:
 A playable stage with its own board layout, support decks, time thresholds, and first-win rewards. The campaign ships 15 Levels.
+**PT (UI)**: Nível
 _Avoid_: Stage, Phase, "fase" (in code)
 
 **Board**:
@@ -38,27 +41,41 @@ A card that cannot be selected because at least one active higher-layer card cov
 
 **Clearing Zone**:
 The limited temporary area that holds selected cards. Three cards of the same type are removed automatically.
+**PT (UI)**: Zona de Limpeza
 _Avoid_: hand, tray
 
 **Support Deck**:
 An auxiliary finite pile of cards the player can draw from into the Clearing Zone. Each level has two; a Card Type appears at most twice per deck, and every deck type also appears on the board.
+**PT (UI)**: Baralho de Apoio (plural: Baralhos de Apoio)
 _Avoid_: deck (alone)
 
 **Power**:
 A limited-use special ability: `Hold`, `Undo`, `Refresh`.
+**PT (UI)**: Poder (plural: Poderes)
 
 **Hold**:
 A power that moves the 3 oldest cards (the leftmost) of the Clearing Zone into the Reserve, freeing space.
+**PT (UI)**: Segurar
 _Avoid_: Remove (misleading — cards are not removed from the game)
+
+**Undo**:
+A power that returns the last card sent to the Clearing Zone to where it came from.
+**PT (UI)**: Desfazer
+
+**Refresh**:
+A power that reshuffles the cards on the Board.
+**PT (UI)**: Embaralhar
 
 **Reserve**:
 A temporary per-level area that holds cards moved out of the Clearing Zone. Cards here can be returned to the Clearing Zone.
+**PT (UI)**: Reserva
 
 **Inventory**:
 The persistent stock of powers owned by the player.
 
 **Endless Mode**:
 A post-campaign mode, unlocked by winning the last campaign Level, made of consecutive Rounds with rising difficulty, a Score and a local best.
+**PT (UI)**: Infinito (the mode button and the "Infinito · Rodada N" title)
 
 **Round**:
 One generated board inside an Endless Mode run. Clearing it leads to the next Round; losing ends the run.
@@ -81,6 +98,7 @@ _Avoid_: Frame (ambiguous with animation frames)
 
 **Hero Card**:
 A collectible illustration of a Level's Hero, framed as a card, unlocked the first time the player wins that Level with 3 stars. Purely cosmetic: it never enters a Board. One per Level (keyed by Level, so the L9 and L15 wolf_knight cards differ). Spec: `docs/spec-hero-cards.md`.
+**PT (UI)**: Carta de Herói
 _Avoid_: Card (alone — that is a playable tile), reward (that means first-win Powers)
 
 **Collection**:

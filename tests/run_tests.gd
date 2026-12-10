@@ -11,6 +11,7 @@ const SUITE_PATHS := [
 	"res://tests/test_move_result.gd",
 	"res://tests/test_level_snapshot.gd",
 	"res://tests/test_progress.gd",
+	"res://tests/test_save_versioning.gd",
 	"res://tests/test_hero_cards.gd",
 	"res://tests/test_level.gd",
 	"res://tests/test_integration.gd",
@@ -31,6 +32,7 @@ const SUITE_PATHS := [
 	"res://tests/test_star_thresholds.gd",
 	"res://tests/test_audio.gd",
 	"res://tests/test_screen_shake.gd",
+	"res://tests/test_combo_tracker.gd",
 	"res://tests/test_defeat_screen.gd",
 	"res://tests/test_level_layout.gd",
 	"res://tests/test_asset_references.gd",
@@ -41,6 +43,7 @@ const SUITE_PATHS := [
 	"res://tests/test_hero_card_art.gd",
 	"res://tests/test_board_envelope.gd",
 	"res://tests/test_board_spread.gd",
+	"res://tests/test_gameplay_wave4.gd",
 ]
 
 const THROWAWAY_SAVE := "user://run_tests_throwaway_save.json"

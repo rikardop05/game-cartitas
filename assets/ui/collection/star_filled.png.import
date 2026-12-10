@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://disne7hn3lrth"
-path="res://.godot/imported/star_filled.png-d9e2bb444916c1326ac728aed80ddfbd.ctex"
+path.bptc="res://.godot/imported/star_filled.png-d9e2bb444916c1326ac728aed80ddfbd.bptc.ctex"
+path.astc="res://.godot/imported/star_filled.png-d9e2bb444916c1326ac728aed80ddfbd.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/collection/star_filled.png"
-dest_files=["res://.godot/imported/star_filled.png-d9e2bb444916c1326ac728aed80ddfbd.ctex"]
+dest_files=["res://.godot/imported/star_filled.png-d9e2bb444916c1326ac728aed80ddfbd.bptc.ctex", "res://.godot/imported/star_filled.png-d9e2bb444916c1326ac728aed80ddfbd.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

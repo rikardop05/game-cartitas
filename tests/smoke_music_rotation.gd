@@ -8,6 +8,7 @@ const THROWAWAY_SAVE := "user://smoke_music_rotation_save.json"
 const STEP_TIMEOUT_MS := 20000
 const POSITION_ADVANCE_SECONDS := 0.3
 const POSITION_EPSILON := 0.04
+const POSITION_WAIT_MS := 4000
 
 var _failures: Array[String] = []
 var _save_before: Dictionary
@@ -52,8 +53,7 @@ func _scenario() -> void:
 		return
 	await _wait_seconds(POSITION_ADVANCE_SECONDS)
 	var menu_position := menu_player.get_playback_position()
-	await _wait_seconds(POSITION_ADVANCE_SECONDS)
-	_check(menu_player.get_playback_position() > menu_position + POSITION_EPSILON,
+	_check(await _wait_position_above(menu_player, menu_position + POSITION_EPSILON),
 		"menu loop advances its playback position")
 
 	_game.start_level("1")
@@ -120,17 +120,32 @@ func _scenario() -> void:
 	if level_back == null:
 		_fail("Level HUD has no BackButton")
 		return
+	# W1.1/W1.4: the HUD back opens the pause; Quit (confirmed) goes to the world map, whose back
+	# goes to the menu.
 	level_back.pressed.emit()
-	var menu_after_game = await _wait_scene("MainMenu", level_two_after_defeat)
+	if not await _wait_until(func(): return level_two_after_defeat.find_child("PauseLeaveButton", true, false) != null):
+		_fail("the HUD back did not open the pause menu")
+		return
+	var pause_leave := level_two_after_defeat.find_child("PauseLeaveButton", true, false) as Button
+	pause_leave.pressed.emit()
+	pause_leave.pressed.emit()
+	var map_after_game = await _wait_scene("LevelSelectMap", level_two_after_defeat)
+	if map_after_game == null:
+		return
+	var map_back := map_after_game.find_child("BackButton", true, false) as Button
+	if map_back == null:
+		_fail("world map has no BackButton")
+		return
+	map_back.pressed.emit()
+	var menu_after_game = await _wait_scene("MainMenu", map_after_game)
 	if menu_after_game == null:
 		return
 	_check(_audio.current_track_path() == AudioManager.MENU_TRACK, "returning to the menu crossfades to Beyond the Walls")
 	var menu_player_after_game := _audio.active_music_player() as AudioStreamPlayer
 	_check(menu_player_after_game != null and menu_player_after_game.playing,
 		"menu player starts after the gameplay-to-menu transition")
-	await _wait_seconds(POSITION_ADVANCE_SECONDS)
 	if menu_player_after_game != null:
-		_check(menu_player_after_game.get_playback_position() > 0.05,
+		_check(await _wait_position_above(menu_player_after_game, 0.05),
 			"menu track starts at its own playback position")
 
 	_game.start_level("1")
@@ -169,8 +184,14 @@ func _assert_continuity(track: String, player_index: int, player: AudioStreamPla
 		return false
 	if not _check(player.playing, "%s keeps the player running" % context):
 		return false
-	await _wait_seconds(POSITION_ADVANCE_SECONDS)
-	return _check(player.get_playback_position() > old_position + POSITION_EPSILON,
+	# Read before waiting: a restarted track would drop back near zero here, then could climb past
+	# old_position during the longer wait below and hide the restart.
+	if not _check(player.get_playback_position() >= old_position - POSITION_EPSILON,
+			"%s does not restart the track (%.3f -> %.3f)" % [
+				context, old_position, player.get_playback_position(),
+			]):
+		return false
+	return _check(await _wait_position_above(player, old_position + POSITION_EPSILON),
 		"%s advances the same player's playback position (%.3f -> %.3f)" % [
 			context, old_position, player.get_playback_position(),
 		])
@@ -215,6 +236,17 @@ func _wait_until(condition: Callable) -> bool:
 
 func _wait_seconds(seconds: float) -> void:
 	await create_timer(seconds, true, false, true).timeout
+
+# The playback head runs on the audio clock while the timers above run on frame time, so one long
+# frame (a scene change on a loaded machine) fires the timer before the head moved. Wait for the head
+# itself instead of a fixed time: it passes as soon as it advances, and still fails if it never does.
+func _wait_position_above(player: AudioStreamPlayer, target: float) -> bool:
+	var started := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - started < POSITION_WAIT_MS:
+		if player.get_playback_position() > target:
+			return true
+		await process_frame
+	return player.get_playback_position() > target
 
 func _check(ok: bool, message: String) -> bool:
 	if ok:

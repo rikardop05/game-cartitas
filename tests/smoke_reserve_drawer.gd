@@ -9,6 +9,7 @@ const THROWAWAY_SAVE := "user://smoke_reserve_drawer_save.json"
 const ZONE_TYPES := ["leaf", "gem", "sacer", "frog"]
 const VIEWS := [
 	{"tag": "portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640)},
+	{"tag": "portrait-360x740", "orientation": "portrait", "window": Vector2i(360, 740)},
 	{"tag": "portrait-360x800", "orientation": "portrait", "window": Vector2i(360, 800)},
 ]
 
@@ -96,6 +97,17 @@ func _portrait(game, view: Dictionary) -> void:
 	_check(view_h - panel.get_global_rect().position.y >= panel.size.y * 0.2, "%s: at least 20%% of the plate peeks" % tag)
 	var count := tab.find_child("ReserveTabCount", true, false) as Label
 	_check(count != null and count.text == "x0", "%s: the empty tab shows x0" % tag)
+	# W2.4: the collapsed tab, its glyph and its count sit whole on screen (the count's text included).
+	var screen := Rect2(Vector2.ZERO, scene.get_viewport_rect().size).grow(0.5)
+	for piece in [tab, tab.find_child("ReserveTabGlyph", true, false), count]:
+		_check(piece != null and screen.encloses((piece as Control).get_global_rect()), "%s: %s is whole on screen (%s)" % [tag, (piece as Node).name if piece != null else "?", (piece as Control).get_global_rect() if piece != null else Rect2()])
+	if count != null:
+		var text_h := count.get_theme_font("font").get_height(count.get_theme_font_size("font_size"))
+		var text_mid := count.get_global_rect().get_center().y
+		_check(text_mid + text_h * 0.5 <= view_h + 0.5, "%s: the count's text ends above the screen bottom" % tag)
+	# W2.4: the empty Clearing Zone shows its free slots from the start (art sockets, not blank wood).
+	var sockets: Array = scene.find_children("ZoneSlotFrame", "", true, false)
+	_check(sockets.size() == c.clearing_capacity - c.zone.cards.size(), "%s: every free Zone slot shows a socket (%d of %d)" % [tag, sockets.size(), c.clearing_capacity - c.zone.cards.size()])
 
 	# Tab tap opens, tab tap closes.
 	_click(tab.get_global_rect().get_center())

@@ -1,0 +1,9 @@
+# Revisao Lupa — W4.3 MascotHints (Trinca) — 08/12
+Capturas: docs/visual-reference/hints_w43/ (4 vistas x PT/EN x 3 falas: tip_1 "Travou? Use os Baralhos de Apoio.", hint_covered "Essa carta esta coberta. Libere as de cima!", tip_9 "Duas iguais? Ache a terceira!"). So PC; gatilho por relogio de jogo e cooldown nao verificaveis em captura.
+## Veredito: DESVIO (1) + 1 nit
+1. **O texto do balao nao esta centrado verticalmente: assenta sobre a borda dourada inferior e fica cortado/riscado por ela** (zoom 3x em 640x360 PT hint_covered, 360x640 PT hint_covered e 360x800 EN hint_covered; tambem nas falas curtas: "Apoio." fica com a borda passando pela linha de base). Os descendentes (p, g, ç) entram na borda e as folhas do canto inferior esquerdo cobrem o inicio do texto ("Essa", "That"). Medida: balao creme ~21 dp de altura util; texto de ~9 dp com a linha de base ~1 dp acima da borda inferior em vez de centrada (~6 dp de cada lado). Esperado: texto centrado dentro do miolo creme, sem tocar a borda nem as folhas, em todas as 24 capturas. Arquivo: scripts/ui/speech_bubble.gd (offset vertical do Label / pad 10).
+2. Nit: em 360x640/360x800 a fala mais longa ("Essa carta esta coberta. Libere as de cima!" / "That card is covered. Clear the ones on top!") ocupa praticamente toda a largura do balao (~3 dp de folga a direita, ate a gema vermelha). Quando corrigir o centro, medir de novo; se nao couber, quebrar linha ou reduzir a fonte.
+OK: balao pintado sem rabo, posicionado acima da Zona/barra sem cobrir cartas do tabuleiro nem a Zona com cartas (Zona vazia nestes quadros), estilo igual ao do tutorial; PT e EN com a mesma composicao.
+
+## Reenvio (19:10): APROVADO
+Texto centrado no miolo creme (zoom 3x: 640x360 PT/EN, 360x640 PT/EN, 740x360 EN), sem tocar borda nem folhas; fala longa em retrato cabe com folga (~12 dp ate a gema). Nao medi as 24 uma a uma: conferi 8 (todas as vistas e os dois idiomas).

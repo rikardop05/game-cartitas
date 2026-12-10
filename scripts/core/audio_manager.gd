@@ -86,6 +86,8 @@ const TRACK_POLL_SECONDS := 0.2
 const VOLUME_POLL_SECONDS := 0.25
 const MUSIC_BUS := "Music"
 const SFX_BUS := "SFX"
+# W2.1: ambient sound (none shipped yet) plays here; its level is saved but has no slider until then.
+const AMBIENT_BUS := "Ambient"
 # Round-robin voices, so quick successive taps overlap instead of cutting each other off.
 const SFX_VOICES := 4
 # Uniform 20% reduction on the one-shot output; music levels are unaffected.
@@ -107,7 +109,8 @@ var _streams: Dictionary = {}
 var _active := -1
 var _fade: Tween
 var _game: Node
-var _last_bus_db := INF
+var _last_bus_levels: Dictionary = {}
+var _music_duck_db := 0.0
 var _volume_timer: Timer
 var _track_timer: Timer
 var _active_track_path := ""
@@ -124,6 +127,7 @@ func _ready() -> void:
 	_music_rng.randomize()
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
+	_ensure_bus(AMBIENT_BUS)
 	_ensure_master_limiter()
 	for i in 2:
 		var player := AudioStreamPlayer.new()
@@ -369,8 +373,23 @@ func play_deck_draw() -> void:
 	_play_sfx(DECK_DRAW_SFX, DECK_DRAW_DB)
 
 # Three matching cards completed: they vanish from the Clearing Zone.
-func play_match() -> void:
-	_play_sfx(TRIPLE_MATCH_SFX, TRIPLE_MATCH_DB)
+func play_match(combo_level: int = 1) -> void:
+	_play_sfx(TRIPLE_MATCH_SFX, TRIPLE_MATCH_DB, combo_pitch(combo_level))
+
+# Combo pitch ladder (W4.4): a major-scale climb (0, 2, 4, 5, 7 semitones) from x1 to x5+, so the
+# trio sound rises like a melody instead of stretching.
+const COMBO_SEMITONES: Array[int] = [0, 2, 4, 5, 7]
+
+static func combo_pitch(combo_level: int) -> float:
+	var step := COMBO_SEMITONES[clampi(combo_level - 1, 0, COMBO_SEMITONES.size() - 1)]
+	return pow(2.0, float(step) / 12.0)
+
+# A tap on a covered card (W2.6): the UI click played low and short, a dry "thud". No new asset.
+const BLOCKED_PITCH := 0.62
+const BLOCKED_DB := -3.0
+
+func play_blocked() -> void:
+	_play_sfx(UI_CLICK_SFX, BLOCKED_DB, BLOCKED_PITCH)
 
 # The Level or Round title card, right as the board appears.
 func play_level_start() -> void:
@@ -506,7 +525,8 @@ func _play(path: String) -> void:
 	track_changed.emit(path)
 
 # Plays one short effect on the next SFX voice; the SFX bus carries the player's volume/mute.
-func _play_sfx(path: String, volume_db: float) -> void:
+# `pitch` is always written, so a pooled voice never keeps the pitch of its previous sound.
+func _play_sfx(path: String, volume_db: float, pitch: float = 1.0) -> void:
 	if _sfx_players.is_empty():
 		return
 	var stream := _load_stream(path)
@@ -516,6 +536,7 @@ func _play_sfx(path: String, volume_db: float) -> void:
 	_sfx_next = (_sfx_next + 1) % _sfx_players.size()
 	player.stream = stream
 	player.volume_db = sfx_output_gain_db(volume_db)
+	player.pitch_scale = pitch
 	player.play()
 
 # Brings `player` back to full music level and fades out any other track that was still
@@ -607,25 +628,46 @@ func _load_stream(path: String) -> AudioStream:
 	_streams[path] = stream
 	return stream
 
-# Applies the player's volume/mute to both the Music and the SFX bus (one slider, one mute for
-# everything; the per-effect *_DB gains only balance the effects against each other). Driven by
-# Game.volume_changed and by a slow fallback timer (see _bind_volume), never by a per-frame poll.
+# W2.1: while the pause menu is open the music sits this many dB under the player's level
+# (set by the pause, never saved). 0 = no duck.
+func set_music_duck(db: float) -> void:
+	_music_duck_db = minf(db, 0.0)
+	_sync_volume()
+
+func music_duck_db() -> float:
+	return _music_duck_db
+
+# Applies the player's levels to the Music, SFX and Ambient buses: General (Game.volume, with its
+# mute) times the category level (Game.bus_volume), plus the pause duck on Music. The Master bus
+# is left at unity (it carries the limiter). The per-effect *_DB gains only balance the effects
+# against each other. Driven by Game.volume_changed and by a slow fallback timer (see
+# _bind_volume), never by a per-frame poll.
 func _sync_volume() -> void:
 	if _game == null or not is_instance_valid(_game):
 		_game = get_node_or_null("/root/Game")
 	var enabled := true
 	var volume := 1.0
+	var levels := {"music": 1.0, "sfx": 1.0, "ambient": 1.0}
 	if _game != null and is_instance_valid(_game):
 		enabled = bool(_game.call("sound_enabled"))
 		volume = float(_game.call("volume"))
-	var db := bus_db(volume, enabled)
-	if is_equal_approx(db, _last_bus_db):
+		if _game.has_method("bus_volume"):
+			for category in levels:
+				levels[category] = float(_game.call("bus_volume", category))
+	var target := {
+		MUSIC_BUS: bus_db(volume * levels["music"], enabled),
+		SFX_BUS: bus_db(volume * levels["sfx"], enabled),
+		AMBIENT_BUS: bus_db(volume * levels["ambient"], enabled),
+	}
+	if target[MUSIC_BUS] > SILENT_DB:
+		target[MUSIC_BUS] = maxf(SILENT_DB, target[MUSIC_BUS] + _music_duck_db)
+	if target == _last_bus_levels:
 		return
-	_last_bus_db = db
-	for bus_name in [MUSIC_BUS, SFX_BUS]:
+	_last_bus_levels = target
+	for bus_name in target:
 		var bus := AudioServer.get_bus_index(bus_name)
 		if bus >= 0:
-			AudioServer.set_bus_volume_db(bus, db)
+			AudioServer.set_bus_volume_db(bus, target[bus_name])
 
 func _ensure_bus(bus_name: String) -> int:
 	var index := AudioServer.get_bus_index(bus_name)

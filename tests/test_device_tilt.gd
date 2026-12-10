@@ -24,6 +24,7 @@ func _new_tilt(samples: Dictionary):
 
 func _run() -> void:
 	_test_desktop_availability_is_false()
+	_test_probe_waits_for_a_late_sensor()
 	_test_dead_zone_and_smoothing_clamp()
 	_test_recentering()
 	_test_disabled_and_suspended_sampling()
@@ -44,6 +45,32 @@ func _test_desktop_availability_is_false() -> void:
 		_check(not tilt.is_available(), "sensor feature stays unavailable off Android")
 		_check(not tilt.is_processing(), "desktop does not poll sensors")
 	tilt.queue_free()
+
+# O-28: the probe is a window of real frames, not 0.5 s from boot. A long first frame (loading) and a
+# sensor whose first sample arrives late must not make the device look sensorless.
+func _test_probe_waits_for_a_late_sensor() -> void:
+	var sample := {"gravity": Vector3.ZERO, "gyroscope": Vector3.ZERO}
+	var tilt = DeviceTiltScript.new()
+	tilt.set_sensor_provider(func() -> Dictionary: return sample)
+	root.add_child(tilt)
+	tilt._availability_checked = false  # as on Android at start-up
+	tilt._process(2.0)  # a loading stall counts for at most PROBE_MAX_FRAME_SECONDS
+	_check(not tilt._availability_checked, "one huge first frame does not end the probe")
+	for i in 20:
+		tilt._process(0.1)  # ~2.1 s with no sample yet
+	_check(not tilt._availability_checked and not tilt.is_available(), "still probing after ~2 s without a sample")
+	sample["gravity"] = Vector3(0.0, -9.8, 0.0)  # the first sample finally arrives
+	tilt._process(0.016)
+	_check(tilt._availability_checked and tilt.is_available(), "a late first sample marks the sensor available")
+	tilt.queue_free()
+	var none = DeviceTiltScript.new()
+	none.set_sensor_provider(func() -> Dictionary: return {"gravity": Vector3.ZERO, "gyroscope": Vector3.ZERO})
+	root.add_child(none)
+	none._availability_checked = false
+	for i in 40:
+		none._process(0.1)  # 4 s of frames, no sensor at all
+	_check(none._availability_checked and not none.is_available(), "no sample for the whole window means no sensor")
+	none.queue_free()
 
 func _test_dead_zone_and_smoothing_clamp() -> void:
 	var samples := {"gravity": Vector3(0.0, -1.0, 0.0), "gyroscope": Vector3.ZERO}

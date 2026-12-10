@@ -1,0 +1,912 @@
+--------- beginning of main
+12-08 02:11:50.114  1419  1969 D TelephonyManager: getAllCellInfo : Caller (PID / UID / TID): 1419 / 1000 / 1969
+12-08 02:11:50.300  4222  4643 I gle.android.gm: Explicit concurrent copying GC freed 123824(7485KB) AllocSpace objects, 1(20KB) LOS objects, 36% free, 42MB/66MB, paused 221us total 262.371ms
+12-08 02:11:50.381  4650  4650 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-08 02:11:50.385  4650  4650 I AndroidRuntime: Using default boot image
+12-08 02:11:50.385  4650  4650 I AndroidRuntime: Leaving lock profiling enabled
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: decoding and unzip finish
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: use unCompDataBuff. encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: Free unCompDataBuff
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: decoding and unzip finish
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: use unCompDataBuff. encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: Free unCompDataBuff
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: decoding and unzip finish
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: use unCompDataBuff. encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: Free unCompDataBuff
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: decoding and unzip finish
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: use unCompDataBuff. encoded
+12-08 02:11:50.386  4650  4650 D SecNativeFeatureCppIf: Free unCompDataBuff
+12-08 02:11:50.387  4650  4650 D AndroidRuntime: addProductProperty
+12-08 02:11:50.387  4650  4650 D AndroidRuntime: addProductProperty: pBrand1 != NULL
+12-08 02:11:50.387  4650  4650 D AndroidRuntime: addProductProperty: else
+12-08 02:11:50.485  4650  4650 D ICU     : Time zone APEX file found: /apex/com.android.tzdata/etc/icu/icu_tzdata.dat
+12-08 02:11:50.499  4650  4650 I app_process: The ClassLoaderContext is a special shared library.
+12-08 02:11:50.520  4650  4650 W app_process: JNI RegisterNativeMethods: attempt to register 0 native methods for android.media.AudioAttributes
+12-08 02:11:50.521  4650  4650 E SemAffinityControl: SemAffinityControl: registerfunction enter
+12-08 02:11:50.527  4650  4650 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-08 02:11:50.530  1419  2431 D InputDispatcher: Inject key (4650): action=0, f=0x0, time=294475536000000
+12-08 02:11:50.534  1419  2431 D WindowManager: interceptKeyTq s_result=1
+12-08 02:11:50.542  1419  1937 I InputDispatcher: Delivering key to (18993): action: 0x0 (0), f=0x0, m=0x0, d=0, 'a4c4c61'
+12-08 02:11:50.547 28680 28680 I HONEYBOARD: a skip onKeyDown as physical keyboard not connected 
+12-08 02:11:50.550 28680 28680 I HONEYBOARD: HoneyBoardService onKeyDown consumed:false 
+12-08 02:11:50.550 28680 28680 D InputMethodService: onKeyDown B key
+12-08 02:11:50.550 28680 28680 D InputMethodService: handleBack doIt  : false mShowInputRequested : false mWindowVisible : false
+12-08 02:11:50.550 28680 28680 D InputMethodService: handleBack return false
+12-08 02:11:50.550 28680 28680 D InputMethodService: onKeyDown handleback false
+12-08 02:11:50.552 18993 18993 I ViewRootImpl@f6b82a[GodotAppLauncher]: ViewPostIme key 0
+12-08 02:11:50.554  1419  2431 D InputDispatcher: Inject key (4650): action=1, f=0x0, time=294475536000000
+12-08 02:11:50.556  1419  2431 D WindowManager: interceptKeyTq s_result=1
+12-08 02:11:50.557  1419  1937 I InputDispatcher: Delivering key to (18993): action: 0x1 (0), f=0x0, m=0x0, d=0, 'a4c4c61'
+12-08 02:11:50.558 28680 28680 I HONEYBOARD: HoneyBoardService onKeyUp consumed:false 
+12-08 02:11:50.559 28680 28680 D InputMethodService: onKeyUp B key
+12-08 02:11:50.559 28680 28680 D InputMethodService: onKeyUp not B key
+12-08 02:11:50.559 18993 18993 I ViewRootImpl@f6b82a[GodotAppLauncher]: ViewPostIme key 1
+12-08 02:11:50.561  4650  4650 D AndroidRuntime: Shutting down VM
+12-08 02:11:50.664 18993  1995 D         : PlayerBase::stop() from IPlayer
+12-08 02:11:50.664 18993  1995 D AudioTrack: stop(1565): called with 22804992 frames delivered
+12-08 02:11:50.665  1419  1419 D MediaSessionStack: updateMediaButtonSessionIfNeeded, callers=com.android.server.media.MediaSessionService.lambda$onStart$0$MediaSessionService:208 com.android.server.media.-$$Lambda$MediaSessionService$za_9dlUSlnaiZw6eCdPVEZq0XLw.onAudioPlayerActiveStateChanged:2 
+12-08 02:11:50.717 18993  1995 V Godot   : OnGodotTerminating
+12-08 02:11:50.717 18993 18993 V GodotActivity: Force quitting Godot instance
+12-08 02:11:50.717 18993 18993 I Process : Sending signal. PID: 18993 SIG: 9
+12-08 02:11:50.734   915  1269 D DlbDap2Process: setParam(preg = #1[-2080])
+12-08 02:11:50.734   915  1269 I AudioSAEffectSecPlus: command EFFECT_CMD_SET_VOLUME left = 0.000000, right =0.000000
+12-08 02:11:50.735   915  1269 I SoundBoosterEffectPlus: SB_setVolume(0x775f1d0ac0)
+12-08 02:11:50.735   915  1269 I SoundBoosterEffectPlus: command EFFECT_CMD_SET_VOLUME left = 0.000000, right =0.000000
+12-08 02:11:50.736   915  1080 V APM_AudioPolicyManager: stopOutput() output 21, stream 3, session 12713  portId 1565
+12-08 02:11:50.740   915  1080 V APM_AudioPolicyManager: setBeaconMute(1) mBeaconMuteRefCount=0 mBeaconPlayingRefCount=0
+12-08 02:11:50.741   915  1080 V APM_AudioPolicyManager: getNewOutputDevices selected devices AUDIO_DEVICE_NONE
+12-08 02:11:50.741   915  1080 V APM_AudioPolicyManager: setOutputDevices device AUDIO_DEVICE_NONE delayMs 96
+12-08 02:11:50.741   915  1080 V APM_AudioPolicyManager: setOutputDevices() prevDevice {type:0x2,@:}
+12-08 02:11:50.742   915  1080 V APM_AudioPolicyManager: setOutputDevices setting same device AUDIO_DEVICE_NONE or null device, force=0, patch handle=1562
+12-08 02:11:50.742   915  1080 V APM_AudioPolicyManager: selectOutputForMusicEffects selected output 13
+12-08 02:11:50.742   915  1080 V APM_AudioPolicyManager: releaseOutput() 21, portId 1565
+12-08 02:11:50.748   915  1269 I SoundAlive_SRC384 arch64: SRC384 Destroy
+12-08 02:11:50.748   915  1269 I SoundAlive_SRC384 arch64: ~SoundAlive_SRC384() 
+12-08 02:11:50.821  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-71 rsrp=-100 rsrq=-9 rssnr=146 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=3 },rat=14,primary=CellSignalStrengthLte} level=3
+12-08 02:11:50.824  2151  2386 D NetworkController.MobileSignalController(1/3): getMobileIconGroup(): 13
+12-08 02:11:50.866  1419  1937 W InputDispatcher: channel 'a4c4c61 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher (server)' ~ Consumer closed input channel or an error occurred.  events=0x9, fd=583
+12-08 02:11:50.866  1419  1937 E InputDispatcher: channel 'a4c4c61 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-08 02:11:50.867  1419  2329 D InputTransport: Input channel destroyed: 'ClientS', fd=616
+12-08 02:11:50.867   925  2840 I SurfaceFlinger: id=24951 Removed Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@0#0 (145)
+12-08 02:11:50.868  1061  1061 I Zygote  : Process 18993 exited due to signal 9 (Killed)
+12-08 02:11:50.868   925  1152 I SurfaceFlinger: id=24952 Removed SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (145)
+12-08 02:11:50.868   925  1152 I SurfaceFlinger: id=24953 Removed Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (145)
+12-08 02:11:50.868 28680 28680 D InputTransport: Input channel destroyed: 'ClientS', fd=68
+--------- beginning of system
+12-08 02:11:50.874  1419  3695 I WindowManager: WIN DEATH: Window{a4c4c61 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 02:11:50.874  1419  3695 W InputDispatcher: Attempted to unregister already unregistered input channel 'a4c4c61 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher (server)'
+12-08 02:11:50.874  1419  3695 D InputTransport: Input channel destroyed: 'a4c4c61', fd=583
+12-08 02:11:50.878  1419  3695 I WindowManager: Destroying surface Surface(name=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_18993)/@0x3aaf8de called by com.android.server.wm.WindowStateAnimator.destroySurface:1834 com.android.server.wm.WindowStateAnimator.destroySurfaceLocked:733 com.android.server.wm.WindowState.removeImmediately:2402 com.android.server.wm.WindowState.removeIfPossible:2546 com.android.server.wm.WindowState.access$300:264 com.android.server.wm.WindowState$DeathRecipient.binderDied:3149 android.os.BinderProxy.sendDeathNotice:685 <bottom of call stack> 
+12-08 02:11:50.878   925  1152 I Layer   : id=24950 removeFromCurrentState com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_18993#0 (145)
+12-08 02:11:50.878   925  1152 I Layer   : id=24951 removeFromCurrentState Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@0#0 (145)
+12-08 02:11:50.878   925  1152 I Layer   : id=24952 removeFromCurrentState SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (145)
+12-08 02:11:50.878   925  1152 I Layer   : id=24953 removeFromCurrentState Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0 (145)
+12-08 02:11:50.882   925  1152 I SurfaceFlinger: id=24950 Removed com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_18993#0 (145)
+12-08 02:11:50.886   925  1010 I Layer   : id=24949 removeFromCurrentState a4c4c61 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher#0 (145)
+12-08 02:11:50.888  1419  3695 D PowerManagerService: [api] release WakeLock SCREEN_BRIGHT_WAKE_LOCK        'WindowManager' ON_AFTER_RELEASE ACQ=-8m37s244ms (uid=1000 pid=1419 pkg=android ws=WorkSource{10404})
+12-08 02:11:50.888  1419  4054 D InputDispatcher: Focus left window (18993): a4c4c61 in display 0 0
+12-08 02:11:50.888  1419  3695 I EdgeLightingManager: hideForWakeLock packageName=android
+12-08 02:11:50.888  1419  3695 I EdgeLightingManager: isCallingUserSupported : callingUserId=0, mUserId=0, isDualAppId=false
+12-08 02:11:50.888  1419  3695 I EdgeLightingClientManager: isAvailableEdgeLighting: condition=2 mCondition=3 mIsConnected=false1
+12-08 02:11:50.889  1419  3695 I EdgeLightingManager: hideForWakeLockInternal : return false by isAcceptableApplication.
+12-08 02:11:50.889  1419  3695 D PowerManagerService: [api] applyWakeLockFlagsOnReleaseLocked : userActivityNoUpdateLocked is called : SCREEN_BRIGHT_WAKE_LOCK        'WindowManager' ON_AFTER_RELEASE (uid=1000 pid=1419 pkg=android ws=WorkSource{10404})
+12-08 02:11:50.890   925   925 I Layer   : id=24950[1] Destroyed com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher$_18993#0
+12-08 02:11:50.890   925   925 I Layer   : id=24951[1] Destroyed Bounds for - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@0#0
+12-08 02:11:50.890   925   925 I Layer   : id=24952[1] Destroyed SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0
+12-08 02:11:50.890   925   925 I Layer   : id=24953[1] Destroyed Background for -SurfaceView - com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher@9202cf6@0#0
+12-08 02:11:50.892  1419  3695 V WindowManager: Changing focus from Window{a4c4c61 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} to null displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:204 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6458 com.android.server.wm.WindowState.removeIfPossible:2555 com.android.server.wm.WindowState.access$300:264 com.android.server.wm.WindowState$DeathRecipient.binderDied:3149 android.os.BinderProxy.sendDeathNotice:685 
+12-08 02:11:50.895   925   925 I SurfaceFlinger: Display 19261213734341249 HWC layers:
+12-08 02:11:50.895   925   925 I SurfaceFlinger:     type    |    handle    | flag |  format   |   source crop (l,t,r,b)    |         frame       | name 
+12-08 02:11:50.895   925   925 I SurfaceFlinger: ------------+--------------+------+-----------+----------------------------+---------------------+------
+12-08 02:11:50.895   925   925 I SurfaceFlinger: 
+12-08 02:11:50.908   925  1010 I SurfaceFlinger: id=24949 Removed a4c4c61 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher#0 (141)
+12-08 02:11:50.915  1419  4001 I ActivityManager: Process com.cartitas.clawandcrown (pid 18993) has died: fore TOP (674,1592)
+12-08 02:11:50.916  1419  1594 I libprocessgroup: Successfully killed process cgroup uid 10404 pid 18993 in 0ms
+12-08 02:11:50.917  1419  4001 W ActivityTaskManager: Force removing ActivityRecord{7338c08 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4632}: app died, no saved state
+12-08 02:11:50.918  1419  4001 D InputDispatcher: Focused application released (0)
+12-08 02:11:50.918   925   925 I Layer   : id=24949[1] Destroyed a4c4c61 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher#0
+12-08 02:11:50.922  1419  4001 D ActivityTaskManager: updateMinimizedState: unknown notifyReason=2
+12-08 02:11:50.927   925  1009 I Layer   : id=24939 removeFromCurrentState AppWindowToken{74d55c6 token=Token{bcd3fa1 ActivityRecord{7338c08 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4632}}}#0 (140)
+12-08 02:11:50.927   925  1009 I Layer   : id=24938 removeFromCurrentState Task=4632#0 (140)
+12-08 02:11:50.929   925  1009 I SurfaceFlinger: id=24939 Removed AppWindowToken{74d55c6 token=Token{bcd3fa1 ActivityRecord{7338c08 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4632}}}#0 (140)
+12-08 02:11:50.929   925  1009 I SurfaceFlinger: id=24938 Removed Task=4632#0 (140)
+12-08 02:11:50.930   925  1010 I Layer   : id=24937 removeFromCurrentState animation background stackId=283#0 (140)
+12-08 02:11:50.935  1419  4001 D CustomFrequencyManagerService: acquireDVFSLockLocked : type : DVFS_MIN_LIMIT  frequency : 2803200  uid : 1000  pid : 1419  pkgName : AMS_APP_HOME@CPU_MIN@70
+12-08 02:11:50.935   925   925 I Layer   : id=24938[1] Destroyed Task=4632#0
+12-08 02:11:50.935   925   925 I Layer   : id=24939[1] Destroyed AppWindowToken{74d55c6 token=Token{bcd3fa1 ActivityRecord{7338c08 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher t4632}}}#0
+12-08 02:11:50.936   925  1010 I SurfaceFlinger: id=24937 Removed animation background stackId=283#0 (138)
+12-08 02:11:50.936  1419  4001 D ActivityManagerPerformance: AMP_acquire() HOME
+12-08 02:11:50.941  1419  4001 V WindowManager: Prepare app transition: transit=TRANSIT_ACTIVITY_OPEN mNextAppTransition=TRANSIT_UNSET alwaysKeepCurrent=false displayId=0 Callers=com.android.server.wm.DisplayContent.prepareAppTransition:6356 com.android.server.wm.DisplayContent.prepareAppTransition:6350 com.android.server.wm.ActivityStack.resumeTopActivityInnerLocked:3575 com.android.server.wm.ActivityStack.resumeTopActivityUncheckedLocked:3156 com.android.server.wm.ActivityRecord.makeActiveIfNeeded:2527 
+12-08 02:11:50.941  1419  4001 V WindowManager: Setting visibility of Window{a51464f u0 com.samsung.android.app.spage}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:644 com.android.server.wm.WindowState.sendAppVisibilityToClients:3530 com.android.server.wm.WindowContainer.sendAppVisibilityToClients:644 com.android.server.wm.AppWindowToken.setClientHidden:632 com.android.server.wm.AppWindowToken.setVisibility:746 
+12-08 02:11:50.941  1419  4001 V WindowManager: Setting visibility of Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: true, caller=com.android.server.wm.WindowContainer.sendAppVisibilityToClients:644 com.android.server.wm.AppWindowToken.setClientHidden:632 com.android.server.wm.AppWindowToken.setVisibility:746 com.android.server.wm.ActivityRecord.setVisibility:2278 com.android.server.wm.ActivityStack.resumeTopActivityInnerLocked:3605 
+12-08 02:11:50.942  1419  4001 D InputDispatcher: Focused application set to (0): 688b4c5
+12-08 02:11:50.943  1419  4001 V WindowManager: rotationForOrientation(orient=5, last=0); user=0 
+12-08 02:11:50.943  1419  4001 V WindowOrientationListener: getProposedRotation: -1
+12-08 02:11:50.943  1419  4001 V WindowManager: Computed rotation=0 for display id=0 based on lastOrientation=5 and oldRotation=0, caller=com.android.server.wm.DisplayContent.updateOrientationFromAppTokens:1553 com.android.server.wm.DisplayContent.updateOrientationFromAppTokens:1507 com.android.server.wm.RootActivityContainer.ensureVisibilityAndConfig:688 com.android.server.wm.ActivityStack.resumeTopActivityInnerLocked:3653 com.android.server.wm.ActivityStack.resumeTopActivityUncheckedLocked:3156 com.android.server.wm.ActivityRecord.makeActiveIfNeeded:2527 
+12-08 02:11:50.943  1419  4001 D TspStateManagerInternal: updateDefaultValue customSetting=null
+12-08 02:11:50.945  1419  4001 D MARsPolicyManager: onPackageResumedFG pkgName = com.sec.android.app.launcher, userId = 0
+12-08 02:11:50.946  1419  4001 W WindowManager: Execute app transition: mNextAppTransition=TRANSIT_ACTIVITY_OPEN, displayId: 0 Callers=com.android.server.wm.RootActivityContainer.executeAppTransitionForAllDisplay:1154 com.android.server.wm.ActivityStackSupervisor.reportResumedActivityLocked:2692 com.android.server.wm.ActivityRecord.completeResumeLocked:2704 com.android.server.wm.ActivityStack.resumeTopActivityInnerLocked:3766 com.android.server.wm.ActivityStack.resumeTopActivityUncheckedLocked:3156 
+12-08 02:11:50.949   925  1010 I Layer   : id=24936 removeFromCurrentState Stack=283#0 (138)
+12-08 02:11:50.952   925   925 I Layer   : id=24937[1] Destroyed animation background stackId=283#0
+12-08 02:11:50.953  1419  3695 V WindowManager: Relayout Window{a51464f u0 com.samsung.android.app.spage}: viewVisibility=8 req=0x2960
+12-08 02:11:50.955  1419  3695 V WindowManager: Relayout 12846: mAttrs={(0,0)(0xfill) sim={adjust=pan} ty=APPLICATION_PANEL fmt=RGBA_8888
+12-08 02:11:50.955  1419  3695 V WindowManager:   fl=1000018
+12-08 02:11:50.955  1419  3695 V WindowManager:   pfl=40 naviIconColor=0}, display=0
+12-08 02:11:50.956  1419  1577 W ActivityManager: setHasOverlayUi called on unknown pid: 18993
+12-08 02:11:50.957   925  1010 I SurfaceFlinger: id=24936 Removed Stack=283#0 (137)
+12-08 02:11:50.957  1419  1577 I WindowManager: Focus moving from Window{a4c4c61 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher} to null displayId=0
+12-08 02:11:50.957  1419  1577 I WindowManager: Losing focus: Window{a4c4c61 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 02:11:50.958  1127   899 I CameraService: UidPolicy: No processes running for a uid=10404 disabled=0
+12-08 02:11:50.959  1127   899 I CameraService: notifyMonitoredUids
+12-08 02:11:50.959  1419  1577 E WindowManager: RemoteException occurs on reporting focusChanged, w=Window{a4c4c61 u0 com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher}
+12-08 02:11:50.959  1419  1577 E WindowManager: android.os.DeadObjectException
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:575)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at android.view.IWindow$Stub$Proxy.windowFocusChanged(IWindow.java:829)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at com.android.server.wm.WindowState.reportFocusChangedSerialized(WindowState.java:3800)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at com.android.server.wm.WindowManagerService$H.handleMessage(WindowManagerService.java:5438)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at android.os.Looper.loop(Looper.java:237)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-08 02:11:50.959  1419  1577 E WindowManager: 	at com.android.server.ServiceThread.run(ServiceThread.java:44)
+12-08 02:11:50.959 12846 12846 I ViewRootImpl@94b0b7b[]: Relayout returned: old=(720,0,720,2960) new=(720,0,720,2960) req=(0,2960)8 dur=6 res=0x1 s={false 0} ch=false
+12-08 02:11:50.966  1419  1577 D GameSDK@LifeCycle: onFocusedStackChanged(): focusedStackInfo: Stack id=0 bounds=[0,0][1440,2960] displayId=0 userId=0
+12-08 02:11:50.966  1419  1577 D GameSDK@LifeCycle:  configuration={1.0 724mcc5mnc [en_US] ldltr sw411dp w411dp h773dp 560dpi nrml long port night finger -keyb/v/h -nav/h winConfig={ mBounds=Rect(0, 0 - 1440, 2960) mAppBounds=Rect(0, 0 - 1440, 2792) mWindowingMode=fullscreen mDisplayWindowingMode=fullscreen mActivityType=home mAlwaysOnTop=undefined mRotation=ROTATION_0} s.2386 desktop/d ?dc bts=0 ff=0 bf=0 themeSeq=0}
+12-08 02:11:50.966  1419  1577 D GameSDK@LifeCycle:   taskId=4492: com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity bounds=[0,0][1440,2960] userId=0 visible=true topActivity=ComponentInfo{com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}
+12-08 02:11:50.966  1419  1575 D CodecSolution: isMaxAspectPackageEx: com.sec.android.app.launcher : true(2)
+12-08 02:11:50.967  1419  2009 W PkgPredictorService: background app without no launcher icon com.sec.android.app.launcher for.uid: 10151 userId: 0
+12-08 02:11:50.967  1419  1577 D GameSDK@LifeCycle: onFocusedPackageChanged(): newPkgName: com.sec.android.app.launcher, newPid: 2493
+12-08 02:11:50.967  1419  1577 D GameManagerService: MultiWindowEventListener.onFocusedStackChanged()
+12-08 02:11:50.967  1419  1577 D GameManagerService: getForegroundPair(), state=0, bounds=[0,0][1440,2960], displayId=0, userId=0, taskName=com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity
+12-08 02:11:50.967  1419  1577 D GameManagerService: sendPauseConditionally() - mPrevNotiPackage: (unknown)
+12-08 02:11:50.967  1419  1577 D GameManagerService: MultiWindowEventListener.onFocusedStackChanged(), pkgName: com.sec.android.app.launcher, clsName: com.sec.android.app.launcher.activities.LauncherActivity, fgActivityName:com.sec.android.app.launcher/.activities.LauncherActivity, userID:0
+12-08 02:11:50.968  2151  2151 D DividerPanelController: showDividerPanelView - isVisible : false, isAnimate : false, isTransient : false
+12-08 02:11:50.968  2151  2151 D DividerPanelView: updateDividerPanelVisibility - isVisible : false
+12-08 02:11:50.968   925   925 I Layer   : id=24936[1] Destroyed Stack=283#0
+12-08 02:11:50.970  1419  1577 D MdnieScenarioControlService: MultiWindowState : false , mode : 0
+12-08 02:11:50.970  1419  4001 V WindowManager: Relayout Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: viewVisibility=4 req=1440x2960
+12-08 02:11:50.971  1419  4001 V WindowManager: Relayout 2493: mAttrs={(0,0)(fillxfill) sim={adjust=nothing} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSPARENT wanim=0x10302f1
+12-08 02:11:50.971  1419  4001 V WindowManager:   fl=81910100
+12-08 02:11:50.971  1419  4001 V WindowManager:   pfl=20000
+12-08 02:11:50.971  1419  4001 V WindowManager:   vsysui=700 dimAmount=0.15 dimDuration=200 naviIconColor=0}, display=0
+12-08 02:11:50.972  2493  2493 I ViewRootImpl@d8d2b50[LauncherActivity]: Relayout returned: old=(0,0,1440,2960) new=(0,0,1440,2960) req=(1440,2960)4 dur=4 res=0x1 s={false 0} ch=false
+12-08 02:11:50.972  2493  2493 I ViewRootImpl@d8d2b50[LauncherActivity]: stopped(false) old=true
+12-08 02:11:50.973 21522 22172 I Rubin   : [169525] LoggingEventHelper.notifyUpdatedWithValue(LoggingEventHelper.java:58) : Notify AppUsageLogger's database is updated.
+12-08 02:11:50.973  1419  3695 D GameManagerService: identifyForegroundApp. com.sec.android.app.launcher, mCurrentUserId: 0, callerUserId: 0
+12-08 02:11:50.973  1419  3695 D GamePkgDataHelper: getGamePkgData(). com.sec.android.app.launcher
+12-08 02:11:50.974  2493  2493 D LauncherAppWidgetHost: setListenIfResumed, mFlags = 2
+12-08 02:11:50.975  1419  3695 D GameManagerService: identifyGamePackage. com.sec.android.app.launcher, mCurrentUserId: 0, callerUserId: 0
+12-08 02:11:50.975  1419  3695 D GamePkgDataHelper: getGamePkgData(). com.sec.android.app.launcher
+12-08 02:11:50.975  1419  1577 D GameManagerService: noteResumeComponent(), received resumed-component: com.sec.android.app.launcher
+12-08 02:11:50.976  1419  1577 D GamePkgDataHelper: getSosPolicy(). com.sec.android.app.launcher
+12-08 02:11:50.976  7312 17759 I TrayUsageStatesWatcher: noteResumeComponent : ComponentInfo{com.sec.android.app.launcher/com.android.launcher3.Launcher}, 4
+12-08 02:11:50.976  1419  2063 D GameManagerService: onLooperPrepared(), msg: { when=0 what=10000 obj=ComponentInfo{com.sec.android.app.launcher/com.android.launcher3.Launcher} target=com.samsung.android.game.GameManagerService$FgCheckThread$1 }
+12-08 02:11:50.976  1419  2063 D GameManagerService: sendPauseConditionally() - mPrevNotiPackage: (unknown)
+12-08 02:11:50.976  1419  3695 D GamePkgDataHelper: getSosPolicy(). com.sec.android.app.launcher
+12-08 02:11:50.976  1419  2063 D GameManagerService: notifyResumePause(). of pkg: com.sec.android.app.launcher, type: 4, isMinimized: false, isTunableApp: false
+12-08 02:11:50.976  1419  2063 D GameManagerService:   notifyResumePause(). unexpected mPrevNotiType: -1
+12-08 02:11:50.976  1419  2063 D GameManagerService:NetworkLimit: callRelease
+12-08 02:11:50.976  1419  4001 I AppWidgetServiceImpl: startListening callbacks : com.android.internal.appwidget.IAppWidgetHost$Stub$Proxy@e6a52b7
+12-08 02:11:50.976  1419  1577 D GameManagerService: identifyGamePackage. com.sec.android.app.launcher, mCurrentUserId: 0, callerUserId: 0
+12-08 02:11:50.976  1419  1577 D GamePkgDataHelper: getGamePkgData(). com.sec.android.app.launcher
+12-08 02:11:50.977 21522 22172 I Rubin   : [169525] ExercisingWithCmhMonitor.isSatisfiedByCmh(ExercisingWithCmhMonitor.java:119) : isSatisfiedByCmh is false
+12-08 02:11:50.977  1082  1082 E audit   : type=1400 audit(1796706710.965:116435): avc:  denied  { write } for  pid=3730 comm=5344484D5320526573756D65204861 name="clkscale_enable" dev="sysfs" ino=54511 scontext=u:r:system_app:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=0 SEPF_SM-N9600_10_0030 audit_filtered
+12-08 02:11:50.977  1082  1082 E audit   : type=1300 audit(1796706710.965:116435): arch=c00000b7 syscall=48 success=no exit=-13 a0=ffffff9c a1=74cc092b00 a2=2 a3=0 items=0 ppid=1061 pid=3730 auid=4294967295 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=4294967295 comm=5344484D5320526573756D65204861 exe="/system/bin/app_process64" subj=u:r:system_app:s0 key=(null)
+12-08 02:11:50.977  1082  1082 E audit   : type=1327 audit(1796706710.965:116435): proctitle="com.sec.android.sdhms"
+12-08 02:11:50.977  1082  1082 E audit   : type=1400 audit(1796706710.965:116436): avc:  denied  { write } for  pid=3730 comm=5344484D5320526573756D65204861 name="clkscale_enable" dev="sysfs" ino=54511 scontext=u:r:system_app:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=0 SEPF_SM-N9600_10_0030 audit_filtered
+12-08 02:11:50.978  3730  3892 D SDHMS:cb: writeSysfs:: path() : /sys/class/scsi_host/host0/../../../clkscale_enable exist() : true canWrite() : false
+12-08 02:11:50.978  1419 10673 D WifiLowLatency.LlHandler: MSG_TRAFFIC_POLL_ENABLE 0
+12-08 02:11:50.981  2493  2493 I AppWidgetHost: updateAppWidgetView, appWidgetId = 2, v = com.android.launcher3.widget.LauncherAppWidgetHostView{df27ee8 VFE....L. R.....ID 0,872-1016,1973 #2}
+12-08 02:11:50.982  2493  2493 I AppWidgetHost: updateAppWidgetView, appWidgetId = 5, v = com.android.launcher3.widget.LauncherAppWidgetHostView{d4ab00b VFE....L. R.....ID 0,436-1357,983 #24}
+12-08 02:11:50.983  2493  2493 I AppWidgetHost: updateAppWidgetView, appWidgetId = 7, v = com.android.launcher3.widget.LauncherAppWidgetHostView{c7c33da VFE....L. R.....ID 0,0-1357,547 #25}
+12-08 02:11:50.983  2493  2493 D PageOverlayMover: updateActivityLifecycleState : 1
+12-08 02:11:50.984  2493  2493 I ViewRootImpl@d8d2b50[LauncherActivity]: stopped(false) old=false
+12-08 02:11:50.984  2493  2493 D Launcher: !@Boot_DEBUG: Launcher.onResume()
+12-08 02:11:50.984  2493  2493 D Launcher: !@Boot_EBS_D: Launcher.onResume()
+12-08 02:11:50.984 12846 12863 I PageOverlayServiceImpl: [FROM HOME] updateActivityLifecycleState : [1] : onStarted
+12-08 02:11:50.984  2493  2493 D ON_RESUME: superCall : 1
+12-08 02:11:50.984  2493  2493 D Launcher: setGestureOngoingWithOtherActivity, isOngoing : false
+12-08 02:11:50.985  2493  2493 D FastBitmapDrawable: animatePress : false  immediate : true invalidate : true
+12-08 02:11:50.985 12846 12863 I PageOverlayServiceImpl: [FROM HOME] updateActivityLifecycleState : [2] : onResumed
+12-08 02:11:50.986  2493  2493 D PageOverlayMover: updateActivityLifecycleState : 2
+12-08 02:11:50.987  2493  2493 D AppsSearchBar: restoreCurrentCellLayoutAlpha: null
+12-08 02:11:50.987  2493  2493 D AppsDeferredBinder: runResumeListenerInSchedule needToRun!
+12-08 02:11:50.988  2493  2493 D PageOverlayMover: isMoving : false
+12-08 02:11:50.988  2493  2493 D SPayUpdater: updateSpayHandler, show = true, currentDefaultPage = false
+12-08 02:11:50.989  2493  2493 D ON_RESUME: End : 4
+12-08 02:11:50.991  2493  8246 D Launcher: DisplayMetrics from Resources : DisplayMetrics{density=3.5, width=1440, height=2792, scaledDensity=3.5, xdpi=522.514, ydpi=518.51}
+12-08 02:11:50.991  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 44
+12-08 02:11:50.991  2493  2493 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-08 02:11:50.991  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 41
+12-08 02:11:50.991  2493  8246 D Launcher: realMetrics from Wm : DisplayMetrics{density=3.5, width=1440, height=2960, scaledDensity=3.5, xdpi=522.514, ydpi=518.51}
+12-08 02:11:50.991  2493  8246 D Launcher: DeviceProfile, isLand : false, isMultiWin :false, availableWidthPx : 1440, availableHeightPx : 2792
+12-08 02:11:50.991  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon -1
+12-08 02:11:50.994  2493  2493 D WallpapersButton: updateVisibility - mWallpaperType : 0
+12-08 02:11:50.994  9844  9844 I bqwu    : onStart
+12-08 02:11:50.995  2493  2493 D ThemesButton: updateVisibility - sThemeStoreType : 1
+12-08 02:11:50.995  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 43
+12-08 02:11:50.995  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 46
+12-08 02:11:50.995  9844  9844 I bqwu    : onResume
+12-08 02:11:50.999  1419  4001 V WindowManager: Relayout Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}: viewVisibility=0 req=1440x2960
+12-08 02:11:51.001   925  1010 I SurfaceFlinger: id=24957 createSurf (1440x2960),1 flag=4, com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity$_2493#0
+12-08 02:11:51.002  1419  4001 D WindowManager: makeSurface duration=1 name=com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity$_2493
+12-08 02:11:51.002  1419  4001 V WindowManager: Changing focus from null to Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity} displayId=0 Callers=com.android.server.wm.RootWindowContainer.updateFocusedWindowLocked:204 com.android.server.wm.WindowManagerService.updateFocusedWindowLocked:6458 com.android.server.wm.WindowManagerService.relayoutWindow:2618 com.android.server.wm.Session.relayout:202 android.view.IWindowSession$Stub.onTransact:716 com.android.server.wm.Session.onTransact:142 
+12-08 02:11:51.003  1419  4001 D StatusBarManagerService: notifyRequestedSystemKey recent=false home=false
+12-08 02:11:51.003  1419  1575 D WindowManager: setSystemUiVisibility: displayId=0, vis=0x8708, fullVis=0x0, dockVis=0x0, win=Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}
+12-08 02:11:51.003  1419  4001 V WindowManager: Relayout 2493: mAttrs={(0,0)(fillxfill) sim={adjust=nothing forwardNavigation} layoutInDisplayCutoutMode=always ty=BASE_APPLICATION fmt=TRANSPARENT wanim=0x10302f1
+12-08 02:11:51.003  1419  4001 V WindowManager:   fl=81910100
+12-08 02:11:51.003  1419  4001 V WindowManager:   pfl=20000
+12-08 02:11:51.003  1419  4001 V WindowManager:   vsysui=700 dimAmount=0.15 dimDuration=200 screenDimDuration=200000 naviIconColor=0}, display=0
+12-08 02:11:51.003  2151  2151 D LightBarController: onNavigationVisibilityChanged : vis = 8708, nbModeChanged = false navigationBarMode = 4, navbarColorManagedByIme = false
+12-08 02:11:51.003  1419  3695 D WindowManager: adjustSystemUiVisibilityLw: displayId=0, vis=0x8708, resetVis=0x0, clearVis=0x0
+12-08 02:11:51.004  1419  3695 D InputManager-JNI: setSystemUiVisibility dexmode: false changed: true displayid: 0 visibility: 0x8708 DD: 0x8708 OD: 0x0
+12-08 02:11:51.004  7312  7312 I TrayStateController: onSystemUiVisibilityChange : 34568 2
+12-08 02:11:51.004  7312  7312 I Utils   : isCurrentUser current = 0, ownerId = 0
+12-08 02:11:51.004  7312  7312 I TrayVisibilityController: getComputedTrayVisible : keyguardState = 1
+12-08 02:11:51.004  7312  7312 I TrayVisibilityController: updateTrayVisible: State=1 visible=1 mCurrentVisible=2 specificMode=0
+12-08 02:11:51.005  7312  7312 I TrayStateController: putInputRect mDynamicInputRegion=90676861@LastEvent=t=1796705921775Rect(11, 0 - 67, 456),Rect=Rect(0, 0 - 0, 0)
+12-08 02:11:51.005  1419  1577 I WindowManager: Focus moving from null to Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity} displayId=0
+12-08 02:11:51.005  1419  1577 I WindowManager: Gaining focus: Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity}
+12-08 02:11:51.005  7312  7312 I TrayStateController: putInputRect mDynamicInputRegion=90676861@LastEvent=t=1796705921775Rect(11, 0 - 67, 456),Rect=Rect(11, 0 - 67, 456)
+12-08 02:11:51.006  7312  7312 I TrayStateTrigger: getTriggerMarginOnTop retY=391 halfHandleSize=228 getTriggerPosition=13.910545
+12-08 02:11:51.007  1419  1578 I WindowManager: Reparenting to leash, surface=Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c
+12-08 02:11:51.008   925  1010 I SurfaceFlinger: id=24958 createSurf (0x0),-1 flag=80004, Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c - animation-leash#0
+12-08 02:11:51.008  1419  1578 D WindowManager: makeSurface duration=1 leash=Surface(name=Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c - animation-leash)/@0x4a0742
+12-08 02:11:51.009  1419  4668 D TspStateManagerInternal: update cmd=set_grip_data,0,2,391,847
+12-08 02:11:51.009  2493  2493 I ViewRootImpl@d8d2b50[LauncherActivity]: Relayout returned: old=(0,0,1440,2960) new=(0,0,1440,2960) req=(1440,2960)0 dur=9 res=0x7 s={true 497355943936} ch=true
+12-08 02:11:51.010  2151  2151 V NavBarStoreImpl: handleEvent [EventType] ON_NAVBAR_WINDOW_STATE_CHANGED [Module] NavigationBarFragment  KEYS_NAVBAR_WINDOW_STATE=0
+12-08 02:11:51.010  2151  2151 V NavBarStoreImpl: --[Band]GESTURE_PACK_HIDE_GESTURE_INTERCEPT_WINDOW
+12-08 02:11:51.010  2151  2151 V NavBarStoreImpl: ----isEnabled(GESTURE_INTERCEPT_WINDOW_ATTACHED)=false
+12-08 02:11:51.011  1419  4001 W CocktailBarStatePolicyController: updateWindowType: current window type is requested window type(1)
+12-08 02:11:51.011  2493  2493 D LauncherRootView: finishDrawingWindow : 1st LauncherRootView dispatchDraw start
+12-08 02:11:51.011  1419  4001 D PowerManagerService: [api] setButtonBrightnessLimit: 255
+12-08 02:11:51.012  1419  1577 D PowerManagerService: [api] setScreenDimDurationOverrideFromWindowManagerInternal: timeoutMillis: 200000
+12-08 02:11:51.012  2151  2151 V NavBarStoreImpl: handleEvent [EventType] ON_TINT_SAMPLING_ENABLE_CHANGED [Module] NavBarTintController  KEYS_TINT_SAMPLING_ENABLED=false
+12-08 02:11:51.012  2151  2151 V NavBarStoreImpl: --[Band]COLOR_PACK_TINT_SAMPLING_ENABLE_CHANGED
+12-08 02:11:51.012  2151  2151 V NavBarStoreImpl: ----apply(REEVALUATE_NAVBAR_ICON)
+12-08 02:11:51.014  7312  7312 I TrayStateController: setUiState 0 : 2 --> 0
+12-08 02:11:51.020  1419  4001 V WindowManager: Relayout Window{417660e u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService}: viewVisibility=0 req=67x456
+12-08 02:11:51.021   925  1010 I SurfaceFlinger: id=24959 createSurf (67x456),1 flag=4, com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService$_7312#0
+12-08 02:11:51.022  1419  4001 D WindowManager: makeSurface duration=1 name=com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService$_7312
+12-08 02:11:51.022  2493  2493 D LauncherRootView: finishDrawingWindow : 1st LauncherRootView dispatchDraw end
+12-08 02:11:51.023  1419  4001 V WindowManager: Relayout 7312: mAttrs={(0,391)(67x456) gr=TOP RIGHT CENTER sim={adjust=nothing} layoutInDisplayCutoutMode=always ty=EDGE_OVERLAY fmt=TRANSPARENT sysuil=true
+12-08 02:11:51.023  1419  4001 V WindowManager:   fl=81800548
+12-08 02:11:51.023  1419  4001 V WindowManager:   pfl=50
+12-08 02:11:51.023  1419  4001 V WindowManager:   vsysui=600 dimAmount=0.0 dimDuration=0 naviIconColor=0}, display=0
+12-08 02:11:51.024  2493 28644 I OpenGLRenderer: doUpdatePositionAsync is called and callVoidMethod
+12-08 02:11:51.025  7312  7312 I ViewRootImpl@78b82be[CocktailBarService]: Relayout returned: old=(1373,391,1440,847) new=(1373,391,1440,847) req=(67,456)0 dur=6 res=0x7 s={true 497100374016} ch=true
+12-08 02:11:51.027  7312  7312 E DecorView: mWindow.mActivityCurrentConfig is null
+12-08 02:11:51.028  7312 25925 I OpenGLRenderer: doUpdatePositionAsync is called and callVoidMethod
+12-08 02:11:51.030  1419  4001 D WindowManager: finishDrawingWindow: Window{417660e u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService} mDrawState=DRAW_PENDING
+12-08 02:11:51.031  7312  7312 I TrayStateTrigger: showTriggerView
+12-08 02:11:51.031  7312  7312 I CocktailBarUiController: onCocktailBarStateChanged: flag=0x1 vis=1 bgType= showTimeout=-1 activate=true
+12-08 02:11:51.036  1419  4001 V WindowManager: Relayout Window{417660e u0 com.samsung.android.app.cocktailbarservice/com.samsung.android.app.cocktailbarservice.CocktailBarService}: viewVisibility=0 req=67x456
+12-08 02:11:51.038  1419  4001 V WindowManager: Relayout 7312: mAttrs={(0,391)(67x456) gr=TOP RIGHT CENTER sim={adjust=nothing} layoutInDisplayCutoutMode=always ty=EDGE_OVERLAY fmt=TRANSPARENT sysuil=true
+12-08 02:11:51.038  1419  4001 V WindowManager:   fl=81800548
+12-08 02:11:51.038  1419  4001 V WindowManager:   pfl=50
+12-08 02:11:51.038  1419  4001 V WindowManager:   vsysui=600 dimAmount=0.0 dimDuration=0 naviIconColor=0}, display=0
+12-08 02:11:51.039  7312  7312 I ViewRootImpl@78b82be[CocktailBarService]: Relayout returned: old=(1373,391,1440,847) new=(1373,391,1440,847) req=(67,456)0 dur=4 res=0x1 s={true 497100374016} ch=false
+12-08 02:11:51.039  7312  7312 E DecorView: mWindow.mActivityCurrentConfig is null
+12-08 02:11:51.040   925   925 I SurfaceFlinger: Display 19261213734341249 HWC layers:
+12-08 02:11:51.040   925   925 I SurfaceFlinger:     type    |    handle    | flag |  format   |   source crop (l,t,r,b)    |         frame       | name 
+12-08 02:11:51.040   925   925 I SurfaceFlinger: ------------+--------------+------+-----------+----------------------------+---------------------+------
+12-08 02:11:51.040   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b0e0 | 0000 | RGBA_8888 |   0.0    0.0   67.0  456.0 | 1373  391 1440  847 | com.samsung.android.app.cocktailbars[...]arservice.CocktailBarService$_7312#0
+12-08 02:11:51.040   925   925 I SurfaceFlinger: 
+12-08 02:11:51.053  1419  3695 D WindowManager: finishDrawingWindow: Window{a28d665 u0 com.sec.android.app.launcher/com.sec.android.app.launcher.activities.LauncherActivity} mDrawState=DRAW_PENDING
+12-08 02:11:51.053  2151  4564 D WallpaperService: dispatchAppVisibility onVisibilityChanged(): true
+12-08 02:11:51.054  2151  2151 D WallpaperService: updateSurface forceRelayout=false forceReport=false redrawNeeded=false myWidth=1440 myHeight=2960 fixedSize=true x = 0 y = 0 mWidth=1440 mHeight=2960 mIsSleepMode=false
+12-08 02:11:51.054  2151  2151 I ImageWallpaper:  onVisibilityChanged true
+12-08 02:11:51.054  2151  2151 D WallpaperService: reportVisibility onVisibilityChanged visible: true
+12-08 02:11:51.056  2493  2493 D UserEvent: 
+12-08 02:11:51.056  2493  2493 D UserEvent: -----------------------------------------------------
+12-08 02:11:51.056  2493  2493 D UserEvent: action:RESUME
+12-08 02:11:51.056  2493  2493 D UserEvent:  Source child:WORKSPACE id=0
+12-08 02:11:51.056  2493  2493 D UserEvent:  Elapsed container 1289594 ms, session 1289594 ms, action 0 ms
+12-08 02:11:51.056  2493  2493 D UserEvent: 
+12-08 02:11:51.056  2493  2493 D Launcher.NotificationListener: setNotificationsChangedListener connected : true created : true
+12-08 02:11:51.056  2493  2493 D BadgeCountUpdaterImpl: onNotificationsChangedConnected
+12-08 02:11:51.056  2493  2493 D Launcher.NotificationListener: registerObserver this is not notificationService!!
+12-08 02:11:51.056  2493  2493 V SettingsHelper: *** register listener for com.android.launcher3.notification.-$$Lambda$NotificationListener$TPumyTwU0XeoXYvudWsC9Oq4HgU@db2876f
+12-08 02:11:51.056  2493  2493 V SettingsHelper: *** register listener for com.android.launcher3.notification.-$$Lambda$NotificationListener$rJMoivvsqzlKdmqkNLlyopK1Us8@921ac7c
+12-08 02:11:51.056  2493  2493 D Launcher.NotificationListener: onNotificationFullRefresh
+12-08 02:11:51.057   925   925 I SurfaceFlinger: Display 19261213734341249 HWC layers:
+12-08 02:11:51.057   925   925 I SurfaceFlinger:     type    |    handle    | flag |  format   |   source crop (l,t,r,b)    |         frame       | name 
+12-08 02:11:51.057   925   925 I SurfaceFlinger: ------------+--------------+------+-----------+----------------------------+---------------------+------
+12-08 02:11:51.057   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b000 | 0000 | RGBA_8888 |   0.0    0.0   67.0  456.0 | 1373  391 1440  847 | com.samsung.android.app.cocktailbars[...]arservice.CocktailBarService$_7312#0
+12-08 02:11:51.057   925   925 I SurfaceFlinger:      DEVICE | 0x7ce516a630 | 0000 | RGBA_8888 |   0.0    0.0 1440.0   30.0 |    0 2930 1440 2960 | NavigationBar0$_2151#0
+12-08 02:11:51.057   925   925 I SurfaceFlinger: 
+12-08 02:11:51.057  2493  3597 D InstallPairAppsReceiver: Pair apps key is null
+12-08 02:11:51.057  2493  2493 I AppsDeferredBinder: schedule start!
+12-08 02:11:51.058  1419  1578 I WindowManager: Reparenting to leash, surface=Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311
+12-08 02:11:51.058   925  1010 I SurfaceFlinger: id=24960 createSurf (0x0),-1 flag=80004, Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-leash#0
+12-08 02:11:51.059  2493  2493 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-08 02:11:51.059  2493  2493 I ViewRootImpl@d8d2b50[LauncherActivity]: MSG_WINDOW_FOCUS_CHANGED 1 1
+12-08 02:11:51.059  2493  2493 D InputMethodManager: prepareNavigationBarInfo() DecorView@c34291a[LauncherActivity]
+12-08 02:11:51.059  2493  2493 D InputMethodManager: getNavigationBarColor() 0
+12-08 02:11:51.059  1419  1578 D WindowManager: makeSurface duration=1 leash=Surface(name=Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-leash)/@0x723ed45
+12-08 02:11:51.059   925  1010 I SurfaceFlinger: id=24961 createSurf (0x0),-1 flag=80004, Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-bounds#0
+12-08 02:11:51.059  2493  2493 D PageOverlayMover: isMoving : false
+12-08 02:11:51.060  2493  3597 D Launcher.NotificationListener: shouldBeFilteredOut : com.microsoft.bing missingTitleAndText : false isGroupHeader : false
+12-08 02:11:51.060  2493  3597 D Launcher.NotificationListener: Full refresh isConnected : true active size : 1
+12-08 02:11:51.061  1419  1578 D PkgPredictorService: pkg:com.sec.android.app.launcher activity:com.sec.android.app.launcher.activities.LauncherActivity thisTime:-1
+12-08 02:11:51.062  2493  2493 D InputMethodManager: prepareNavigationBarInfo() DecorView@c34291a[LauncherActivity]
+12-08 02:11:51.062  2493  2493 D InputMethodManager: getNavigationBarColor() 0
+12-08 02:11:51.062  2493  2493 V InputMethodManager: Starting input: tba=com.sec.android.app.launcher ic=null mNaviBarColor 0 mIsGetNaviBarColorSuccess true , NavVisible : true , NavTrans : false
+12-08 02:11:51.062  2493  2493 D InputMethodManager: startInputInner - Id : 0
+12-08 02:11:51.062  2493  2493 I InputMethodManager: startInputInner - mService.startInputOrWindowGainedFocus
+12-08 02:11:51.062  1419  2431 D InputMethodManagerService: mSecureKeypadEnabled = false
+12-08 02:11:51.062  1419  2431 V InputMethodManagerService: startInputOrWindowGainedFocusInternalLocked: reason=WINDOW_FOCUS_GAIN client=android.os.BinderProxy@7dc58ca inputContext=null missingMethods= attribute=android.view.inputmethod.EditorInfo@4f53c9a startInputFlags=FIRST_WINDOW_FOCUS_GAIN|INITIAL_CONNECTION softInputMode=STATE_UNSPECIFIED|ADJUST_NOTHING|IS_FORWARD_NAVIGATION windowFlags=#81910100 unverifiedTargetSdkVersion=28
+12-08 02:11:51.062  1419  1578 I WindowManager: Reparenting to leash, surface=Surface(name=dd3a83e StatusBar)/@0xb9c8153
+12-08 02:11:51.063   925  1010 I SurfaceFlinger: id=24962 createSurf (0x0),-1 flag=80004, Surface(name=dd3a83e StatusBar)/@0xb9c8153 - animation-leash#0
+12-08 02:11:51.064  1419  1578 D WindowManager: makeSurface duration=1 leash=Surface(name=Surface(name=dd3a83e StatusBar)/@0xb9c8153 - animation-leash)/@0x5a95a8
+12-08 02:11:51.066  1419  3695 D WindowManager: notifyMovementBoundsChanged: insetRect(56, 140 - 1384, 2736), normalRect(711, 2037 - 1384, 2415), animatingRect(711, 2037 - 1384, 2415), fromIme=false, fromShelftrue, rot=0
+12-08 02:11:51.066  1419  2431 V InputMethodManagerService: IME PreRendering MASTER flag: false, LowRam: false
+12-08 02:11:51.067  1419  2431 V InputMethodManagerService: Unspecified window will hide input
+12-08 02:11:51.067  1419  2431 V InputMethodManagerService: hideCurrentInputLocked : shouldHideSoftInput is false
+12-08 02:11:51.067  1419  2431 D InputMethodManagerService: DESKTOP MODE! : 2
+12-08 02:11:51.067  1419  2431 D InputMethodManagerService: NOT IN KNOX DESKTOP MODE!
+12-08 02:11:51.067  1419  2431 V InputMethodManagerService: getDisplayIdOfInputMethodWindowToBeAdded : 0
+12-08 02:11:51.067  1419  2431 V InputMethodManagerService: switching to client: client=android.os.BinderProxy@7dc58ca keyguard=false
+12-08 02:11:51.067  1419  2431 V InputMethodManagerService: Enabling: SessionState{uid 10151 pid 2493 method 7e30631 session 272c116 channel ClientState{e6aeac1 uid=10151 pid=2493 displayId=0} (server)}
+12-08 02:11:51.067  1419  2431 D InputMethodManagerService: checkDisplayOfStartInputAndUpdateKeyboard display Id 0last 0
+12-08 02:11:51.067  1419  2431 D InputTransport: Input channel constructed: 'ClientS', fd=584
+12-08 02:11:51.067  1419  2431 D InputTransport: Input channel destroyed: 'ClientS', fd=584
+12-08 02:11:51.070  2493  2493 D LauncherAppWidgetHostView: setResizeScaleResult() 1357/ 547 scaleToResize = 0.7877671(widget id = 7) c7c33da 0,0-1357,547
+12-08 02:11:51.070  2493  2493 D LauncherAppWidgetHostView: setResizeScaleResult() 1357/ 547 scaleToResize = 0.7877671(widget id = 5) d4ab00b 0,436-1357,983
+12-08 02:11:51.070  2493  2493 D LauncherAppWidgetHostView: setResizeScaleResult() 1016/ 1101 scaleToResize = 0.78740156(widget id = 2) df27ee8 0,872-1016,1973
+12-08 02:11:51.073 28680 28680 I HONEYBOARD: HoneyBoardService onFinishInput 
+12-08 02:11:51.074 28680 28680 I HONEYBOARD: a IC have been unbinded,  InputConnectionWrapper{idHash=#b5a7574 mMissingMethods=}
+12-08 02:11:51.074 28680 28680 I HONEYBOARD: HoneyBoardService [PF_CL][onFinishInput]  384896 ns 
+12-08 02:11:51.074 28680 28680 D InputMethodService: checkDisplayOfStartInputAndUpdateKeyboard display Id 0last 0
+12-08 02:11:51.074 28680 28680 I HONEYBOARD: HoneyBoardService [IMI] onStartInput - caller pid : 2493 , caller uid : 10151 
+12-08 02:11:51.074 28680 28680 I HONEYBOARD: i updateConfigs 
+12-08 02:11:51.074   925   925 I SurfaceFlinger: Display 19261213734341249 HWC layers:
+12-08 02:11:51.074   925   925 I SurfaceFlinger:     type    |    handle    | flag |  format   |   source crop (l,t,r,b)    |         frame       | name 
+12-08 02:11:51.074   925   925 I SurfaceFlinger: ------------+--------------+------+-----------+----------------------------+---------------------+------
+12-08 02:11:51.074   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b310 | 0002 | RGBA_8888 |   0.0    0.0 1440.0 2960.0 |    0    0 1440 2960 | com.android.systemui.ImageWallpaper$_2151#0
+12-08 02:11:51.074   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b000 | 0000 | RGBA_8888 |   0.0    0.0   67.0  456.0 | 1373  391 1440  847 | com.samsung.android.app.cocktailbars[...]arservice.CocktailBarService$_7312#0
+12-08 02:11:51.074   925   925 I SurfaceFlinger:      DEVICE | 0x7ce516a630 | 0000 | RGBA_8888 |   0.0    0.0 1440.0   58.0 |    0 2902 1440 2960 | NavigationBar0$_2151#0
+12-08 02:11:51.074   925   925 I SurfaceFlinger: 
+12-08 02:11:51.074 28680 28680 I HONEYBOARD: i isEnabledNightMode : true 
+12-08 02:11:51.074 28680 28680 I HONEYBOARD: a IC have been binded, InputConnectionWrapper{idHash=#1058a9d mMissingMethods=} 
+12-08 02:11:51.075 28680 28680 I HONEYBOARD: h [EditorInputType]setPrivateImeOptionsToTable privateImeOptions ( null )
+12-08 02:11:51.075 28680 28680 I HONEYBOARD: b incognitoMode : false 
+12-08 02:11:51.075 28680 28680 I HONEYBOARD: a needOff = true , isJpnConvertState : false, isForceOff = true 
+12-08 02:11:51.075  1419  2431 D SdpManagerService: Not an enterprise user : 0
+12-08 02:11:51.075  1419  2431 I chatty  : uid=1000(system) Binder:1419_A identical 1 line
+12-08 02:11:51.075  1419  2431 D SdpManagerService: Not an enterprise user : 0
+12-08 02:11:51.076 28680 28680 I HONEYBOARD: h getDefaultInputRange : UNKNOWN 
+12-08 02:11:51.076 28680 28680 I HONEYBOARD: a currentState : 0 
+12-08 02:11:51.077 28680 28680 I HONEYBOARD: a [UpdatePolicy] [post] a: 0 cl: 3276809 kit: [0/0] vt: 0 ir: 1 
+12-08 02:11:51.078 28680 28680 I HONEYBOARD: HoneyBoardService [PF_OP][onStartInput]  4054167 ns 
+12-08 02:11:51.081  2493  2493 I RunResumeListenerInSchedule: mBindOnResumeListener, size 4
+12-08 02:11:51.081  2493  2493 D Launcher.AppsContainerView: bindAppsUpdates() => add: 0, update: 1, remove: 0
+12-08 02:11:51.081  2493  2493 D Launcher.AppsPagedView: UpdateItems => id: 50, rank: 21, screenId: 0, cellX: 1, cellY: 4, container: -102, dirty: false, title: Game Launcher, isFolder: false, user: UserHandle{0}, disabled: false, screenType: 0
+12-08 02:11:51.082  2493  2493 D PopupDataProvider: onNotificationFullRefresh prev dotInfoSize : 1
+12-08 02:11:51.082  2493  2493 D PopupDataProvider: refresh badge  package : com.microsoft.bing count : 1
+12-08 02:11:51.083  2493  2493 I RunResumeListenerInSchedule: mBindOnResumeListener, size 3
+12-08 02:11:51.083  2493  2493 D Launcher.AppsContainerView: bindAppsUpdates() => add: 0, update: 1, remove: 0
+12-08 02:11:51.083  2493  2493 D Launcher.AppsPagedView: UpdateItems => id: 31, rank: 3, screenId: 0, cellX: 3, cellY: 0, container: -102, dirty: false, title: Play Store, isFolder: false, user: UserHandle{0}, disabled: false, screenType: 0
+12-08 02:11:51.086  1419  2431 D InputDispatcher: Focus entered window (2493): a28d665 in display 0 0
+12-08 02:11:51.087  2493  2493 I RunResumeListenerInSchedule: mBindOnResumeListener, size 2
+12-08 02:11:51.087  2493  2493 D Launcher.AppsContainerView: bindAppsUpdates() => add: 0, update: 1, remove: 0
+12-08 02:11:51.087  2493  2493 D Launcher.AppsPagedView: UpdateItems => id: 110, rank: 16, screenId: 2, cellX: 1, cellY: 3, container: -102, dirty: false, title: M365 Copilot, isFolder: false, user: UserHandle{0}, disabled: false, screenType: 0
+12-08 02:11:51.092   925   925 I SurfaceFlinger: Display 19261213734341249 HWC layers:
+12-08 02:11:51.092   925   925 I SurfaceFlinger:     type    |    handle    | flag |  format   |   source crop (l,t,r,b)    |         frame       | name 
+12-08 02:11:51.092   925   925 I SurfaceFlinger: ------------+--------------+------+-----------+----------------------------+---------------------+------
+12-08 02:11:51.092   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b310 | 0002 | RGBA_8888 |   0.0    0.0 1440.0 2960.0 |    0    0 1440 2960 | com.android.systemui.ImageWallpaper$_2151#0
+12-08 02:11:51.092   925   925 I SurfaceFlinger:      DEVICE | 0x7ce516b040 | 0000 | RGBA_8888 |   0.0    0.0 1440.0 2960.0 |    0    0 1440 2960 | com.sec.android.app.launcher/com.sec[...].activities.LauncherActivity$_2493#0
+12-08 02:11:51.092   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b000 | 0000 | RGBA_8888 |   0.0    0.0   67.0  456.0 | 1373  391 1440  847 | com.samsung.android.app.cocktailbars[...]arservice.CocktailBarService$_7312#0
+12-08 02:11:51.092   925   925 I SurfaceFlinger:      DEVICE | 0x7ce516a710 | 0000 | RGBA_8888 |   0.0    0.0 1440.0   82.0 |    0 2878 1440 2960 | NavigationBar0$_2151#0
+12-08 02:11:51.092   925   925 I SurfaceFlinger: 
+12-08 02:11:51.102  2493  2493 I RunResumeListenerInSchedule: mBindOnResumeListener, size 1
+12-08 02:11:51.102  2493  2493 D Launcher.AppsContainerView: bindAppsUpdates() => add: 0, update: 1, remove: 0
+12-08 02:11:51.102  2493  2493 D Launcher.AppsPagedView: UpdateItems => id: 110, rank: 16, screenId: 2, cellX: 1, cellY: 3, container: -102, dirty: false, title: M365 Copilot, isFolder: false, user: UserHandle{0}, disabled: false, screenType: 0
+12-08 02:11:51.104  2493  2493 I RunResumeListenerInSchedule: mBindOnResumeListener, empty
+12-08 02:11:51.108   925   925 I SurfaceFlinger: Display 19261213734341249 HWC layers:
+12-08 02:11:51.108   925   925 I SurfaceFlinger:     type    |    handle    | flag |  format   |   source crop (l,t,r,b)    |         frame       | name 
+12-08 02:11:51.108   925   925 I SurfaceFlinger: ------------+--------------+------+-----------+----------------------------+---------------------+------
+12-08 02:11:51.108   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b310 | 0002 | RGBA_8888 |   0.0    0.0 1440.0 2960.0 |    0    0 1440 2960 | com.android.systemui.ImageWallpaper$_2151#0
+12-08 02:11:51.108   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104c5e0 | 0000 | RGBA_8888 |   0.0    0.0 1440.0 2960.0 |    0    0 1440 2960 | com.sec.android.app.launcher/com.sec[...].activities.LauncherActivity$_2493#0
+12-08 02:11:51.108   925   925 I SurfaceFlinger:      DEVICE | 0x7ce516aef0 | 0000 | RGBA_8888 |   0.0   69.0 1440.0   84.0 |    0    0 1440   15 | StatusBar$_2151#0
+12-08 02:11:51.108   925   925 I SurfaceFlinger:      DEVICE | 0x7ce104b000 | 0000 | RGBA_8888 |   0.0    0.0   67.0  456.0 | 1373  391 1440  847 | com.samsung.android.app.cocktailbars[...]arservice.CocktailBarService$_7312#0
+12-08 02:11:51.108   925   925 I SurfaceFlinger:      DEVICE | 0x7ce5169e50 | 0000 | RGBA_8888 |   0.0    0.0 1440.0  101.0 |    0 2859 1440 2960 | NavigationBar0$_2151#0
+12-08 02:11:51.108   925   925 I SurfaceFlinger: 
+12-08 02:11:51.168  3518  3844 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
+12-08 02:11:51.268  1419  1578 I WindowManager: Reparenting to original parent: Surface(name=WindowToken{b2fdbeb android.os.BinderProxy@de6ca65})/@0x31cf609, destroyLeash=true, surface=Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c
+12-08 02:11:51.270  1419  2172 D MdnieScenarioControlService:  packageName : com.sec.android.app.launcher    className : com.android.launcher3.Launcher
+12-08 02:11:51.271  1419  2172 V MdnieScenarioControlService: setUIMode from UI function(3)
+12-08 02:11:51.283  3518  3844 I chatty  : uid=10064(com.google.android.as) aiai-app-predic identical 73 lines
+12-08 02:11:51.285  3518  3844 D KnoxHelper: getActivityList callingUserId: 0, target user: 0
+12-08 02:11:51.286   925  1010 I Layer   : id=24958 removeFromCurrentState Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c - animation-leash#0 (142)
+12-08 02:11:51.286   925  1152 I SurfaceFlinger: id=24958 Removed Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c - animation-leash#0 (142)
+12-08 02:11:51.302   925   925 I Layer   : id=24958[1] Destroyed Surface(name=57ea7e1 NavigationBar0)/@0x8078c7c - animation-leash#0
+12-08 02:11:51.318  1419  1578 I WindowManager: Reparenting to original parent: Surface(name=WindowToken{537f0f9 android.os.BinderProxy@ce9c943})/@0x980d06d, destroyLeash=true, surface=Surface(name=dd3a83e StatusBar)/@0xb9c8153
+12-08 02:11:51.337   925  1010 I Layer   : id=24962 removeFromCurrentState Surface(name=dd3a83e StatusBar)/@0xb9c8153 - animation-leash#0 (141)
+12-08 02:11:51.339   925  1152 I SurfaceFlinger: id=24962 Removed Surface(name=dd3a83e StatusBar)/@0xb9c8153 - animation-leash#0 (141)
+12-08 02:11:51.352   925   925 I Layer   : id=24962[1] Destroyed Surface(name=dd3a83e StatusBar)/@0xb9c8153 - animation-leash#0
+12-08 02:11:51.368  1419  1578 I WindowManager: Reparenting to original parent: Surface(name=Task=4492)/@0x883417, destroyLeash=true, surface=Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311
+12-08 02:11:51.370   925  1010 I Layer   : id=24960 removeFromCurrentState Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-leash#0 (140)
+12-08 02:11:51.370   925  1010 I Layer   : id=24961 removeFromCurrentState Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-bounds#0 (140)
+12-08 02:11:51.372   925  1009 I SurfaceFlinger: id=24960 Removed Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-leash#0 (140)
+12-08 02:11:51.372   925  1009 I SurfaceFlinger: id=24961 Removed Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-bounds#0 (140)
+12-08 02:11:51.373  2493  2493 D Launcher: onEnterAnimationComplete.
+12-08 02:11:51.386   925   925 I Layer   : id=24961[1] Destroyed Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-bounds#0
+12-08 02:11:51.386   925   925 I Layer   : id=24960[1] Destroyed Surface(name=AppWindowToken{688b4c5 token=Token{6b4cf3c ActivityRecord{6657d2f u0 com.sec.android.app.launcher/.activities.LauncherActivity t4492}}})/@0xe954311 - animation-leash#0
+12-08 02:11:51.445  3730  4041 D SDHMS:com.sec.android.sdhms.thermal.siop.B: SIOP:: AP:281(425,110) BAT:292(292,0) CHG:374(374,0) USB:300(300,0) WIFI:271(334,50) PA:292(352,50) LRP:321(321,0) LRF:321(321) LRB:319(319) 
+12-08 02:11:51.576  1419  4672 D TspStateManagerInternal: update cmd=set_grip_data,1,60,10,32,888
+12-08 02:11:51.580  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-63 rsrp=-100 rsrq=-10 rssnr=152 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=3 },rat=14,primary=CellSignalStrengthLte} level=3
+12-08 02:11:51.582  2151  2386 D NetworkController.MobileSignalController(1/3): getMobileIconGroup(): 13
+12-08 02:11:51.583  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-65 rsrp=-101 rsrq=-10 rssnr=124 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:11:51.584  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13
+12-08 02:11:51.737  1419  1419 D CustomFrequencyManagerService: releaseDVFSLockLocked : Getting Lock type frm List : DVFS_MIN_LIMIT  frequency : 2803200  uid : 1000  pid : 1419  tag : AMS_APP_HOME@CPU_MIN@70
+12-08 02:11:51.987  1419 10056 D GameManagerService: identifyGamePackage. com.sec.android.app.launcher, mCurrentUserId: 0, callerUserId: 0
+12-08 02:11:51.988  1419 10056 D GamePkgDataHelper: getGamePkgData(). com.sec.android.app.launcher
+12-08 02:11:51.990  1419  2431 D SamsungAlarmManager: Cancel Alarm calling from uid:5010 pid :21522 / op:PendingIntent{78ae9ec: PendingIntentRecord{1f3b1b5 com.samsung.android.rubin.app broadcastIntent}}
+12-08 02:11:52.583  4222   952 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-08 02:11:52.585  4222   952 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-08 02:11:52.784  1419  2034 D WifiConnectivityMonitor.NetworkStatsAnalyzer: Backhaul result - RSSI:-62, CE:4, PE:4, TI:5, PTI:5, TW:0, PTW:0, Tx:26, Rx:37, TxS:24, RxS:25, RESULT:true, IC:0, ICT:5, WC:0, WCT:5, R:0, RC:0, IE:0, EC:0
+12-08 02:11:52.910  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:11:52.984  1082  1082 E audit   : type=1400 audit(1796706712.975:116437): avc:  denied  { write } for  pid=3730 comm="c.android.sdhms" name="clkscale_enable" dev="sysfs" ino=54511 scontext=u:r:system_app:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=0 SEPF_SM-N9600_10_0030 audit_filtered
+12-08 02:11:52.984  1082  1082 E audit   : type=1300 audit(1796706712.975:116437): arch=c00000b7 syscall=48 success=no exit=-13 a0=ffffff9c a1=743d059180 a2=2 a3=0 items=0 ppid=1061 pid=3730 auid=4294967295 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=(none) ses=4294967295 comm="c.android.sdhms" exe="/system/bin/app_process64" subj=u:r:system_app:s0 key=(null)
+12-08 02:11:52.985  1082  1082 E audit   : type=1327 audit(1796706712.975:116437): proctitle="com.sec.android.sdhms"
+12-08 02:11:52.985  1082  1082 E audit   : type=1400 audit(1796706712.975:116438): avc:  denied  { write } for  pid=3730 comm="c.android.sdhms" name="clkscale_enable" dev="sysfs" ino=54511 scontext=u:r:system_app:s0 tcontext=u:object_r:sysfs:s0 tclass=file permissive=0 SEPF_SM-N9600_10_0030 audit_filtered
+12-08 02:11:52.986  3730  3730 D SDHMS:cb: writeSysfs:: path() : /sys/class/scsi_host/host0/../../../clkscale_enable exist() : true canWrite() : false
+12-08 02:11:53.110  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:11:53.216  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:11:53.227  1419  1969 D TelephonyManager: getAllCellInfo : Caller (PID / UID / TID): 1419 / 1000 / 1969
+12-08 02:11:53.265  1419  9680 D BatteryService: Sending ACTION_BATTERY_CHANGED. scale:100, info:{.chargerAcOnline = false, .chargerUsbOnline = true, .chargerWirelessOnline = false, .maxChargingCurrent = 0, .maxChargingVoltage = 0, .batteryStatus = CHARGING, .batteryHealth = GOOD, .batteryPresent = true, .batteryLevel = 32, .batteryVoltage = 3803, .batteryTemperature = 293, .batteryCurrent = 0, .batteryCycleCount = 0, .batteryFullCharge = 4000000, .batteryChargeCounter = 1208466, .batteryTechnology = Li-ion}
+12-08 02:11:53.265  1419  9680 D BatteryService: online:4, current avg:-346, charge type:1, POGO powered:false, power sharing:false, high voltage charger:false, charger_type:0, capacity:280000, misc_event:983040, current_event:0, current_now:298
+12-08 02:11:53.268  1419  1419 I MotionRecognitionService: Plugged
+12-08 02:11:53.268  1419  1419 D MotionRecognitionService:   mCableConnection= 1
+12-08 02:11:53.269  1419  1419 D MotionRecognitionService: set cable connected : mGripEnabled = false
+12-08 02:11:53.270  1419  1419 D UsbDeviceManager: received ACTION_BATTERY_CHANGED
+12-08 02:11:53.271  1419  1574 D UsbDeviceManager: handleMessage -> MSG_UPDATE_CHARGING_STATE: mUsbCharging=true
+12-08 02:11:53.272  2084  2084 D BigDataInfoController: Intent : android.intent.action.BATTERY_CHANGED
+12-08 02:11:53.272  2084  2084 D BigDataInfoController: Intent : android.intent.action.BATTERY_CHANGED
+12-08 02:11:53.272  1419  2356 D SLocation: SGeofenceManager - sgfm received : android.intent.action.BATTERY_CHANGED
+12-08 02:11:53.276  2151  2151 D KeyguardUpdateMonitor: received broadcast android.intent.action.BATTERY_CHANGED
+12-08 02:11:53.277  2447  2951 I EPDG -- SIM1 [EpdgSubScription]: android.intent.action.BATTERY_CHANGED intent received.
+12-08 02:11:53.277  2447  2939 I EPDG -- SIM0 [EpdgSubScription]: android.intent.action.BATTERY_CHANGED intent received.
+12-08 02:11:53.278  2151  2151 D PowerUI : priorPlugType = 2 mPlugType = 2 priorBatteryStatus = 2 mBatteryStatus = 2
+12-08 02:11:53.281  2151  2151 D PowerUI.Notification: showChargingNotice oldChargingType : 1 currentChargingType : 1 oldChargingTime : 20265000 mChargingTime : 20265000
+12-08 02:11:53.281  2151  2151 D PowerUI.Notification: There is no change about charging status, so return!
+12-08 02:11:53.281  2151  2151 D PowerUI : Battery swelling mode - priorBatterySwellingMode = 0 mBatterySwellingMode = 0 mBatteryStatus = 2
+12-08 02:11:53.281  2151  2151 I PowerUI : misc_event = 983040
+12-08 02:11:53.282  2151  2151 D KeyguardUpdateMonitor: handleBatteryUpdate
+12-08 02:11:53.286  2151  2151 D QSContainerImpl: getDisplayHeight portrait? true  displayHeight= 2960
+12-08 02:11:53.314  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:11:53.428  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:11:53.683   813   895 D audio_hw_primary: out_standby: enter: stream (0xf0e6b000) usecase(1: low-latency-playback)
+12-08 02:11:53.754   813   895 D audio_hw_primary: disable_audio_route: reset and update mixer path: low-latency-playback speaker
+12-08 02:11:53.758   813   895 V audio_route: Reset path: low-latency-playback speaker
+12-08 02:11:53.758   813   895 D audio_route: Setting mixer control: QUAT_MI2S_RX Audio Mixer MultiMedia5, value: 0
+12-08 02:11:53.759   813   895 E soundtrigger: audio_extn_sound_trigger_update_stream_status: invalid input device 0x0, for event 2
+12-08 02:11:53.759   813   895 D soundtrigger: audio_extn_sound_trigger_update_stream_status: uc_info->id 1 of type 0 for Event 2, with Raise=0
+12-08 02:11:53.759   813   895 D sdm845_platform: platform_split_snd_device: snd_device(2) num devices(0) new_snd_devices(0)
+12-08 02:11:53.759   813   895 I sdm845_platform: platform_get_custom_mtmx_params: no matching param with id 0 ip_ch 2 op_ch 2 uc_id 1 snd_dev 2
+12-08 02:11:53.760   813   895 D hardware_info: hw_info_append_hw_type : device_name = speaker
+12-08 02:11:53.760   813   895 D audio_hw_primary: disable_snd_device: snd_device(2: dual-speaker)
+12-08 02:11:53.760   813   895 V audio_hw_sec: sec_dsm_spkr_prot_control_tx_topology() enable:0, dsm_is_enabled:1
+12-08 02:11:53.779   813   895 D hardware_info: hw_info_append_hw_type : device_name = vi-feedback
+12-08 02:11:53.779   813   895 D audio_hw_primary: disable_snd_device: snd_device(275: vi-feedback)
+12-08 02:11:53.779   813   895 V audio_route: Reset path: vi-feedback
+12-08 02:11:53.779   813   895 I soundtrigger: audio_extn_sound_trigger_update_device_status: device 0x113 of type 1 for Event 0, with Raise=0
+12-08 02:11:53.779   813   895 D audio_hw_primary: disable_audio_route: reset and update mixer path: spkr-vi-feedback
+12-08 02:11:53.779   813   895 V audio_route: Reset path: spkr-vi-feedback
+12-08 02:11:53.779   813   895 D audio_route: Setting mixer control: MultiMedia2 Mixer QUAT_MI2S_TX, value: 0
+12-08 02:11:53.780   813   895 D soundtrigger: audio_extn_sound_trigger_update_stream_status: uc_info->id 72 of type 1 for Event 2, with Raise=0
+12-08 02:11:53.780   813   895 V audio_hw_sec: sec_dsm_spkr_prot_control_tx_topology() dsm disabled
+12-08 02:11:53.780   813   895 V audio_route: Reset path: dual-speaker
+12-08 02:11:53.780   813   895 D audio_route: Setting mixer control: One Stop Mode, value: 3
+12-08 02:11:53.781   813   895 I soundtrigger: audio_extn_sound_trigger_update_device_status: device 0x2 of type 0 for Event 0, with Raise=0
+12-08 02:11:53.781   813   895 D audio_hw_primary: out_standby: exit
+12-08 02:11:53.799  1419  2431 W ActivityManager: Permission Denial: Accessing service com.samsung.knox.securefolder/.common.provider.DebugService from pid=4675, uid=2000 that is not exported from uid 10131
+12-08 02:11:53.800  1419  2431 D ActivityManager: No process found for: com.samsung.knox.securefolder.common.provider.DebugService
+12-08 02:11:53.817  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-67 rsrp=-101 rsrq=-10 rssnr=116 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:11:53.819  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13
+12-08 02:11:54.199  4222   570 W AOSP-MdnsDiscoveryManag: Error while decoding multicast packet (4987): 1 [CONTEXT service_id=168 ]
+12-08 02:11:54.200  4222   570 W AOSP-MdnsDiscoveryManag: Error while decoding multicast packet (4988): 1 [CONTEXT service_id=168 ]
+12-08 02:11:54.217  1419  2431 I EDMNativeHelperService: isScreenCaptureEnabled
+12-08 02:11:54.218  1419  2431 D RestrictionPolicy: isScreenCaptureEnabled : ret=true userId=0
+12-08 02:11:54.241   606   606 I hwservicemanager: getTransport: Cannot find entry android.hardware.graphics.mapper@3.0::IMapper/default in either framework or device manifest.
+12-08 02:11:54.243  4680  4680 W Gralloc3: mapper 3.x is not supported
+12-08 02:11:55.066  3223  3223 I io_stats: !@   8,0 r 60178127 2205041268 w 7254162 203929140 d 722612 172249608 f 1590124 1601122 iot 19620530 18631876 th 102400 0 0 pt 0 inp 0 0 294480.074
+12-08 02:11:55.193  4222   570 W AOSP-MdnsDiscoveryManag: Error while decoding multicast packet (4989): 1 [CONTEXT service_id=168 ]
+12-08 02:11:55.193  4222   570 W AOSP-MdnsDiscoveryManag: Error while decoding multicast packet (4990): 1 [CONTEXT service_id=168 ]
+12-08 02:11:55.357  2447 30915 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.357  2447 21818 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.358  2447 29035 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.358  2447 21818 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.358  2447 29035 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.359  2447 16931 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.359  2447  2951 I EPDG -- SIM1 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:50b5:20ff:fe3f:ade2 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:55.359  2447  2939 I EPDG -- SIM0 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:50b5:20ff:fe3f:ade2 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:55.359  2447 16931 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.359  2447  2951 I EPDG -- SIM1 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:b884:bbee:5bbf:ec65 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:55.359  2447  2939 I EPDG -- SIM0 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:b884:bbee:5bbf:ec65 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:55.359  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:55.359  2447 29035 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:55.359  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:55.360  2447  2447 I chatty  : uid=1000(system) com.sec.epdg identical 1 line
+12-08 02:11:55.360  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:56.060  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-71 rsrp=-101 rsrq=-10 rssnr=108 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:11:56.064  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13
+12-08 02:11:56.065  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-69 rsrp=-100 rsrq=-10 rssnr=158 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=3 },rat=14,primary=CellSignalStrengthLte} level=3
+12-08 02:11:56.068  2151  2386 D NetworkController.MobileSignalController(1/3): getMobileIconGroup(): 13
+12-08 02:11:56.283  1419  1969 D TelephonyManager: getAllCellInfo : Caller (PID / UID / TID): 1419 / 1000 / 1969
+12-08 02:11:56.366  7107  4688 I MediaProvider: Begin Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/lupa_cap.png flg=0x1400010 cmp=com.android.providers.media/.MediaService }
+12-08 02:11:56.386  7107  4688 W ExifInterface: Invalid image: ExifInterface got an unsupported image format file(ExifInterface supports JPEG and some RAW image formats only) or a corrupted JPEG file to ExifInterface.
+12-08 02:11:56.386  7107  4688 W ExifInterface: java.io.IOException: Invalid byte order: ffff8950
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.media.ExifInterface.readByteOrder(ExifInterface.java:3164)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.media.ExifInterface.isOrfFormat(ExifInterface.java:2457)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.media.ExifInterface.getMimeType(ExifInterface.java:2335)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.media.ExifInterface.loadAttributes(ExifInterface.java:1761)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.media.ExifInterface.<init>(ExifInterface.java:1455)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner.scanItemImage(ModernMediaScanner.java:1066)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner.scanItem(ModernMediaScanner.java:704)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner.access$600(ModernMediaScanner.java:141)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:525)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.visitFile(ModernMediaScanner.java:268)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at java.nio.file.Files.walkFileTree(Files.java:2670)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at java.nio.file.Files.walkFileTree(Files.java:2742)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.walkFileTree(ModernMediaScanner.java:346)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner$Scan.run(ModernMediaScanner.java:324)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.scan.ModernMediaScanner.scanFile(ModernMediaScanner.java:226)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.MediaProvider.scanFile(MediaProvider.java:1125)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.MediaService.onScanFile(MediaService.java:202)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at com.android.providers.media.MediaService.onHandleIntent(MediaService.java:110)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.app.IntentService$ServiceHandler.handleMessage(IntentService.java:78)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.os.Handler.dispatchMessage(Handler.java:107)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.os.Looper.loop(Looper.java:237)
+12-08 02:11:56.386  7107  4688 W ExifInterface: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-08 02:11:56.395  1419  3695 D SyncManager: userId - 0 auto - true
+12-08 02:11:56.396  1419  2431 D SyncManager: userId - 0 auto - true
+12-08 02:11:56.397  1419  2431 D SyncManager: userId - 0 auto - true
+12-08 02:11:56.398  7107  4688 I MediaProvider: End Intent { act=android.intent.action.MEDIA_SCANNER_SCAN_FILE dat=file:///sdcard/lupa_cap.png flg=0x1400010 cmp=com.android.providers.media/.MediaService }
+12-08 02:11:56.399  1419  2431 D SyncManager: userId - 0 auto - true
+12-08 02:11:56.404  1419  2431 I chatty  : uid=1000(system) Binder:1419_A identical 2 lines
+12-08 02:11:56.405  1419  2431 D SyncManager: userId - 0 auto - true
+12-08 02:11:56.446  7107 27303 W ExifInterface: Invalid image: ExifInterface got an unsupported image format file(ExifInterface supports JPEG and some RAW image formats only) or a corrupted JPEG file to ExifInterface.
+12-08 02:11:56.446  7107 27303 W ExifInterface: java.io.IOException: Invalid byte order: ffff8950
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at android.media.ExifInterface.readByteOrder(ExifInterface.java:3164)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at android.media.ExifInterface.isOrfFormat(ExifInterface.java:2457)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at android.media.ExifInterface.getMimeType(ExifInterface.java:2335)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at android.media.ExifInterface.loadAttributes(ExifInterface.java:1761)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at android.media.ExifInterface.<init>(ExifInterface.java:1455)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at com.samsung.android.providers.media.scan.ScanWork.extractImage(ScanWork.java:208)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at com.samsung.android.providers.media.scan.ScanWork.runInternal(ScanWork.java:95)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at com.samsung.android.providers.media.scan.ScanWork.run(ScanWork.java:82)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:462)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-08 02:11:56.446  7107 27303 W ExifInterface: 	at java.lang.Thread.run(Thread.java:919)
+12-08 02:11:56.455  7107  7249 D MediaSync: loaded: 60ms, 1
+12-08 02:11:56.459  9001  9278 I BaseThreadPoolExecutor: [#CMH#] Task com.samsung.cmh.database.MediaContentSyncTask@3635b51 is submitted
+12-08 02:11:56.462  9001  9278 I ControllerEventHandler: [#CMH#] Skip for wait content sync job 
+12-08 02:11:56.512  9001  4690 I MediaContentSyncTask: [#CMH#] No of Row (SEC MP :  2211, Max Id : 2147515103) (CMH : 2211, Max Id : 2147515103) - Time :52
+12-08 02:11:56.543  9001  4690 I MediaContentSyncTask: [#CMH#] MP time stamp :  1796706716443, CMH time stamp : 1796706700923
+12-08 02:11:56.567  9001  4690 I MediaContentSyncTask: [#CMH#] Update ITEM :  1
+12-08 02:11:56.618  9001  4690 I MediaContentSyncLocation: [#CMH#] Location Count MP :  0, CMH : 0
+12-08 02:11:56.618  9001  4690 I MediaContentSyncTask: [#CMH#] Total Sync Time :  158
+12-08 02:11:56.618  9001  4690 I BaseThreadPoolExecutor: [#CMH#] afterExecute FutureTask
+12-08 02:11:56.618  9001  4690 I ControllerEventHandler: [#CMH#] New Task for wait content sync job 
+12-08 02:11:56.618  9001  4690 I BaseThreadPoolExecutor: [#CMH#] Task com.samsung.cmh.database.MediaContentSyncTask@3635b51 is submitted
+12-08 02:11:56.668  9001  4690 I MediaContentSyncTask: [#CMH#] No of Row (SEC MP :  2211, Max Id : 2147515103) (CMH : 2211, Max Id : 2147515103) - Time :48
+12-08 02:11:56.702  9001  4690 I MediaContentSyncTask: [#CMH#] Update ITEM :  0
+12-08 02:11:56.750  9001  4690 I MediaContentSyncLocation: [#CMH#] Location Count MP :  0, CMH : 0
+12-08 02:11:56.750  9001  4690 I MediaContentSyncTask: [#CMH#] Total Sync Time :  131
+12-08 02:11:56.750  9001  4690 I BaseThreadPoolExecutor: [#CMH#] afterExecute FutureTask
+12-08 02:11:56.750  9001  4690 I ControllerEventHandler: [#CMH#]  mCustomPolicyIgnoredCalled status:  false ignoring check
+12-08 02:11:56.763  9001  9190 I ControllerEventHandler: [#CMH#] POI pending item is null 
+12-08 02:11:56.852  1419  2431 D SamsungAlarmManager: Cancel Alarm calling from uid:10089 pid :4222 / op:PendingIntent{3ad8dd9: PendingIntentRecord{f3b39e com.google.android.gms startService}}
+12-08 02:11:56.860  1419  2431 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T021900, SetElapsed=729865530, nowELAPSED=729442149
+12-08 02:11:56.864  1419  2431 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021200, SetElapsed=729445289, nowELAPSED=729442153
+12-08 02:11:56.995  2174  2174 I BSL@BixbySearch: (ObserverJobService) [main] entering in onStartJob():  jobId: 1008
+12-08 02:11:56.995  2174  2174 I BSL@BixbySearch: (BaseCollector:: GALLERY) [main] entering in onChange():  
+12-08 02:11:56.995  2174  2174 I BSL@BixbySearch: (ObserverJobService) [main] leaving from onStartJob():  
+12-08 02:11:56.995  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) Start collecting
+12-08 02:11:56.995  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) [handler:GALLERY] entering in findChanges():  
+12-08 02:11:57.051  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) performOnChange(): mLastSyncId :2147515103, mSyncCount :2211
+12-08 02:11:57.092  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) checkDeleteItems(): performOnChange: sqlSyncCount: 2211
+12-08 02:11:57.102  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) checkUpdatedItems(): query with selection: _id <= 2147515103 AND ( timestamp > 1796706700923 OR (timestamp = 1796706700923 AND _id > 2147515102 ))
+12-08 02:11:57.116  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) checkUpdatedItems(): info: update: 1
+12-08 02:11:57.119  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) performOnChange(): Any change ? true Duration: 90 ms.
+12-08 02:11:57.119  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) findChanges: changeFound= true, added= 0, modified= 1, removed= 0 mNeedToClearData= false
+12-08 02:11:57.125  2174  2206 D SamsungAnalytics605026: SendLog Result = 3
+12-08 02:11:57.206  2174  2214 I BSL@BixbySearch: (IndexManager) [handler:GALLERY] entering in updateIndex():  
+12-08 02:11:57.207  2174  2214 I BSL@BixbySearch: (IndexManager) Update index for package : com.sec.android.gallery3d Docs size = 1
+12-08 02:11:57.207  2174  2214 I BSL@BixbySearch: (IndexManager) [UPDATE] pkgName=[com.sec.android.gallery3d], luceneDocument=[2147515102]
+12-08 02:11:57.208  2174  2214 I BSL@BixbySearch: (IndexManager) [handler:GALLERY] entering in updateDocumentList():  packageName: com.sec.android.gallery3d updateList.size():1
+12-08 02:11:57.208  2174  2214 I BSL@BixbySearch: (IndexManager) Facet support: true pkg: com.sec.android.gallery3d
+12-08 02:11:57.209  2174  2214 I BSL@BixbySearch: (IndexManager) getTaxonomyWriter: NIOFSDirectory@/data/data/com.samsung.android.bixby.service/files/bixbysearch/indexes/com.sec.android.gallery3d/facet lockFactory=org.apache.lucene.store.NativeFSLockFactory@e563c7a
+12-08 02:11:57.210  2174  2214 D BixbySearchDirectoryTaxonomyWriter: Creating index writer config for directory taxonomy writer
+12-08 02:11:57.211  2174  2206 D SamsungAnalytics605026: SendLog Result = 3
+12-08 02:11:57.230  2174  2214 I BSL@BixbySearch: (IndexManager) initIndexWriter(): packageName com.sec.android.gallery3d
+12-08 02:11:57.243  2174  2214 I BSL@BixbySearch: (IndexManager) [UPDATE] Done pkgName: com.sec.android.gallery3d updateList.size():1
+12-08 02:11:57.244  2174  2214 I BSL@BixbySearch: (IndexManager) [handler:GALLERY] entering in closeIndexWriter():  
+12-08 02:11:57.337  2174  2214 I BSL@BixbySearch: (IndexSearcherManager) [handler:GALLERY] entering in refreshSearcherManager():  refreshSearcherManager for pkg com.sec.android.gallery3d
+12-08 02:11:57.337  2174  2214 I BSL@BixbySearch: (IndexManager) [handler:GALLERY] leaving from closeIndexWriter():  
+12-08 02:11:57.337  2174  2214 I BSL@BixbySearch: (IndexManager) [handler:GALLERY] leaving from updateIndex():  
+12-08 02:11:57.338  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) receiveAck: 0
+12-08 02:11:57.344  2174  2206 D SamsungAnalytics605026: SendLog Result = 3
+12-08 02:11:57.354  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) fetch: fetching took  234 ms
+12-08 02:11:57.354  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) notifyIndexChange
+12-08 02:11:57.547  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-69 rsrp=-101 rsrq=-10 rssnr=108 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:11:57.550  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13
+12-08 02:11:58.396  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) doBackOff: source count: very first = 2211, previous = 2211, current = 2211
+12-08 02:11:58.397  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) [handler:GALLERY] entering in findChanges():  
+12-08 02:11:58.437  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) performOnChange(): mLastSyncId :2147515103, mSyncCount :2211
+12-08 02:11:58.465  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) checkDeleteItems(): performOnChange: sqlSyncCount: 2211
+12-08 02:11:58.476  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) checkUpdatedItems(): query with selection: _id <= 2147515103 AND ( timestamp > 1796706716443 OR (timestamp = 1796706716443 AND _id > 2147515102 ))
+12-08 02:11:58.497  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) performOnChange(): Any change ? false Duration: 76 ms.
+12-08 02:11:58.497  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) findChanges: changeFound= false, added= 0, modified= 0, removed= 0 mNeedToClearData= false
+12-08 02:11:58.497  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) cleanupAndReschedule(): The job service(1008) has been finished. calling jobFinished()
+12-08 02:11:58.516  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) scheduleObserver: scheduleTriggerURI: Job ID: 1008 , Status: 1 pending jobs: 7
+12-08 02:11:58.517  2174  2214 I BSL@BixbySearch: (BaseCollector:: GALLERY) Collect finished
+12-08 02:11:58.521  2174  2206 D SamsungAnalytics605026: SendLog Result = 3
+12-08 02:11:59.043  2447  7755 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.044  2447  7755 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.044  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:59.044  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:59.044  2447  2487 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.044  2447  2487 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.044  2447 29035 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.045  2447 29035 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.045  2447  4767 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.045  2447  4767 D EPDG -- [NETMGMT]: Interface wlan0 address updated
+12-08 02:11:59.045  2447  2951 I EPDG -- SIM1 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:50b5:20ff:fe3f:ade2 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:59.045  2447  2951 I EPDG -- SIM1 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:b884:bbee:5bbf:ec65 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:59.045  2447  2939 I EPDG -- SIM0 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:50b5:20ff:fe3f:ade2 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:59.045  2447  2939 I EPDG -- SIM0 [EpdgSubScription]: EpdgAddressUpdated: address: 2804:7f0:a21e:5d21:b884:bbee:5bbf:ec65 iface: wlan0mFqdnRetryCount : 0
+12-08 02:11:59.045  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:59.045  2447  2447 I EPDG -- [EpdgInterfaceController]: Not Mobile Interface. Ignoring Interface Address Updated Event
+12-08 02:11:59.315  1419  1492 I system_server: Background young concurrent copying GC freed 243961(13MB) AllocSpace objects, 178(5124KB) LOS objects, 15% free, 97MB/116MB, paused 1.024ms total 115.491ms
+12-08 02:11:59.350  1419  1969 D TelephonyManager: getAllCellInfo : Caller (PID / UID / TID): 1419 / 1000 / 1969
+12-08 02:11:59.538  3215  4148 D ContactsProvider_EventLog: contents_sample_state: [CONTACT contacts(536) data(7282) accounts({com.google (3)=672, com.whatsapp (9)=281, org.telegram.messenger (22)=122, com.whatsapp.w4b (21)=281, vnd.sec.contact.sim2 (4)=1, com.google.android.apps.tachyon (6)=127, vnd.sec.contact.sim (2)=2, com.osp.app.signin (8)=1}) accounts deleted({}) in_trash(in_trash(0), in_trash_for_sync(0)) calls([logtype:100 cnt:639, logtype:300 cnt:487]) countryIso(BR) userId(0)  ]
+12-08 02:11:59.538  3215  4148 D ContactsProvider_EventLog: contents_sample_state: [ agr({[8]=1, [3 ,3 ,9 ,6 ,21 ,22]=1, [3 ,9 ,21 ,6]=13, [22]=2, [3 ,9 ,21 ,22 ,22]=1, [3 ,3 ,3 ,3 ,3]=2, [3 ,3 ,6]=1, [3 ,9 ,21]=88, [3 ,6]=17, [3 ,21 ,9 ,6]=1, [3 ,9 ,9 ,21 ,21 ,22]=1, [3 ,3 ,22]=3, [3 ,3 ,3 ,3]=1, [3 ,3 ,3 ,9 ,21 ,6]=1, [3 ,3 ,3 ,9 ,21 ,22]=5, [3 ,21 ,9]=1, [3 ,3 ,3 ,9 ,21 ,22 ,22]=1, [3 ,3 ,3 ,3 ,3 ,9 ,21 ,22]=1, [3 ,3 ,3 ,9 ,6 ,21 ,22]=3, [3 ,9 ,9 ,6 ,21 ,21 ,22]=1, [3 ,3 ,3 ,9 ,21]=4, [3 ,3 ,21 ,9 ,22]=1, [3 ,6 ,9 ,21 ,6 ,22]=1, [3 ,9 ,6 ,21]=47, [3]=172, [3 ,3]=45, [3 ,9 ,6 ,21 ,22]=26, [2 ,9 ,21 ,22]=1, [3 ,3 ,9 ,21 ,22]=13, [3 ,22]=3, [3 ,3 ,3]=5, [3 ,3 ,9 ,21 ,6]=1, [3 ,6 ,22]=1, [3 ,9 ,21 ,22]=46, [2 ,4]=1, [3 ,3 ,3 ,6 ,9 ,21 ,22]=1, [3 ,9 ,21 ,6 ,22]=7, [3 ,3 ,3 ,6]=3, [3 ,3 ,9 ,21]=11, [3 ,3 ,3 ,3 ,3 ,9 ,6 ,21]=1, [3 ,21 ,9 ,22]=1})  ]
+12-08 02:11:59.538  3215  4148 D ContactsProvider_EventLog: contents_sample_state: [ actCnt({android.process.acore(3215)=1})  ]
+12-08 02:11:59.538  3215  4148 D ContactsProvider_EventLog: contents_sample_state: [PROFILE contacts(0) data(0) accounts({})  ] [SAPROFILE contacts(1) data(1) accounts({vnd.sec.contact.phone (1)=1})  ]
+12-08 02:11:59.538  3215  4148 D ContactsProvider_EventLog: contents_sample_state: [STORAGE Contacts(CE) Profile(CE) SAProfile(CE) CallLog(CE)  ]
+12-08 02:12:00.000  1419  1917 D SamsungAlarmManager: Expired : 8
+12-08 02:12:00.003  1419  1917 V SamsungAlarmManager: Sending to uid : 1000 listener=com.android.server.AlarmManagerService$2@5b2cf23 alarm=Alarm{2b262ac type 3 when 729445289 android}
+12-08 02:12:00.006  1419  1917 D SamsungAlarmManager: setExact Listener (T:3/F:1/AC:false) 20261208T021259 - CU:1000/CP:1419
+12-08 02:12:00.006  1419  1917 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T021900, SetElapsed=729865530, nowELAPSED=729445295
+12-08 02:12:00.006  1419  1917 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729445295
+12-08 02:12:00.010  2151  2151 D KeyguardUpdateMonitor: received broadcast android.intent.action.TIME_TICK
+12-08 02:12:00.012  2151  2151 D QSClockBellTower: He is ready to ring the bell. (((timeText:02:12, skipUpdateForDemo:false, dateText:Tue, December 8, shortenDateText = Tue, Dec 8)))
+12-08 02:12:00.014  1419  1917 V SamsungAlarmManager: Sending to uid : 10151 action=com.samsung.action.EVERY_MINUTE_CLOCK_UPDATE alarm=Alarm{d0c9b75 type 1 when 1796706720000 com.sec.android.app.launcher}
+12-08 02:12:00.014  2151  2151 D QSClock : status_bar_clock notifyTimeChanged(currentTime:02:12) mClockVisibleByPolicy:true, mClockVisibleByUser:true, visible?true, parent:android.widget.LinearLayout{ed016c1 V.E...... ......ID 0,0-133,84 #7f0a0395 app:id/left_clock_container}
+12-08 02:12:00.015  2151  2151 D QSClockBellTower: Everyone heard the bell. run(currentTime:1796706720010,   getTime():Tue Dec 08 02:12:00 GMT-03:00 2026,   getTimeZone():libcore.util.ZoneInfo[id="America/Sao_Paulo",mRawOffset=-10800000,mEarliestRawOffset=-11188000,mUseDst=false,mDstSavings=0,transitions=91])
+12-08 02:12:00.015  2151  2151 D KeyguardUpdateMonitor: handleTimeUpdate
+12-08 02:12:00.015  2151  2151 D FaceWidgetPagesController: onTimeChanged()
+12-08 02:12:00.016  1419  1917 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T021900, SetElapsed=729865530, nowELAPSED=729445305
+12-08 02:12:00.016  1419  1917 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729445305
+12-08 02:12:00.021  2493  2493 I LiveIconUpdateEventHandler: onReceive: com.samsung.action.EVERY_MINUTE_CLOCK_UPDATE
+12-08 02:12:00.021  2493  2493 D LiveIconUpdateEventHandler: updateClockLiveIcon
+12-08 02:12:00.022  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 44
+12-08 02:12:00.022  2493  2493 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-08 02:12:00.023  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 41
+12-08 02:12:00.023  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon -1
+12-08 02:12:00.023  2493  2493 D LiveIconViewUpdater: onUpdateLiveIcon 43
+12-08 02:12:00.023  2151  2151 D QSContainerImpl: getDisplayHeight portrait? true  displayHeight= 2960
+12-08 02:12:00.024  2493  2493 D LiveIconUpdateEventHandler: cancelMinuteChangeAlarm
+12-08 02:12:00.024  2493  3597 W BaseIconCache: cacheLocked (entry icon is null): componentName : {com.sec.android.app.clockpackage/com.sec.android.app.clockpackage.ClockPackage}usePackageIcon : true useLowResIcon : false
+12-08 02:12:00.025  1419  4001 D SamsungAlarmManager: Cancel Alarm calling from uid:10151 pid :2493 / op:PendingIntent{d963b7b: PendingIntentRecord{a65a1e5 com.sec.android.app.launcher broadcastIntent}}
+12-08 02:12:00.026  2493  2493 D LiveIconUpdateEventHandler: setMinuteChangeAlarm
+12-08 02:12:00.030  1419  4001 D SamsungAlarmManager: setInexact Intent (T:1/F:0/AC:false) 20261208T021300 - CU:10151/CP:2493
+12-08 02:12:00.030  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T021900, SetElapsed=729865530, nowELAPSED=729445320
+12-08 02:12:00.031  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729445320
+12-08 02:12:00.067  2493  3597 I ApplicationPackageManager: we has com.sec.android.app.clockpackage class. reuse it 
+12-08 02:12:00.070  3223  3223 I io_stats: !@   8,0 r 60178186 2205042228 w 7254239 203934244 d 722620 172256076 f 1590152 1601150 iot 19620670 18632016 th 102400 0 0 pt 0 inp 0 0 294485.078
+12-08 02:12:00.081  2493  3597 I LiveIconUtil: getLiveIcon was called in ClockPackage
+12-08 02:12:00.083  2493  3597 I LiveIconUtil: getLiveIcon res = com.sec.android.app.clockpackage
+12-08 02:12:00.095  2493  3597 I LiveIconUtil: stdIconSize : 168 , targetIconSize : 203
+12-08 02:12:00.095  2493  3597 I LiveIconUtil: mIconDpi : 720 , mTargetIconDpi : 560
+12-08 02:12:00.138  2493  3597 I AppIconSolution: load= live icon for com.sec.android.app.clockpackage, from overlay = false
+12-08 02:12:00.139  2493  3597 I LauncherActivityInfo: Load live icon for com.sec.android.app.clockpackage
+12-08 02:12:00.139  2493  3597 I LauncherActivityInfo: packageName: com.sec.android.app.clockpackage, useThemeIcon: false, height: 144, width: 144, density: 640
+12-08 02:12:00.144  2493  2493 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+12-08 02:12:00.547  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-71 rsrp=-100 rsrq=-11 rssnr=154 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=3 },rat=14,primary=CellSignalStrengthLte} level=3
+12-08 02:12:00.553  2151  2386 D NetworkController.MobileSignalController(1/3): getMobileIconGroup(): 13
+12-08 02:12:00.746  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-69 rsrp=-101 rsrq=-11 rssnr=126 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:12:00.751  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13
+12-08 02:12:00.946  1419  3695 D SamsungAlarmManager: Cancel Alarm calling from uid:10089 pid :4222 / op:PendingIntent{b38fd98: PendingIntentRecord{41cc032 com.google.android.gms broadcastIntent}}
+12-08 02:12:00.953  1419  3695 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T022008, SetElapsed=729933305, nowELAPSED=729446242
+12-08 02:12:00.953  1419  3695 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729446243
+12-08 02:12:01.018  1419  4001 D SamsungAlarmManager: setInexact Intent (T:3/F:0/AC:false) 20261208T021601 - CU:10089/CP:4222
+12-08 02:12:01.018  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T022008, SetElapsed=729933305, nowELAPSED=729446308
+12-08 02:12:01.019  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729446308
+12-08 02:12:01.019  4222  4455 I NetworkScheduler.Stats: (REDACTED) Task %s/%s started execution. cause:%s exec_start_elapsed_seconds: %s
+12-08 02:12:01.031  4222  4643 I NetworkScheduler.Stats: (REDACTED) Task %s/%s finished executing. cause:%s result: %s elapsed_millis: %s uptime_millis: %s exec_start_elapsed_seconds: %s
+12-08 02:12:01.078  1419  4001 D SamsungAlarmManager: Cancel Alarm calling from uid:10089 pid :4222 / op:PendingIntent{32fcc8: PendingIntentRecord{41cc032 com.google.android.gms broadcastIntent}}
+12-08 02:12:01.083  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T022008, SetElapsed=729933305, nowELAPSED=729446372
+12-08 02:12:01.083  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729446372
+12-08 02:12:01.088  1419  4001 D SamsungAlarmManager: setInexact Intent (T:3/F:0/AC:false) 20261208T021601 - CU:10089/CP:4222
+12-08 02:12:01.088  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:2 / 20261208T022008, SetElapsed=729933305, nowELAPSED=729446378
+12-08 02:12:01.089  1419  4001 I SamsungAlarmManager: setLocked to kernel - T:3 / 20261208T021221, SetElapsed=729466970, nowELAPSED=729446378
+12-08 02:12:02.454  1419  1969 D TelephonyManager: getAllCellInfo : Caller (PID / UID / TID): 1419 / 1000 / 1969
+12-08 02:12:02.591  4222   952 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-08 02:12:02.592  4222   952 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-08 02:12:02.795  1419  2034 D WifiConnectivityMonitor.NetworkStatsAnalyzer: Backhaul result - RSSI:-62, CE:4, PE:4, TI:5, PTI:5, TW:0, PTW:0, Tx:2904, Rx:527, TxS:2902, RxS:518, RESULT:true, IC:0, ICT:5, WC:0, WCT:5, R:0, RC:0, IE:0, EC:0
+12-08 02:12:03.175  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:12:03.472  2129  2321 I chatty  : uid=1002(bluetooth) BT Service Call identical 3 lines
+12-08 02:12:03.569  2129  2321 E BtGatt.ContextMap: Context not found for ID 13
+12-08 02:12:03.610  1419  9680 D BatteryService: Sending ACTION_BATTERY_CHANGED. scale:100, info:{.chargerAcOnline = false, .chargerUsbOnline = true, .chargerWirelessOnline = false, .maxChargingCurrent = 0, .maxChargingVoltage = 0, .batteryStatus = CHARGING, .batteryHealth = GOOD, .batteryPresent = true, .batteryLevel = 32, .batteryVoltage = 3808, .batteryTemperature = 293, .batteryCurrent = 0, .batteryCycleCount = 0, .batteryFullCharge = 4000000, .batteryChargeCounter = 1208466, .batteryTechnology = Li-ion}
+12-08 02:12:03.610  1419  9680 D BatteryService: online:4, current avg:11, charge type:1, POGO powered:false, power sharing:false, high voltage charger:false, charger_type:0, capacity:280000, misc_event:983040, current_event:0, current_now:372
+12-08 02:12:03.614  1419  1419 I MotionRecognitionService: Plugged
+12-08 02:12:03.614  1419  1419 D MotionRecognitionService:   mCableConnection= 1
+12-08 02:12:03.614  1419  1419 D MotionRecognitionService: set cable connected : mGripEnabled = false
+12-08 02:12:03.615  1419  1419 D UsbDeviceManager: received ACTION_BATTERY_CHANGED
+12-08 02:12:03.616  1419  1574 D UsbDeviceManager: handleMessage -> MSG_UPDATE_CHARGING_STATE: mUsbCharging=true
+12-08 02:12:03.616  2151  2151 D KeyguardUpdateMonitor: received broadcast android.intent.action.BATTERY_CHANGED
+12-08 02:12:03.616  2151  2151 D KeyguardUpdateMonitor: handleBatteryUpdate
+12-08 02:12:03.617  2084  2084 D BigDataInfoController: Intent : android.intent.action.BATTERY_CHANGED
+12-08 02:12:03.617  2084  2084 D BigDataInfoController: Intent : android.intent.action.BATTERY_CHANGED
+12-08 02:12:03.617  1419  2356 D SLocation: SGeofenceManager - sgfm received : android.intent.action.BATTERY_CHANGED
+12-08 02:12:03.623  2447  2951 I EPDG -- SIM1 [EpdgSubScription]: android.intent.action.BATTERY_CHANGED intent received.
+12-08 02:12:03.623  2447  2939 I EPDG -- SIM0 [EpdgSubScription]: android.intent.action.BATTERY_CHANGED intent received.
+12-08 02:12:03.637  2151  2151 D QSContainerImpl: getDisplayHeight portrait? true  displayHeight= 2960
+12-08 02:12:03.656  2151  2151 D PowerUI : priorPlugType = 2 mPlugType = 2 priorBatteryStatus = 2 mBatteryStatus = 2
+12-08 02:12:03.657  2151  2151 D PowerUI.Notification: showChargingNotice oldChargingType : 1 currentChargingType : 1 oldChargingTime : 20265000 mChargingTime : 20265000
+12-08 02:12:03.657  2151  2151 D PowerUI.Notification: There is no change about charging status, so return!
+12-08 02:12:03.658  2151  2151 D PowerUI : Battery swelling mode - priorBatterySwellingMode = 0 mBatterySwellingMode = 0 mBatteryStatus = 2
+12-08 02:12:03.658  2151  2151 I PowerUI : misc_event = 983040
+12-08 02:12:04.262  2151  2386 D NetworkController.MobileSignalController(1/3): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-69 rsrp=-100 rsrq=-11 rssnr=174 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=3 },rat=14,primary=CellSignalStrengthLte} level=3
+12-08 02:12:04.265  2151  2386 D NetworkController.MobileSignalController(1/3): getMobileIconGroup(): 13
+12-08 02:12:04.319  1419  1580 E Watchdog: !@Sync: 9803 heap: 99 / 116 [2026-12-08 02:12:04.318] sdogWay: softdog
+12-08 02:12:04.474  1419  4698 D WifiConnectivityMonitor.DnsPingerHandler: setCurrentLinkProperties: lp={InterfaceName: wlan0 LinkAddresses: [ fe80::50b5:20ff:fe3f:ade2/64,192.168.15.2/24,2804:7f0:a21e:5d21:50b5:20ff:fe3f:ade2/64,2804:7f0:a21e:5d21:b884:bbee:5bbf:ec65/64 ] DnsAddresses: [ /fe80::6ad4:cff:fe93:4240%wlan0,/1.1.1.1,/9.9.9.9 ] Domains: null MTU: 0 TcpBufferSizes: 524288,1048576,4194304,524288,1048576,4194304 Routes: [ fe80::/64 -> :: wlan0,::/0 -> fe80::6ad4:cff:fe93:4240 wlan0,2804:7f0:a21e:5d21::/64 -> fe80::6ad4:cff:fe93:4240 wlan0,2804:7f0:a21e:5d21::/64 -> :: wlan0,192.168.15.0/24 -> 0.0.0.0 wlan0,0.0.0.0/0 -> 192.168.15.1 wlan0 ]}
+12-08 02:12:04.796  1419  4699 D WifiConnectivityMonitor.DnsThread:  [|218] [] []
+12-08 02:12:04.800  1419  2034 D WifiConnectivityMonitor: DNS resultType : 0, responseTime : 218
+12-08 02:12:04.800  1419  2033 D WifiConnectivityMonitor: updateBssidLatestDnsResultType - result: 0
+12-08 02:12:05.027  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-71 rsrp=-101 rsrq=-11 rssnr=124 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:12:05.032  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13
+12-08 02:12:05.076  3223  3223 I io_stats: !@   8,0 r 60178291 2205044568 w 7254312 203934708 d 722622 172256084 f 1590168 1601166 iot 19620760 18632121 th 102400 0 0 pt 0 inp 0 0 294490.084
+12-08 02:12:05.549  1419  1969 D TelephonyManager: getAllCellInfo : Caller (PID / UID / TID): 1419 / 1000 / 1969
+12-08 02:12:07.107  1419  1980 D ConnectivityService: updateCapabilities: oldCap = [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <WifiNetworkAgentSpecifier [WifiConfiguration=, SSID="Mr.Robot", BSSID=68:d4:0c:93:42:4e, mOriginalRequestorUid=-1, mOriginalRequestorPackageName=]> SignalStrength: -63 SSID: "Mr.Robot"], newCap = [ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&NOT_ROAMING&NOT_CONGESTED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps Specifier: <WifiNetworkAgentSpecifier [WifiConfiguration=, SSID="Mr.Robot", BSSID=68:d4:0c:93:42:4e, mOriginalRequestorUid=-1, mOriginalRequestorPackageName=]> SignalStrength: -64 SSID: "Mr.Robot"]
+12-08 02:12:07.109  1419  1980 D ConnectivityService: notifyType CALLBACK_CAP_CHANGED for NetworkAgentInfo [WIFI () - 669]
+12-08 02:12:07.110  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ REQUEST id=1, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN] ]
+12-08 02:12:07.110  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=4, [ Capabilities: FOREGROUND] ]
+12-08 02:12:07.110  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=4, [ Capabilities: FOREGROUND] ]
+12-08 02:12:07.110  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=5, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 1000] ]
+12-08 02:12:07.110  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=5, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 1000] ]
+12-08 02:12:07.110  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=6, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 1000] ]
+12-08 02:12:07.111  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=6, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 1000] ]
+12-08 02:12:07.111  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=7, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 1000] ]
+12-08 02:12:07.111  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=7, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 1000] ]
+12-08 02:12:07.111  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ REQUEST id=8, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN] ]
+12-08 02:12:07.111  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ REQUEST id=8, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN] ]
+12-08 02:12:07.111  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=11, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN] ]
+12-08 02:12:07.112  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=11, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN] ]
+12-08 02:12:07.112  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=12, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.112  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=12, [ Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.112  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=13, [ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN Uid: 1001] ]
+12-08 02:12:07.113  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=13, [ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN Uid: 1001] ]
+12-08 02:12:07.114  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=14, [ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN Uid: 1001] ]
+12-08 02:12:07.114  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=14, [ Transports: WIFI Capabilities: INTERNET&TRUSTED&NOT_VPN Uid: 1001] ]
+12-08 02:12:07.114  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=15, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.115  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=15, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.115  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=16, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&VALIDATED Uid: 1000] ]
+12-08 02:12:07.115  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=16, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&VALIDATED Uid: 1000] ]
+12-08 02:12:07.116  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=17, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.116  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=17, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.117  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=18, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.118  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=18, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.118  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=19, [ Transports: WIFI Capabilities: NOT_VPN] ]
+12-08 02:12:07.118  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=19, [ Transports: WIFI Capabilities: NOT_VPN] ]
+12-08 02:12:07.118  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=20, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10053] ]
+12-08 02:12:07.119  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=20, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10053] ]
+12-08 02:12:07.119  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=21, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.119  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=21, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.120  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=23, [] ]
+12-08 02:12:07.120  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=23, [] ]
+12-08 02:12:07.120  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=24, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.120  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=24, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.121  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=25, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.121  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=25, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.121  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=27, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.121  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=27, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.122  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=30, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.123  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=30, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.123  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=32, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED Uid: 1000] ]
+12-08 02:12:07.123  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=32, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED Uid: 1000] ]
+12-08 02:12:07.123  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=33, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.124  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=33, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.124  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=35, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.124  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=35, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.124  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=38, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.125  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=38, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.126  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=40, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED Uid: 1000] ]
+12-08 02:12:07.126  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=40, [ Transports: WIFI Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED Uid: 1000] ]
+12-08 02:12:07.126  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=41, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.126  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=41, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.126  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=84, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5013] ]
+12-08 02:12:07.127  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=84, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5013] ]
+12-08 02:12:07.127  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=168, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 5025] ]
+12-08 02:12:07.127  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=168, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 5025] ]
+12-08 02:12:07.127  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=261, [ Transports: CELLULAR|WIFI|ETHERNET Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 10194] ]
+12-08 02:12:07.127  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=261, [ Transports: CELLULAR|WIFI|ETHERNET Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 10194] ]
+12-08 02:12:07.128  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=9666, [ Transports: CELLULAR|WIFI|BLUETOOTH|ETHERNET|VPN Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 10073] ]
+12-08 02:12:07.128  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=9666, [ Transports: CELLULAR|WIFI|BLUETOOTH|ETHERNET|VPN Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 10073] ]
+12-08 02:12:07.128  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=13642, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10211] ]
+12-08 02:12:07.128  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=13642, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10211] ]
+12-08 02:12:07.129 28680 28791 I HONEYBOARD: c onCapabilitiesChanged network : 669 current network state : -1 
+12-08 02:12:07.130  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=13861, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.130  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=13861, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.130  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=13862, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.131  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=13862, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.131  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=16320, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_SUSPENDED Uid: 10156] ]
+12-08 02:12:07.131  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=16320, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_SUSPENDED Uid: 10156] ]
+12-08 02:12:07.131  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=16327, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.131  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=16327, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.132  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=17524, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.132  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=17524, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.132  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=17525, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.132  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=17525, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10156] ]
+12-08 02:12:07.132  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=17526, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_SUSPENDED Uid: 10156] ]
+12-08 02:12:07.132  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=17526, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_SUSPENDED Uid: 10156] ]
+12-08 02:12:07.133  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=21628, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.133  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=21628, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.133  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=21629, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.133  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=21629, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.133  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=22590, [ Capabilities: INTERNET&TRUSTED Uid: 10089] ]
+12-08 02:12:07.134  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=22590, [ Capabilities: INTERNET&TRUSTED Uid: 10089] ]
+12-08 02:12:07.134  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=22591, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.134  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=22591, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.134  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=22592, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED Uid: 10089] ]
+12-08 02:12:07.134  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=22592, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED Uid: 10089] ]
+12-08 02:12:07.134  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=22594, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.135  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=22594, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.135  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=22595, [ Transports: CELLULAR|WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.135  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=22595, [ Transports: CELLULAR|WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.135  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=22598, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.135  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=22598, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.136  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=22601, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.136  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=22601, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.136  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=22602, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.136  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=22602, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.136  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=22603, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.137  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=22603, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.137  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=22615, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.137  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=22615, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.138  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=23143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.138  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=23143, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10089] ]
+12-08 02:12:07.138  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=23476, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10316] ]
+12-08 02:12:07.138  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=23476, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10316] ]
+12-08 02:12:07.138  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=23477, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10316] ]
+12-08 02:12:07.138  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=23477, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10316] ]
+12-08 02:12:07.139  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=23577, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.139  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=23577, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.139  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ REQUEST id=23578, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.139  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ REQUEST id=23578, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 1000] ]
+12-08 02:12:07.139  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=23580, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.140  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=23580, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 1000] ]
+12-08 02:12:07.140  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=23940, [ Transports: WIFI Capabilities: NOT_METERED&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5010] ]
+12-08 02:12:07.140  1419  1979 I WifiConnectivityMonitor.NetworkCallbackController: mNetworkCallback onCapabilitiesChanged: 669[ Transports: WIFI Capabilities: NOT_METERED&INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VPN&VALIDATED&NOT_ROAMING&FOREGROUND&NOT_CONGESTED&NOT_SUSPENDED LinkUpBandwidth>=1048576Kbps LinkDnBandwidth>=1048576Kbps SignalStrength: -64 SSID: "Mr.Robot"]
+12-08 02:12:07.140  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=23940, [ Transports: WIFI Capabilities: NOT_METERED&NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5010] ]
+12-08 02:12:07.140  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=23941, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5010] ]
+12-08 02:12:07.141  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=23941, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5010] ]
+12-08 02:12:07.141  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=23946, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5010] ]
+12-08 02:12:07.141  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=23946, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN&FOREGROUND Uid: 5010] ]
+12-08 02:12:07.141  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ LISTEN id=24045, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.141  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ LISTEN id=24045, [ Transports: WIFI Capabilities: NOT_RESTRICTED&TRUSTED&NOT_VPN Uid: 10089] ]
+12-08 02:12:07.142  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=24046, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10320] ]
+12-08 02:12:07.142  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=24046, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10320] ]
+12-08 02:12:07.142  1419  1980 D ConnectivityService:  sending notification for NetworkRequest [ TRACK_DEFAULT id=24047, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10320] ]
+12-08 02:12:07.142  1419  1980 D ConnectivityService: sending notification CALLBACK_CAP_CHANGED for NetworkRequest [ TRACK_DEFAULT id=24047, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10320] ]
+12-08 02:12:07.144  2151  2151 D SecStatusBarWifiView: updateState: WifiIconState(resId=2131232732, visible=true, activityId=2131232740)
+12-08 02:12:07.230 28680 28680 I HONEYBOARD: c onCapabilityChanged network = 669 
+12-08 02:12:07.231 28680 28680 I HONEYBOARD: c onCapabilityChanged  resetStates 
+12-08 02:12:07.234 28680 28680 E HONEYBOARD: c activeNetwork is null 
+12-08 02:12:07.234 28680 28680 I HONEYBOARD: e LogTag.TAG_LMDOWNLOAD network status is changed.
+12-08 02:12:07.234 28680 28680 I HONEYBOARD: c  resetStates 
+12-08 02:12:07.235 28680 28680 E HONEYBOARD: c activeNetwork is null 
+12-08 02:12:07.235 28680 28680 I HONEYBOARD: c currentNetworkState : -1 
+12-08 02:12:07.235 28680 28680 E HONEYBOARD: e LogTag.TAG_LMDOWNLOAD cancelExecutor downloader is execute : isNoNetworkAvailable == true
+12-08 02:12:07.257  2151  2386 D NetworkController.MobileSignalController(0/2): onSignalStrengthsChanged signalStrength=SignalStrength:{mCdma=Invalid,mGsm=Invalid,mWcdma=Invalid,mTdscdma=Invalid,mLte=CellSignalStrengthLte: rssi=-67 rsrp=-101 rsrq=-11 rssnr=132 cqi=2147483647 ta=2147483647 level=3,mNr=Invalid,SignalBarInfo{ lteLevel=2 },rat=14,primary=CellSignalStrengthLte} level=2
+12-08 02:12:07.259  2151  2386 D NetworkController.MobileSignalController(0/2): getMobileIconGroup(): 13

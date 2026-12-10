@@ -3,7 +3,12 @@ extends Node
 
 signal availability_changed(available: bool)
 
-const AVAILABILITY_PROBE_SECONDS := 0.5
+# The sensors deliver their first sample some time after the app starts (heavy first frames, the OS
+# registering the listeners): wait this long for one before concluding there is no sensor. A long frame
+# counts at most PROBE_MAX_FRAME_SECONDS, so a loading stall cannot use the window up (O-28: the old
+# 0.5 s probe expired on the Note9 and hid the Tilt row for good).
+const AVAILABILITY_PROBE_SECONDS := 3.0
+const PROBE_MAX_FRAME_SECONDS := 0.1
 const DEAD_ZONE := 0.06
 const RECENTER_TILT_LIMIT := 0.28
 const RECENTER_RATE := 0.015
@@ -39,7 +44,7 @@ func _process(delta: float) -> void:
 	if _application_suspended:
 		return
 	if not _availability_checked:
-		_probe_elapsed += delta
+		_probe_elapsed += minf(delta, PROBE_MAX_FRAME_SECONDS)
 	var sample := _read_sensor_sample()
 	var gyro: Vector3 = sample.get("gyroscope", Vector3.ZERO)
 	var gravity: Vector3 = sample.get("gravity", Vector3.ZERO)
@@ -98,6 +103,10 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
 		_application_suspended = false
 		_has_sample = false
+		# A sensor that did not answer in the first window gets another chance when the app returns.
+		if OS.get_name() == "Android" and _forced_availability == null and not _available:
+			_availability_checked = false
+			_probe_elapsed = 0.0
 		_sync_processing()
 
 func _sync_processing() -> void:

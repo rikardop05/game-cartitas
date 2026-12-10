@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vpprnvn2r511"
-path="res://.godot/imported/card_frame_locked_border.png-849f30402d284b1a4cf0997d42b72d5a.ctex"
+path.bptc="res://.godot/imported/card_frame_locked_border.png-849f30402d284b1a4cf0997d42b72d5a.bptc.ctex"
+path.astc="res://.godot/imported/card_frame_locked_border.png-849f30402d284b1a4cf0997d42b72d5a.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/collection/generated/card_frame_locked_border.png"
-dest_files=["res://.godot/imported/card_frame_locked_border.png-849f30402d284b1a4cf0997d42b72d5a.ctex"]
+dest_files=["res://.godot/imported/card_frame_locked_border.png-849f30402d284b1a4cf0997d42b72d5a.bptc.ctex", "res://.godot/imported/card_frame_locked_border.png-849f30402d284b1a4cf0997d42b72d5a.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

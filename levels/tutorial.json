@@ -1,0 +1,32 @@
+{
+  "id": "tutorial",
+  "mode": "tutorial",
+  "next": "1",
+  "clearing_capacity": 7,
+  "time_thresholds": { "three_stars": 600, "two_stars": 900 },
+  "power_stock": { "hold": 0, "undo": 1, "refresh": 0 },
+  "deck": [],
+  "randomize_per_attempt": false,
+  "profile": {
+    "board_types": ["cat", "wolf", "owl"],
+    "board_cards": 9,
+    "layers": 2,
+    "layer_ratio": 0.34,
+    "free_ratio": 0.66,
+    "free_ratio_min": 0.5,
+    "free_ratio_max": 0.8,
+    "complexity": 1.0,
+    "seed": 7005
+  },
+  "steps": [
+    { "text": "tut_welcome", "target": "none", "until": "tap" },
+    { "text": "tut_select", "target": "free_triple_card", "until": "card_to_zone" },
+    { "text": "tut_find_two", "target": "free_triple_card", "until": "match" },
+    { "text": "tut_trio", "target": "zone", "until": "tap" },
+    { "text": "tut_zone_full", "target": "zone", "until": "tap" },
+    { "text": "tut_covered", "target": "covered_card", "until": "tap" },
+    { "text": "tut_take_this", "target": "free_unpaired_card", "until": "card_to_zone" },
+    { "text": "tut_undo", "target": "power:undo", "until": "power:undo" },
+    { "text": "tut_your_turn", "target": "none", "until": "board_clear" }
+  ]
+}

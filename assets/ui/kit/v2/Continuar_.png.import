@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pe782npi2qeu"
-path="res://.godot/imported/Continuar_.png-bcede0f770ba83728c238c5e17c4fb9e.ctex"
+path.bptc="res://.godot/imported/Continuar_.png-bcede0f770ba83728c238c5e17c4fb9e.bptc.ctex"
+path.astc="res://.godot/imported/Continuar_.png-bcede0f770ba83728c238c5e17c4fb9e.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/kit/v2/Continuar_.png"
-dest_files=["res://.godot/imported/Continuar_.png-bcede0f770ba83728c238c5e17c4fb9e.ctex"]
+dest_files=["res://.godot/imported/Continuar_.png-bcede0f770ba83728c238c5e17c4fb9e.bptc.ctex", "res://.godot/imported/Continuar_.png-bcede0f770ba83728c238c5e17c4fb9e.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

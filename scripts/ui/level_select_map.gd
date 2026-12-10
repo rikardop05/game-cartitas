@@ -1,5 +1,7 @@
 extends Control
 
+const KeyFocus := preload("res://scripts/ui/key_focus.gd")
+const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const MAP_PATH := "res://assets/ui/map/world_map.png"
 const MAP_SOURCE_SIZE := Vector2(1920.0, 1080.0)
 const TOP_BAR_ART := "res://assets/ui/map/top_bar.png"
@@ -30,7 +32,11 @@ const PIN_LOCK_GAP := 3.0          # design px kept between the pin box and a pu
 const PIN_BOB := 3.0
 const PIN_BOB_PERIOD := 1.1
 const STAR_SIZE := Vector2(34.0, 13.0)
-const ENDLESS_SOURCE_CENTER := Vector2(1759.0, 269.0)
+const MEDAL_SIZE := Vector2(15.0, 15.0)
+const MEDAL_ART := "res://assets/ui/rewards/medal.png"
+# Endless chip on the castle wall at the bottom right, clear of the "coming soon" locks of the top row
+# (it used to sit on two of them at 640x360).
+const ENDLESS_SOURCE_CENTER := Vector2(1770.0, 915.0)
 const LEVEL_COUNT := 30
 const CAMPAIGN_LEVEL_COUNT := 15
 const NODE_CENTERS: Array[Vector2] = [
@@ -53,6 +59,7 @@ var _map_art: TextureRect
 var _endless_button: Button
 var _node_buttons: Array[Button] = []
 var _star_art: Array[TextureRect] = []
+var _medal_art: Array[TextureRect] = []
 var _lock_marks: Array[Control] = []
 var _pin: Control = null          # "you are here" marker; _pin_bob is its floating child
 var _pin_bob: Control = null
@@ -76,6 +83,13 @@ var _fling_velocity := 0.0
 var _samples: Array = []           # [ticks_ms, x] of recent motion events
 var _tap_target: Control = null
 var _press_stopped_fling := false
+# W1.5: the locked node under the press (tap feedback), the node under the mouse (hover), and a latch
+# so a double click (or a tap while the scene is already changing) starts only one Level.
+var _tap_locked: Button = null
+var _hovered: Button = null
+var _launching := false
+const HOVER_RING_FRACTION := 0.72   # ring diameter / node box, around the painted number medallion
+const LOCK_SHAKE_PX := 4.0
 
 func _ready() -> void:
 	set_process(false)
@@ -134,7 +148,6 @@ func _build_scene() -> void:
 		button.custom_minimum_size = NODE_SIZE
 		button.size = NODE_SIZE
 		button.tooltip_text = _node_tooltip(level_id)
-		button.focus_mode = Control.FOCUS_ALL
 		# Pointer input is read once by the map (tap vs drag); the node itself stays keyboard-activatable.
 		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
@@ -144,8 +157,13 @@ func _build_scene() -> void:
 		button.add_theme_stylebox_override("disabled", StyleBoxEmpty.new())
 		button.add_theme_font_size_override("font_size", 1)
 		button.disabled = not _is_level_available(level_id)
+		# Keyboard: only open Levels take focus, so the arrows and Tab skip the locks.
+		button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 		if not button.disabled:
 			button.pressed.connect(_on_level_pressed.bind(level_id))
+			_add_node_ring(button)
+			button.focus_entered.connect(_on_node_focus.bind(button, true))
+			button.focus_exited.connect(_on_node_focus.bind(button, false))
 		_map_viewport.add_child(button)
 		_node_buttons.append(button)
 
@@ -157,6 +175,20 @@ func _build_scene() -> void:
 		stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_map_viewport.add_child(stars)
 		_star_art.append(stars)
+
+		# W4.6: the bonus medal of the Level (rewards/medal.png), beside its stars; hidden until earned.
+		var medal := TextureRect.new()
+		medal.name = "LevelMedal%02d" % level_id
+		medal.texture = UiHelpers.hires_texture(MEDAL_ART)
+		medal.set_meta("source_path", MEDAL_ART)
+		medal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		medal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		medal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		medal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		medal.size = MEDAL_SIZE
+		medal.visible = false
+		_map_viewport.add_child(medal)
+		_medal_art.append(medal)
 
 		var lock_mark: Control = null
 		if button.disabled:
@@ -179,7 +211,43 @@ func _make_header() -> void:
 	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_header)
 	_header.resized.connect(_layout_header)
+	_apply_safe_area()
 	_layout_header()
+
+# W2.5: the top bar (Back, star pocket) and the map's tap area start below / beside the camera
+# cutout; the map art itself stays full-bleed under it.
+var _safe := Rect2()
+var _safe_applied_header := false
+var _safe_applied_map := false
+
+# Offsets are written only when the insets change (or the node is new): re-setting an offset
+# recomputes the size from the anchors and would undo a size set from outside (tests, resizes).
+func _apply_safe_area() -> void:
+	var insets := SafeArea.insets(get_viewport())
+	if insets != _safe:
+		_safe_applied_header = false
+		_safe_applied_map = false
+	_safe = insets
+	if is_instance_valid(_header) and not _safe_applied_header:
+		_safe_applied_header = true
+		_header.offset_left = _safe.position.x
+		_header.offset_right = -_safe.size.x
+		_header.offset_top = _safe.position.y
+		_header.offset_bottom = _safe.position.y + HEADER_HEIGHT
+	if is_instance_valid(_map_viewport) and not _safe_applied_map:
+		_safe_applied_map = true
+		# The map (fit, pan, nodes) lives in the safe width too: no node can sit under a side cutout.
+		_map_viewport.offset_left = _safe.position.x
+		_map_viewport.offset_right = -_safe.size.x
+		_map_viewport.offset_top = _safe.position.y + roundf(HEADER_HEIGHT * (TOP_BAR_BODY_BOTTOM - TOP_BAR_TRIM_TOP) / TOP_BAR_SRC_HEIGHT)
+
+# The Endless chip stays inside the map's view.
+func _place_endless_button() -> void:
+	if not is_instance_valid(_endless_button):
+		return
+	var pos := _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
+	pos.x = clampf(pos.x, 0.0, maxf(0.0, _map_viewport.size.x - _endless_button.size.x))
+	_endless_button.position = pos
 
 # Painted top bar (assets/ui/map/top_bar.png): the diamonds, vines and the back ring keep their
 # shape (fixed slices, only the slate between them stretches, as UiHelpers.sliced_bar does). The
@@ -283,9 +351,11 @@ func _make_endless_button() -> Button:
 	button.custom_minimum_size = Vector2(112.0, 38.0)
 	button.size = button.custom_minimum_size
 	button.text = "∞  " + Localizer.t("endless")
-	button.tooltip_text = Localizer.t("endless_tip") if Game.progress.is_endless_unlocked() else (
-		"%s %s" % [Localizer.t("endless"), Localizer.t("endless_locked") % ProgressManager.endless_unlock_level()])
+	button.tooltip_text = Localizer.t("endless_tip") if Game.progress.is_endless_unlocked() else _endless_requirement()
 	button.disabled = not Game.progress.is_endless_unlocked()
+	button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
+	if not button.disabled:
+		button.focus_entered.connect(func(): _scroll_into_view(button))
 	if Game.progress.is_endless_unlocked() and Game.progress.endless_best > 0:
 		button.text += "  ★ %s" % (Localizer.t("endless_best") % Game.progress.endless_best)
 	button.add_theme_font_size_override("font_size", 12)
@@ -395,24 +465,40 @@ func _make_pin() -> void:
 		tween.tween_property(_pin_bob, "position:y", 0.0, PIN_BOB_PERIOD * 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 # A lock ring that the pin would overlap slides sideways, away from the pin, just far enough to
-# show beside it (the rule is geometric: any lock touching the pin's box, never a given level).
+# show beside it (the rule is geometric: any lock touching the pin, never a given level). The pin is
+# tested by its painted shape, a round body plus a narrow tip, not by its box: the box's transparent
+# corners used to push a lock off the medallion it hides, uncovering the painted number beneath.
+const PIN_BODY_OVERLAP := 0.9      # a lock may tuck 10% under the pin's rim (the pin is drawn above it)
+const PIN_TIP_HALF_WIDTH := 0.2    # tip half width / pin width
+
 func _nudge_locks_from_pin() -> void:
 	if not is_instance_valid(_pin):
 		return
-	var rect := Rect2(_pin.position, _pin.size)
+	var face := _pin_bob.get_node_or_null("PinFace") as Control if is_instance_valid(_pin_bob) else null
+	var body_center := _pin.position + Vector2(_pin.size.x * 0.5, _pin.size.x * 0.5)
+	if face != null:
+		body_center = _pin.position + face.position + face.size * 0.5
+	var body_radius := _pin.size.x * 0.5
+	var tip := Rect2(Vector2(_pin.position.x + _pin.size.x * (0.5 - PIN_TIP_HALF_WIDTH), body_center.y),
+		Vector2(_pin.size.x * PIN_TIP_HALF_WIDTH * 2.0, _pin.position.y + _pin.size.y - body_center.y))
 	for mark in _lock_marks:
 		if not is_instance_valid(mark):
 			continue
 		var center := mark.position + mark.size * 0.5
 		var radius := mark.size.x * LOCK_RING_FRACTION
-		var nearest := Vector2(clampf(center.x, rect.position.x, rect.end.x), clampf(center.y, rect.position.y, rect.end.y))
-		if nearest.distance_to(center) >= radius + PIN_LOCK_GAP:
-			continue
+		var side := 1.0 if center.x >= body_center.x else -1.0
 		var shift := 0.0
-		if center.x >= rect.get_center().x:
-			shift = rect.end.x + radius + PIN_LOCK_GAP - center.x
-		else:
-			shift = rect.position.x - radius - PIN_LOCK_GAP - center.x
+		# Round body: slide along x until the centres are (radius + body) * PIN_BODY_OVERLAP apart.
+		var reach := (radius + body_radius) * PIN_BODY_OVERLAP
+		var dy := center.y - body_center.y
+		if absf(dy) < reach and center.distance_to(body_center) < reach:
+			shift = side * sqrt(reach * reach - dy * dy) - (center.x - body_center.x)
+		# Tip: the old box rule, on the narrow tip only.
+		var nearest := Vector2(clampf(center.x, tip.position.x, tip.end.x), clampf(center.y, tip.position.y, tip.end.y))
+		if nearest.distance_to(center) < radius + PIN_LOCK_GAP:
+			var tip_shift := (tip.end.x + radius + PIN_LOCK_GAP - center.x) if side > 0.0 else (tip.position.x - radius - PIN_LOCK_GAP - center.x)
+			if absf(tip_shift) > absf(shift):
+				shift = tip_shift
 		mark.position.x += clampf(shift, -mark.size.x, mark.size.x)
 
 # Keeps the pin on its node while the map scales and pans (the bob is a child offset, so it never
@@ -438,13 +524,29 @@ func _is_level_available(level_id: int) -> bool:
 	return level_id <= CAMPAIGN_LEVEL_COUNT and LevelLoader.level_exists(level_id) and Game.progress.is_level_unlocked(level_id)
 
 func _node_tooltip(level_id: int) -> String:
-	if level_id > CAMPAIGN_LEVEL_COUNT:
-		return "%s %d · %s" % [Localizer.t("level"), level_id, Localizer.t("coming_soon")]
-	if not Game.progress.is_level_unlocked(level_id):
-		return "%s %d · %s" % [Localizer.t("level"), level_id, Localizer.t("locked")]
-	return "%s %d · %d ★" % [Localizer.t("level"), level_id, Game.progress.get_stars(str(level_id))]
+	if level_id > CAMPAIGN_LEVEL_COUNT or not Game.progress.is_level_unlocked(level_id):
+		return "%s %d · %s" % [Localizer.t("level"), level_id, _lock_requirement(level_id)]
+	var tip := "%s %d · %d ★" % [Localizer.t("level"), level_id, Game.progress.get_stars(str(level_id))]
+	# W4.6: the local record (W4.5 fills it): best time and the bonus medal, only when they exist.
+	var best := _best_time(level_id)
+	if best >= 0.0:
+		tip += " · " + Localizer.t("map_best_time") % _format_time(best)
+	if _has_medal(level_id):
+		tip += " · " + Localizer.t("map_medal")
+	return tip
+
+func _best_time(level_id: int) -> float:
+	return float(Game.progress.call("best_time", level_id)) if Game.progress.has_method("best_time") else -1.0
+
+func _has_medal(level_id: int) -> bool:
+	return bool(Game.progress.call("has_medal", level_id)) if Game.progress.has_method("has_medal") else false
+
+static func _format_time(seconds: float) -> String:
+	var s := int(seconds)
+	return "%02d:%02d" % [int(s / 60.0), s % 60]
 
 func _layout_map() -> void:
+	_apply_safe_area()
 	if not is_instance_valid(_map_viewport) or not is_instance_valid(_map_art):
 		return
 	var viewport_size := _map_viewport.size
@@ -465,10 +567,17 @@ func _layout_map() -> void:
 			(viewport_size.x - displayed_size.x) * 0.5,
 			clampf(viewport_size.y * 0.5 - wide_focus.y * _map_scale, viewport_size.y - displayed_size.y, 0.0))
 	elif portrait:
+		# Opens on the current node and its neighbours: the window is centred on the span of the three
+		# consecutive nodes around it (the first three on a fresh save), so a tall 20:9 phone, whose
+		# fill-the-height scale shows only ~1/3 of the map, still shows that stretch of path whole.
+		# The current node itself always stays fully on screen.
 		var focus_id := clampi(Game.progress.get_unlocked_level(), 1, CAMPAIGN_LEVEL_COUNT)
-		var focus_center := _source_center(focus_id)
+		var span := _focus_span_x(focus_id)
+		var focus_x := _source_center(focus_id).x * _map_scale
+		var x := viewport_size.x * 0.5 - (span.x + span.y) * 0.5 * _map_scale
+		x = clampf(x, NODE_SIZE.x - focus_x, viewport_size.x - NODE_SIZE.x - focus_x)
 		_map_position = Vector2(
-			clampf(viewport_size.x * 0.5 - focus_center.x * _map_scale, viewport_size.x - displayed_size.x, 0.0),
+			clampf(x, viewport_size.x - displayed_size.x, 0.0),
 			(viewport_size.y - displayed_size.y) * 0.5)
 	else:
 		_map_position = (viewport_size - displayed_size) * 0.5
@@ -487,6 +596,8 @@ func _layout_map() -> void:
 		var stars := _star_art[index]
 		stars.size = STAR_SIZE
 		stars.position = center + Vector2(-STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31)
+		# The medal sits beside the stars here too (it used to stay at 0,0 until the first pan).
+		_medal_art[index].position = center + Vector2(STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31 + (STAR_SIZE.y - MEDAL_SIZE.y) * 0.5)
 		var mark := _lock_marks[index]
 		if is_instance_valid(mark):
 			var badge_size := Vector2.ONE * float(mark.get_meta("source_diameter")) * _map_scale
@@ -496,8 +607,18 @@ func _layout_map() -> void:
 			mark.position = center - mark.size * 0.5
 	_place_pin()
 	_nudge_locks_from_pin()
-	if is_instance_valid(_endless_button):
-		_endless_button.position = _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
+	_place_focus_label()
+	_place_endless_button()
+
+# Horizontal extent (map-source px, min/max centre x) of the three consecutive campaign nodes around
+# `focus_id`: the one before, itself and the one after, slid to stay inside 1..CAMPAIGN_LEVEL_COUNT.
+func _focus_span_x(focus_id: int) -> Vector2:
+	var first := clampi(focus_id - 1, 1, maxi(1, CAMPAIGN_LEVEL_COUNT - 2))
+	var span := Vector2(INF, -INF)
+	for id in range(first, mini(first + 3, CAMPAIGN_LEVEL_COUNT + 1)):
+		var cx := _source_center(id).x
+		span = Vector2(minf(span.x, cx), maxf(span.y, cx))
+	return span
 
 func _source_center(level_id: int) -> Vector2:
 	return NODE_CENTERS[level_id - 1] * MAP_SOURCE_SIZE
@@ -510,6 +631,7 @@ func _on_map_input(event: InputEvent) -> void:
 	var a := maxi(axis, 0)
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
+			_hide_lock_hint()
 			_press_stopped_fling = absf(_fling_velocity) > 0.0
 			_fling_velocity = 0.0
 			set_process(false)
@@ -520,6 +642,11 @@ func _on_map_input(event: InputEvent) -> void:
 			_samples.clear()
 			_samples.append([Time.get_ticks_msec(), event.position[a]])
 			_tap_target = null if _press_stopped_fling else _node_at(event.position)
+			_tap_locked = null if (_press_stopped_fling or _tap_target != null) else _locked_at(event.position)
+			# A pointer press takes over from the keyboard: the focus ring goes away.
+			var focused := get_viewport().gui_get_focus_owner()
+			if focused != null and (_node_buttons.has(focused) or focused == _endless_button):
+				focused.release_focus()
 			_map_viewport.accept_event()
 		elif _drag_active:
 			_drag_active = false
@@ -530,8 +657,13 @@ func _on_map_input(event: InputEvent) -> void:
 				var target := _node_at(event.position)
 				if target != null and target == _tap_target:
 					_activate(target)
+				elif _tap_locked != null and _locked_at(event.position) == _tap_locked:
+					_locked_feedback(_tap_locked)
 			_tap_target = null
+			_tap_locked = null
 			_map_viewport.accept_event()
+	elif event is InputEventMouseMotion and not _drag_active:
+		_update_hover(event.position)
 	elif event is InputEventMouseMotion and _drag_active:
 		if not _dragging:
 			if not pannable or absf(event.position[a] - _drag_start[a]) < DRAG_THRESHOLD:
@@ -539,6 +671,8 @@ func _on_map_input(event: InputEvent) -> void:
 			# Crossing the threshold starts the pan after the slop, so the map does not jump.
 			_dragging = true
 			_tap_target = null
+			_tap_locked = null
+			_update_hover(Vector2(-INF, -INF))
 			_drag_start[a] += DRAG_THRESHOLD * signf(event.position[a] - _drag_start[a])
 			_drag_origin = _map_position
 		_map_position[a] = _drag_origin[a] + event.position[a] - _drag_start[a]
@@ -608,7 +742,379 @@ func _node_at(point: Vector2) -> Control:
 		if distance < best_distance:
 			best_distance = distance
 			best = button
+	# The "you are here" pin stands over its node and shows the hero's face: tapping anywhere on it
+	# opens that node (the pin's Level comes from the progress, see _make_pin).
+	if best == null and _pin_hit(point):
+		var pinned := _node_buttons[_pin_level - 1]
+		if not pinned.disabled and pinned.visible:
+			best = pinned
 	return best
+
+func _pin_hit(point: Vector2) -> bool:
+	return is_instance_valid(_pin) and _pin.visible and Rect2(_pin.position, _pin.size).has_point(point)
+
+# W2.8: what is still missing to open a lock, said in the player's terms.
+func _lock_requirement(level_id: int) -> String:
+	if level_id > CAMPAIGN_LEVEL_COUNT:
+		return Localizer.t("lock_hint_soon") % [CAMPAIGN_LEVEL_COUNT + 1, LEVEL_COUNT]
+	var next_open := Game.progress.get_unlocked_level()
+	if level_id - 1 <= next_open:
+		return Localizer.t("lock_hint_level") % (level_id - 1)
+	return Localizer.t("lock_hint_levels") % [next_open, level_id - 1]
+
+func _endless_requirement() -> String:
+	return Localizer.t("lock_hint_endless") % ProgressManager.endless_unlock_level()
+
+# Locked Level node (campaign lock or "coming soon") or the locked Endless chip whose box holds the
+# point, nearest centre first.
+func _locked_at(point: Vector2) -> Button:
+	var best: Button = null
+	var best_distance := INF
+	var candidates: Array = _node_buttons.duplicate()
+	if is_instance_valid(_endless_button):
+		candidates.append(_endless_button)
+	for button in candidates:
+		if not button.disabled or not button.visible:
+			continue
+		var rect := Rect2(button.position, button.size)
+		if not rect.has_point(point):
+			continue
+		var distance := point.distance_to(rect.get_center())
+		if distance < best_distance:
+			best_distance = distance
+			best = button
+	return best
+
+# A tap on a lock is never silent: the lock ring (or the locked Endless chip) shakes, the click sounds
+# and a label next to it says what is still missing (W2.8) for LOCK_HINT_SECONDS.
+const LOCK_HINT_SECONDS := 3.0
+var _lock_hint: PanelContainer = null
+var _lock_hint_token := 0
+
+func _locked_feedback(button: Button) -> void:
+	var index := _node_buttons.find(button)
+	var mark: Control = _lock_marks[index] if index >= 0 and index < _lock_marks.size() else null
+	if button == _endless_button:
+		mark = button
+	var audio := Audio
+	if audio != null and audio.has_method("play_ui_click"):
+		audio.call("play_ui_click")
+	_show_lock_hint(button)
+	if not is_instance_valid(mark) or mark.has_meta("shaking"):
+		return
+	mark.set_meta("shaking", true)
+	var rest_x := mark.position.x
+	var t := create_tween()
+	for offset in [LOCK_SHAKE_PX, -LOCK_SHAKE_PX, LOCK_SHAKE_PX * 0.5, 0.0]:
+		t.tween_property(mark, "position:x", rest_x + offset, 0.05)
+	t.tween_callback(func():
+		if is_instance_valid(mark):
+			mark.remove_meta("shaking"))
+
+func _show_lock_hint(button: Button) -> void:
+	var text := ""
+	if button == _endless_button:
+		text = _endless_requirement()
+	else:
+		var level_id := _node_buttons.find(button) + 1
+		text = "%s %d · %s" % [Localizer.t("level"), level_id, _lock_requirement(level_id)]
+	if not is_instance_valid(_lock_hint):
+		_lock_hint = _make_map_label("LockHint")
+	_lock_hint.set_meta("target", button)
+	_place_fixed_hint(_lock_hint, text)
+	_lock_hint_token += 1
+	get_tree().create_timer(LOCK_HINT_SECONDS).timeout.connect(_on_lock_hint_timeout.bind(_lock_hint_token))
+
+func _on_lock_hint_timeout(token: int) -> void:
+	if token == _lock_hint_token:
+		_hide_lock_hint()
+
+func _hide_lock_hint() -> void:
+	_lock_hint_token += 1
+	if is_instance_valid(_lock_hint):
+		_lock_hint.visible = false
+
+# --- Hover and keyboard focus (PC) -------------------------------------------------------------------
+# The node art is painted on the map, so the highlight is a thin gold ring around the node's number
+# medallion (the same ring style the map uses for focus); the pinned node lights the pin instead.
+
+func _add_node_ring(button: Button) -> void:
+	var diameter := NODE_SIZE.x * HOVER_RING_FRACTION
+	var ring := Panel.new()
+	ring.name = "NodeRing"
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ring.add_theme_stylebox_override("panel", _focus_ring(diameter))
+	ring.size = Vector2.ONE * diameter
+	ring.position = (NODE_SIZE - ring.size) * 0.5
+	ring.visible = false
+	button.add_child(ring)
+
+func _set_node_lit(button: Button) -> void:
+	if button == null or not is_instance_valid(button):
+		return
+	var lit := button == _hovered or button.has_focus()
+	var pinned := _node_buttons.find(button) == _pin_level - 1 and is_instance_valid(_pin)
+	var ring := button.get_node_or_null("NodeRing") as Control
+	if ring != null:
+		ring.visible = lit and not pinned
+	if pinned and is_instance_valid(_pin_bob):
+		var was_lit := _pin_bob.has_meta("focus_pulse")
+		if was_lit != lit:
+			KeyFocus.glow(_pin_bob, lit)
+
+func _update_hover(point: Vector2) -> void:
+	var target := _node_at(point) as Button
+	var locked: Button = null if target != null else _locked_at(point)
+	# Tooltip and cursor: the map viewport owns the pointer, so it carries them for the node under it.
+	_map_viewport.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if target != null else Control.CURSOR_ARROW
+	var tip_source: Button = target if target != null else locked
+	_map_viewport.tooltip_text = tip_source.tooltip_text if tip_source != null else ""
+	var level_target: Button = target if _node_buttons.has(target) else null
+	if level_target == _hovered:
+		return
+	var previous := _hovered
+	_hovered = level_target
+	_set_node_lit(previous)
+	_set_node_lit(_hovered)
+
+func _on_node_focus(button: Button, _entered: bool) -> void:
+	if button.has_focus():
+		# The keyboard takes over from the mouse: drop the hover (its tooltip follows the cursor).
+		_update_hover(Vector2(-INF, -INF))
+	_set_node_lit(button)
+	if button.has_focus():
+		_scroll_into_view(button)
+	_place_focus_label()
+
+# --- Keyboard focus label --------------------------------------------------------------------------
+# Godot's tooltip always follows the mouse, so the focused node gets its own label, anchored to it:
+# the same theme styles as the hover tooltip (TooltipPanel / TooltipLabel), placed right above the
+# node (above the pin on the current node), else below, left or right: the first spot that stays on
+# screen and covers no lock ring, pin or other open node.
+var _focus_label: PanelContainer = null
+const FOCUS_LABEL_GAP := 7.0
+# Air kept between a label and the plaque / stars / nodes it must not cover (Lupa: >= 6 dp).
+const LABEL_CLEARANCE := 6.0
+const LABEL_MAX_WIDTH_FRACTION := 0.6
+const FIXED_HINT_MARGIN := 6.0
+const FIXED_HINT_MIN_WIDTH := 110.0
+# Height of the bottom band scanned for things the strip must not cover (up to 3 wrapped lines).
+const FIXED_HINT_BAND := 64.0
+
+func _focused_node() -> Button:
+	var focused := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	return focused as Button if focused is Button and _node_buttons.has(focused) else null
+
+func _place_focus_label() -> void:
+	var node := _focused_node()
+	if node == null:
+		if is_instance_valid(_focus_label):
+			_focus_label.visible = false
+		return
+	if not is_instance_valid(_focus_label):
+		_focus_label = _make_map_label("FocusLabel")
+	_anchor_map_label(_focus_label, node, node.tooltip_text)
+
+# A label in the hover tooltip's theme styles (TooltipPanel / TooltipLabel), inside the map viewport.
+func _make_map_label(node_name: String) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.name = node_name
+	panel.theme_type_variation = &"TooltipPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var text := Label.new()
+	text.name = "Text"
+	text.theme_type_variation = &"TooltipLabel"
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(text)
+	_map_viewport.add_child(panel)
+	return panel
+
+# Shows `panel` with `text` next to `node` (and the pin, on the pinned node): the first spot that
+# stays on screen and covers no lock ring, pin or other open node.
+func _anchor_map_label(panel: PanelContainer, node: Button, text: String) -> void:
+	var label := panel.get_node("Text") as Label
+	# A long line (portrait is only ~360 wide) wraps to a narrower box instead of running under the
+	# Endless plaque or over the stars of the nodes next to it.
+	var size := _fit_label(panel, label, text, _map_viewport.size.x * LABEL_MAX_WIDTH_FRACTION)
+	var anchor := Rect2(node.position, node.size)
+	if _node_buttons.find(node) == _pin_level - 1 and is_instance_valid(_pin):
+		anchor = anchor.merge(Rect2(_pin.position, _pin.size))
+	var view := Rect2(Vector2.ZERO, _map_viewport.size)
+	var spots: Array[Vector2] = [
+		Vector2(anchor.get_center().x - size.x * 0.5, anchor.position.y - FOCUS_LABEL_GAP - size.y),
+		Vector2(anchor.get_center().x - size.x * 0.5, anchor.end.y + FOCUS_LABEL_GAP),
+		Vector2(anchor.position.x - FOCUS_LABEL_GAP - size.x, anchor.get_center().y - size.y * 0.5),
+		Vector2(anchor.end.x + FOCUS_LABEL_GAP, anchor.get_center().y - size.y * 0.5),
+		Vector2(anchor.position.x - FOCUS_LABEL_GAP - size.x, anchor.position.y - size.y * 0.5),
+		Vector2(anchor.end.x + FOCUS_LABEL_GAP, anchor.position.y - size.y * 0.5),
+		Vector2(anchor.position.x - FOCUS_LABEL_GAP - size.x, anchor.end.y - size.y * 0.5),
+		Vector2(anchor.end.x + FOCUS_LABEL_GAP, anchor.end.y - size.y * 0.5),
+	]
+	var chosen := spots[0]
+	var best_cost := INF
+	for spot in spots:
+		var clamped := Vector2(clampf(spot.x, 2.0, view.size.x - size.x - 2.0), clampf(spot.y, 2.0, view.size.y - size.y - 2.0))
+		var rect := Rect2(clamped, size)
+		# Judged with LABEL_CLEARANCE of air around it, so it never touches what it must not cover.
+		var cost := _focus_label_overlap(rect.grow(LABEL_CLEARANCE), node) + clamped.distance_to(spot) * 4.0
+		if cost < best_cost - 0.01:
+			best_cost = cost
+			chosen = clamped
+		if cost <= 0.0:
+			break
+	if best_cost > 0.0:
+		# No free spot beside the node in a dense map: the fixed edge strip (same as the lock hint).
+		_place_fixed_hint(panel, text)
+		return
+	panel.position = chosen.round()
+	panel.visible = true
+	panel.move_to_front()
+
+# Sets the text and sizes the panel: one line when it fits max_width, else wrapped to max_width with
+# the height measured from the font (a wrapped Label only reports its height a frame later, which
+# cut the second line off). Returns the panel size.
+func _fit_label(panel: PanelContainer, label: Label, text: String, max_width: float) -> Vector2:
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.custom_minimum_size = Vector2.ZERO
+	panel.reset_size()
+	var size := panel.get_combined_minimum_size()
+	if size.x > max_width:
+		var line := label.get_minimum_size()
+		var margins := size - line
+		var inner_width := maxf(40.0, max_width - margins.x)
+		var font := label.get_theme_font("font")
+		var font_size := label.get_theme_font_size("font_size")
+		var wrapped := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, inner_width, font_size, -1,
+			TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+		var inner_height := maxf(line.y, ceilf(wrapped.y) + 2.0)
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size = Vector2(inner_width, inner_height)
+		size = Vector2(inner_width + margins.x, inner_height + margins.y)
+	panel.size = size
+	return size
+
+# W2.8 (decision O-33): the hint of a lock sits on a fixed strip at the bottom edge of the map, never
+# floating over the dense map (it covered locks and the Endless plaque). When the Endless plaque
+# lives on that edge the strip stops short of it; it goes to the top edge only if no room is left.
+func _place_fixed_hint(panel: PanelContainer, text: String) -> void:
+	# Both edges are tried; the one that covers less of the map wins (the bottom on a tie).
+	var bottom := _edge_strip(panel, text, true)
+	var top := _edge_strip(panel, text, false)
+	var chosen := bottom
+	if _focus_label_overlap(top.grow(LABEL_CLEARANCE), null) < _focus_label_overlap(bottom.grow(LABEL_CLEARANCE), null) - 0.01:
+		chosen = top
+	# Sizing the label for the loser left its text wrapped for it: size the panel for the winner.
+	var label := panel.get_node("Text") as Label
+	_fit_label(panel, label, text, chosen.size.x)
+	panel.position = chosen.position.round()
+	panel.visible = true
+	panel.move_to_front()
+
+# The strip's rectangle on the bottom (or top) edge, in the widest free stretch of that edge.
+func _edge_strip(panel: PanelContainer, text: String, at_bottom: bool) -> Rect2:
+	var label := panel.get_node("Text") as Label
+	var view := _map_viewport.size
+	var margin := FIXED_HINT_MARGIN
+	# The widest free stretch of the edge band: the Endless plaque and the earned stars / medals that
+	# sit there are walls (6 dp of air each side), so the strip goes beside them, not over them.
+	var band := Rect2(0.0, view.y - margin - FIXED_HINT_BAND, view.x, FIXED_HINT_BAND + margin)
+	if not at_bottom:
+		band = Rect2(0.0, 0.0, view.x, FIXED_HINT_BAND + margin)
+	var walls: Array[Vector2] = []
+	var obstacles: Array[Control] = []
+	if is_instance_valid(_endless_button) and _endless_button.visible:
+		obstacles.append(_endless_button)
+	for art in _star_art:
+		if is_instance_valid(art) and art.visible:
+			obstacles.append(art)
+	for art in _medal_art:
+		if is_instance_valid(art) and art.visible:
+			obstacles.append(art)
+	for obstacle in obstacles:
+		var box := Rect2(obstacle.position, obstacle.size).grow(LABEL_CLEARANCE)
+		if box.intersects(band):
+			walls.append(Vector2(box.position.x, box.end.x))
+	walls.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var gap_start := margin
+	var best_start := margin
+	var best_width := 0.0
+	for wall in walls:
+		if wall.x - gap_start > best_width:
+			best_start = gap_start
+			best_width = wall.x - gap_start
+		gap_start = maxf(gap_start, wall.y)
+	if view.x - margin - gap_start > best_width:
+		best_start = gap_start
+		best_width = view.x - margin - gap_start
+	if best_width < FIXED_HINT_MIN_WIDTH:
+		best_start = margin
+		best_width = view.x - 2.0 * margin
+	var size := _fit_label(panel, label, text, best_width - 2.0)  # 2 dp of slack for font rounding
+	var y := view.y - margin - size.y if at_bottom else margin
+	return Rect2(Vector2(best_start, y), size)
+
+# Area of `rect` over the lock rings, the pin and the other open nodes' boxes.
+func _focus_label_overlap(rect: Rect2, own: Button = null) -> float:
+	var area := 0.0
+	var own_index := _node_buttons.find(own) if own != null else -1
+	# Never over the node it describes (a clamped spot can land on it).
+	if own != null:
+		area += rect.intersection(Rect2(own.position, own.size)).get_area() * 4.0
+	for mark_index in _lock_marks.size():
+		var mark := _lock_marks[mark_index]
+		if mark_index != own_index and is_instance_valid(mark) and mark.visible:
+			var r := mark.size.x * LOCK_RING_FRACTION
+			area += rect.intersection(Rect2(mark.position + mark.size * 0.5 - Vector2(r, r), Vector2(r, r) * 2.0)).get_area()
+	if is_instance_valid(_pin) and (own == null or _node_buttons.find(own) != _pin_level - 1):
+		area += rect.intersection(Rect2(_pin.position, _pin.size)).get_area()
+	for b in _node_buttons:
+		if b != own and not b.disabled and b.visible:
+			area += rect.intersection(Rect2(b.position, b.size)).get_area()
+	# The Endless plaque and the earned stars / medals are read on the map: a label never covers them.
+	if is_instance_valid(_endless_button) and _endless_button != own and _endless_button.visible:
+		area += rect.intersection(Rect2(_endless_button.position, _endless_button.size)).get_area()
+	for art in _star_art:
+		if is_instance_valid(art) and art.visible:
+			area += rect.intersection(Rect2(art.position, art.size)).get_area()
+	for art in _medal_art:
+		if is_instance_valid(art) and art.visible:
+			area += rect.intersection(Rect2(art.position, art.size)).get_area()
+	return area
+
+# Pans the map (along its pan axis only) so the focused node is fully on screen.
+func _scroll_into_view(target: Control) -> void:
+	var axis := _pan_axis()
+	if axis < 0:
+		return
+	var margin := NODE_SIZE[axis]
+	var rect := Rect2(target.position, target.size)
+	var view := _map_viewport.size[axis]
+	var shift := 0.0
+	if rect.position[axis] < margin:
+		shift = margin - rect.position[axis]
+	elif rect.end[axis] > view - margin:
+		shift = (view - margin) - rect.end[axis]
+	if is_zero_approx(shift):
+		return
+	_fling_velocity = 0.0
+	set_process(false)
+	_map_position[axis] += shift
+	_clamp_map_pan()
+	_layout_map_at_current_offset()
+
+# Keyboard / gamepad with nothing focused yet: the first arrow, Tab or Enter lands on the current node.
+# Read in _input, before the GUI: with no focus the Viewport would send Tab to the first node instead.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouse or not (event.is_action_pressed("ui_accept") or KeyFocus.is_nav(event)):
+		return
+	if get_viewport().gui_get_focus_owner() != null:
+		return
+	var current := _node_buttons[_pin_level - 1] if _pin_level >= 1 and _pin_level <= _node_buttons.size() else null
+	if current == null or current.disabled:
+		return
+	current.grab_focus()
+	get_viewport().set_input_as_handled()
 
 func _activate(target: Control) -> void:
 	var button := target as Button
@@ -628,6 +1134,7 @@ func _layout_map_at_current_offset() -> void:
 		var center := _map_position + _source_center(index + 1) * _map_scale
 		_node_buttons[index].position = center - NODE_SIZE * 0.5
 		_star_art[index].position = center + Vector2(-STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31)
+		_medal_art[index].position = center + Vector2(STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31 + (STAR_SIZE.y - MEDAL_SIZE.y) * 0.5)
 		var mark := _lock_marks[index]
 		if is_instance_valid(mark):
 			var badge_size := Vector2.ONE * float(mark.get_meta("source_diameter")) * _map_scale
@@ -637,8 +1144,8 @@ func _layout_map_at_current_offset() -> void:
 			mark.position = center - mark.size * 0.5
 	_place_pin()
 	_nudge_locks_from_pin()
-	if is_instance_valid(_endless_button):
-		_endless_button.position = _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
+	_place_focus_label()
+	_place_endless_button()
 
 func _refresh_stars() -> void:
 	for index in _star_art.size():
@@ -646,6 +1153,7 @@ func _refresh_stars() -> void:
 		var earned_stars := Game.progress.get_stars(str(level_id)) if level_id <= CAMPAIGN_LEVEL_COUNT else 0
 		var stars := _star_art[index]
 		stars.visible = earned_stars > 0
+		_medal_art[index].visible = level_id <= CAMPAIGN_LEVEL_COUNT and _has_medal(level_id)
 		if earned_stars > 0:
 			var star_count := clampi(earned_stars, 1, 3)
 			stars.texture = UiHelpers.hud_texture("stars_%d" % star_count)
@@ -669,12 +1177,29 @@ func _pan_axis() -> int:
 	return -1
 
 func _on_level_pressed(level_id: int) -> void:
-	if _is_level_available(level_id):
-		Game.start_level(str(level_id))
+	if _launching or not _is_level_available(level_id):
+		return
+	_launching = true
+	Game.start_level(str(level_id))
 
 func _on_endless_pressed() -> void:
-	if Game.progress.is_endless_unlocked():
-		Game.start_endless()
+	if _launching or not Game.progress.is_endless_unlocked():
+		return
+	_launching = true
+	Game.start_endless()
 
 func _on_back() -> void:
+	if _launching:
+		return
+	_launching = true
 	Game.go_to_menu()
+
+# W1.2: Esc / B and the Android back (quit_on_go_back is off) take the map back to the menu.
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		_on_back()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back()

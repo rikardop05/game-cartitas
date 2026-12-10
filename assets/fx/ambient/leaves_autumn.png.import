@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bskx3dj5g8k3l"
-path="res://.godot/imported/leaves_autumn.png-1f3c279855ac10db46ac609c3017bc3d.ctex"
+path.bptc="res://.godot/imported/leaves_autumn.png-1f3c279855ac10db46ac609c3017bc3d.bptc.ctex"
+path.astc="res://.godot/imported/leaves_autumn.png-1f3c279855ac10db46ac609c3017bc3d.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/fx/ambient/leaves_autumn.png"
-dest_files=["res://.godot/imported/leaves_autumn.png-1f3c279855ac10db46ac609c3017bc3d.ctex"]
+dest_files=["res://.godot/imported/leaves_autumn.png-1f3c279855ac10db46ac609c3017bc3d.bptc.ctex", "res://.godot/imported/leaves_autumn.png-1f3c279855ac10db46ac609c3017bc3d.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

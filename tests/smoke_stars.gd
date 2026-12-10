@@ -215,7 +215,8 @@ func _check_bubbles(scene: Node, label: String) -> void:
 	var screen := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
 	var hero = scene.get("mascot")
 	if hero != null and cards != null:
-		hero.say_text("Tap the free cards to clear the board", 6.0, "instruction")
+		# Short: a one-line plate fits the landscape corner above the cards (a long one is hidden if it would cover any).
+		hero.say_text("Tap free cards", 6.0, "instruction")
 		await _frames(4)
 		var root := hero.get("_bubble_root") as Control
 		var bubble := hero.get("_bubble") as Control
@@ -223,7 +224,7 @@ func _check_bubbles(scene: Node, label: String) -> void:
 		if root != null and bubble != null:
 			_check(_effective_z(root) > _effective_z(cards), "%s: the hero bubble (z %d) is above the cards (z %d)" % [label, _effective_z(root), _effective_z(cards)])
 			_check(root.mouse_filter == Control.MOUSE_FILTER_IGNORE and bubble.mouse_filter == Control.MOUSE_FILTER_IGNORE, "%s: the hero bubble ignores the mouse" % label)
-			var brect := Rect2(bubble.global_position, bubble.size)
+			var brect: Rect2 = hero.bubble_global_rect()   # the painted plate (the art box has transparent margins)
 			_check(screen.grow(1.0).encloses(brect), "%s: the hero bubble %s stays inside the viewport" % [label, str(brect)])
 		hero.hide_bubble()
 	scene.call("_show_instruction_bubble", "Tap the free cards to clear the board")

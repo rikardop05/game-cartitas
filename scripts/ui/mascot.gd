@@ -10,8 +10,10 @@ extends Control
 #
 # Usage: add it as a child, give it a size (default 64x96), then call
 # say("match") / say("win", {"stars": 3}) / set_mood(Mascot.Mood.SAD).
-# With idle_tips on it shows a rotating "idle_tip" (see idle_event) every 10-14 s
-# while visible. The line picker is the session-wide Game.mascot_lines().
+# The mascot no longer speaks on a timer (W4.3): the Level screen's MascotHints decides when
+# (8 s without a player action, or right after an error) and which hint, and asks for it with
+# say() / say_text(). `idle_tips` = false switches those hints off. The line picker is the
+# session-wide Game.mascot_lines().
 
 enum Mood { IDLE, HAPPY, WORRIED, SAD }
 
@@ -30,26 +32,28 @@ const CARD_FACE := Color("#fff1d2")
 # Common heroes show mood with a subtle tint only; the character never moves.
 const WORRIED_TINT := Color(0.84, 0.88, 0.99)
 const SAD_TINT := Color(0.72, 0.74, 0.80)
-const TIP_DELAY := Vector2(10.0, 14.0)
 # On-screen texel scale below which the portrait samples its mipmaps (see _sync_texture_filter).
 const MIPMAP_BELOW_SCALE := 0.5
 const BUBBLE_FONT_SIZE := 9
 const BUBBLE_TEXT_MAX_WIDTH := 108.0
 const BUBBLE_WIDE_MAX_WIDTH := 260.0
 const BUBBLE_GAP := 6.0
-const BUBBLE_TAIL_INSET := 14.0
+const BUBBLE_MIN_FONT := 8
+# The painted plate's rubies and leaves take this much width beyond the text (design px).
+const BUBBLE_PLATE_EXTRA := 48.0
 const BUBBLE_SIDE_GAP := 5.0
 const BUBBLE_SIDE_MARGIN := 4.0
 const BUBBLE_MIN_SECONDS := 3.5
 # Event -> minimum seconds between two bubbles of that event, so frequent events
 # (every trio, every near-full zone) do not turn the mascot into a chatterbox.
-const EVENT_COOLDOWNS := {"match": 8.0, "zone_warning": 6.0}
+const EVENT_COOLDOWNS := {"match": 8.0, "combo": 8.0, "zone_warning": 6.0}
 # Event -> [mood, seconds before going back to idle (0 = stay)].
 const EVENT_MOODS := {
 	"intro": [Mood.HAPPY, 2.0],
 	"instruction": [Mood.HAPPY, 2.0],
 	"round_intro": [Mood.HAPPY, 2.0],
 	"match": [Mood.HAPPY, 1.8],
+	"combo": [Mood.HAPPY, 1.8],
 	"zone_warning": [Mood.WORRIED, 5.0],
 	"power_used": [Mood.HAPPY, 1.5],
 	"win": [Mood.HAPPY, 0.0],
@@ -57,7 +61,7 @@ const EVENT_MOODS := {
 }
 
 var lines: MascotLines
-var idle_tips := true
+var idle_tips := true  # read by the screen's hint logic (false = no hints)
 # Global rect of a free band beside the mascot. When it has an area the bubble sits to
 # the right of the mascot inside it (tail pointing left) instead of above it, so the
 # screen can keep the bubble off buttons and counters.
@@ -66,6 +70,14 @@ var side_bubble_bounds := Rect2()
 # rect means the whole viewport). The screen sets it to the free band above the
 # mascot so the bubble never reaches the board.
 var free_bounds := Rect2()
+# Callable(Rect2 global) -> bool set by the screen: true when that area would cover playable
+# cards (cards in the Clearing Zone). The bubble is hidden instead of placed there.
+var cover_check := Callable()
+# true: the plate sits at the top-left of free_bounds (landscape: the corner right of the Back arrow)
+# instead of above the mascot.
+var top_left_anchor := false
+# Where a line goes when it does not fit the corner (landscape: the free bar over the Clearing Zone).
+var fallback_bounds := Rect2()
 # Pool used by the idle-tip timer; Endless switches it to "idle_tip_endless" so the
 # campaign-only tip about stars is never shown there.
 var idle_event := "idle_tip"
@@ -96,13 +108,11 @@ var _expression_bounds := Rect2i()
 var _rig: Node2D
 var _rig_active := false
 var _bubble_root: Control
-var _bubble: PanelContainer
+var _bubble: SpeechBubble
 var _bubble_label: Label
-var _tail: Control
 var _fade_tween: Tween
 var _clock := 0.0
 var _last_said := {}
-var _tip_in := 0.0
 var _bubble_left := 0.0
 var _layout_frames := 0
 var _mood_left := 0.0
@@ -131,7 +141,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_bubble()
-	_arm_tip_timer()
 	resized.connect(_place_rig)
 	# A window resize changes the stretch (physical scale) without resizing the Mascot.
 	get_viewport().size_changed.connect(queue_redraw)
@@ -167,7 +176,7 @@ func bubble_global_rect() -> Rect2:
 	# Still invisible (alpha 0) while the bubble waits to be laid out and placed.
 	if _bubble == null or _bubble_root == null or not _bubble_root.visible or _bubble_root.modulate.a < 0.99:
 		return Rect2()
-	return Rect2(_bubble.global_position, _bubble.size)
+	return _bubble.plate_global_rect()
 
 # Text for an event without showing a bubble (used by the end-screen panel).
 func localized_line(event: String, context: Dictionary = {}) -> String:
@@ -211,7 +220,6 @@ func _process(delta: float) -> void:
 			set_mood(Mood.IDLE)
 	if _layout_frames > 0:
 		_layout_frames -= 1
-		_bubble.reset_size()
 		if _layout_frames == 0:
 			_place_bubble()
 		return
@@ -219,20 +227,11 @@ func _process(delta: float) -> void:
 		_bubble_left -= delta
 		if _bubble_left <= 0.0:
 			hide_bubble()
-			_arm_tip_timer()
-	elif idle_tips:
-		_tip_in -= delta
-		if _tip_in <= 0.0:
-			if say(idle_event) == "":
-				_arm_tip_timer()
 
 func _apply_event_mood(event: String) -> void:
 	if EVENT_MOODS.has(event):
 		var entry: Array = EVENT_MOODS[event]
 		set_mood(entry[0], float(entry[1]))
-
-func _arm_tip_timer() -> void:
-	_tip_in = _rng.randf_range(TIP_DELAY.x, TIP_DELAY.y)
 
 func _apply_mood_look() -> void:
 	if HeroRoster.has_expressions(character):
@@ -262,111 +261,96 @@ func _build_bubble() -> void:
 	_bubble_root.visible = false
 	add_child(_bubble_root)
 
-	_bubble = PanelContainer.new()
+	# The painted plate (W4.3 / P-2): the same SpeechBubble the tutorial uses, without a tail.
+	# The text label lives inside it.
+	_bubble = SpeechBubble.new()
 	_bubble.name = "Bubble"
-	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = CARD_FACE
-	style.border_color = INK
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 6
-	style.content_margin_right = 6
-	style.content_margin_top = 3
-	style.content_margin_bottom = 3
-	style.anti_aliasing = true
-	_bubble.add_theme_stylebox_override("panel", style)
 	_bubble_root.add_child(_bubble)
-
-	_bubble_label = Label.new()
-	_bubble_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_bubble_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_bubble_label.add_theme_font_size_override("font_size", BUBBLE_FONT_SIZE)
-	_bubble_label.add_theme_color_override("font_color", INK)
-	_bubble.add_child(_bubble_label)
-
-	# The tail is a sibling drawn after the bubble so it can cover the bubble's
-	# bottom border and read as one speech-bubble shape.
-	_tail = Control.new()
-	_tail.name = "BubbleTail"
-	_tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tail.draw.connect(_draw_tail)
-	_bubble_root.add_child(_tail)
+	_bubble_label = _bubble.get_node("BubbleText") as Label
 
 func _show_bubble(text: String, seconds: float = 0.0) -> void:
 	if _fade_tween != null and _fade_tween.is_valid():
 		_fade_tween.kill()
-	_bubble_label.text = text
-	var font := _bubble_label.get_theme_default_font()
-	var text_width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, BUBBLE_FONT_SIZE).x
-	_bubble_label.custom_minimum_size = Vector2(clampf(text_width + 2.0, 36.0, _bubble_text_max_width()), 0.0)
-	_bubble_label.size = Vector2.ZERO
-	_bubble.reset_size()
-	# Hidden until laid out: autowrap needs a frame or two to settle its height.
+	_bubble.set_text(text, _bubble_max_width(), BUBBLE_FONT_SIZE + 1, BUBBLE_MIN_FONT, top_left_anchor)
+	# Hidden until placed (a couple of frames), so it never flashes at the old spot.
 	_bubble_root.modulate.a = 0.0
 	_bubble_root.visible = true
-	_layout_frames = 3
+	_layout_frames = 2
 	_bubble_left = seconds if seconds > 0.0 else maxf(BUBBLE_MIN_SECONDS, 0.06 * text.length() + 1.5)
 
 func _side_mode() -> bool:
 	return side_bubble_bounds.has_area()
 
-func _bubble_text_max_width() -> float:
+# Widest plate (design px, caps included) the bubble may take: the free band, the side column, or the default.
+func _bubble_max_width() -> float:
+	var wide := BUBBLE_WIDE_MAX_WIDTH + BUBBLE_PLATE_EXTRA
+	var narrow := BUBBLE_TEXT_MAX_WIDTH + BUBBLE_PLATE_EXTRA
 	if not _side_mode():
 		if free_bounds.has_area():
-			# Narrow free band: wrap inside it (minus the bubble's padding and border).
-			# (A wide header band keeps most lines on one row: up to BUBBLE_WIDE_MAX_WIDTH.)
-			return clampf(free_bounds.size.x - 14.0, 36.0, BUBBLE_WIDE_MAX_WIDTH if free_bounds.size.x > BUBBLE_TEXT_MAX_WIDTH + 14.0 else BUBBLE_TEXT_MAX_WIDTH)
-		return BUBBLE_TEXT_MAX_WIDTH
-	# Room between the mascot and the band's right edge, minus the bubble's padding and border.
-	var room := side_bubble_bounds.end.x - (global_position.x + size.x + BUBBLE_SIDE_GAP) - 14.0
-	# A narrow side column (landscape, left of the frame) caps the width: wrap inside it.
-	return maxf(36.0, minf(maxf(BUBBLE_TEXT_MAX_WIDTH, room), side_bubble_bounds.size.x - 14.0))
+			return clampf(free_bounds.size.x, 60.0, wide if free_bounds.size.x > narrow else narrow)
+		return narrow
+	# Room between the mascot and the band's right edge; a narrow side column caps it.
+	var room := side_bubble_bounds.end.x - (global_position.x + size.x + BUBBLE_SIDE_GAP)
+	return maxf(60.0, minf(maxf(narrow, room), side_bubble_bounds.size.x))
 
 func _place_bubble() -> void:
 	var bounds := get_viewport_rect().size
+	var plate := _bubble.visible_rect().size  # the painted plate; the art box has transparent margins
 	var global_target: Vector2
 	if _side_mode():
 		global_target = Vector2(
 			global_position.x + size.x + BUBBLE_SIDE_GAP,
-			side_bubble_bounds.end.y - _bubble.size.y)  # bottom-aligned, next to the mascot's head
+			side_bubble_bounds.end.y - plate.y)  # bottom-aligned, next to the mascot's head
 		global_target.x = clampf(
 			global_target.x,
 			side_bubble_bounds.position.x,
-			maxf(side_bubble_bounds.position.x, side_bubble_bounds.end.x - _bubble.size.x))
-		global_target.y = clampf(global_target.y, side_bubble_bounds.position.y, maxf(side_bubble_bounds.position.y, side_bubble_bounds.end.y - _bubble.size.y))
+			maxf(side_bubble_bounds.position.x, side_bubble_bounds.end.x - plate.x))
+		global_target.y = clampf(global_target.y, side_bubble_bounds.position.y, maxf(side_bubble_bounds.position.y, side_bubble_bounds.end.y - plate.y))
 	else:
-		global_target = global_position + Vector2(size.x * 0.5 - BUBBLE_TAIL_INSET, -_bubble.size.y - BUBBLE_GAP)
-	# Keep the whole bubble inside the viewport (or the free band), wherever the mascot sits.
+		global_target = global_position + Vector2(size.x * 0.5 - plate.x * 0.5, -plate.y - BUBBLE_GAP)
+	# Keep the whole plate inside the viewport (or the free band), wherever the mascot sits.
 	var area := Rect2(Vector2(3.0, 3.0), bounds - Vector2(6.0, 6.0))
 	if not _side_mode() and free_bounds.has_area():
 		area = free_bounds
-	global_target.x = clampf(global_target.x, area.position.x, maxf(area.position.x, area.end.x - _bubble.size.x))
-	global_target.y = clampf(global_target.y, area.position.y, maxf(area.position.y, area.end.y - _bubble.size.y))
-	_bubble.position = global_target - global_position
-	_tail.queue_redraw()
+	global_target.x = clampf(global_target.x, area.position.x, maxf(area.position.x, area.end.x - plate.x))
+	global_target.y = clampf(global_target.y, area.position.y, maxf(area.position.y, area.end.y - plate.y))
+	if top_left_anchor and not _side_mode() and free_bounds.has_area():
+		# A fixed corner (top-left, right of the Back arrow): the plate hangs from the band's top edge.
+		global_target = area.position
+	_bubble.place_plate_at(global_target)
+	var corner := top_left_anchor and not _side_mode() and free_bounds.has_area()
+	# A text that does not fit its plate is never shown spilling over the frame.
+	var ok := not _bubble.overflow
+	if corner and _bubble.plate_global_rect().end.y > area.end.y + 0.5:
+		ok = false   # taller than the corner strip: it would reach the clock or the Board
+	# Never over playable cards: the screen says whether the plate would cover any.
+	if ok and cover_check.is_valid() and cover_check.call(_bubble.plate_global_rect()):
+		ok = false
+		# In the corner a smaller type (a shorter plate) may still clear the cards: try each size down to the minimum.
+		if corner:
+			var text := _bubble.text()
+			var max_w := _bubble_max_width()
+			for px in range(_bubble.font_size - 1, BUBBLE_MIN_FONT - 1, -1):
+				_bubble.set_text(text, max_w, px, BUBBLE_MIN_FONT, true)
+				_bubble.place_plate_at(area.position)
+				if not _bubble.overflow and not cover_check.call(_bubble.plate_global_rect()):
+					ok = true
+					break
+	if not ok and corner and fallback_bounds.has_area():
+		# The corner strip is too small for this line: use the free bar over the Zone (hidden there if cards sit on it).
+		var wide := BUBBLE_WIDE_MAX_WIDTH + BUBBLE_PLATE_EXTRA
+		_bubble.set_text(_bubble.text(), clampf(fallback_bounds.size.x, 60.0, wide), BUBBLE_FONT_SIZE + 1, BUBBLE_MIN_FONT)
+		var p := _bubble.visible_rect().size
+		var pos := global_position + Vector2(size.x * 0.5 - p.x * 0.5, -p.y - BUBBLE_GAP)
+		pos.x = clampf(pos.x, fallback_bounds.position.x, maxf(fallback_bounds.position.x, fallback_bounds.end.x - p.x))
+		pos.y = clampf(pos.y, fallback_bounds.position.y, maxf(fallback_bounds.position.y, fallback_bounds.end.y - p.y))
+		_bubble.place_plate_at(pos)
+		ok = not _bubble.overflow and not (cover_check.is_valid() and cover_check.call(_bubble.plate_global_rect()))
+	if not ok:
+		hide_bubble(true)
+		return
 	# Fully opaque at once: a fade-in made the bubble read as see-through over the HUD.
 	_bubble_root.modulate.a = 1.0
-
-func _draw_tail() -> void:
-	if _side_mode():
-		var base_x := _bubble.position.x + 2.0
-		var mid_y := clampf(size.y * 0.25, _bubble.position.y + 8.0, _bubble.position.y + _bubble.size.y - 8.0)
-		var tip_side := Vector2(_bubble.position.x - BUBBLE_SIDE_GAP + 1.0, mid_y)
-		var top_side := Vector2(base_x, mid_y - 4.0)
-		var bottom_side := Vector2(base_x, mid_y + 4.0)
-		_tail.draw_colored_polygon(PackedVector2Array([top_side, bottom_side, tip_side]), CARD_FACE)
-		_tail.draw_polyline(PackedVector2Array([top_side, tip_side, bottom_side]), INK, 2.0, true)
-		return
-	var tip_x := clampf(size.x * 0.5, _bubble.position.x + 10.0, _bubble.position.x + _bubble.size.x - 10.0)
-	var base_y := _bubble.position.y + _bubble.size.y - 2.0
-	var left := Vector2(tip_x - 4.0, base_y)
-	var right := Vector2(tip_x + 4.0, base_y)
-	var tip := Vector2(size.x * 0.5, base_y + 2.0 + BUBBLE_GAP - 1.0)
-	_tail.draw_colored_polygon(PackedVector2Array([left, right, tip]), CARD_FACE)
-	_tail.draw_polyline(PackedVector2Array([left, tip, right]), INK, 2.0, true)
 
 # ------------------------------------------------------------------- the drawing
 

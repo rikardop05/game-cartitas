@@ -6,6 +6,10 @@ extends RefCounted
 # profile's fixed seed instead.
 static var deterministic := false
 
+# Test seam (W3.6): when true the parametric generator is treated as having failed, so the
+# fallback board is the one returned.
+static var simulate_generation_failure := false
+
 static func level_path(level_id) -> String:
 	return "res://levels/level_%s.json" % str(level_id)
 
@@ -15,19 +19,25 @@ static func level_exists(level_id) -> bool:
 # board_size = the Board's real envelope (LevelLayout board_inner, Design Size px). orientation_hint
 # (1 portrait / 0 landscape / -1 infer from the shape) matters only for the card-size target.
 static func load_level(level_id, board_size: Vector2 = Vector2.ZERO, orientation_hint: int = -1) -> Dictionary:
-	var path := level_path(level_id)
+	return load_file(level_path(level_id), board_size, orientation_hint)
+
+# The first-run tutorial board (W4.1). Not named level_*.json, so it never shows up in
+# load_all_level_ids() (map, Endless unlock, Collection).
+const TUTORIAL_PATH := "res://levels/tutorial.json"
+
+static func load_file(path: String, board_size: Vector2 = Vector2.ZERO, orientation_hint: int = -1) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {"error": "level not found: %s" % path}
 	var f := FileAccess.open(path, FileAccess.READ)
 	var text := f.get_as_text()
 	var data = JSON.parse_string(text)
-	if data == null:
+	if not (data is Dictionary):
 		return {"error": "invalid JSON in %s" % path}
 	return resolve(data, board_size, orientation_hint)
 
 static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO, orientation_hint: int = -1) -> Dictionary:
 	var deck_pool := _deck_pool(level)
-	if level.has("difficulty"):
+	if level.has("difficulty") or level.get("profile") is Dictionary:
 		return _resolve_from_difficulty(level, deck_pool, board_size, orientation_hint)
 	if not level.has("layout"):
 		var out := level.duplicate(true)
@@ -67,7 +77,14 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 	# board_size is the Board's REAL envelope (LevelLayout board_inner, Design Size px); the base
 	# grid / layers / layer_ratio are derived from it. Vector2.ZERO = the canonical landscape one.
 	var envelope := BoardEnvelope.from_board_size(board_size, orientation_hint)
-	var config := DifficultyProfile.for_level(difficulty, envelope)
+	var config: LevelConfig
+	if level.get("profile") is Dictionary:
+		# An inline DifficultyProfile row carried by the data file itself (the tutorial board):
+		# same pipeline and guardrails, no new row keyed by a Level number.
+		config = LevelConfig.create(level["profile"])
+		config.apply_envelope(envelope)
+	else:
+		config = DifficultyProfile.for_level(difficulty, envelope)
 	if config == null:
 		return {"error": "no difficulty profile for level %d" % difficulty}
 	config.with_deck(deck_pool)
@@ -82,11 +99,19 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 	var started := Time.get_ticks_msec()
 	var result: Dictionary = {}
 	for retry_round in 4:
+		if simulate_generation_failure:
+			result = {"ok": false}
+			break
 		config.max_attempts = base_attempts * (retry_round + 1)
 		result = config.generate(board_size)
 		if result["ok"]:
 			break
 		push_warning("difficulty %d: round %d failed (%d attempts)" % [difficulty, retry_round + 1, config.max_attempts])
+	if not result["ok"]:
+		# W3.6: never an error in front of the player. The same config (types, counts, decks) is laid out
+		# as a plain one-layer board, proven solvable like any other (LevelBoardFallback).
+		push_warning("difficulty %d: generation failed after %d attempts, using the fallback board" % [difficulty, config.max_attempts])
+		result = LevelBoardFallback.generate(config, board_size)
 	if not result["ok"]:
 		push_error("difficulty %d: could not generate a solvable board after %d attempts" % [difficulty, config.max_attempts])
 		return {"error": "could not generate a solvable board for difficulty %d after %d attempts" % [difficulty, config.max_attempts]}

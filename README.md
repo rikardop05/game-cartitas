@@ -172,8 +172,8 @@ No desktop o jogo encaixa a janela no maior 16:9 / 9:16 que cabe no monitor. Par
 
 A orientação vem do tamanho (largura > altura = paisagem) e vira a orientação das configurações; o botão de orientação do jogo troca W e H em vez de encaixar a janela. Sem o argumento, e no celular, nada muda.
 
-- **Demo exportada:** `build/demo/` tem atalhos `Celular 6,5 20x9 retrato.cmd` / `paisagem.cmd`, `Celular 6,1 19,5x9 …`, `Celular 5,5 16x9 …` e `Tablet 10 4x3 …` (o número é a diagonal em polegadas), que chamam `ClawAndCrown-demo.exe -- --window=…` por caminho relativo. `tools/export_demo.sh` recria todos a cada export (`build/` não é versionado), com `--ppi=109` (monitor 27" 2560×1440). Para outro monitor: `DEMO_PPI=92 tools/export_demo.sh` ou mude a variável `DEMO_PPI` no topo do script.
-- **Linha de comando:** `ClawAndCrown-demo.exe -- --window=phone20x9` ou `godot --path . -- --window=250x545`.
+- **Build de PC exportado:** `build/pc/` tem atalhos `Celular 6,5 20x9 retrato.cmd` / `paisagem.cmd`, `Celular 6,1 19,5x9 …`, `Celular 5,5 16x9 …` e `Tablet 10 4x3 …` (o número é a diagonal em polegadas), que chamam `ClawAndCrown.exe -- --window=…` por caminho relativo. `tools/export_pc.sh` recria todos a cada export (`build/` não é versionado), com `--ppi=109` (monitor 27" 2560×1440). Para outro monitor: `PC_PPI=92 tools/export_pc.sh` ou mude a variável `PC_PPI` no topo do script. A versão vem de `application/config/version` no `project.godot` (fonte única para PC e Android).
+- **Linha de comando:** `ClawAndCrown.exe -- --window=phone20x9` ou `godot --path . -- --window=250x545`.
 - **No editor:** em *Debug > Customize Run Instances…* marque *Enable Multiple Instances* e, em *Launch Arguments*, escreva `--window=phone20x9` (uma instância por tamanho). Desligue *Embed Game on Next Play* na aba **Game**, senão o jogo fica embutido e a janela não muda de tamanho.
 - Teste: `tests/smoke_dev_window.gd` (parse do argumento, tamanho exato sem o encaixe automático, troca de W e H, celular ignora).
 

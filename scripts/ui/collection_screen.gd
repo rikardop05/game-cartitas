@@ -1,6 +1,8 @@
 class_name CollectionScreen
 extends Control
 
+const SafeArea := preload("res://scripts/ui/safe_area.gd")
+
 # Hero Card Collection: one slot per Level that defines a hero_card, in Level order.
 # Earned slots show the card face (HeroCardArt) in a frame, with a "New" seal until seen;
 # locked slots show a silhouette (or the card back) with the Level and its current stars,
@@ -71,6 +73,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_on_back()
 
+# W1.2: the Android back follows the same rule as Esc (quit_on_go_back is off).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _detail != null:
+			_close_detail()
+		else:
+			_on_back()
+
 # ---- data ---------------------------------------------------------------------------
 
 static func _load_cards() -> Array[Dictionary]:
@@ -120,6 +130,12 @@ func _build_scene() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.name = "CollectionScroll"
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# W2.5: the grid scrolls inside the safe area (camera cutout).
+	var safe := SafeArea.insets(get_viewport())
+	_scroll.offset_left = safe.position.x
+	_scroll.offset_top = safe.position.y
+	_scroll.offset_right = -safe.size.x
+	_scroll.offset_bottom = -safe.size.y
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_scroll)
 	_grid_holder = CenterContainer.new()
@@ -135,11 +151,16 @@ func _build_header() -> void:
 	var header := PanelContainer.new()
 	header.name = "CollectionHeader"
 	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	header.offset_bottom = _header_height()
+	# W2.5: the band reaches the top edge; its Back and title start below / beside the cutout.
+	var safe := SafeArea.insets(get_viewport())
+	header.offset_bottom = safe.position.y + _header_height()
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.10, 0.12, 0.10, 0.84)
 	style.border_color = Color("#c49a55", 0.8)
 	style.border_width_bottom = 2
+	style.content_margin_left = safe.position.x
+	style.content_margin_top = safe.position.y
+	style.content_margin_right = safe.size.x
 	header.add_theme_stylebox_override("panel", style)
 	add_child(header)
 	var row := HBoxContainer.new()
@@ -184,6 +205,8 @@ func _build_header() -> void:
 	if plaque_texture != null:
 		# Plaque at its native aspect (leaves and gem never stretched); the localized Label sits on top.
 		var plaque_h := _header_height() - 4.0
+		if not _landscape() and not final_art_rule().is_empty():
+			plaque_h -= 10.0   # portrait: room for the final-art thumbnail beside the counter
 		var plaque_size := Vector2(plaque_h * TITLE_PLAQUE_SIZE.x / TITLE_PLAQUE_SIZE.y, plaque_h)
 		var holder := Control.new()
 		holder.name = "TitlePlaque"
@@ -213,6 +236,9 @@ func _build_header() -> void:
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(title)
 
+	var final_entry := _make_final_art_entry()
+	if final_entry != null:
+		row.add_child(final_entry)
 	_counter = UiHelpers.symbol_label("", 14)
 	_counter.name = "CollectionCount"
 	_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -224,9 +250,155 @@ func _build_header() -> void:
 	row.add_child(pad)
 	_refresh_counter()
 
+# ---- final art ----------------------------------------------------------------------
+# The reward of data/rewards.json ("final_art": id, medals_required, art): a 16:9 entry in the header.
+# Locked: the art darkened with "Medalhas N/15"; unlocked (progress.final_art_unlocked holds its id): the
+# thumbnail opens the whole picture full screen (tap / Esc / back / close button to leave).
+
+const FINAL_ART_THUMB := Vector2(76.0, 42.75)
+
+static func final_art_rule() -> Dictionary:
+	if not FileAccess.file_exists(Game.REWARDS_PATH):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(Game.REWARDS_PATH))
+	if data is Dictionary and (data as Dictionary).get("final_art") is Dictionary:
+		var rule: Dictionary = (data as Dictionary)["final_art"]
+		if str(rule.get("id", "")) != "" and ResourceLoader.exists(str(rule.get("art", ""))):
+			return rule
+	return {}
+
+func final_art_unlocked() -> bool:
+	var rule := final_art_rule()
+	return not rule.is_empty() and Game.progress.final_art_unlocked.has(str(rule["id"]))
+
+func _make_final_art_entry() -> Control:
+	var rule := final_art_rule()
+	if rule.is_empty():
+		return null
+	var unlocked := Game.progress.final_art_unlocked.has(str(rule["id"]))
+	var required := int(rule.get("medals_required", LevelLoader.hero_cards_by_level().size()))
+	var texture := UiHelpers.hires_texture(str(rule["art"]))
+	var thumb_h := 38.0 if _landscape() else 32.0
+	var thumb := Vector2(thumb_h * float(texture.get_width()) / float(texture.get_height()), thumb_h) if texture != null else FINAL_ART_THUMB
+	var btn := Button.new()
+	btn.name = "FinalArtEntry"
+	btn.set_meta("state", "unlocked" if unlocked else "locked")
+	btn.custom_minimum_size = thumb + Vector2(6, 6)
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	btn.focus_mode = Control.FOCUS_ALL
+	for style_name in ["normal", "hover", "pressed", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(style_name, StyleBoxEmpty.new())
+	var frame := Panel.new()
+	frame.name = "FinalArtFrame"
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.04, 0.08, 1.0)
+	style.set_border_width_all(2)
+	style.border_color = UiHelpers.GOLD if unlocked else Color("#7a7068")
+	style.set_corner_radius_all(3)
+	frame.add_theme_stylebox_override("panel", style)
+	btn.add_child(frame)
+	var art := TextureRect.new()
+	art.name = "FinalArtThumb"
+	art.texture = texture
+	if unlocked and texture != null:
+		# A thumbnail of the whole picture is unreadable at this size: show the centre (the knight with the
+		# banner and the heroes around her) so it is recognised. The full picture opens on tap.
+		var atlas := AtlasTexture.new()
+		atlas.atlas = texture
+		var tw := float(texture.get_width())
+		var th := float(texture.get_height())
+		var crop_w := tw * 0.30
+		var crop_h := minf(crop_w / (thumb.x / thumb.y), th)
+		atlas.region = Rect2(tw * 0.5 - crop_w * 0.5, th * 0.30 - crop_h * 0.5 + th * 0.05, crop_w, crop_h)
+		art.texture = atlas
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = Vector2(3, 3)
+	art.size = thumb
+	# Locked: dark silhouette-like veil (the same idea as the locked Hero Cards), the picture still hinted.
+	art.modulate = Color.WHITE if unlocked else Color(0.12, 0.12, 0.16, 1.0)
+	btn.add_child(art)
+	if unlocked:
+		btn.tooltip_text = Localizer.t("final_art_name")
+		btn.pressed.connect(_open_final_art.bind(rule))
+		btn.pressed.connect(_play_click)
+	else:
+		btn.tooltip_text = Localizer.t("collection_locked")
+		var label := Label.new()
+		label.name = "FinalArtProgress"
+		label.text = Localizer.t("final_art_progress") % [Game.progress.medal_count(), required]
+		label.set_meta("text_one_line", label.text)
+		label.text = label.text.replace(" ", "\n")   # "Medalhas / 7/15": two short lines fit the thumbnail
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 9)
+		label.add_theme_color_override("font_color", UiHelpers.GOLD)
+		UiHelpers.add_text_shadow(label, 3)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.position = Vector2(3, 3)
+		label.size = thumb
+		btn.add_child(label)
+	return btn
+
+func _open_final_art(rule: Dictionary) -> void:
+	if _detail != null:
+		return
+	var view := get_viewport_rect().size
+	var root := Control.new()
+	root.name = "FinalArtView"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.z_index = 50
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.01, 0.05, DETAIL_DIM)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(dim)
+	var texture := UiHelpers.hires_texture(str(rule["art"]))
+	var aspect := float(texture.get_width()) / float(texture.get_height()) if texture != null else 16.0 / 9.0
+	var margin := 10.0
+	var close_px := 36.0
+	var w := minf(view.x - 2.0 * margin, (view.y - 2.0 * margin - (0.0 if view.x >= view.y else 0.0)) * aspect)
+	var pic := Vector2(w, w / aspect)
+	var art := TextureRect.new()
+	art.name = "FinalArtFull"
+	art.texture = texture
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = (view - pic) * 0.5
+	art.size = pic
+	root.add_child(art)
+	var line := Panel.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0, 0, 0, 0)
+	style.set_border_width_all(3)
+	style.border_color = UiHelpers.GOLD
+	line.add_theme_stylebox_override("panel", style)
+	line.position = art.position - Vector2(3, 3)
+	line.size = pic + Vector2(6, 6)
+	root.add_child(line)
+	root.gui_input.connect(func(event: InputEvent):
+		if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
+			_close_detail())
+	var close := _popup_close_button(close_px)
+	close.position = Vector2(view.x - margin - close_px, margin)
+	root.add_child(close)
+	add_child(root)
+	_detail = root
+
 func _refresh_counter() -> void:
 	if _counter != null:
 		_counter.text = Localizer.t("collection_count") % [earned_count(), cards.size()]
+		# With the final-art entry in the header, its own card carries the progress ("Medalhas 7/15"): a second
+		# N/15 beside it would repeat (locked) or contradict (unlocked) it.
+		_counter.visible = final_art_rule().is_empty()
 
 # ---- grid ---------------------------------------------------------------------------
 
@@ -488,15 +660,24 @@ static func make_card_visual(card: Dictionary, card_size: Vector2, locked: bool,
 		backdrop.add_theme_stylebox_override("panel", back_style)
 		root.add_child(backdrop)
 
-	var resolved := HeroCardArt.resolve_face(str(card["art"]), str(card["hero"]))
-	var texture: Texture2D = resolved["texture"]
-	var placeholder: bool = resolved["is_placeholder"]
+	var texture: Texture2D = null
+	var placeholder: bool
 	var use_back := false
-	if locked and placeholder:
-		var back_texture := HeroCardArt.back_texture()
-		if back_texture != null:
-			texture = back_texture
-			use_back = true
+	if locked:
+		# A locked card only draws a black silhouette: do not load the big lossless portrait for it.
+		placeholder = not HeroCardArt.has_final_art(str(card["art"]))
+		if placeholder:
+			var back_texture := HeroCardArt.back_texture()
+			if back_texture != null:
+				texture = back_texture
+				use_back = true
+		if not use_back:
+			texture = HeroCardArt.silhouette_texture(HeroCardArt.face_path(str(card["art"]), str(card["hero"])))
+	if texture == null:
+		# Unlocked cards (and a locked one without a silhouette) use the portrait itself.
+		var resolved := HeroCardArt.resolve_face(str(card["art"]), str(card["hero"]))
+		texture = resolved["texture"]
+		placeholder = resolved["is_placeholder"]
 	var face_clip := Control.new() # clips the hero to the opening
 	face_clip.name = "FaceClip"
 	face_clip.position = inner.position

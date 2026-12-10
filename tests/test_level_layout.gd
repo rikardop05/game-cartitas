@@ -18,6 +18,15 @@ func test_responsive_rects_fit_and_controls_do_not_overlap() -> void:
 		for key in rects:
 			var rect: Rect2 = rects[key]
 			var allowed := bounds
+			if key == "reserve_closed":
+				# The collapsed drawer sits below the screen on purpose (only its painted rim peeks, like the
+				# reserve_tab strip): its top and its sides stay on screen, and the visible strip is at least the peek.
+				Assert.is_true(rect.position.x >= 0.0 and rect.end.x <= size.x and rect.position.y >= 0.0,
+					"%s: reserve_closed top and sides are on screen (%s)" % [str(size), str(rect)])
+				var visible_strip := bounds.intersection(rect)
+				Assert.is_true(visible_strip.size.y >= LevelLayout.RESERVE_PEEK,
+					"%s: reserve_closed shows at least the peek strip (%s)" % [str(size), str(visible_strip)])
+				continue
 			if key == "clock_pill":
 				# Hand-tuned landscape plank: drawn at clock_scale from its top-left corner, and the
 				# transparent box may rise up to 16 px above the screen (the painted plank stays inside).

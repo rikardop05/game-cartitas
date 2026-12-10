@@ -98,14 +98,8 @@ func _check_case(case: Dictionary) -> void:
 				# (the variant plate is 3% taller than option_normal and shares its scale: <= 4% over)
 				_check(drawn.size.x <= rect.size.x * 1.04 and drawn.size.y <= rect.size.y * 1.04,
 					"%s: %s fits its row %s" % [tag, row[0], rect.size])
-	var volume := panel.find_child("VolumeRow", true, false) as Control
-	var volume_style := volume.get_theme_stylebox("panel") if volume != null else null
-	if str(case["orientation"]) == "landscape":
-		_check(volume_style is StyleBoxEmpty, "%s: VolumeRow has no plank backing" % tag)
-	else:
-		_check(volume_style is NativeBarStyle and
-			str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
-			"%s: portrait VolumeRow keeps its previous backing" % tag)
+	var sound_row := panel.find_child("SoundPageButton", true, false) as Button
+	_check(sound_row != null and sound_row.text == Localizer.t("sound_label"), "%s: the Sound row is on the main page" % tag)
 	var rows_center := panel.find_child("SettingsRowsCenter", true, false) as HBoxContainer
 	if str(case["orientation"]) == "landscape":
 		_check(rows_center != null and rows_center.alignment == BoxContainer.ALIGNMENT_CENTER,
@@ -131,10 +125,32 @@ func _check_case(case: Dictionary) -> void:
 	var screen := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
 	var panel_rect := panel.get_global_rect()
 	_check(screen.grow(-2.0).encloses(panel_rect), "%s: panel %s fits %s" % [tag, str(panel_rect), str(screen)])
-	for node_name in ["LanguageButton", "OrientationButton", "VolumeRow", "SettingsClose"]:
+	for node_name in ["LanguageButton", "OrientationButton", "SoundPageButton", "SettingsClose"]:
 		var node := panel.find_child(node_name, true, false) as Control
 		_check(node != null and panel_rect.encloses(node.get_global_rect()),
 			"%s: %s stays inside the painted panel" % [tag, node_name])
+	# W2.1 Sound page: labelled sliders with the same backing rule as the old single row, all inside
+	# the painted panel and the screen.
+	scene.call("_on_settings_sound_page")
+	await _frames(4)
+	panel = scene.find_child("SettingsPanel", true, false) as Control
+	if panel == null:
+		_fail("%s: the Sound page has no panel" % tag)
+		return
+	panel_rect = panel.get_global_rect()
+	_check(screen.grow(-2.0).encloses(panel_rect), "%s: Sound page panel %s fits %s" % [tag, str(panel_rect), str(screen)])
+	for node_name in ["VolumeRow", "VolumeRow_music", "VolumeRow_sfx", "AudioRestoreButton", "SettingsClose"]:
+		var node := panel.find_child(node_name, true, false) as Control
+		_check(node != null and panel_rect.encloses(node.get_global_rect()),
+			"%s: %s stays inside the painted panel" % [tag, node_name])
+		if node is VolumeRow:
+			var volume_style := node.get_theme_stylebox("panel")
+			if str(case["orientation"]) == "landscape":
+				_check(volume_style is StyleBoxEmpty, "%s: %s has no plank backing" % [tag, node_name])
+			else:
+				_check(volume_style is NativeBarStyle and
+					str(volume_style.get_meta("source_path", "")).ends_with("option_normal.png"),
+					"%s: portrait %s keeps the option plate backing" % [tag, node_name])
 
 func _wait_level():
 	for i in 120:

@@ -3,20 +3,22 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hxdy1hwn1mrg"
-path="res://.godot/imported/defeat_title_pt.png-f9d0681b268048ab6206732d89d659ff.ctex"
+path.bptc="res://.godot/imported/defeat_title_pt.png-f9d0681b268048ab6206732d89d659ff.bptc.ctex"
+path.astc="res://.godot/imported/defeat_title_pt.png-f9d0681b268048ab6206732d89d659ff.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ui/defeat/defeat_title_pt.png"
-dest_files=["res://.godot/imported/defeat_title_pt.png-f9d0681b268048ab6206732d89d659ff.ctex"]
+dest_files=["res://.godot/imported/defeat_title_pt.png-f9d0681b268048ab6206732d89d659ff.bptc.ctex", "res://.godot/imported/defeat_title_pt.png-f9d0681b268048ab6206732d89d659ff.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

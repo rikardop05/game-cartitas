@@ -65,10 +65,11 @@ func build_round_level(board_size: Vector2 = Vector2.ZERO, orientation_hint: int
 	return LevelLoader.resolve(level, board_size, orientation_hint)
 
 # Call with matched_ids.size() from each GameController move result. Returns the points added.
-func record_match(card_count: int) -> int:
+func record_match(card_count: int, multiplier: int = 1) -> int:
 	if is_over or card_count <= 0:
 		return 0
-	var points := card_count * POINTS_PER_CARD
+	# W4.4: the combo multiplier (x1..x5) scales the trio; the saved record stays a single number.
+	var points := card_count * POINTS_PER_CARD * maxi(multiplier, 1)
 	score += points
 	return points
 

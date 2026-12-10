@@ -41,6 +41,16 @@ static func face_path(art: String, hero: String) -> String:
 		return portrait_path
 	return ""
 
+const SILHOUETTE_DIR := "res://assets/ui/collection/silhouettes/"
+
+# Light stand-in for a LOCKED card's face (same aspect and RGB as the portrait, far fewer pixels): the
+# locked card only draws it as a black silhouette, so it must not load the lossless portrait. Null when
+# there is none for `face_path` (the caller then falls back to the portrait itself).
+static func silhouette_texture(face_path: String) -> Texture2D:
+	if face_path == "":
+		return null
+	return _optional(SILHOUETTE_DIR + face_path.get_file())
+
 # ---- ink (alpha bounding box) -----------------------------------------------------------
 # Heroes are placed by their painted pixels, not by the PNG rectangle. tools/measure_hero_ink.gd writes
 # INK_PATH ({face path: [x, y, w, h]} normalised); a face missing from it is measured once at runtime.

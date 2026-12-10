@@ -63,6 +63,9 @@ func _run() -> void:
 
 func _scenario(game) -> void:
 	game.progress = ProgressManager.new()
+	# W4.1: a new profile would go into the tutorial on Play (smoke_tutorial covers that path).
+	_check(game.tutorial_pending(), "a new profile has the first-run tutorial pending")
+	game.progress.tutorial_done = true
 	game.settings["sound"] = true
 	game.settings["volume"] = 1.0
 	change_scene_to_file("res://scenes/main.tscn")
@@ -194,6 +197,7 @@ func _scenario(game) -> void:
 		str(level_one_stars.get_meta("source_path", "")).ends_with("stars_2.png"),
 		"earned stars appear as the matching HUD plaque below their map node")
 	game.progress = ProgressManager.new()
+	game.progress.tutorial_done = true
 	var first_node := map.find_child("LevelNode01", true, false) as Button
 	var first_connections := first_node.pressed.get_connections() if first_node != null else []
 	var starts_level_one := not first_connections.is_empty()
@@ -242,7 +246,8 @@ func _scenario(game) -> void:
 	var panel_art := menu.find_child("PanelArt", true, false) as TextureRect
 	_check(panel_art != null and str(panel_art.get_meta("source_path", "")).ends_with("panel_options.png"),
 		"options overlay background uses panel_options.png")
-	var options_nodes := ["LanguageButton", "OrientationButton", "GyroParallaxButton", "VolumeRow", "VolumeSlider", "SoundButton", "ResetButton"]
+	# W2.1: the volume lives on the Sound page; the main rows have the "Sound" row that opens it.
+	var options_nodes := ["LanguageButton", "OrientationButton", "GyroParallaxButton", "SoundPageButton", "ResetButton"]
 	if bool(menu.call("_landscape")):
 		options_nodes.append_array(["OptionsClose", "OptionsConfirm"])
 	else:
@@ -277,6 +282,20 @@ func _scenario(game) -> void:
 		_check(saved_gyro == game.gyro_parallax_enabled(), "gyro option persists its value to the throwaway save")
 		_press(menu, "GyroParallaxButton")
 		await _frames(2)
+	var options_exit_button := "OptionsConfirm" if bool(menu.call("_landscape")) else "BackButton"
+	var options_close_button := "OptionsClose" if bool(menu.call("_landscape")) else "BackButton"
+	# W2.1 Sound page: same panel, title "Sound", General / Music / Effects sliders + Restore defaults.
+	_press(menu, "SoundPageButton")
+	await _frames(3)
+	var sound_title: Node = menu.find_child("OptionsTitle", true, false)
+	_check(sound_title != null and str(sound_title.get_meta("label", "")) == Localizer.t("sound_label"),
+		"the Sound row opens the Sound page in the same panel")
+	for node_name in ["VolumeRow", "VolumeRow_music", "VolumeRow_sfx", "AudioRestoreButton",
+			"VolumeLabel_master", "VolumeLabel_music", "VolumeLabel_sfx"]:
+		_check(menu.find_child(node_name, true, false) != null, "sound page has %s" % node_name)
+	_check(menu.find_child("VolumeRow_ambient", true, false) == null,
+		"no Ambient slider while the game has no ambient sound")
+	_check(menu.find_child("LanguageButton", true, false) == null, "the Sound page replaces the main rows")
 	var volume_row := menu.find_child("VolumeRow", true, false) as PanelContainer
 	if volume_row != null:
 		var volume_style := volume_row.get_theme_stylebox("panel")
@@ -301,11 +320,10 @@ func _scenario(game) -> void:
 	var options_background := menu.find_child("Background", true, false) as TextureRect
 	_check(options_background != null and options_background.texture.resource_path == session_background,
 		"Options continues to display the current menu painting")
-	var options_exit_button := "OptionsConfirm" if bool(menu.call("_landscape")) else "BackButton"
-	var options_close_button := "OptionsClose" if bool(menu.call("_landscape")) else "BackButton"
-	var mute := menu.find_child("SoundButton", true, false) as TextureButton
+	var mute := menu.find_child("MuteButton", true, false) as Button
 	var slider := menu.find_child("VolumeSlider", true, false) as Control
 	if mute == null or slider == null:
+		_fail("sound page has no MuteButton plate or General slider")
 		return
 	var v2_handle := slider.find_child("Handle", true, false) as TextureRect
 	_check(v2_handle != null and str(v2_handle.get_meta("source_path", "")).ends_with("slider_knob.png"),
@@ -335,6 +353,12 @@ func _scenario(game) -> void:
 	await _frames(2)
 	_check(is_equal_approx(game.volume(), 1.0), "clicking the right end raises the volume back to 1.0")
 	_check(_sound_icon_is(menu, "music_on.png"), "unmuted shows the 'on' glyph")
+	await _check_sound_categories(menu, game)
+	# The check / X on the Sound page go back to the main rows (Options stays open).
+	_press(menu, options_close_button)
+	await _frames(3)
+	_check(menu.find_child("LanguageButton", true, false) != null and menu.find_child("VolumeRow", true, false) == null,
+		"closing the Sound page returns to the main Options rows")
 
 	# Reset progress: needs the confirm step, and Cancel keeps the progress.
 	game.progress.levels["1"] = {"completed": true, "stars": 3}
@@ -537,9 +561,50 @@ func _check_menu(menu, locale: String) -> void:
 			_check(continuation.global_position.y + continuation.size.y <= play.global_position.y + 0.5,
 				"[%s] Continue stacks before the other menu buttons" % locale)
 
+# W2.1: each category slider sets and saves its own level; the General mute keeps them; Restore
+# defaults brings everything back to full.
+func _check_sound_categories(menu: Node, game) -> void:
+	var music_row := menu.find_child("VolumeRow_music", true, false)
+	var music_slider: Control = null
+	if music_row != null:
+		music_slider = music_row.find_child("VolumeSlider", true, false) as Control
+	if music_slider == null:
+		_fail("sound page has no Music slider")
+		return
+	_check(menu.find_children("SoundButton", "", true, false).is_empty(), "no slider row carries a mute glyph (it is the Mute plate)")
+	var actions := menu.find_child("SoundActions", true, false) as Control
+	_check(actions != null and actions.find_child("MuteButton", true, false) != null and actions.find_child("AudioRestoreButton", true, false) != null,
+		"Mute and Restore defaults share the last row")
+	var mute_plate := menu.find_child("MuteButton", true, false) as Button
+	_check(mute_plate != null and mute_plate.text.is_empty() and mute_plate.size.x >= 44.0 and mute_plate.size.y >= 44.0
+		and not mute_plate.tooltip_text.is_empty(), "the Mute badge is icon only, with a tooltip and a 44 px touch target")
+	var restore_plate := menu.find_child("AudioRestoreButton", true, false) as Button
+	if restore_plate != null:
+		var face := restore_plate.get_theme_font("font")
+		var text_w := face.get_string_size(restore_plate.text, HORIZONTAL_ALIGNMENT_LEFT, -1, restore_plate.get_theme_font_size("font_size")).x
+		var gem := SettingsUi.small_plate_gem_width(restore_plate.size.y)
+		_check(text_w <= restore_plate.size.x - 2.0 * (gem + SettingsUi.SMALL_PLATE_GEM_CLEARANCE) + 0.5,
+			"Restore defaults text fits between the gems (%.0f px in %.0f)" % [text_w, restore_plate.size.x - 2.0 * gem])
+	_click_volume(music_slider, 0.5)
+	await _frames(2)
+	_check(is_equal_approx(game.bus_volume("music"), 0.5), "the Music slider sets the Music level (got %.2f)" % game.bus_volume("music"))
+	_check(is_equal_approx(game.volume(), 1.0), "the Music slider leaves the General level alone")
+	var saved: Dictionary = SaveManager.load(THROWAWAY_SAVE).get("settings", {})
+	_check(is_equal_approx(float(saved.get("bus_volumes", {}).get("music", -1.0)), 0.5), "the Music level is saved")
+	game.set_sound(false)
+	await _frames(2)
+	_check(is_equal_approx(game.bus_volume("music"), 0.5), "muting keeps the Music level")
+	game.set_sound(true)
+	await _frames(2)
+	_press(menu, "AudioRestoreButton")
+	await _frames(3)
+	_check(is_equal_approx(game.bus_volume("music"), 1.0) and is_equal_approx(game.volume(), 1.0) and game.sound_enabled(),
+		"Restore defaults brings every level back to full")
+	_check(menu.find_child("VolumeRow_music", true, false) != null, "Restore defaults stays on the Sound page")
+
 func _sound_icon_is(menu: Node, file_name: String) -> bool:
-	var icon := menu.find_child("SoundButton", true, false) as TextureButton
-	return icon != null and icon.texture_normal != null and icon.texture_normal.resource_path.ends_with(file_name)
+	var plate := menu.find_child("MuteButton", true, false) as Button
+	return plate != null and plate.icon != null and plate.icon.resource_path.ends_with(file_name)
 
 # Press and release on the volume bar at a target volume, as a real click would: the click
 # lands on the handle's centre, using the same groove mapping the row draws with.

@@ -35,6 +35,8 @@ func _run() -> void:
 func _scenario(game) -> void:
 	# Fresh in-memory progress: Endless starts locked.
 	game.progress = ProgressManager.new()
+	# Since W4.1 "Play" on a fresh profile opens the tutorial; this smoke is about the map.
+	game.progress.tutorial_done = true
 	game.endless_run = null
 	game.settings["mascot"] = true
 	change_scene_to_file("res://scenes/main.tscn")
@@ -51,7 +53,9 @@ func _scenario(game) -> void:
 		_fail("world map has no Endless button")
 		return
 	_check(endless_btn.disabled, "map Endless button is disabled before Level %d is completed" % unlock_level)
-	_check(endless_btn.tooltip_text.contains(Localizer.t("endless_locked") % unlock_level), "locked map Endless tooltip says '%s' (got '%s')" % [Localizer.t("endless_locked") % unlock_level, endless_btn.tooltip_text])
+	# W2.8: the locked Endless node says what is missing ("Endless: complete Level N to unlock").
+	var locked_text: String = Localizer.t("lock_hint_endless") % unlock_level
+	_check(endless_btn.tooltip_text.contains(locked_text), "locked map Endless tooltip says '%s' (got '%s')" % [locked_text, endless_btn.tooltip_text])
 
 	# Unlock in memory and rebuild the map so it re-reads ProgressManager.
 	game.progress.levels[str(unlock_level)] = {"completed": true, "stars": 1}
@@ -177,23 +181,31 @@ func _scenario(game) -> void:
 	_check(run2.is_over, "closing the app ends the run")
 	_check(game.progress.endless_best == 300, "closing the app records the score (best %d)" % game.progress.endless_best)
 	_check(int(SaveManager.load(game.save_path).get("progress", {}).get("endless_best", -1)) == 300, "close-request score was saved to disk")
-	scene3.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
-	_check(game.progress.endless_best == 300, "a second close/back request is a no-op")
+	scene3.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	_check(game.progress.endless_best == 300, "a second close request is a no-op")
+	# W1.1/W1.2: the back arrow (like the Android back) opens the pause; Quit, confirmed, goes to the map.
 	var back_btn := scene3.find_child("BackButton", true, false) as Button
 	if back_btn == null:
 		_fail("HUD has no back button")
 		return
 	back_btn.pressed.emit()
-	var menu2 = await _wait_scene("MainMenu", scene3)
-	if menu2 == null:
+	# A pause asked for during the deal opens when the deal ends (spec W1.3).
+	var leave: Button = null
+	for i in 600:
+		await process_frame
+		leave = scene3.find_child("PauseLeaveButton", true, false) as Button
+		if leave != null:
+			break
+	if leave == null:
+		_fail("the back arrow did not open the pause menu")
 		return
-	_check(game.endless_run == null, "going back to the menu clears the run")
+	leave.pressed.emit()
+	leave.pressed.emit()
+	# The world-map Endless button now shows the best score.
+	var map3 = await _wait_scene("LevelSelectMap", scene3)
+	_check(game.endless_run == null, "quitting to the map clears the run")
 	_check(game.progress.endless_best == 300, "quitting mid-run still records the score (best %d)" % game.progress.endless_best)
 	_check(int(SaveManager.load(game.save_path).get("progress", {}).get("endless_best", -1)) == 300, "quit score was saved to disk")
-
-	# The world-map Endless button now shows the best score.
-	menu2._on_play()
-	var map3 = await _wait_scene("LevelSelectMap", menu2)
 	if map3 == null:
 		return
 	var best_btn := map3.find_child("EndlessButton", true, false) as Button

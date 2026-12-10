@@ -106,14 +106,26 @@ func _press(scene, node_name: String, tag: String) -> bool:
 	return true
 
 func _open_settings(scene, tag: String) -> Control:
-	var gear := scene.find_child("SettingsButton", true, false) as Button
-	_check(gear != null, "%s: the top bar has a gear" % tag)
-	if gear == null:
+	# W1.1: the gear became the Pause button; the settings are the pause menu's Options row.
+	var pause_button := scene.find_child("PauseButton", true, false) as Button
+	_check(pause_button != null, "%s: the top bar has the Pause button" % tag)
+	if pause_button == null:
 		return null
-	gear.pressed.emit()
+	pause_button.pressed.emit()
+	# A pause asked for during the deal opens when the deal ends (spec W1.3).
+	var options: Button = null
+	for i in 600:
+		await process_frame
+		options = scene.find_child("PauseOptionsButton", true, false) as Button
+		if options != null:
+			break
+	_check(options != null, "%s: the pause menu has Options" % tag)
+	if options == null:
+		return null
+	options.pressed.emit()
 	await _frames(3)
 	var overlay := scene.get_node_or_null("SettingsOverlay") as Control
-	_check(overlay != null, "%s: the gear opens the settings overlay" % tag)
+	_check(overlay != null, "%s: Options open the settings overlay" % tag)
 	return overlay
 
 func _campaign(game) -> void:
@@ -144,7 +156,7 @@ func _campaign(game) -> void:
 	var before := _state(c)
 	_check(before["zone"].size() > 0, "campaign: there is a state to protect")
 	var viewport := Rect2(Vector2.ZERO, scene.get_viewport_rect().size)
-	for node_name in ["LanguageButton", "OrientationButton", "VolumeRow", "VolumeSlider", "SoundButton", "SettingsClose", "SettingsCornerClose"]:
+	for node_name in ["LanguageButton", "OrientationButton", "SoundPageButton", "SettingsClose", "SettingsCornerClose"]:
 		_check(overlay.find_child(node_name, true, false) != null, "campaign: the overlay has %s" % node_name)
 	_check(overlay.find_child("MascotButton", true, false) == null, "campaign: settings have no Mascot row")
 	_check(scene.mascot != null and scene.mascot.visible, "campaign: legacy mascot=false save keeps the hero visible")
@@ -155,12 +167,12 @@ func _campaign(game) -> void:
 
 	# Language: texts change, the state does not.
 	var heading_before := _heading(scene)
-	var gear_tip_before: String = (scene.find_child("SettingsButton", true, false) as Button).tooltip_text
+	var gear_tip_before: String = (scene.find_child("PauseButton", true, false) as Button).tooltip_text
 	if _press(scene, "LanguageButton", "campaign"):
 		await _frames(4)
 		_check(Localizer.current == "pt" and game.settings["locale"] == "pt", "campaign: language toggles to Portuguese and is stored")
 		_check(_heading(scene) != heading_before and _heading_matches_locale(scene), "campaign: the overlay text follows the language (%s)" % _heading(scene))
-		_check((scene.find_child("SettingsButton", true, false) as Button).tooltip_text != gear_tip_before, "campaign: the HUD text follows the language")
+		_check((scene.find_child("PauseButton", true, false) as Button).tooltip_text != gear_tip_before, "campaign: the HUD text follows the language")
 		_check(scene.controller == c, "campaign: the same controller after a language change")
 		_check(scene.get_node_or_null("SettingsOverlay") != null and c.status == GameController.Status.PAUSED, "campaign: the overlay stays open and the clock paused")
 		_check(_same_state(before, _state(c)), "campaign: zone, board and clock are unchanged by the language")
@@ -185,10 +197,15 @@ func _campaign(game) -> void:
 		overlay = scene.get_node_or_null("SettingsOverlay")
 		_check(overlay != null and c.status == GameController.Status.PAUSED, "campaign: the overlay stays open, clock paused")
 
-	# Volume: the painted bar sets the volume, the glyph follows, the HUD icon too.
+	# Volume (W2.1 Sound page): the painted bar sets the volume, the glyph follows, the HUD icon too.
 	var volume_before: float = game.volume()
 	var icon_before: Texture2D = (scene.find_child("SoundButton", true, false) as Button).get_node("Icon").texture
+	_press(scene, "SoundPageButton", "campaign")
+	await _frames(3)
 	var overlay_now: Node = scene.get_node_or_null("SettingsOverlay")
+	_check(overlay_now != null and c.status == GameController.Status.PAUSED, "campaign: the Sound page keeps the overlay open, clock paused")
+	for node_name in ["VolumeRow", "VolumeRow_music", "VolumeRow_sfx", "AudioRestoreButton"]:
+		_check(overlay_now != null and overlay_now.find_child(node_name, true, false) != null, "campaign: the Sound page has %s" % node_name)
 	var volume_slider := (overlay_now.find_child("VolumeSlider", true, false) as Control) if overlay_now != null else null
 	if volume_slider != null:
 		_click_volume(volume_slider, 0.75)
@@ -204,6 +221,12 @@ func _campaign(game) -> void:
 		_click_volume(volume_slider, 1.0)
 		await _frames(2)
 		_check(game.sound_enabled(), "campaign: the bar brings the sound back")
+	# The check on the Sound page returns to the main rows; the overlay and the pause stay.
+	_press(scene, "SettingsClose", "campaign")
+	await _frames(3)
+	overlay_now = scene.get_node_or_null("SettingsOverlay")
+	_check(overlay_now != null and overlay_now.find_child("LanguageButton", true, false) != null and c.status == GameController.Status.PAUSED,
+		"campaign: the Sound page's check returns to the main rows")
 
 	# Close: button, corner icon, shade tap and ui_cancel each resume the clock.
 	for closer in ["button", "corner", "shade", "cancel"]:
@@ -229,7 +252,15 @@ func _campaign(game) -> void:
 				scene._unhandled_input(esc)
 		await _frames(3)
 		_check(scene.get_node_or_null("SettingsOverlay") == null, "campaign: %s closes the overlay" % closer)
-		_check(c.status == GameController.Status.PLAYING, "campaign: %s resumes the clock" % closer)
+		# W1.1: Options close back onto the pause menu (clock still stopped); Continue resumes.
+		var pause_overlay := scene.get_node_or_null("PauseOverlay") as Control
+		_check(pause_overlay != null and pause_overlay.visible and c.status == GameController.Status.PAUSED,
+			"campaign: %s returns to the pause menu" % closer)
+		var resume := scene.find_child("PauseResumeButton", true, false) as Button
+		if resume != null:
+			resume.pressed.emit()
+			await _frames(2)
+		_check(c.status == GameController.Status.PLAYING, "campaign: Continue after %s resumes the clock" % closer)
 	var elapsed: float = c.timer.elapsed_seconds()
 	await _wait_ms(400)
 	_check(c.timer.elapsed_seconds() > elapsed, "campaign: the clock runs again after closing")
@@ -294,4 +325,9 @@ func _endless(game) -> void:
 		_check(scene.score_label != null and scene.find_child("ScorePill", true, false) != null, "endless: the score plate survives the rebuild")
 	_press(scene, "SettingsClose", "endless")
 	await _frames(3)
-	_check(scene.get_node_or_null("SettingsOverlay") == null and c.status == GameController.Status.PLAYING, "endless: close resumes the clock")
+	_check(scene.get_node_or_null("SettingsOverlay") == null and c.status == GameController.Status.PAUSED, "endless: close returns to the pause (clock stopped)")
+	var resume := scene.find_child("PauseResumeButton", true, false) as Button
+	if resume != null:
+		resume.pressed.emit()
+		await _frames(2)
+	_check(c.status == GameController.Status.PLAYING, "endless: Continue resumes the clock")
