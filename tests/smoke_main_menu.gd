@@ -13,9 +13,9 @@ const STEP_TIMEOUT_MS := 20000
 const THROWAWAY_SAVE := "user://smoke_main_menu_save.json"
 const V2_DIR := "res://assets/ui/kit/v2/"
 const MAIN_BUTTONS := {
-	"PlayButton": {"key": "play", "art": "Iniciar).png"},
-	"OptionsButton": {"key": "options", "art": "Opcoes_.png"},
-	"QuitButton": {"key": "quit", "art": "sair_.png"},
+	"PlayButton": {"key": "play", "art": "Iniciar).png", "art_en": "Layer 3.png"},
+	"OptionsButton": {"key": "options", "art": "Opcoes_.png", "art_en": "Options_en.png"},
+	"QuitButton": {"key": "quit", "art": "sair_.png", "art_en": "Layer 1.png"},
 }
 const MENU_V2_ASSETS := [
 	"menu_.png", "panel_menu_board.png", "Iniciar).png", "Opcoes_.png", "sair_.png",
@@ -497,10 +497,11 @@ func _check_menu(menu, locale: String) -> void:
 		var face := btn.get_node_or_null("Face") as TextureRect
 		_check(face != null and face.texture != null, "[%s] %s has a texture face" % [locale, node_name])
 		var label := btn.find_child("FaceText", true, false) as Label
-		# Both locales use the delivered Portuguese PNGs (the user wants to see them); the
-		# localized wording stays available as tooltip/accessibility text.
-		_check(str(btn.get_meta("source_path", "")).ends_with(str(spec["art"])),
-			"[%s] %s uses %s (got '%s')" % [locale, node_name, spec["art"], btn.get_meta("source_path", "")])
+		# The buttons follow the game's language: PT = the baked Portuguese plates, EN = the baked English
+		# plates. Never a plate that says the other language.
+		var expected_art: String = str(spec["art"]) if locale == "pt" else str(spec["art_en"])
+		_check(str(btn.get_meta("source_path", "")).ends_with(expected_art),
+			"[%s] %s uses %s (got '%s')" % [locale, node_name, expected_art, btn.get_meta("source_path", "")])
 		_check(label == null, "[%s] %s draws no extra text over the baked artwork" % [locale, node_name])
 		_check(face != null and face.texture_filter == CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS,
 			"[%s] %s uses the painted-art filter (linear + mipmaps)" % [locale, node_name])

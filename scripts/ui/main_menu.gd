@@ -19,6 +19,8 @@ const MENU_BUTTON_ART := {
 	"options": "Opcoes_.png",
 	"quit": "sair_.png",
 }
+# English plates: "NEW GAME" and "EXIT" are the ones the end panel uses; "OPTIONS" is Options_en.png.
+const MENU_BUTTON_ART_EN := {"play": "Layer 3.png", "options": "Options_en.png", "quit": "Layer 1.png"}
 const MENU_ICON_SIZE := 36.0
 const CONTINUE_ART := {"pt": "Continuar_.png", "en": "Layer 2.png"}
 
@@ -422,11 +424,16 @@ func _build_menu() -> void:
 	_layout_after_frame()
 
 # Small painted v2 icon (gear/settings, question mark/help) used as a menu shortcut.
-func _make_v2_icon_button(node_name: String, art_name: String, label: String, callback: Callable) -> TextureButton:
+func _make_v2_icon_button(node_name: String, art_name: String, label: String, callback: Callable, art_path: String = "") -> TextureButton:
 	var btn := TextureButton.new()
 	btn.name = node_name
-	btn.texture_normal = _v2_texture(art_name)
-	btn.set_meta("source_path", V2_DIR + art_name)
+	# `art_path` (a full res:// path) is for icons that live outside the v2 kit folder.
+	if art_path != "":
+		btn.texture_normal = UiHelpers.hires_texture(art_path) if ResourceLoader.exists(art_path) else null
+		btn.set_meta("source_path", art_path)
+	else:
+		btn.texture_normal = _v2_texture(art_name)
+		btn.set_meta("source_path", V2_DIR + art_name)
 	btn.ignore_texture_size = true
 	btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -442,30 +449,13 @@ func _make_v2_icon_button(node_name: String, art_name: String, label: String, ca
 	btn.mouse_exited.connect(func(): btn.modulate = Color.WHITE)
 	return btn
 
-# Hero Card Collection shortcut. No dedicated icon art yet (pending, see ASSET-AUDIT): it
-# reuses the v2 stone card frame with a hero portrait inside, and a red dot while the
-# Collection holds a card the player has not seen.
-const COLLECTION_ICON_FRAME := "card_available_frame.png"
-const COLLECTION_ICON_HERO := "res://assets/ui/heroes/hero_cat.png"
+# Hero Card Collection shortcut: the golden trophy icon (assets/ui/icons/collection_trophy.png), and a
+# red dot while the Collection holds a card the player has not seen.
+const COLLECTION_ICON_ART := "res://assets/ui/icons/collection_trophy.png"
 
 func _make_collection_button() -> TextureButton:
 	var label := Localizer.t("menu_collection")
-	var btn := _make_v2_icon_button("CollectionButton", COLLECTION_ICON_FRAME, label, _on_collection)
-	var portrait := UiHelpers.hires_texture(COLLECTION_ICON_HERO)
-	if portrait != null:
-		var hero := TextureRect.new()
-		hero.name = "CollectionIconHero"
-		hero.texture = portrait
-		hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		hero.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hero.set_anchors_preset(Control.PRESET_FULL_RECT)
-		hero.offset_left = 5.0
-		hero.offset_top = 3.0
-		hero.offset_right = -5.0
-		hero.offset_bottom = -3.0
-		btn.add_child(hero)
+	var btn := _make_v2_icon_button("CollectionButton", "", label, _on_collection, COLLECTION_ICON_ART)
 	var dot := Panel.new()
 	dot.name = "UnseenBadge"
 	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -753,10 +743,11 @@ func _clamp_inside(origin: float, extent: float, art_from: float, art_to: float,
 		return (extent - (art_to - art_from) * board_extent) * 0.5 - art_from * board_extent
 	return clampf(origin, low, high)
 
-# v2 banner button. Both locales use the baked Portuguese artwork for now (the delivered
-# look), so no localized text is drawn over the plate; the wording stays available through
-# the tooltip, the meta label and the accessibility name.
+# v2 banner button, in the game's language: PT uses the baked Portuguese plates, EN the baked English ones
+# (MENU_BUTTON_ART_EN). The wording is also in the tooltip, the meta label and the accessibility name.
 func _make_menu_button(node_name: String, key: String, art_name: String, callback: Callable) -> Button:
+	if Localizer.current != "pt" and MENU_BUTTON_ART_EN.has(key):
+		art_name = str(MENU_BUTTON_ART_EN[key])
 	var texture := _v2_texture(art_name)
 	if texture == null:
 		texture = UiHelpers.kit_texture("pill")
