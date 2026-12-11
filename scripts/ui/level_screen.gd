@@ -1933,6 +1933,7 @@ func render() -> void:
 	for card_id in _board_nodes.keys().duplicate():
 		if not live_board_ids.has(card_id):
 			_remove_cached_node(_board_nodes, card_id)
+	_sync_board_pick_order()
 
 	var zone_card_size := _zone_card_size()
 	# The tutorial/reaction bubble floats over the Clearing Zone bar: once cards land there it must not hide them.
@@ -2218,6 +2219,39 @@ func _clear(c: Node) -> void:
 	for child in c.get_children():
 		c.remove_child(child)
 		child.queue_free()
+
+## Godot picks the Control that receives a tap by tree order (last child wins), not by z_index.
+## Board cards are drawn by z_index = layer, so the children of board_container must follow the
+## layer order too, or a covered card created later steals taps from a free card drawn above it
+## (Refresh reassigns layers on the same nodes; Undo recreates a node at the end of the tree).
+## Cheap O(n) check every render; children are only moved when the order is actually broken.
+## Card nodes are reordered among the slots they already occupy, so any other child keeps its index.
+func _sync_board_pick_order() -> void:
+	if board_container == null:
+		return
+	var card_nodes: Array[Control] = []
+	var slots: Array[int] = []
+	var ordered := true
+	var last_z := -2147483648
+	for child in board_container.get_children():
+		var card_node := child as Control
+		if card_node == null or not card_node.has_meta("card_type"):
+			continue
+		card_nodes.append(card_node)
+		slots.append(card_node.get_index())
+		if card_node.z_index < last_z:
+			ordered = false
+		last_z = card_node.z_index
+	if ordered:
+		return
+	# Stable by (layer, current tree index): cards in the same layer keep their relative order.
+	card_nodes.sort_custom(func(a: Control, b: Control) -> bool:
+		if a.z_index != b.z_index:
+			return a.z_index < b.z_index
+		return a.get_index() < b.get_index())
+	for i in card_nodes.size():
+		if card_nodes[i].get_index() != slots[i]:
+			board_container.move_child(card_nodes[i], slots[i])
 
 func _remove_cached_node(cache: Dictionary, key: Variant) -> void:
 	var node := cache.get(key) as Node
