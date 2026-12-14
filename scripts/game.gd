@@ -443,6 +443,12 @@ func open_collection(highlight_id: String = "", return_to: String = "menu") -> v
 	collection_return = return_to
 	_change_scene("res://scenes/collection.tscn")
 
+# Modo Memoria (docs/spec-levels-16-30-memory.md §5): dedicated gallery of 5 tables.
+func open_memory() -> void:
+	endless_run = null
+	tutorial_active = false
+	_change_scene("res://scenes/memory.tscn")
+
 func restart_level() -> void:
 	get_tree().reload_current_scene()
 

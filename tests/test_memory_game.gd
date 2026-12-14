@@ -300,6 +300,82 @@ func test_same_seed_same_grid_and_different_seeds_differ() -> void:
 	for i in d.card_count():
 		Assert.equals(d.card_type(i), e.card_type(i), "table 1 same seed card %d" % i)
 
+func test_lone_joker_auto_matches_after_the_last_pair_and_finishes() -> void:
+	# Table 5, fixed seed: close one pair with joker + X, then every other regular pair.
+	var game := _game(5, 4242)
+	var joker := _find_down(game, MemoryGame.JOKER_TYPE)
+	var other_joker := _find_down(game, MemoryGame.JOKER_TYPE, joker)
+	var x_index := -1
+	for i in game.card_count():
+		if game.card_state(i) == DOWN and game.card_type(i) != MemoryGame.JOKER_TYPE:
+			x_index = i
+			break
+	Assert.is_true(joker >= 0 and other_joker >= 0 and x_index >= 0, "table 5 layout found")
+	var x_partner := _find_down(game, game.card_type(x_index), x_index)
+	game.flip(joker)
+	var joker_res := game.flip(x_index)
+	Assert.equals(joker_res["event"], "joker_match", "joker closes the pair of X")
+	Assert.equals(game.card_state(x_partner), MATCHED, "the partner of X is MATCHED")
+	Assert.is_false(game.card_state(other_joker) == MATCHED and game.is_finished(),
+		"the second joker is still down while other pairs remain")
+	var guard := 0
+	var last_res := {}
+	while not game.is_finished() and guard < 100:
+		guard += 1
+		var pair := _find_pair_indices(game)
+		if pair.is_empty():
+			break
+		game.flip(pair[0])
+		last_res = game.flip(pair[1])
+	Assert.is_true(game.is_finished(), "the table finishes with the second joker closed")
+	Assert.equals(game.card_state(other_joker), MATCHED, "the lone joker is MATCHED")
+	Assert.is_true(last_res.get("auto_matched", []).has(other_joker),
+		"the last flip reports the auto-matched joker")
+
+func test_two_jokers_left_together_auto_match_after_a_match() -> void:
+	# Leave both jokers for the end: after the last regular match they are the only non-MATCHED
+	# cards, so the auto-match rule closes them together (no normal joker_pair flip, no peek).
+	var game := _game(5, 4242)
+	var guard := 0
+	var last_res := {}
+	while guard < 100:
+		guard += 1
+		var pair := _find_pair_indices(game)
+		if pair.is_empty():
+			break
+		game.flip(pair[0])
+		last_res = game.flip(pair[1])
+	Assert.is_true(game.is_finished(), "table finishes right after the last regular pair")
+	var j1 := _find_down(game, MemoryGame.JOKER_TYPE)
+	Assert.equals(j1, -1, "no joker is left DOWN")
+	var auto_matched: Array = last_res.get("auto_matched", [])
+	Assert.equals(auto_matched.size(), 2, "both leftover jokers auto-matched together")
+	for idx in auto_matched:
+		Assert.equals(game.card_type(int(idx)), MemoryGame.JOKER_TYPE, "auto_matched only holds jokers")
+		Assert.equals(game.card_state(int(idx)), MATCHED, "leftover joker is MATCHED")
+	Assert.is_false(game.peek_requested, "auto-matched jokers do not request a peek")
+	Assert.equals(game.attempts, 14, "auto-match adds no attempt")
+	var expected_score := 0
+	for i in 14:
+		expected_score += 100 * mini(i + 1, 5)
+	Assert.equals(game.score, expected_score, "auto-matched jokers add no extra points")
+
+func test_auto_matched_is_empty_on_normal_flips() -> void:
+	var game := _game(1, 321)
+	var pair := _find_pair_indices(game)
+	var first := game.flip(pair[0])
+	Assert.equals(first["auto_matched"], [], "a first tap reports an empty auto_matched")
+	game.flip(pair[1])
+	var other := _find_mismatch_indices(game)
+	game.flip(other[0])
+	var mismatch := game.flip(other[1])
+	Assert.equals(mismatch["auto_matched"], [], "a mismatch reports an empty auto_matched")
+	game.resolve_pending()
+	var pair2 := _find_pair_indices(game)
+	game.flip(pair2[0])
+	var match_res := game.flip(pair2[1])
+	Assert.equals(match_res["auto_matched"], [], "a normal match with cards left reports an empty auto_matched")
+
 func test_clearing_every_pair_finishes_the_table() -> void:
 	var game := _game(1, 321)
 	var guard := 0

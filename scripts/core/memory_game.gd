@@ -112,9 +112,10 @@ func consume_peek() -> bool:
 	peek_requested = false
 	return requested
 
-# Tap on card `index`. Returns {"event", "indices", "points"} where event is one of
-# "first", "match", "mismatch", "joker_match", "joker_pair", "ignored", and points is
-# the score delta applied by this call. When a third tap resolves a pending mismatch,
+# Tap on card `index`. Returns {"event", "indices", "points", "auto_matched"} where event is
+# one of "first", "match", "mismatch", "joker_match", "joker_pair", "ignored", points is the
+# score delta applied by this call and auto_matched lists any lone jokers closed for free
+# after the match (empty list when none). When a third tap resolves a pending mismatch,
 # "resolved" carries the two indices that were flipped back.
 func flip(index: int) -> Dictionary:
 	if index < 0 or index >= _types.size():
@@ -173,7 +174,29 @@ func _apply_match(indices: Array[int], event: String) -> Dictionary:
 	misses_in_a_row = 0
 	var points := MATCH_POINTS * combo_multiplier
 	score += points
-	return _result(event, indices, points)
+	var auto_matched := _auto_match_lone_jokers()
+	var result := _result(event, indices, points)
+	result["auto_matched"] = auto_matched
+	return result
+
+# A joker left as the only non-MATCHED card(s) after a match has nothing to pair with:
+# close it for free (no extra points, no peek) so the table can always finish.
+func _auto_match_lone_jokers() -> Array[int]:
+	var unmatched: Array[int] = []
+	for i in _types.size():
+		if _states[i] != CardState.MATCHED:
+			unmatched.append(i)
+	if unmatched.is_empty():
+		return []
+	var auto_matched: Array[int] = []
+	for idx in unmatched:
+		if _types[idx] != JOKER_TYPE:
+			return []
+	for idx in unmatched:
+		_states[idx] = CardState.MATCHED
+		_matched_count += 1
+		auto_matched.append(idx)
+	return auto_matched
 
 func _find_other_unmatched(card_type: String, exclude_index: int) -> int:
 	for i in _types.size():
@@ -182,7 +205,7 @@ func _find_other_unmatched(card_type: String, exclude_index: int) -> int:
 	return -1
 
 static func _result(event: String, indices: Array, points: int) -> Dictionary:
-	return {"event": event, "indices": indices, "points": points}
+	return {"event": event, "indices": indices, "points": points, "auto_matched": []}
 
 static func table_definition(table: int) -> Dictionary:
 	if table < 1 or table > TABLES.size():
