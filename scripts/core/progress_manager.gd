@@ -2,6 +2,9 @@ class_name ProgressManager
 extends RefCounted
 
 const DEFAULT_INVENTORY := {"hold": 3, "undo": 3, "refresh": 2}
+# Endless Mode opens once Level 15 is beaten (decision D-P1). Fixed on purpose: it does NOT
+# follow the last shipped Level file, so adding Levels 16-30 preserves existing saves/unlocks.
+const ENDLESS_UNLOCK_LEVEL := 15
 
 var inventory: Dictionary = {}
 var levels: Dictionary = {}
@@ -243,11 +246,10 @@ func migrate_collection(cards_by_level: Dictionary) -> int:
 func reset() -> void:
 	_init()
 
-# Endless Mode opens once the last campaign Level is beaten. Derived from the
-# shipped level files, so adding a Level moves the requirement with it.
+# Endless Mode opens once Level 15 is beaten. Fixed constant (not derived from the
+# number of Level files), so Levels 16-30 do not move the requirement.
 static func endless_unlock_level() -> int:
-	var ids := LevelLoader.load_all_level_ids()
-	return int(ids.back()) if not ids.is_empty() else 1
+	return ENDLESS_UNLOCK_LEVEL
 
 func is_endless_unlocked() -> bool:
 	return is_level_completed(endless_unlock_level())

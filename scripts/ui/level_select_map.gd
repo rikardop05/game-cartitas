@@ -38,7 +38,6 @@ const MEDAL_ART := "res://assets/ui/rewards/medal.png"
 # (it used to sit on two of them at 640x360).
 const ENDLESS_SOURCE_CENTER := Vector2(1770.0, 915.0)
 const LEVEL_COUNT := 30
-const CAMPAIGN_LEVEL_COUNT := 15
 const NODE_CENTERS: Array[Vector2] = [
 	Vector2(0.126, 0.843), Vector2(0.214, 0.829), Vector2(0.302, 0.808),
 	Vector2(0.387, 0.804), Vector2(0.449, 0.757), Vector2(0.501, 0.695),
@@ -64,6 +63,7 @@ var _lock_marks: Array[Control] = []
 var _pin: Control = null          # "you are here" marker; _pin_bob is its floating child
 var _pin_bob: Control = null
 var _pin_level := 1
+var _playable_level_count := 0
 var _map_scale: float = 1.0
 var _map_position := Vector2.ZERO
 var _drag_active := false
@@ -103,7 +103,21 @@ func _ready() -> void:
 func _show_pending_final_art() -> void:
 	FinalArtReveal.show_pending(self, Game)
 
+# Playable campaign Levels: the longest consecutive run of ids starting at 1 among the shipped
+# Level files, capped at LEVEL_COUNT. A gap stops the run; an empty list gives 0.
+static func playable_level_count(ids: Array) -> int:
+	var present := {}
+	for id in ids:
+		var text := str(id)
+		if text.is_valid_int():
+			present[int(text)] = true
+	var count := 0
+	while count < LEVEL_COUNT and present.has(count + 1):
+		count += 1
+	return count
+
 func _build_scene() -> void:
+	_playable_level_count = playable_level_count(LevelLoader.load_all_level_ids())
 	var backdrop := ColorRect.new()
 	backdrop.name = "MapBackdrop"
 	backdrop.color = Color("#26352c")
@@ -425,7 +439,7 @@ func _make_lock_mark(node_name: String, mark_size: Vector2, theme := MapArt.DEFA
 # Pin on the current Level (the furthest unlocked): the hero's face inside the blue core of the
 # painted pin, floating gently. It ignores the pointer, so it never blocks a tap.
 func _make_pin() -> void:
-	_pin_level = clampi(Game.progress.get_unlocked_level(), 1, CAMPAIGN_LEVEL_COUNT)
+	_pin_level = clampi(Game.progress.get_unlocked_level(), 1, maxi(1, _playable_level_count))
 	var theme := MapArt.theme_for_level(_pin_level)
 	var art_texture := MapArt.pin_texture(theme)
 	if art_texture == null:
@@ -526,10 +540,10 @@ func _place_pin() -> void:
 	face.position = (fraction.position + fraction.size * 0.5) * pin_size - face.size * 0.5
 
 func _is_level_available(level_id: int) -> bool:
-	return level_id <= CAMPAIGN_LEVEL_COUNT and LevelLoader.level_exists(level_id) and Game.progress.is_level_unlocked(level_id)
+	return level_id <= _playable_level_count and LevelLoader.level_exists(level_id) and Game.progress.is_level_unlocked(level_id)
 
 func _node_tooltip(level_id: int) -> String:
-	if level_id > CAMPAIGN_LEVEL_COUNT or not Game.progress.is_level_unlocked(level_id):
+	if level_id > _playable_level_count or not Game.progress.is_level_unlocked(level_id):
 		return "%s %d · %s" % [Localizer.t("level"), level_id, _lock_requirement(level_id)]
 	var tip := "%s %d · %d ★" % [Localizer.t("level"), level_id, Game.progress.get_stars(str(level_id))]
 	# W4.6: the local record (W4.5 fills it): best time and the bonus medal, only when they exist.
@@ -567,7 +581,7 @@ func _layout_map() -> void:
 	_map_scale = maxf(scale_x, scale_y) if (portrait or wide) else minf(scale_x, scale_y)
 	var displayed_size := MAP_SOURCE_SIZE * _map_scale
 	if wide:
-		var wide_focus := _source_center(clampi(Game.progress.get_unlocked_level(), 1, CAMPAIGN_LEVEL_COUNT))
+		var wide_focus := _source_center(clampi(Game.progress.get_unlocked_level(), 1, maxi(1, _playable_level_count)))
 		_map_position = Vector2(
 			(viewport_size.x - displayed_size.x) * 0.5,
 			clampf(viewport_size.y * 0.5 - wide_focus.y * _map_scale, viewport_size.y - displayed_size.y, 0.0))
@@ -576,7 +590,7 @@ func _layout_map() -> void:
 		# consecutive nodes around it (the first three on a fresh save), so a tall 20:9 phone, whose
 		# fill-the-height scale shows only ~1/3 of the map, still shows that stretch of path whole.
 		# The current node itself always stays fully on screen.
-		var focus_id := clampi(Game.progress.get_unlocked_level(), 1, CAMPAIGN_LEVEL_COUNT)
+		var focus_id := clampi(Game.progress.get_unlocked_level(), 1, maxi(1, _playable_level_count))
 		var span := _focus_span_x(focus_id)
 		var focus_x := _source_center(focus_id).x * _map_scale
 		var x := viewport_size.x * 0.5 - (span.x + span.y) * 0.5 * _map_scale
@@ -616,11 +630,12 @@ func _layout_map() -> void:
 	_place_endless_button()
 
 # Horizontal extent (map-source px, min/max centre x) of the three consecutive campaign nodes around
-# `focus_id`: the one before, itself and the one after, slid to stay inside 1..CAMPAIGN_LEVEL_COUNT.
+# `focus_id`: the one before, itself and the one after, slid to stay inside 1..playable Level count.
 func _focus_span_x(focus_id: int) -> Vector2:
-	var first := clampi(focus_id - 1, 1, maxi(1, CAMPAIGN_LEVEL_COUNT - 2))
+	var playable := maxi(1, _playable_level_count)
+	var first := clampi(focus_id - 1, 1, maxi(1, playable - 2))
 	var span := Vector2(INF, -INF)
-	for id in range(first, mini(first + 3, CAMPAIGN_LEVEL_COUNT + 1)):
+	for id in range(first, mini(first + 3, playable + 1)):
 		var cx := _source_center(id).x
 		span = Vector2(minf(span.x, cx), maxf(span.y, cx))
 	return span
@@ -760,8 +775,8 @@ func _pin_hit(point: Vector2) -> bool:
 
 # W2.8: what is still missing to open a lock, said in the player's terms.
 func _lock_requirement(level_id: int) -> String:
-	if level_id > CAMPAIGN_LEVEL_COUNT:
-		return Localizer.t("lock_hint_soon") % [CAMPAIGN_LEVEL_COUNT + 1, LEVEL_COUNT]
+	if level_id > _playable_level_count:
+		return Localizer.t("lock_hint_soon") % [_playable_level_count + 1, LEVEL_COUNT]
 	var next_open := Game.progress.get_unlocked_level()
 	if level_id - 1 <= next_open:
 		return Localizer.t("lock_hint_level") % (level_id - 1)
@@ -1155,10 +1170,10 @@ func _layout_map_at_current_offset() -> void:
 func _refresh_stars() -> void:
 	for index in _star_art.size():
 		var level_id := index + 1
-		var earned_stars := Game.progress.get_stars(str(level_id)) if level_id <= CAMPAIGN_LEVEL_COUNT else 0
+		var earned_stars := Game.progress.get_stars(str(level_id)) if level_id <= _playable_level_count else 0
 		var stars := _star_art[index]
 		stars.visible = earned_stars > 0
-		_medal_art[index].visible = level_id <= CAMPAIGN_LEVEL_COUNT and _has_medal(level_id)
+		_medal_art[index].visible = level_id <= _playable_level_count and _has_medal(level_id)
 		if earned_stars > 0:
 			var star_count := clampi(earned_stars, 1, 3)
 			stars.texture = UiHelpers.hud_texture("stars_%d" % star_count)
