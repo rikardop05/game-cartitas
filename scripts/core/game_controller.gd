@@ -38,6 +38,7 @@ var card_size: float = 0.0
 var generation_metrics: Dictionary = {}
 
 var _mechanics: LevelMechanics = LevelMechanics.new()
+var _veiled_count: int = 0
 
 var _id_counter: int = 0
 
@@ -67,6 +68,7 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	_mechanics = LevelMechanics.from_dict(raw_mechanics) if raw_mechanics is Dictionary else LevelMechanics.new()
 
 	var board_cards: Array[Card] = []
+	_veiled_count = 0
 	for cdata in level_data.get("cards", []):
 		var c := Card.new(
 			str(cdata.get("id", "")),
@@ -76,9 +78,16 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 		)
 		c.source = Card.Source.BOARD
 		c.location = Card.Location.BOARD
+		c.veiled = bool(cdata.get("veiled", false))
+		c.blind = bool(cdata.get("blind", false))
+		if c.blind:
+			c.veiled = true
+		if c.veiled:
+			_veiled_count += 1
 		board_cards.append(c)
 	board = BoardManager.new(board_cards)
 	board.recalculate_availability()
+	_reveal_free_veils()
 
 	zone = ClearingZoneManager.new(clearing_capacity)
 	deck_a = DeckManager.new(level_data.get("deck_a", []))
@@ -107,8 +116,16 @@ func select_card_typed(card_id: String) -> MoveResultType:
 		_lose()
 		return _make_result(false, MoveResult.Reason.ZONE_OVERFLOW, true)
 	_record_action({"type": "SELECT_CARD", "card_id": card_id})
+	var revealed = null
+	# A blind (or otherwise veiled) card reveals its type when it enters the Clearing Zone.
+	if card.veiled:
+		card.veiled = false
+		card.blind = false
+		_veiled_count = maxi(0, _veiled_count - 1)
+		var revealed_list: Array[String] = [card.id]
+		revealed = revealed_list
 	var zone_index: int = zone.add(card)
-	return _resolve_and_check(card.type, zone_index, card)
+	return _resolve_and_check(card.type, zone_index, card, revealed)
 
 func use_deck(deck_id: String) -> Dictionary:
 	return use_deck_typed(deck_id).to_dict()
@@ -170,8 +187,15 @@ func return_from_reserve_typed(card_id: String) -> MoveResultType:
 		return _make_result(false, MoveResult.Reason.ZONE_FULL)
 	reserve.remove_at(idx)
 	_record_action({"type": "RETURN_FROM_RESERVE", "card_id": card_id})
+	var revealed = null
+	if card.veiled:
+		card.veiled = false
+		card.blind = false
+		_veiled_count = maxi(0, _veiled_count - 1)
+		var revealed_list: Array[String] = [card.id]
+		revealed = revealed_list
 	var zone_index: int = zone.add(card)
-	return _resolve_and_check(card.type, zone_index)
+	return _resolve_and_check(card.type, zone_index, null, revealed)
 
 func use_undo() -> Dictionary:
 	return use_undo_typed().to_dict()
@@ -186,6 +210,7 @@ func use_undo_typed() -> MoveResultType:
 	powers.consume("undo")
 	_record_action({"type": "USE_UNDO"})
 	var card: Card = zone.remove_most_recent()
+	var revealed: Array[String] = []
 	if card.source == Card.Source.BOARD:
 		card.location = Card.Location.BOARD
 		card.state = Card.State.HIDDEN
@@ -196,8 +221,13 @@ func use_undo_typed() -> MoveResultType:
 		else:
 			deck_b.return_type(card.type)
 		card.state = Card.State.REMOVED
+	if _veiled_count > 0:
+		revealed.append_array(_reveal_free_veils())
 	_check_end()
-	return _make_result(true)
+	var result := _make_result(true)
+	for id in revealed:
+		result.revealed_ids.append(id)
+	return result
 
 func use_refresh() -> Dictionary:
 	return use_refresh_typed().to_dict()
@@ -225,12 +255,19 @@ func use_refresh_typed() -> MoveResultType:
 		deck_a.shuffle_remaining(rng)
 		deck_b.shuffle_remaining(rng)
 		board.recalculate_availability()
-		return _make_result(true)
+		var shuffle_result := _make_result(true)
+		if _veiled_count > 0:
+			for id in _reveal_free_veils():
+				shuffle_result.revealed_ids.append(id)
+		return shuffle_result
 	var before := _refresh_payload()
 	board.redistribute(rng, deck_a, deck_b, _refresh_is_playable)
 	board.recalculate_availability()
 	var result := _make_result(true)
 	result.refresh = before
+	if _veiled_count > 0:
+		for id in _reveal_free_veils():
+			result.revealed_ids.append(id)
 	return result
 
 # State BEFORE the redistribution, for the animation: every active board card with its old slot
@@ -240,7 +277,7 @@ func _refresh_payload() -> Dictionary:
 	for c in board.cards:
 		if c.location != Card.Location.BOARD or c.is_removed():
 			continue
-		board_before[c.id] = {"position": c.position, "layer": c.layer, "type": c.type}
+		board_before[c.id] = {"position": c.position, "layer": c.layer, "type": c.type, "veiled": c.veiled, "blind": c.blind}
 	return {
 		"board_before": board_before,
 		"deck_a_before": deck_a.remaining_count(),
@@ -332,6 +369,19 @@ func get_game_state() -> Dictionary:
 	var reserve_ids: Array = []
 	for c in reserve:
 		reserve_ids.append(c.id)
+	var veiled_ids: Array = []
+	var blind_ids: Array = []
+	var board_veil := {}
+	for c in board.cards:
+		if c.is_removed() or c.location != Card.Location.BOARD:
+			continue
+		board_veil[c.id] = {"veiled": c.veiled, "blind": c.blind}
+		if c.veiled:
+			veiled_ids.append(c.id)
+		if c.blind:
+			blind_ids.append(c.id)
+	# NOTE: card types of veiled cards are still present in the domain state; the UI is responsible
+	# for not showing a veiled card's face/type. The domain keeps the real type for game rules.
 	return {
 		"status": status,
 		"level_id": level_id,
@@ -339,6 +389,9 @@ func get_game_state() -> Dictionary:
 		"hidden_cards": hidden,
 		"clearing_zone": zone_ids,
 		"reserve": reserve_ids,
+		"veiled_cards": veiled_ids,
+		"blind_cards": blind_ids,
+		"board_veil": board_veil,
 		"deck_a": {"current": deck_a.current_type(), "remaining": deck_a.remaining_count()},
 		"deck_b": {"current": deck_b.current_type(), "remaining": deck_b.remaining_count()},
 		"powers": powers.counts.duplicate(),
@@ -372,6 +425,9 @@ func snapshot() -> LevelSnapshotType:
 	snap.board_height = board_height
 	snap.card_size = card_size
 	snap.generation_metrics = generation_metrics.duplicate(true)
+	# Veil flags are also present on the Card objects; this dictionary makes them explicit per card.
+	for c in _active_board_cards():
+		snap.board_veil[c.id] = {"veiled": c.veiled, "blind": c.blind}
 	return snap
 
 func _active_board_cards() -> Array[Card]:
@@ -406,13 +462,34 @@ func get_legal_actions() -> Array:
 func _would_overflow(_card_type: String) -> bool:
 	return zone.is_full()
 
-func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: Card = null) -> MoveResultType:
+func _reveal_free_veils() -> Array[String]:
+	var revealed: Array[String] = []
+	if _veiled_count <= 0:
+		return revealed
+	for c in board.cards:
+		if c.location != Card.Location.BOARD or c.is_removed():
+			continue
+		if c.veiled and not c.blind and c.state == Card.State.AVAILABLE:
+			c.veiled = false
+			_veiled_count = maxi(0, _veiled_count - 1)
+			revealed.append(c.id)
+	return revealed
+
+func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: Card = null, revealed = null) -> MoveResultType:
 	var matched: Array[Card] = zone.resolve_matches(card_type)
 	if board_change != null:
 		board.recalculate_availability(board_change)
 	_check_end()
 	var result := _make_result(true, MoveResult.Reason.OK, false, matched.map(_card_id))
 	result.zone_index = zone_index
+	if revealed != null:
+		for id in revealed:
+			result.revealed_ids.append(str(id))
+	if board_change != null and _veiled_count > 0:
+		for id in _reveal_free_veils():
+			result.revealed_ids.append(str(id))
+	result.joker_id = zone.last_joker_id
+	result.joker_as_type = zone.last_joker_as_type
 	return result
 
 func _card_id(c: Card) -> String:

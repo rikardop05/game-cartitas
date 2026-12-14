@@ -8,7 +8,8 @@ static func validate(level: Dictionary) -> Dictionary:
 	var errors: Array[String] = []
 	var cards = level.get("cards", [])
 	var ids := {}
-	var type_counts := {}
+	var normal_counts := {}
+	var joker_cards := 0
 
 	if not (cards is Array) or cards.size() == 0:
 		errors.append("level has no cards")
@@ -26,7 +27,10 @@ static func validate(level: Dictionary) -> Dictionary:
 		var type := str(cdata.get("type", ""))
 		if type == "":
 			errors.append("card %s missing type" % id)
-		type_counts[type] = int(type_counts.get(type, 0)) + 1
+		if type == CardTypeRegistry.JOKER:
+			joker_cards += 1
+		else:
+			normal_counts[type] = int(normal_counts.get(type, 0)) + 1
 
 	_validate_spatial(level, cards, card_size, errors)
 	_validate_available(level, errors)
@@ -38,11 +42,23 @@ static func validate(level: Dictionary) -> Dictionary:
 			continue
 		for t in deck_arr:
 			var ts := str(t)
-			type_counts[ts] = int(type_counts.get(ts, 0)) + 1
+			if ts == CardTypeRegistry.JOKER:
+				errors.append("%s contains a Joker (Jokers are not allowed in Support Decks)" % deck)
+				continue
+			normal_counts[ts] = int(normal_counts.get(ts, 0)) + 1
 
-	for t in type_counts:
-		if int(type_counts[t]) % 3 != 0:
-			errors.append("type '%s' has %d cards total (not a multiple of 3)" % [t, int(type_counts[t])])
+	var mod_pairs := 0
+	for t in normal_counts:
+		var count := int(normal_counts[t])
+		var mod := count % 3
+		if mod == 0:
+			continue
+		if mod == 2:
+			mod_pairs += 1
+		else:
+			errors.append("type '%s' has %d cards total (mod 3 must be 0 or 2 with Jokers)" % [t, count])
+	if not JokerRules.counts_valid(normal_counts, joker_cards):
+		errors.append("joker count %d does not match %d type(s) with mod 3 == 2 (J - P must be 0 or 3)" % [joker_cards, mod_pairs])
 
 	if int(level.get("clearing_capacity", 0)) <= 0:
 		errors.append("clearing_capacity must be > 0")
@@ -74,6 +90,16 @@ static func _validate_mechanics(level: Dictionary, errors: Array[String]) -> voi
 		return
 	var mechanics: Dictionary = level["mechanics"]
 	_check_unknown_keys(mechanics, LevelMechanics.BLOCKS, "mechanics", errors)
+	var mechanics_obj := LevelMechanics.from_dict(mechanics)
+	if mechanics_obj.has_joker() and mechanics.has("joker") and mechanics["joker"] is Dictionary:
+		var actual_jokers := 0
+		var cards = level.get("cards", [])
+		if cards is Array:
+			for cdata in cards:
+				if str(cdata.get("type", "")) == CardTypeRegistry.JOKER:
+					actual_jokers += 1
+		if actual_jokers != mechanics_obj.joker_board:
+			errors.append("mechanics.joker.board is %d but level has %d Joker card(s)" % [mechanics_obj.joker_board, actual_jokers])
 	if mechanics.has("veil"):
 		_validate_mechanics_veil(mechanics["veil"], errors)
 	if mechanics.has("joker"):
@@ -149,7 +175,7 @@ static func _validate_mechanics_orders(block, errors: Array[String]) -> void:
 		_check_unknown_keys(entry, ["type", "trios", "within"], path, errors)
 		var order_type = entry.get("type", null)
 		var type_name := str(order_type) if order_type != null else ""
-		if not (order_type is String) or type_name == "" or not (CardTypeRegistry.has_type(type_name) or type_name == LevelMechanics.ANY_HERO):
+		if not (order_type is String) or type_name == "" or not (CardTypeRegistry.is_normal_type(type_name) or type_name == LevelMechanics.ANY_HERO):
 			errors.append("%s.type '%s' is not a Card Type or '%s'" % [path, type_name, LevelMechanics.ANY_HERO])
 		if not _is_int_value(entry.get("trios", null)) or int(entry.get("trios", 0)) < 1:
 			errors.append("%s.trios must be an integer >= 1" % path)

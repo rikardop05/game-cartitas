@@ -405,8 +405,8 @@ func validate() -> Dictionary:
 	return {"valid": errors.is_empty(), "errors": errors}
 
 # {"cards", "metrics", "ok", "board_width", "board_height"}; see LevelBoardGenerator.
-func generate(board_size: Vector2 = Vector2.ZERO) -> Dictionary:
-	return LevelBoardGenerator.generate(self, board_size)
+func generate(board_size: Vector2 = Vector2.ZERO, mechanics: LevelMechanics = null) -> Dictionary:
+	return LevelBoardGenerator.generate(self, board_size, mechanics)
 
 func metrics() -> Dictionary:
 	return {

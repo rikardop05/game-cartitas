@@ -44,7 +44,7 @@ const FRAME_INSET := 4.0  # 2 * the renderer's BOARD_PAD
 # {"cards": [], "metrics": {...status "failed"}, "ok": false}.
 # The geometry (grid, layers, ratio) comes from the config, already derived from the Board's
 # envelope (LevelConfig.apply_envelope); board_size only feeds the fit metrics.
-static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) -> Dictionary:
+static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, mechanics: LevelMechanics = null) -> Dictionary:
 	var best: Dictionary = {}
 	var best_gap := INF
 	var frame := _fill_frame(config)
@@ -71,6 +71,12 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO) ->
 		var gap := absf(free_ratio - config.free_ratio)
 		if not in_band and gap >= best_gap:
 			continue
+		if mechanics != null and (mechanics.has_joker() or mechanics.has_veil()):
+			var applied := LevelMechanicsApplier.apply(cards, mechanics, seed_used, config.deck_types, config.card_size)
+			if not bool(applied.get("ok", false)):
+				continue
+			cards = applied["cards"]
+			board["cards"] = cards
 		if not SolvabilityChecker.is_solvable(instantiate_level(config, cards, seed_used)):
 			continue
 		var spread_factor := Vector2.ONE

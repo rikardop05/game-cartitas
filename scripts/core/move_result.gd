@@ -41,6 +41,11 @@ var zone_index: int = -1
 # animation): {"board_before": {id: {position, layer, type}}, "deck_a_before": int,
 # "deck_b_before": int}. The after-state is simply the controller's own state.
 var refresh: Dictionary = {}
+# Veil: board cards revealed during this move (ids), for the flip animation.
+var revealed_ids: Array[String] = []
+# Joker chameleon effect: the Joker used in the match and the type it assumed (empty otherwise).
+var joker_id: String = ""
+var joker_as_type: String = ""
 
 func _init(p_ok: bool = false, p_reason: Reason = Reason.OK, p_status: int = 0, p_defeat: bool = false) -> void:
 	ok = p_ok
@@ -60,7 +65,10 @@ func to_dict() -> Dictionary:
 		"status": status,
 		"zone_index": zone_index,
 	}
-	# Kept out of every other move so the solver's hot path never allocates it.
+	# Refresh payload is kept out of other moves so the solver's hot path never allocates it.
 	if not refresh.is_empty():
 		out["refresh"] = refresh
+	out["revealed_ids"] = revealed_ids
+	out["joker_id"] = joker_id
+	out["joker_as_type"] = joker_as_type
 	return out

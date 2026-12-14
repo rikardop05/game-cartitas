@@ -23,8 +23,27 @@ func _base_level() -> Dictionary:
 		"time_thresholds": {"three_stars": 60, "two_stars": 120},
 	}
 
+func _cards_for_types(types: Array) -> Array:
+	var cards: Array = []
+	for i in types.size():
+		cards.append({"id": "c%d" % (i + 1), "type": str(types[i]), "x": i * 48, "y": 0, "layer": 0})
+	return cards
+
 func _level_with(mechanics) -> Dictionary:
 	var level := _base_level()
+	# Craft a matching board for valid Joker counts so this suite keeps testing the mechanics
+	# schema itself (the Joker count rule has its own tests in test_level_mechanics_f3.gd).
+	if mechanics is Dictionary and mechanics.get("joker", null) is Dictionary:
+		var joker_block: Dictionary = mechanics["joker"]
+		var board_value = joker_block.get("board", null)
+		if (typeof(board_value) == TYPE_INT or typeof(board_value) == TYPE_FLOAT) and float(board_value) == floorf(float(board_value)):
+			var count := int(board_value)
+			if count == 1:
+				level["cards"] = _cards_for_types(["cat", "cat", "joker"])
+			elif count == 2:
+				level["cards"] = _cards_for_types(["cat", "cat", "wolf", "wolf", "joker", "joker"])
+			elif count == 3:
+				level["cards"] = _cards_for_types(["cat", "cat", "cat", "joker", "joker", "joker"])
 	level["mechanics"] = mechanics
 	return level
 

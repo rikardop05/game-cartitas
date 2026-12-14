@@ -23,3 +23,6 @@ var board_width: float = 0.0
 var board_height: float = 0.0
 var card_size: float = 0.0
 var generation_metrics: Dictionary = {}
+# {card_id: {"veiled": bool, "blind": bool}} for every active board card (Card objects also carry
+# `veiled`/`blind`). Card types are not hidden in the domain; the UI decides whether to show faces.
+var board_veil: Dictionary = {}

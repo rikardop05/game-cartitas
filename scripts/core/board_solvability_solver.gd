@@ -17,7 +17,10 @@ var _layers: Array[int] = []
 var _rects: Array[Rect2] = []
 var _blockers: Array = []
 var _removed: Array[bool] = []
+var _blind: Array[bool] = []
+var _has_joker := false
 var _zone_counts: Dictionary = {}
+var _zone_order: Array[String] = []
 var _zone_size := 0
 var _remaining := 0
 var _capacity := DEFAULT_CAPACITY
@@ -55,7 +58,10 @@ func _reset() -> void:
 	_rects = []
 	_blockers = []
 	_removed = []
+	_blind = []
+	_has_joker = false
 	_zone_counts = {}
+	_zone_order = []
 	_zone_size = 0
 	_remaining = 0
 	_nodes_visited = 0
@@ -74,11 +80,15 @@ func _prepare(cards: Array) -> Dictionary:
 		if seen_ids.has(card_id):
 			return {"valid": false, "reason": "card ids must be unique"}
 		seen_ids[card_id] = true
+		var card_type := String(_card_value(card, "type", ""))
 		_ids.append(card_id)
-		_types.append(String(_card_value(card, "type", "")))
+		_types.append(card_type)
+		if card_type == CardTypeRegistry.JOKER:
+			_has_joker = true
 		_layers.append(int(_card_value(card, "layer", 0)))
 		_rects.append(_card_rect(card))
 		_removed.append(false)
+		_blind.append(bool(_card_value(card, "blind", false)))
 	_remaining = _cards.size()
 	if _capacity < 1 and _remaining > 0:
 		return {"valid": false, "reason": "clearing capacity must be positive"}
@@ -119,6 +129,11 @@ func _search() -> bool:
 		var card_type := _types[index]
 		var previous_count := int(_zone_counts.get(card_type, 0))
 		var previous_zone_size := _zone_size
+		var previous_counts: Dictionary = {}
+		var previous_order: Array[String] = []
+		if _has_joker:
+			previous_counts = _zone_counts.duplicate()
+			previous_order = _zone_order.duplicate()
 		_removed[index] = true
 		_remaining -= 1
 		_witness.append(_ids[index])
@@ -126,7 +141,25 @@ func _search() -> bool:
 		# transient size even when this action immediately removes a trio.
 		_zone_size = previous_zone_size + 1
 		_peak_zone_size = maxi(_peak_zone_size, _zone_size)
-		if previous_count >= 2:
+		if _has_joker:
+			var counts_after := previous_counts.duplicate()
+			counts_after[card_type] = previous_count + 1
+			_zone_order = _insert_zone_order(previous_order, card_type)
+			var decision := JokerRules.resolve_after_add(counts_after, card_type, _zone_order)
+			var removes: Dictionary = decision.get("removes", {})
+			if removes.is_empty():
+				_zone_counts = counts_after
+			else:
+				_zone_counts = counts_after.duplicate()
+				for raw_type in removes:
+					var remaining := int(_zone_counts.get(str(raw_type), 0)) - int(removes[raw_type])
+					if remaining > 0:
+						_zone_counts[str(raw_type)] = remaining
+					else:
+						_zone_counts.erase(str(raw_type))
+				_zone_size -= 3
+				_zone_order = JokerRules.remove_from_order(_zone_order, removes)
+		elif previous_count >= 2:
 			_zone_counts.erase(card_type)
 			_zone_size -= 3
 		else:
@@ -137,7 +170,10 @@ func _search() -> bool:
 		_removed[index] = false
 		_remaining += 1
 		_zone_size = previous_zone_size
-		if previous_count == 0:
+		if _has_joker:
+			_zone_counts = previous_counts
+			_zone_order = previous_order
+		elif previous_count == 0:
 			_zone_counts.erase(card_type)
 		else:
 			_zone_counts[card_type] = previous_count
@@ -146,10 +182,22 @@ func _search() -> bool:
 	_memo[state_key] = true
 	return false
 
+func _insert_zone_order(order: Array[String], card_type: String) -> Array[String]:
+	var out: Array[String] = order.duplicate()
+	var index := out.size()
+	for i in out.size():
+		if out[i] == card_type:
+			index = i + 1
+	out.insert(index, card_type)
+	return out
+
 func _ordered_actions() -> Array[int]:
 	var ordered: Array[int] = []
 	for i in _cards.size():
 		if _removed[i] or not _is_available(i):
+			continue
+		# Blind veil fairness: a blind card is only taken with >= 2 free zone slots.
+		if _blind[i] and _capacity - _zone_size < 2:
 			continue
 		var insert_at := ordered.size()
 		for j in ordered.size():
@@ -189,6 +237,8 @@ func _state_key() -> String:
 	var zone_key := ""
 	for card_type in type_names:
 		zone_key += "%s=%d;" % [String(card_type), int(_zone_counts[card_type])]
+	if _has_joker:
+		zone_key += "order=" + ",".join(_zone_order) + ";"
 	return removed_key + "|" + zone_key
 
 func _result(solvable: bool, budget_exhausted: bool, reason: String) -> Dictionary:

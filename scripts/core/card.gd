@@ -15,6 +15,10 @@ var layer: int = 0
 var state: int = State.HIDDEN
 var source: int = Source.BOARD
 var location: int = Location.BOARD
+# Veil are properties of the card (not the position), so Refresh carries them with the card.
+# veiled = shows the card back; blind = stays veiled even when free, reveals on entering the zone.
+var veiled: bool = false
+var blind: bool = false
 
 func _init(p_id: String = "", p_type: String = "", p_position: Vector2 = Vector2.ZERO, p_layer: int = 0) -> void:
 	id = p_id
