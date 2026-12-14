@@ -41,7 +41,8 @@ const ENDLESS_SOURCE_CENTER := Vector2(1770.0, 915.0)
 # Dedicated Memory button (D-M1): visible from the start on both map pages, fixed inside the map
 # viewport below the top bar and moved to a free corner whenever the map pans under it.
 const MEMORY_BUTTON_ART := "res://assets/ui/map/btn_memory.png"
-const MEMORY_BUTTON_SIZE := Vector2(52.0, 52.0)
+const MEMORY_BUTTON_MIN_WIDTH := 112.0
+const MEMORY_BUTTON_HEIGHT := 44.0
 const MEMORY_BUTTON_MARGIN := 6.0
 const MEMORY_BUTTON_CLEARANCE := 3.0
 const LEVEL_COUNT := 30
@@ -278,54 +279,80 @@ func _place_endless_button() -> void:
 	pos.x = clampf(pos.x, 0.0, maxf(0.0, _map_viewport.size.x - _endless_button.size.x))
 	_endless_button.position = pos
 
+func _text_with_fallback(key: String, pt: String, en: String) -> String:
+	var text := Localizer.t(key)
+	if text != key:
+		return text
+	return pt if Localizer.current == "pt" else en
+
+func _memory_title_text() -> String:
+	return _text_with_fallback("memory_title", "Memória", "Memory")
+
+func _memory_tip_text() -> String:
+	return _text_with_fallback("memory_tip", "Jogo da memória de pares", "Pair-matching memory game")
+
+# Same visual language as the Endless chip right on the map: a dark translucent rounded plate with
+# a gold rim, icon + text. Height 44 px for the touch target; the text comes from Localizer.
 func _make_memory_button() -> Button:
 	var button := Button.new()
 	button.name = "MemoryButton"
-	button.custom_minimum_size = MEMORY_BUTTON_SIZE
-	button.size = MEMORY_BUTTON_SIZE
-	button.tooltip_text = Localizer.t("memory_tip")
+	button.tooltip_text = _memory_tip_text()
 	button.focus_mode = Control.FOCUS_ALL
 	# Pointer taps go through the map's single pointer path (_tap_candidates / _node_at), like
 	# the Level nodes and the Endless chip; keyboard/gamepad activation uses pressed directly.
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.pressed.connect(_on_memory_pressed)
 	button.focus_entered.connect(func(): _update_hover(Vector2(-INF, -INF)))
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color("#3b332b", 0.94)
+		plate.border_color = Color("#c79a45", 0.95)
+		plate.set_border_width_all(2)
+		plate.set_corner_radius_all(9)
+		plate.content_margin_left = 6
+		plate.content_margin_right = 6
+		plate.shadow_color = Color(0, 0, 0, 0.35)
+		plate.shadow_size = 3
+		plate.shadow_offset = Vector2(1, 2)
+		if state == "hover":
+			plate.bg_color = Color("#59452b", 0.96)
+		elif state == "pressed":
+			plate.bg_color = Color("#29241f", 0.96)
+		elif state == "focus":
+			plate.bg_color = Color("#463a2d", 0.98)
+			plate.border_color = Color("#fff0c0")
+		button.add_theme_stylebox_override(state, plate)
+	var row := HBoxContainer.new()
+	row.name = "Content"
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 7.0
+	row.offset_right = -9.0
+	row.offset_top = 3.0
+	row.offset_bottom = -3.0
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 5)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	var icon_box := Control.new()
+	icon_box.name = "Icon"
+	icon_box.custom_minimum_size = Vector2(28.0, 28.0)
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon_box)
 	if ResourceLoader.exists(MEMORY_BUTTON_ART):
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		var art := TextureRect.new()
-		art.name = "Icon"
+		art.name = "IconArt"
 		art.texture = UiHelpers.hires_texture(MEMORY_BUTTON_ART)
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art.set_anchors_preset(Control.PRESET_FULL_RECT)
-		button.add_child(art)
+		icon_box.add_child(art)
 		button.set_meta("source_path", MEMORY_BUTTON_ART)
 	else:
-		# Placeholder medallion drawn in code: dark metal disc, gold rim and two cards fanned
-		# (card back from CardBackArt + a painted face).
-		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-			var plate := StyleBoxFlat.new()
-			plate.bg_color = Color("#3b332b", 0.95)
-			plate.border_color = Color("#d9a94e", 0.95)
-			plate.set_border_width_all(2)
-			plate.set_corner_radius_all(int(MEMORY_BUTTON_SIZE.x * 0.5))
-			plate.shadow_color = Color(0, 0, 0, 0.35)
-			plate.shadow_size = 3
-			plate.shadow_offset = Vector2(1, 2)
-			if state == "hover":
-				plate.bg_color = Color("#59452b", 0.97)
-				plate.border_color = Color("#ffe08a")
-			elif state == "pressed":
-				plate.bg_color = Color("#29241f", 0.97)
-			elif state == "focus":
-				plate.bg_color = Color("#463a2d", 0.98)
-				plate.border_color = Color("#fff0c0")
-				plate.set_border_width_all(3)
-			button.add_theme_stylebox_override(state, plate)
-		var card_size := Vector2(23.0, 23.0)
+		# Placeholder icon drawn in code: two cards fanned, the back from CardBackArt + a painted face.
+		var card_size := Vector2(16.0, 16.0)
 		var back := TextureRect.new()
 		back.name = "CardBack"
 		back.texture = CardBackArt.back_texture()
@@ -333,11 +360,11 @@ func _make_memory_button() -> Button:
 		back.stretch_mode = TextureRect.STRETCH_SCALE
 		back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		back.position = Vector2(9.0, 14.5)
+		back.position = Vector2(4.5, 6.0)
 		back.size = card_size
 		back.pivot_offset = card_size * 0.5
-		back.rotation = deg_to_rad(-17.0)
-		button.add_child(back)
+		back.rotation = deg_to_rad(-18.0)
+		icon_box.add_child(back)
 		var face := TextureRect.new()
 		face.name = "CardFace"
 		face.texture = UiHelpers.card_texture("cat")
@@ -345,11 +372,26 @@ func _make_memory_button() -> Button:
 		face.stretch_mode = TextureRect.STRETCH_SCALE
 		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		face.position = Vector2(20.0, 14.5)
+		face.position = Vector2(9.0, 6.0)
 		face.size = card_size
 		face.pivot_offset = card_size * 0.5
-		face.rotation = deg_to_rad(17.0)
-		button.add_child(face)
+		face.rotation = deg_to_rad(18.0)
+		icon_box.add_child(face)
+	var label := Label.new()
+	label.name = "Text"
+	label.text = _memory_title_text()
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", Color("#fff0c0"))
+	row.add_child(label)
+	var font := label.get_theme_default_font()
+	var text_width := 0.0
+	if font != null:
+		text_width = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	var width := maxf(MEMORY_BUTTON_MIN_WIDTH, 7.0 + 28.0 + 5.0 + text_width + 9.0)
+	button.custom_minimum_size = Vector2(ceilf(width), MEMORY_BUTTON_HEIGHT)
+	button.size = button.custom_minimum_size
 	if button.disabled:
 		button.focus_mode = Control.FOCUS_NONE
 	return button

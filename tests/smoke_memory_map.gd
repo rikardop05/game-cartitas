@@ -60,8 +60,19 @@ func _check_layout(map: Node, tag: String) -> void:
 	_check(button.is_visible_in_tree(), "%s: MemoryButton is visible" % tag)
 	_check(button.focus_mode == Control.FOCUS_ALL, "%s: MemoryButton takes keyboard focus" % tag)
 	_check(button.tooltip_text != "", "%s: MemoryButton has a tooltip" % tag)
+	var label := button.find_child("Text", true, false) as Label
+	var expected_text := str(map.call("_memory_title_text"))
+	_check(label != null and label.text == expected_text and expected_text != "memory_title",
+		"%s: MemoryButton shows the localized Memory title (%s)" % [tag, label.text if label != null else "missing"])
+	var icon := button.find_child("Icon", true, false) as Control
+	_check(icon != null, "%s: MemoryButton has an icon" % tag)
+	if icon != null:
+		var has_painted := icon.find_child("IconArt", true, false) != null
+		var has_fan := icon.find_child("CardBack", true, false) != null and icon.find_child("CardFace", true, false) != null
+		_check(has_painted or has_fan, "%s: MemoryButton icon shows the two fanned cards" % tag)
 	var r := button.get_global_rect()
 	_check(r.size.x >= 44.0 - 0.01 and r.size.y >= 44.0 - 0.01, "%s: MemoryButton touch target >= 44 px (%s)" % [tag, str(r.size)])
+	_check(r.size.x > r.size.y, "%s: MemoryButton is a pill, not a small circle (%s)" % [tag, str(r.size)])
 	var view_rect := Rect2(Vector2.ZERO, map.get_viewport_rect().size)
 	_check(view_rect.grow(0.5).encloses(r), "%s: MemoryButton %s inside viewport %s" % [tag, str(r), str(view_rect)])
 	var map_vp := map.get("_map_viewport") as Control
@@ -71,6 +82,11 @@ func _check_layout(map: Node, tag: String) -> void:
 	if header != null:
 		var header_rect := header.get_global_rect()
 		_check(not r.intersects(header_rect), "%s: MemoryButton does not cover the top bar (%s vs %s)" % [tag, str(r), str(header_rect)])
+		var header_bottom_local := header_rect.end.y - map_vp_rect.position.y
+		_check(button.position.x <= 16.0 and button.position.x >= 0.0,
+			"%s: MemoryButton stays in the top-left corner (x=%.1f)" % [tag, button.position.x])
+		_check(button.position.y >= header_bottom_local - 0.5 and button.position.y <= header_bottom_local + 12.0,
+			"%s: MemoryButton sits just below the top bar (y=%.1f, header=%.1f)" % [tag, button.position.y, header_bottom_local])
 	# Visible campaign nodes.
 	for node in map.get("_node_buttons"):
 		var node_button := node as Button
