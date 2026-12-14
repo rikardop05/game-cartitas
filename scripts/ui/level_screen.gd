@@ -3,6 +3,7 @@ extends Control
 const KeyFocus := preload("res://scripts/ui/key_focus.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
+const MechanicArt := preload("res://scripts/ui/mechanic_art.gd")
 const CARD_DISPLAY_SIZE := Card.DISPLAY_SIZE
 const RESERVE_MIN_CARD_PX := 18.0
 const TEXT_PRIMARY := Color("#fff1d2")
@@ -226,6 +227,16 @@ const REVEAL_FLIP_IN_SECONDS := 0.11
 const REVEAL_FLIP_OUT_SECONDS := 0.14
 # Joker chameleon effect: assumes the paired type's face before the normal match burst.
 const CHAMELEON_HOLD_SECONDS := 0.5
+# Chains: a tap on a locked card shakes the lock badge for this long.
+const LOCK_SHAKE_SECONDS := 0.3
+const LOCK_SHAKE_PX := 3.0
+# Hero Orders plate (small parchment near the hero) and the brief "+10 s" bonus popup.
+const ORDER_PLATE_Z := 9
+const ORDER_PLATE_ASPECT := 2.0
+const ORDER_PLATE_MAX_WIDTH := 86.0
+const ORDER_PLATE_HEIGHT := 46.0
+const ORDER_REQUEST_DELAY_SECONDS := 2.2
+const ORDER_BONUS_POPUP_SECONDS := 0.9
 # A card entering the zone lands beside its kind: the cards right of the gap slide over while
 # it flies. After a match, the survivors hop back into the freed slots once the flash has played.
 const ZONE_SHIFT_SECONDS := 0.18
@@ -284,6 +295,27 @@ var _reveal_flip_pending: Dictionary = {}
 # Observable Joker chameleon state (UI smoke/captures): history plus the type assumed while held.
 var chameleon_effects: Array[Dictionary] = []
 var chameleon_active_type := ""
+# Observable lock/order state used by the F4b smoke and captures.
+var locked_taps := 0
+var lock_shakes: Array[Dictionary] = []
+var last_lock_shake: Dictionary = {}
+var lock_breaks: Array[Dictionary] = []
+var hero_bad_choice_reactions := 0
+var order_speech_log: Array[String] = []
+var last_order_speech := ""
+var order_announcements: Array[Dictionary] = []
+var order_plate_flashes := 0
+var order_bonus_popups := 0
+var last_order_bonus_text := ""
+var _order_announced_signature := ""
+var _order_announce_token := 0
+var _order_plate: Control
+var _order_plate_art: TextureRect
+var _order_progress_label: Label
+var _order_moves_label: Label
+var _order_mini: Control
+var _order_plate_last_order: Dictionary = {}
+var _order_plate_pending_hide := false
 var _back_arrow_cache: Texture2D  # per screen: freed with the Level, not kept on the menu
 # Visible (alpha bbox) rect of each painted FX inside its texture, in texture px.
 static var _fx_optical_cache := {}
@@ -481,6 +513,9 @@ func _ready() -> void:
 		stock = (level.get("power_stock", {}) as Dictionary).duplicate()
 	controller.start_level(level, stock)
 	_prewarm_level_shadows()
+	var layout_node := get_node_or_null("Layout") as Control
+	if layout_node != null:
+		_build_order_plate(layout_node)
 	render()
 	if str(level.get("mode", "")) == "tutorial":
 		_setup_tutorial(level)
@@ -678,6 +713,12 @@ func _build_ui() -> void:
 		child.queue_free()
 	# Any node held across rebuilds is gone now.
 	_layout_warning = null
+	_order_plate = null
+	_order_plate_art = null
+	_order_progress_label = null
+	_order_moves_label = null
+	_order_mini = null
+	_order_plate_pending_hide = false
 
 	var background := UiHelpers.make_background(_is_landscape, _background_level())
 	add_child(background)
@@ -710,6 +751,8 @@ func _build_ui() -> void:
 	_place(_mascot_area, _rect("mascot_area"))
 	layout.add_child(_mascot_area)
 	_build_mascot()
+	if controller != null:
+		_build_order_plate(layout)
 	_fx()
 	# The settings overlay survives a rebuild (language, orientation, mascot): it is rebuilt on
 	# top of the new screen and the clock stays paused underneath.
@@ -956,6 +999,300 @@ func _show_instruction_bubble(text: String) -> void:
 	fade.tween_interval(INSTRUCTION_SECONDS - 0.3)
 	fade.tween_property(bubble, "modulate:a", 0.0, 0.3)
 	fade.tween_callback(bubble.queue_free)
+
+# --- Hero Orders (spec 3.2 / 6.5) ----------------------------------------------------------
+func _order_plate_rect() -> Rect2:
+	if _is_landscape:
+		var board := _rect("board_frame")
+		var clock := _rect("clock_pill")
+		var clock_scale := float(_layout.get("clock_scale", 1.0))
+		var clock_bottom := clock.position.y + clock.size.y * clock_scale
+		var top := maxf(_rect("back").end.y, clock_bottom) + 4.0
+		var bottom := _rect("deck_a").position.y - 4.0
+		var width := clampf(minf(board.position.x - 6.0, ORDER_PLATE_MAX_WIDTH), 60.0, ORDER_PLATE_MAX_WIDTH)
+		var height := minf(ORDER_PLATE_HEIGHT, maxf(32.0, bottom - top))
+		var y := clampf((top + bottom - height) * 0.5, top, maxf(top, bottom - height))
+		return Rect2(4.0, y, width, height)
+	var zone := _rect("zone")
+	var portrait_width := clampf(zone.position.x - 5.0, 62.0, ORDER_PLATE_MAX_WIDTH)
+	var x := maxf(2.0, zone.position.x - portrait_width - 3.0)
+	return Rect2(x, zone.position.y + 2.0, portrait_width, ORDER_PLATE_HEIGHT)
+
+func _build_order_plate(parent: Control) -> void:
+	_order_plate = null
+	_order_plate_art = null
+	_order_progress_label = null
+	_order_moves_label = null
+	_order_mini = null
+	if parent == null or controller == null:
+		return
+	if controller.get_active_order().is_empty():
+		return
+	var rect := _order_plate_rect()
+	var plate := Control.new()
+	plate.name = "OrderPlate"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.z_index = ORDER_PLATE_Z
+	_place(plate, rect)
+	parent.add_child(plate)
+	_order_plate = plate
+	var art := TextureRect.new()
+	art.name = "OrderPlateArt"
+	art.texture = MechanicArt.order_plate_texture()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = Vector2.ZERO
+	art.size = rect.size
+	plate.add_child(art)
+	_order_plate_art = art
+	var progress := Label.new()
+	progress.name = "OrderProgress"
+	progress.text = "0/1"
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	progress.add_theme_font_size_override("font_size", 12)
+	progress.add_theme_color_override("font_color", Color("#3a2410"))
+	plate.add_child(progress)
+	_order_progress_label = progress
+	var moves := Label.new()
+	moves.name = "OrderMoves"
+	moves.text = ""
+	moves.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	moves.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	moves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	moves.add_theme_font_size_override("font_size", 7)
+	moves.add_theme_color_override("font_color", Color("#6b2f1f"))
+	moves.clip_text = true
+	plate.add_child(moves)
+	_order_moves_label = moves
+	_sync_order_plate()
+
+func _make_order_mini(order_type: String, size: Vector2) -> Control:
+	var mini := Control.new()
+	mini.name = "OrderMiniCard"
+	mini.size = size
+	mini.custom_minimum_size = size
+	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini.set_meta("order_type", order_type)
+	if order_type == LevelMechanics.ANY_HERO:
+		var icon := TextureRect.new()
+		icon.name = "OrderHeroEmblem"
+		icon.texture = MechanicArt.hero_emblem_texture()
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2.ZERO
+		icon.size = size
+		mini.add_child(icon)
+	else:
+		var card := _make_card_rect(order_type, 0, size, false)
+		card.position = Vector2.ZERO
+		card.size = size
+		mini.add_child(card)
+	return mini
+
+func _order_type_label(order_type: String) -> String:
+	if order_type == LevelMechanics.ANY_HERO:
+		return Localizer.t("order_any_hero")
+	var key := "order_type_" + order_type
+	if Localizer.STRINGS.has(key):
+		return Localizer.t(key)
+	return order_type.capitalize()
+
+func _order_request_text(order: Dictionary) -> String:
+	var order_type := str(order.get("type", ""))
+	var type_label := _order_type_label(order_type)
+	var trios := int(order.get("trios", 1))
+	var within := int(order.get("within", 0))
+	if within > 0:
+		if trios == 1 and within == 1:
+			return Localizer.t("order_trios_within_one_one_move") % type_label
+		if trios == 1:
+			return Localizer.t("order_trios_within_one") % [type_label, within]
+		if within == 1:
+			return Localizer.t("order_trios_within_one_move") % [trios, type_label]
+		return Localizer.t("order_trios_within") % [trios, type_label, within]
+	if trios == 1:
+		return Localizer.t("order_trios_one") % type_label
+	return Localizer.t("order_trios") % [trios, type_label]
+
+func _order_signature(order: Dictionary) -> String:
+	return "%s|%d|%d" % [str(order.get("type", "")), int(order.get("trios", 1)), int(order.get("within", 0))]
+
+func _intro_speech() -> void:
+	if not _announce_order_if_new():
+		_say_instruction()
+
+func _announce_order_if_new() -> bool:
+	if controller == null or _tutorial != null or _ended:
+		return false
+	var order: Dictionary = controller.get_active_order()
+	if order.is_empty() or _order_signature(order) == _order_announced_signature:
+		return false
+	_order_announced_signature = _order_signature(order)
+	var text := _order_request_text(order)
+	order_announcements.append({
+		"type": str(order.get("type", "")),
+		"trios": int(order.get("trios", 1)),
+		"within": int(order.get("within", 0)),
+		"text": text,
+	})
+	_speak_order_text(text, Mascot.Mood.HAPPY)
+	return true
+
+func _speak_order_text(text: String, mood: int = Mascot.Mood.IDLE, seconds: float = 0.0) -> void:
+	last_order_speech = text
+	order_speech_log.append(text)
+	if mascot != null and is_instance_valid(mascot) and not _ended and _tutorial == null:
+		if mood != Mascot.Mood.IDLE:
+			mascot.set_mood(mood, 2.0)
+		mascot.say_text(text, seconds, "")
+
+func _sync_order_plate() -> void:
+	if _order_plate == null or not is_instance_valid(_order_plate) or controller == null:
+		return
+	var active: Dictionary = controller.get_active_order()
+	if active.is_empty():
+		if _order_plate_pending_hide:
+			if not _order_plate_last_order.is_empty():
+				var last_trios := int(_order_plate_last_order.get("trios", 1))
+				if _order_progress_label != null:
+					_order_progress_label.text = "%d/%d" % [last_trios, last_trios]
+				if _order_moves_label != null:
+					_order_moves_label.visible = false
+			_order_plate.visible = true
+			return
+		_order_plate.visible = false
+		_order_plate_last_order = {}
+		return
+	var order_type := str(active.get("type", ""))
+	var trios := int(active.get("trios", 1))
+	var progress := int(active.get("progress", 0))
+	var within := int(active.get("within", 0))
+	var moves_left := int(active.get("moves_left", 0))
+	var plate_size := _order_plate.size
+	var mini_size := Vector2.ONE * clampf(plate_size.y * 0.62, 22.0, 30.0)
+	if _order_mini == null or not is_instance_valid(_order_mini) \
+			or str(_order_mini.get_meta("order_type", "")) != order_type:
+		if _order_mini != null and is_instance_valid(_order_mini):
+			if _order_mini.get_parent() != null:
+				_order_mini.get_parent().remove_child(_order_mini)
+			_order_mini.queue_free()
+		var mini := _make_order_mini(order_type, mini_size)
+		mini.position = Vector2(plate_size.x * 0.07, (plate_size.y - mini_size.y) * 0.5)
+		_order_plate.add_child(mini)
+		_order_mini = mini
+	var text_x := plate_size.x * 0.07 + mini_size.x + 3.0
+	var text_w := maxf(10.0, plate_size.x - text_x - 5.0)
+	if _order_progress_label != null:
+		_order_progress_label.position = Vector2(text_x, 3.0)
+		_order_progress_label.size = Vector2(text_w, 20.0)
+		_order_progress_label.text = "%d/%d" % [progress, trios]
+	if _order_moves_label != null:
+		_order_moves_label.position = Vector2(text_x, 22.0)
+		_order_moves_label.size = Vector2(text_w, 17.0)
+		_order_moves_label.visible = within > 0
+		if within > 0:
+			_order_moves_label.text = Localizer.t("order_moves_left_one") if moves_left == 1 \
+				else Localizer.t("order_moves_left") % moves_left
+	_order_plate.visible = true
+	_order_plate.set_meta("order_type", order_type)
+	_order_plate.set_meta("order_progress", progress)
+	_order_plate.set_meta("order_trios", trios)
+	_order_plate.set_meta("within", within)
+	_order_plate.set_meta("moves_left", moves_left)
+	_order_plate_last_order = active.duplicate()
+
+func _apply_order_result(result: Dictionary) -> void:
+	if controller == null or _order_plate == null or not is_instance_valid(_order_plate):
+		return
+	var events: Array = result.get("order_events", [])
+	var next_order: Dictionary = result.get("active_order", {})
+	var completed_now := events.has("order_completed")
+	var failed_now := events.has("order_failed")
+	_order_announce_token += 1
+	if completed_now:
+		_show_order_time_bonus()
+		_flash_order_plate()
+		_speak_order_text(Localizer.t("order_done"), Mascot.Mood.HAPPY, 2.0)
+	if failed_now:
+		_speak_order_text(Localizer.t("order_failed"), Mascot.Mood.WORRIED, 2.0)
+	if completed_now or failed_now:
+		if next_order.is_empty():
+			_order_plate_pending_hide = true
+			_sync_order_plate()
+			get_tree().create_timer(0.5).timeout.connect(_finish_order_plate_hide)
+		else:
+			_order_announced_signature = ""
+			_schedule_order_announcement(ORDER_REQUEST_DELAY_SECONDS)
+	_sync_order_plate()
+
+func _finish_order_plate_hide() -> void:
+	if not is_inside_tree():
+		return
+	_order_plate_pending_hide = false
+	_sync_order_plate()
+
+func _schedule_order_announcement(delay: float) -> void:
+	var token := _order_announce_token
+	get_tree().create_timer(delay).timeout.connect(func():
+		if not is_inside_tree() or token != _order_announce_token or _ended:
+			return
+		_order_announced_signature = ""
+		_announce_order_if_new()
+	)
+
+func _flash_order_plate() -> void:
+	if _order_plate == null or not is_instance_valid(_order_plate):
+		return
+	order_plate_flashes += 1
+	_order_plate.set_meta("flash_count", order_plate_flashes)
+	if _order_plate.has_meta("order_flash_tween"):
+		var previous = _order_plate.get_meta("order_flash_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	_order_plate.modulate = Color.WHITE
+	_order_plate.pivot_offset = _order_plate.size * 0.5
+	var tween := _order_plate.create_tween()
+	_order_plate.set_meta("order_flash_tween", tween)
+	tween.tween_property(_order_plate, "modulate", Color(1.7, 1.45, 0.72, 1.0), 0.12)
+	tween.parallel().tween_property(_order_plate, "scale", Vector2(1.08, 1.08), 0.12)
+	tween.tween_property(_order_plate, "modulate", Color.WHITE, 0.32)
+	tween.parallel().tween_property(_order_plate, "scale", Vector2.ONE, 0.32)
+
+func _show_order_time_bonus() -> void:
+	var anchor: Vector2
+	if _order_plate != null and is_instance_valid(_order_plate):
+		anchor = _order_plate.get_global_rect().get_center()
+	else:
+		anchor = _global_layout_rect("plaque").get_center()
+	var label := Label.new()
+	label.name = "OrderTimeBonus"
+	label.text = Localizer.t("order_time_bonus")
+	label.z_index = 1900
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = Vector2(64.0, 22.0)
+	label.position = anchor - global_position - label.size * 0.5
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", GOLD)
+	label.add_theme_color_override("font_outline_color", Color("#3a1e08"))
+	label.add_theme_constant_override("outline_size", 4)
+	add_child(label)
+	order_bonus_popups += 1
+	last_order_bonus_text = label.text
+	label.modulate = Color.WHITE
+	var tween := label.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 16.0, ORDER_BONUS_POPUP_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, ORDER_BONUS_POPUP_SECONDS).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(label.queue_free)
 
 func _pick(landscape_value, portrait_value):
 	return landscape_value if _is_landscape else portrait_value
@@ -1342,13 +1679,21 @@ static func _rim_time_text(seconds: int) -> String:
 	seconds = maxi(0, seconds)
 	return "%d s" % seconds if seconds < 60 else "%d:%02d" % [seconds / 60, seconds % 60]
 
+# Hero Orders bonus (D-O1 / I-6): 10 s off the star clock per completed order, matching
+# GameController.calculate_stars. The visible level clock stays the real elapsed time.
+func _star_elapsed_seconds() -> float:
+	return maxf(0.0, controller.timer.elapsed_seconds() - 10.0 * float(controller.get_orders_completed()))
+
+func _star_bonus_seconds() -> int:
+	return 10 * controller.get_orders_completed()
+
 # Whole seconds the current star count still holds (the stars count whole clock seconds, so a star
-# goes when the clock passes its threshold), or -1 when there is nothing left to lose.
+# goes when the adjusted clock passes its threshold), or -1 when there is nothing left to lose.
 func _star_seconds_left(stars: int) -> int:
 	var key := "three_stars" if stars == 3 else ("two_stars" if stars == 2 else "")
 	if key.is_empty() or not controller.time_thresholds.has(key):
 		return -1
-	return int(floorf(float(controller.time_thresholds[key]))) - floori(controller.timer.elapsed_seconds())
+	return int(floorf(float(controller.time_thresholds[key]))) - floori(_star_elapsed_seconds())
 
 func _cards_left() -> int:
 	return controller.board.remaining_count() + controller.deck_a.remaining_count() + controller.deck_b.remaining_count() \
@@ -1362,7 +1707,7 @@ func _update_rim_hints() -> void:
 	var left := _star_seconds_left(stars) if playing else -1
 	var cards := _cards_left()
 	var free := maxi(0, controller.clearing_capacity - controller.zone.size())
-	var signature := "%s|%d|%d|%d|%d|%s|%s" % [str(playing), stars, left, cards, free, Localizer.current, str(_tutorial != null)]
+	var signature := "%s|%d|%d|%d|%d|%d|%s|%s" % [str(playing), stars, left, cards, free, _star_bonus_seconds(), Localizer.current, str(_tutorial != null)]
 	if signature == _rim_hint_signature:
 		return
 	_rim_hint_signature = signature
@@ -1956,6 +2301,7 @@ func render() -> void:
 			(card.position.y - origin.y) * position_scale.y
 		))
 		_update_board_card_node(node, depth, card_size, _board_node_position(layout, visual_position), card.layer)
+		_sync_board_card_lock(node, card, card_size)
 	for card_id in _board_nodes.keys().duplicate():
 		if not live_board_ids.has(card_id):
 			_reveal_flip_pending.erase(card_id)
@@ -2349,6 +2695,175 @@ func _set_card_button_face(button: Button, card_type: String, card_size: Vector2
 		button.remove_child(child)
 		child.queue_free()
 	button.add_child(_make_card_rect(card_type, 0, card_size, shadow, false, veiled))
+
+# --- Chains (spec 3.1 / 6.4) ---------------------------------------------------------------
+func _make_lock_overlay(kind: String, card_size: Vector2, trios_left: int) -> Control:
+	var overlay := Control.new()
+	overlay.name = "LockOverlay"
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.z_index = 30
+	overlay.set_meta("lock_kind", kind)
+	overlay.set_meta("trios_left", trios_left)
+	var chains := TextureRect.new()
+	chains.name = "LockChains"
+	chains.texture = MechanicArt.chain_texture(kind)
+	chains.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chains.stretch_mode = TextureRect.STRETCH_SCALE
+	chains.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	chains.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(chains)
+	var badge := Control.new()
+	badge.name = "LockBadge"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(badge)
+	var art := TextureRect.new()
+	art.name = "LockBadgeArt"
+	art.texture = MechanicArt.lock_badge_texture(kind)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(art)
+	if kind == LockRules.STONE:
+		var label := Label.new()
+		label.name = "LockNumber"
+		label.text = str(maxi(1, trios_left))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_color_override("font_color", Color("#fff1d2"))
+		label.add_theme_color_override("font_outline_color", Color("#14171b"))
+		badge.add_child(label)
+	_layout_lock_overlay(overlay, kind, card_size, trios_left)
+	return overlay
+
+func _layout_lock_overlay(overlay: Control, kind: String, card_size: Vector2, trios_left: int) -> void:
+	overlay.size = card_size
+	overlay.custom_minimum_size = card_size
+	overlay.set_meta("trios_left", trios_left)
+	var chains := overlay.get_node_or_null("LockChains") as Control
+	if chains != null:
+		chains.size = card_size
+		chains.custom_minimum_size = card_size
+	var badge := overlay.get_node_or_null("LockBadge") as Control
+	if badge == null:
+		return
+	var badge_size := maxf(14.0, minf(card_size.x, card_size.y) * 0.48)
+	badge.size = Vector2.ONE * badge_size
+	badge.position = (card_size - badge.size) * 0.5
+	badge.pivot_offset = badge.size * 0.5
+	var art := badge.get_node_or_null("LockBadgeArt") as Control
+	if art != null:
+		art.size = badge.size
+		art.custom_minimum_size = badge.size
+	if kind == LockRules.STONE:
+		var label := badge.get_node_or_null("LockNumber") as Label
+		if label != null:
+			label.text = str(maxi(1, trios_left))
+			label.position = Vector2(0.0, badge_size * 0.28)
+			label.size = Vector2(badge_size, badge_size * 0.64)
+			label.add_theme_font_size_override("font_size", maxi(10, int(round(badge_size * 0.58))))
+			label.add_theme_constant_override("outline_size", maxi(2, int(round(badge_size * 0.12))))
+
+func _attach_lock_overlay(face: Control, kind: String, card_size: Vector2, trios_left: int) -> Control:
+	if face == null or not is_instance_valid(face) or kind == "":
+		return null
+	var overlay := _make_lock_overlay(kind, card_size, trios_left)
+	face.add_child(overlay)
+	return overlay
+
+func _sync_board_card_lock(button: Button, card: Card, card_size: Vector2) -> void:
+	if button == null or button.get_child_count() == 0:
+		return
+	var face := button.get_child(0) as Control
+	if face == null:
+		return
+	var existing := face.get_node_or_null("LockOverlay") as Control
+	if card.lock_kind == "":
+		button.set_meta("locked", false)
+		if existing != null:
+			face.remove_child(existing)
+			existing.queue_free()
+		return
+	button.set_meta("locked", true)
+	if existing != null and str(existing.get_meta("lock_kind", "")) == card.lock_kind:
+		_layout_lock_overlay(existing, card.lock_kind, card_size, card.lock_trios_left)
+		return
+	if existing != null:
+		face.remove_child(existing)
+		existing.queue_free()
+	_attach_lock_overlay(face, card.lock_kind, card_size, card.lock_trios_left)
+
+func _shake_card_lock(card_id: String) -> bool:
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node) or node.get_child_count() == 0:
+		return false
+	var face := node.get_child(0) as Control
+	if face == null:
+		return false
+	var overlay := face.get_node_or_null("LockOverlay") as Control
+	if overlay == null:
+		return false
+	var badge := overlay.get_node_or_null("LockBadge") as Control
+	if badge == null:
+		return false
+	if badge.has_meta("lock_shake_tween"):
+		var previous = badge.get_meta("lock_shake_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	var rest := (overlay.size - badge.size) * 0.5
+	badge.position = rest
+	overlay.set_meta("shaking", true)
+	badge.set_meta("shaking", true)
+	var tween := badge.create_tween()
+	badge.set_meta("lock_shake_tween", tween)
+	var step := LOCK_SHAKE_SECONDS / 6.0
+	for x in [-LOCK_SHAKE_PX, LOCK_SHAKE_PX, -LOCK_SHAKE_PX * 0.72, LOCK_SHAKE_PX * 0.52, -LOCK_SHAKE_PX * 0.26, 0.0]:
+		tween.tween_property(badge, "position:x", rest.x + float(x), step)
+	tween.tween_callback(func():
+		if is_instance_valid(overlay):
+			overlay.set_meta("shaking", false)
+		if is_instance_valid(badge):
+			badge.set_meta("shaking", false)
+			badge.position = rest
+	)
+	return true
+
+func _on_locked_tap(card_id: String) -> void:
+	locked_taps += 1
+	var card: Card = controller.board.get_card(card_id) if controller != null else null
+	var kind := str(card.lock_kind) if card != null else ""
+	var trios_left := int(card.lock_trios_left) if card != null else 0
+	last_lock_shake = {"card_id": card_id, "kind": kind, "trios_left": trios_left}
+	lock_shakes.append(last_lock_shake.duplicate())
+	_shake_card_lock(card_id)
+	_play_effect("play_blocked")
+	hero_bad_choice_reactions += 1
+	if mascot != null and is_instance_valid(mascot):
+		mascot.set_mood(Mascot.Mood.WORRIED, 2.0)
+
+func _collect_unlock_info(unlocked_ids: Array) -> Array:
+	var out: Array = []
+	for raw_id in unlocked_ids:
+		var card_id := str(raw_id)
+		var kind := ""
+		var node := _board_nodes.get(card_id) as Button
+		if is_instance_valid(node) and node.get_child_count() > 0:
+			var face := node.get_child(0) as Control
+			var overlay := face.get_node_or_null("LockOverlay") as Control if face != null else null
+			if overlay != null:
+				kind = str(overlay.get_meta("lock_kind", ""))
+		out.append({"card_id": card_id, "kind": kind})
+	return out
+
+func _on_locks_unlocked(unlocked_info: Array) -> void:
+	for info in unlocked_info:
+		var card_id := str(info.get("card_id", ""))
+		var kind := str(info.get("kind", ""))
+		lock_breaks.append({"card_id": card_id, "kind": kind})
+		var node := _board_nodes.get(card_id) as Button
+		if is_instance_valid(node):
+			CardImpactFx.play(_fx(), node, _impact_config("", {"squash": false, "full": true, "intensity": 0.9}))
 
 # Depth of every board card under the cards that cover it: 0 = reachable, 1 = covered only
 # by reachable cards, 2 = covered by a depth-1 card, and so on. Cards are visited from the
@@ -3624,6 +4139,9 @@ func _on_reserve_return(card_id: String) -> void:
 # for a deck draw (the controller makes the card up). `snap` is the zone before the move.
 func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: Dictionary, result: Dictionary) -> void:
 	if not bool(result["ok"]):
+		if str(result.get("message", "")) == "locked":
+			_on_locked_tap(card_id)
+			return
 		# A refused tap must never look like a frozen game: say why when the zone is full.
 		if controller.status == GameController.Status.PLAYING and controller.zone.is_full():
 			_flash_zone_full()
@@ -3649,6 +4167,7 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 	var revealed_ids: Array = result.get("revealed_ids", [])
 	var pending_flips: Array = _queue_board_reveal_flips(revealed_ids)
 	var starts_veiled := card_id != "" and revealed_ids.has(card_id)
+	var unlocked_info: Array = _collect_unlock_info(result.get("unlocked_ids", []))
 	var target := _zone_slot_rect(snap_rects, target_index)
 	var group: MatchGroup = null
 	if not matched.is_empty():
@@ -3678,6 +4197,9 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 		_hidden_cards[card_id] = true
 	render()
 	_start_pending_board_flips(pending_flips)
+	if not unlocked_info.is_empty():
+		_on_locks_unlocked(unlocked_info)
+	_apply_order_result(result)
 	_animate_zone_reorder(snap, group)
 	var warn := matched.is_empty() and controller.zone.size() == controller.clearing_capacity - 1
 	_launch_flight(card_id, card_type, source_rect, target, group, warn, starts_veiled)
@@ -3827,6 +4349,8 @@ func _snapshot_power_zone() -> Array:
 			"id": str(card.id),
 			"type": str(card.type),
 			"veiled": card.veiled,
+			"lock_kind": card.lock_kind,
+			"lock_trios_left": card.lock_trios_left,
 			"card": card,
 			"rect": _zone_child_rect(i),
 		})
@@ -3841,6 +4365,7 @@ func _snapshot_refresh_cards() -> Dictionary:
 		board.append({
 			"id": str(card.id), "type": str(card.type), "layer": int(card.layer),
 			"veiled": card.veiled,
+			"lock_kind": card.lock_kind, "lock_trios_left": card.lock_trios_left,
 			"depth": int(depths.get(card.id, 0)), "rect": _board_card_rect(card),
 		})
 	var decks: Dictionary = {}
@@ -3865,6 +4390,8 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 			"from": old["rect"], "to": _board_card_rect(card),
 			"old_type": str(old["type"]), "new_type": str(card.type),
 			"old_veiled": bool(old.get("veiled", false)), "new_veiled": bool(card.veiled),
+			"old_lock_kind": str(old.get("lock_kind", "")), "old_lock_trios": int(old.get("lock_trios_left", 0)),
+			"new_lock_kind": str(card.lock_kind), "new_lock_trios": int(card.lock_trios_left),
 			"old_depth": int(old["depth"]), "new_depth": depth,
 			"layer": int(card.layer), "target_node": target_node,
 		}
@@ -3890,6 +4417,8 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 			"from": old_deck["rect"], "to": board_flow["to"],
 			"old_type": str(old_deck["type"]), "new_type": str(board_flow["new_type"]),
 			"old_veiled": false, "new_veiled": bool(board_flow.get("new_veiled", false)),
+			"old_lock_kind": "", "old_lock_trios": 0,
+			"new_lock_kind": str(board_flow.get("new_lock_kind", "")), "new_lock_trios": int(board_flow.get("new_lock_trios", 0)),
 			"old_depth": 0, "new_depth": int(board_flow["new_depth"]),
 			"layer": int(board_flow["layer"]), "target_node": board_flow["target_node"],
 			"exchange": true,
@@ -3898,6 +4427,8 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 			"from": board_flow["from"], "to": deck_rect,
 			"old_type": str(board_flow["old_type"]), "new_type": str(deck.current_type()),
 			"old_veiled": bool(board_flow.get("old_veiled", false)), "new_veiled": false,
+			"old_lock_kind": str(board_flow.get("old_lock_kind", "")), "old_lock_trios": int(board_flow.get("old_lock_trios", 0)),
+			"new_lock_kind": "", "new_lock_trios": 0,
 			"old_depth": int(board_flow["old_depth"]), "new_depth": 0,
 			"layer": 2147483647, "target_node": deck_button,
 			"exchange": true,
@@ -3919,11 +4450,15 @@ func _build_undo_flights(zone_before: Array) -> Array:
 		var target_layer := 0
 		var target_type := str(card.type)
 		var target_veiled := bool(card.veiled)
+		var target_lock_kind := str(card.lock_kind)
+		var target_lock_trios := int(card.lock_trios_left)
 		if board_card != null and not board_card.is_removed() and board_card.location == Card.Location.BOARD:
 			target_rect = _board_card_rect(board_card)
 			target_node = _board_nodes.get(str(card.id)) as Control
 			target_layer = int(board_card.layer)
 			target_veiled = bool(board_card.veiled)
+			target_lock_kind = str(board_card.lock_kind)
+			target_lock_trios = int(board_card.lock_trios_left)
 		else:
 			var deck_id := "b" if card.source == Card.Source.DECK_B else "a"
 			var deck: DeckManager = controller.deck_b if deck_id == "b" else controller.deck_a
@@ -3934,10 +4469,14 @@ func _build_undo_flights(zone_before: Array) -> Array:
 			target_node = button
 			target_type = str(deck.current_type())
 			target_veiled = false
+			target_lock_kind = ""
+			target_lock_trios = 0
 		flights.append({
 			"from": old["rect"], "to": target_rect,
 			"old_type": str(old["type"]), "new_type": target_type,
 			"old_veiled": bool(old.get("veiled", false)), "new_veiled": target_veiled,
+			"old_lock_kind": str(old.get("lock_kind", "")), "old_lock_trios": int(old.get("lock_trios_left", 0)),
+			"new_lock_kind": target_lock_kind, "new_lock_trios": target_lock_trios,
 			"old_depth": 0, "new_depth": 0, "layer": target_layer,
 			"target_node": target_node,
 		})
@@ -3956,6 +4495,8 @@ func _build_hold_flights(zone_before: Array) -> Array:
 			"from": old["rect"], "to": _reserve_card_rect(card_id),
 			"old_type": str(old["type"]), "new_type": str(card.type),
 			"old_veiled": bool(old.get("veiled", false)), "new_veiled": bool(card.veiled),
+			"old_lock_kind": str(old.get("lock_kind", "")), "old_lock_trios": int(old.get("lock_trios_left", 0)),
+			"new_lock_kind": str(card.lock_kind), "new_lock_trios": int(card.lock_trios_left),
 			"old_depth": 0, "new_depth": 0, "layer": index,
 			"target_node": node,
 		})
@@ -3995,6 +4536,9 @@ func _make_power_ghost(flight: Dictionary) -> Dictionary:
 	ghost.scale = Vector2.ONE
 	var face := _make_card_rect(str(flight["old_type"]), int(flight["old_depth"]), source.size, true, false, bool(flight.get("old_veiled", false)))
 	face.position = -source.size * 0.5
+	var old_kind := str(flight.get("old_lock_kind", ""))
+	if old_kind != "":
+		_attach_lock_overlay(face, old_kind, source.size, int(flight.get("old_lock_trios", 0)))
 	ghost.add_child(face)
 	_fx().add_child(ghost)
 	return {"node": ghost, "face": face, "flight": flight}
@@ -4030,6 +4574,9 @@ func _flip_power_ghost(state: Dictionary) -> void:
 	var size := destination.size
 	var face := _make_card_rect(str(flight["new_type"]), int(flight["new_depth"]), size, true, false, bool(flight.get("new_veiled", false)))
 	face.position = -size * 0.5
+	var new_kind := str(flight.get("new_lock_kind", ""))
+	if new_kind != "":
+		_attach_lock_overlay(face, new_kind, size, int(flight.get("new_lock_trios", 0)))
 	ghost.add_child(face)
 	state["face"] = face
 
@@ -6279,14 +6826,14 @@ func _play_intro() -> void:
 	await get_tree().create_timer(0.7).timeout
 	# A rebuild (settings change) during the intro frees the overlay with everything else.
 	if not is_instance_valid(overlay) or not is_instance_valid(title):
-		_say_instruction()
+		_intro_speech()
 		return
 	var fade := create_tween()
 	fade.tween_property(title, "modulate:a", 0.0, 0.2)
 	await fade.finished
 	if is_instance_valid(overlay):
 		overlay.queue_free()
-	_say_instruction()
+	_intro_speech()
 	# After the how-to line, the hero says one neutral intro line (hero_intro_*).
 	# Skip it if a match/warning bubble is already showing or the level ended.
 	await get_tree().create_timer(INSTRUCTION_SECONDS + 0.25).timeout
@@ -6394,6 +6941,7 @@ func _update_live_stars() -> void:
 	if stars_row == null or stars_base == null or not is_instance_valid(stars_base):
 		return
 	var elapsed := controller.timer.elapsed_seconds()
+	var star_elapsed := _star_elapsed_seconds()
 	var playing := controller.status == GameController.Status.PLAYING
 	var stars: int = controller.stars if controller.status == GameController.Status.WON else controller.calculate_stars(elapsed)
 	stars = clampi(stars, 1, 3)
@@ -6419,7 +6967,7 @@ func _update_live_stars() -> void:
 			stars_overlay.modulate.a = 0.0
 		_star_burn_state = burn_state
 	if burn_state > 0:
-		var burn := _star_burn(elapsed, stars)
+		var burn := _star_burn(star_elapsed, stars)
 		if absf(stars_overlay.modulate.a - burn) > 0.005:
 			stars_overlay.modulate.a = burn
 
