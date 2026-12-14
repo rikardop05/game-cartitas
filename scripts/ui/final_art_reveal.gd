@@ -25,6 +25,56 @@ var _picture: Control
 var _title: Label
 var _button: Button
 
+const HOST_Z := 1200
+
+## Adds a reveal of `rule` over `host` (or returns the one already open). Shown once: a completed reveal
+## (`revealed`) marks it shown and saves; a quit before the end leaves it pending for the next opening.
+## `game` is the Game autoload, passed by the host: this class also compiles in --script tools before the
+## autoloads exist, so it never names `Game` (nor looks it up by an absolute path, see
+## smoke_lifecycle_notifications).
+static func show_on(host: Control, rule: Dictionary, game: Node) -> FinalArtReveal:
+	var open := find_on(host)
+	if open != null:
+		return open
+	var reveal := FinalArtReveal.new()
+	reveal.z_index = HOST_Z
+	reveal.setup(rule, host.get_viewport_rect().size)
+	host.add_child(reveal)
+	var art_id := str(rule.get("id", ""))
+	reveal.revealed.connect(func(_id: String):
+		if game != null:
+			game.progress.mark_final_art_shown(art_id)
+			game.save_progress())
+	reveal.continued.connect(func(): reveal.queue_free())
+	reveal.play()
+	return reveal
+
+## The pending reveal (earned, not shown yet: Game.pending_final_art) over `host`, or null when none.
+## The menu, the map and the Collection call it when they open.
+static func show_pending(host: Control, game: Node) -> FinalArtReveal:
+	if host == null or not host.is_inside_tree() or game == null:
+		return null
+	var rule: Dictionary = game.pending_final_art()
+	if rule.is_empty():
+		return null
+	return show_on(host, rule, game)
+
+static func find_on(host: Node) -> FinalArtReveal:
+	if host == null:
+		return null
+	for child in host.get_children():
+		if child is FinalArtReveal and not child.is_queued_for_deletion():
+			return child
+	return null
+
+## Android back / Esc on a host screen: true when an open reveal took it (skip, then Continue).
+static func route_back(host: Node) -> bool:
+	var reveal := find_on(host)
+	if reveal == null:
+		return false
+	reveal.handle_back()
+	return true
+
 func setup(final_art: Dictionary, view_size: Vector2) -> void:
 	rule = final_art
 	name = "FinalArtReveal"

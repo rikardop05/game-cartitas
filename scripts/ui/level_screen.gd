@@ -5164,7 +5164,10 @@ func _queue_victory_rewards() -> void:
 	_schedule_hero_card_reveal(card)
 
 # The final art (all the medals, data/rewards.json) enters like the Hero Card reveal: after the result tally.
-# Only a medal win can unlock it, and that win gives no Hero Card, so the two never compete.
+# This path is the win that gave no new Hero Card. Since O-7 the 15th medal usually comes WITH the 15th card:
+# then the art follows the card's Continue (_show_hero_card_reveal). Skipping it (Collection from the card
+# reveal, app closed) loses nothing: the art is unlocked by the medals alone and the reveal stays pending
+# for the menu, map or Collection (Game.pending_final_art, FinalArtReveal.show_pending).
 func _queue_final_art_reveal() -> void:
 	if Game.last_final_art.is_empty():
 		return
@@ -5181,18 +5184,8 @@ func _queue_final_art_reveal() -> void:
 func show_final_art_reveal(rule: Dictionary) -> FinalArtReveal:
 	if find_child("FinalArtReveal", true, false) != null:
 		return find_child("FinalArtReveal", true, false) as FinalArtReveal
-	var reveal := FinalArtReveal.new()
-	reveal.z_index = HERO_CARD_REVEAL_Z
-	reveal.setup(rule, get_viewport_rect().size)
-	add_child(reveal)
-	var art_id := str(rule.get("id", ""))
-	# Shown once: a completed reveal marks it (a quit before the end shows it again next time).
-	reveal.revealed.connect(func(_id: String):
-		Game.progress.mark_final_art_shown(art_id)
-		Game.save_progress())
-	reveal.continued.connect(func(): reveal.queue_free())
-	reveal.play()
-	return reveal
+	# Shown once: a completed reveal marks it (a quit before the end leaves it pending).
+	return FinalArtReveal.show_on(self, rule, Game)
 
 # The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
 const HERO_CARD_REVEAL_DELAY := 0.8

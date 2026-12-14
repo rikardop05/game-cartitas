@@ -171,6 +171,7 @@ func _ready() -> void:
 	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
+	call_deferred("_show_pending_final_art")
 
 func finish_prewarm() -> void:
 	if not prewarm_only or not prewarm_complete:
@@ -179,6 +180,12 @@ func finish_prewarm() -> void:
 	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
+	call_deferred("_show_pending_final_art")
+
+# Earned final art whose reveal never played (skipped win, migrated save): show it here once.
+func _show_pending_final_art() -> void:
+	if not prewarm_only:
+		FinalArtReveal.show_pending(self, Game)
 
 # Menu music fades out here, but only if no other scene has claimed the audio already.
 func _exit_tree() -> void:
@@ -1237,6 +1244,8 @@ func _notification(what: int) -> void:
 		_on_go_back()
 
 func _on_go_back() -> void:
+	if FinalArtReveal.route_back(self):
+		return
 	match _screen:
 		Screen.OPTIONS:
 			_on_options_close()

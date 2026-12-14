@@ -526,7 +526,7 @@ func complete_level(stars: int, rewards: Array, result: Dictionary = {}) -> Arra
 			"medal": last_medal, "medal_owned": progress.has_medal(level_id),
 			"medal_count": progress.medal_count(), "medal_total": _medal_total(),
 		}
-	last_final_art = _final_art_if_ready()
+	last_final_art = pending_final_art()
 	save_progress()
 	return granted
 
@@ -534,17 +534,33 @@ func complete_level(stars: int, rewards: Array, result: Dictionary = {}) -> Arra
 func _medal_total() -> int:
 	return LevelLoader.hero_cards_by_level().size()
 
-# The final art (data/rewards.json) when the medal total reached its threshold, it was not shown yet and
-# its file exists; the id is marked shown only when the reveal is actually displayed.
-func _final_art_if_ready() -> Dictionary:
+# The final art rule of data/rewards.json ({"id", "medals_required", "art"}), {} when there is none or its
+# file does not exist yet.
+func final_art_rule() -> Dictionary:
 	if not FileAccess.file_exists(REWARDS_PATH):
 		return {}
 	var data = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
 	if not (data is Dictionary) or not ((data as Dictionary).get("final_art") is Dictionary):
 		return {}
 	var rule: Dictionary = (data as Dictionary)["final_art"]
-	if not progress.final_art_ready(rule, _medal_total()):
-		return {}
-	if not ResourceLoader.exists(str(rule.get("art", ""))):
+	if str(rule.get("id", "")) == "" or not ResourceLoader.exists(str(rule.get("art", ""))):
 		return {}
 	return rule.duplicate()
+
+# Earned = the medal total reached the threshold (or its reveal was already shown). The Collection unlocks
+# the art from this alone: the reveal animation is only the presentation.
+func final_art_earned() -> bool:
+	var rule := final_art_rule()
+	return not rule.is_empty() and progress.final_art_earned(rule, _medal_total())
+
+# The final art when it is earned and its reveal was not shown yet ({} otherwise). Pending covers the win
+# whose reveal was skipped (Collection from the Hero Card reveal, app closed) and saves whose medals came
+# from the silent migration: the menu, the map and the Collection show it at their next opening.
+# The id is marked shown only when the reveal is actually displayed (FinalArtReveal.revealed).
+func pending_final_art() -> Dictionary:
+	if tutorial_active:
+		return {}
+	var rule := final_art_rule()
+	if rule.is_empty() or not progress.final_art_ready(rule, _medal_total()):
+		return {}
+	return rule

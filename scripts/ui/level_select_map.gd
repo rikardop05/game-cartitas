@@ -97,6 +97,11 @@ func _ready() -> void:
 	_build_scene()
 	resized.connect(_layout_map)
 	call_deferred("_layout_map")
+	# Earned final art whose reveal never played (skipped win, migrated save): show it here once.
+	call_deferred("_show_pending_final_art")
+
+func _show_pending_final_art() -> void:
+	FinalArtReveal.show_pending(self, Game)
 
 func _build_scene() -> void:
 	var backdrop := ColorRect.new()
@@ -1202,4 +1207,6 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if FinalArtReveal.route_back(self):
+			return
 		_on_back()

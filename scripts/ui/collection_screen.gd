@@ -64,6 +64,11 @@ func _ready() -> void:
 	_build_scene()
 	resized.connect(_on_resized)
 	call_deferred("_rebuild_grid")
+	# Earned final art whose reveal never played (skipped win, migrated save): show it here once.
+	call_deferred("_show_pending_final_art")
+
+func _show_pending_final_art() -> void:
+	FinalArtReveal.show_pending(self, Game)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -76,6 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 # W1.2: the Android back follows the same rule as Esc (quit_on_go_back is off).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if FinalArtReveal.route_back(self):
+			return
 		if _detail != null:
 			_close_detail()
 		else:
@@ -252,8 +259,10 @@ func _build_header() -> void:
 
 # ---- final art ----------------------------------------------------------------------
 # The reward of data/rewards.json ("final_art": id, medals_required, art): a 16:9 entry in the header.
-# Locked: the art darkened with "Medalhas N/15"; unlocked (progress.final_art_unlocked holds its id): the
-# thumbnail opens the whole picture full screen (tap / Esc / back / close button to leave).
+# Locked: the art darkened with "Medalhas N/15"; unlocked (the medal total reached the threshold, see
+# ProgressManager.final_art_earned; the reveal animation does not have to have played): the thumbnail
+# opens the whole picture full screen (tap / Esc / back / close button to leave). A pending reveal plays
+# when the Collection opens (FinalArtReveal.show_pending).
 
 const FINAL_ART_THUMB := Vector2(76.0, 42.75)
 
@@ -269,13 +278,13 @@ static func final_art_rule() -> Dictionary:
 
 func final_art_unlocked() -> bool:
 	var rule := final_art_rule()
-	return not rule.is_empty() and Game.progress.final_art_unlocked.has(str(rule["id"]))
+	return not rule.is_empty() and Game.progress.final_art_earned(rule, LevelLoader.hero_cards_by_level().size())
 
 func _make_final_art_entry() -> Control:
 	var rule := final_art_rule()
 	if rule.is_empty():
 		return null
-	var unlocked := Game.progress.final_art_unlocked.has(str(rule["id"]))
+	var unlocked := final_art_unlocked()
 	var required := int(rule.get("medals_required", LevelLoader.hero_cards_by_level().size()))
 	var texture := UiHelpers.hires_texture(str(rule["art"]))
 	var thumb_h := 38.0 if _landscape() else 36.0

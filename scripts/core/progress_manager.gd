@@ -14,7 +14,8 @@ var endless_best_rounds: int = 0
 var tutorial_done := false
 # Hints shown only the first few times: {hint_id: times shown} (e.g. "covered_card").
 var hints_seen: Dictionary = {}
-# Ids of final arts (data/rewards.json) already revealed to the player.
+# Ids of final arts (data/rewards.json) whose reveal was already shown. The unlock itself comes from the
+# medal total (final_art_earned); this list only says the reveal must not play again.
 var final_art_unlocked: Array[String] = []
 
 func _init() -> void:
@@ -124,14 +125,25 @@ func medal_count() -> int:
 			total += 1
 	return total
 
-# `rule` is data/rewards.json "final_art" ({"id", "medals_required", "art"}). True when the medal total
-# reached the threshold and that art was not revealed yet.
+# `rule` is data/rewards.json "final_art" ({"id", "medals_required", "art"}). Earned (the Collection shows
+# it) when the medal total reached the threshold, or when its reveal was already shown.
+# `final_art_unlocked` (save key kept for old saves) records the arts whose REVEAL was shown, not the
+# unlock itself: winning the medals unlocks the art even if the reveal never played.
+func final_art_earned(rule: Dictionary, default_required: int) -> bool:
+	var art_id := str(rule.get("id", ""))
+	if art_id == "":
+		return false
+	if final_art_unlocked.has(art_id):
+		return true
+	var required := int(rule.get("medals_required", default_required))
+	return required > 0 and medal_count() >= required
+
+# True when the art is earned and its reveal was not shown yet (the reveal is pending).
 func final_art_ready(rule: Dictionary, default_required: int) -> bool:
 	var art_id := str(rule.get("id", ""))
 	if art_id == "" or final_art_unlocked.has(art_id):
 		return false
-	var required := int(rule.get("medals_required", default_required))
-	return required > 0 and medal_count() >= required
+	return final_art_earned(rule, default_required)
 
 func mark_final_art_shown(art_id: String) -> void:
 	if art_id != "" and not final_art_unlocked.has(art_id):
