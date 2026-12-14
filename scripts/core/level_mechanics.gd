@@ -6,6 +6,7 @@ extends RefCounted
 # keeps behaving exactly as before.
 
 const MAX_BLIND := 3
+const MAX_GUST_VEIL := 3
 const MAX_JOKER_BOARD := 3
 const MAX_ORDERS := 3
 const ANY_HERO := "any_hero"

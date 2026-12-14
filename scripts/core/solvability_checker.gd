@@ -54,7 +54,7 @@ static func _is_board_available(card: Card) -> bool:
 static func _can_select_board(g: GameController, card: Card) -> bool:
 	if card.state != Card.State.AVAILABLE or card.location != Card.Location.BOARD or card.is_removed():
 		return false
-	if card.is_locked():
+	if card.lock_kind != "":
 		return false
 	if card.veiled and card.blind and g.clearing_capacity - g.zone.size() < 2:
 		return false
@@ -124,7 +124,7 @@ static func _apply_first_support(g: GameController) -> bool:
 static func _available_by_type(g: GameController) -> Dictionary:
 	var counts := {}
 	for card in g.board.cards:
-		if card.state == Card.State.AVAILABLE and card.location == Card.Location.BOARD and not card.is_locked():
+		if card.state == Card.State.AVAILABLE and card.location == Card.Location.BOARD and card.lock_kind == "":
 			counts[card.type] = int(counts.get(card.type, 0)) + 1
 	return counts
 

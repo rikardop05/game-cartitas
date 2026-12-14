@@ -42,6 +42,16 @@ var _veiled_count: int = 0
 var _has_locks: bool = false
 var _orders: HeroOrders = HeroOrders.new()
 var _has_orders: bool = false
+var _has_gust: bool = false
+var _has_invasion: bool = false
+var _level_seed: int = 1
+var _explicit_seed: int = 0
+var _explicit_seed_set: bool = false
+var _gust_events_done: int = 0
+var _invasion_events_done: int = 0
+var _moves_until_gust: int = 0
+var _gust_next: bool = false
+var _invasion_warning_deck: String = ""
 
 var _id_counter: int = 0
 
@@ -62,6 +72,8 @@ func get_orders_completed() -> int:
 
 func set_seed(seed_value: int) -> void:
 	rng.seed = seed_value
+	_explicit_seed = seed_value
+	_explicit_seed_set = true
 
 func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	level_id = str(level_data.get("id", ""))
@@ -77,6 +89,24 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	_mechanics = LevelMechanics.from_dict(raw_mechanics) if raw_mechanics is Dictionary else LevelMechanics.new()
 	_has_orders = _mechanics.has_orders()
 	_orders = HeroOrders.new(_mechanics.orders if _has_orders else [])
+	_has_gust = _mechanics.has_gust()
+	_has_invasion = _mechanics.has_invasion()
+	var seed_found := false
+	if level_data.has("seed"):
+		_level_seed = int(level_data["seed"])
+		seed_found = true
+	if generation_metrics.has("seed_used"):
+		_level_seed = int(generation_metrics["seed_used"])
+		seed_found = true
+	if not seed_found:
+		if _explicit_seed_set:
+			_level_seed = _explicit_seed
+		elif level_id.is_valid_int():
+			_level_seed = int(level_id)
+		else:
+			_level_seed = 1
+	_gust_events_done = 0
+	_invasion_events_done = 0
 
 	var board_cards: Array[Card] = []
 	_veiled_count = 0
@@ -111,7 +141,8 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 		board_cards.append(c)
 	board = BoardManager.new(board_cards)
 	board.recalculate_availability()
-	_reveal_free_veils()
+	if _veiled_count > 0:
+		_reveal_free_veils()
 
 	zone = ClearingZoneManager.new(clearing_capacity)
 	deck_a = DeckManager.new(level_data.get("deck_a", []))
@@ -121,6 +152,12 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	stars = 0
 	loss_reason = LossReason.NONE
 	action_history.clear()
+	if _has_gust or _has_invasion:
+		_refresh_field_state()
+	else:
+		_moves_until_gust = 0
+		_gust_next = false
+		_invasion_warning_deck = ""
 
 	status = Status.PLAYING
 	timer.start()
@@ -174,7 +211,7 @@ func use_deck_typed(deck_id: String) -> MoveResultType:
 	card.source = Card.Source.DECK_A if deck_id == "a" else Card.Source.DECK_B
 	card.location = Card.Location.CLEARING_ZONE
 	card.state = Card.State.SELECTED
-	_record_action({"type": "SELECT_DECK_CARD", "deck": deck_id})
+	_record_action({"type": "SELECT_DECK_CARD", "deck": deck_id, "card_id": card.id})
 	var zone_index: int = zone.add(card)
 	return _resolve_and_check(drawn, zone_index)
 
@@ -236,8 +273,8 @@ func use_undo_typed() -> MoveResultType:
 	if zone.size() == 0:
 		return _make_result(false, MoveResult.Reason.NOTHING_TO_UNDO)
 	powers.consume("undo")
-	_record_action({"type": "USE_UNDO"})
 	var card: Card = zone.remove_most_recent()
+	_record_action({"type": "USE_UNDO", "undone_card_id": card.id if card != null else ""})
 	var revealed: Array[String] = []
 	if card.source == Card.Source.BOARD:
 		card.location = Card.Location.BOARD
@@ -251,6 +288,8 @@ func use_undo_typed() -> MoveResultType:
 		card.state = Card.State.REMOVED
 	if _veiled_count > 0:
 		revealed.append_array(_reveal_free_veils())
+	# Undo moves the derived counter back but never undoes an occurred gust/invasion.
+	_refresh_field_state()
 	_check_end()
 	var result := _make_result(true)
 	for id in revealed:
@@ -441,6 +480,9 @@ func get_game_state() -> Dictionary:
 		"board_locks": board_locks,
 		"active_order": get_active_order(),
 		"orders_completed": get_orders_completed(),
+		"moves_until_gust": _moves_until_gust,
+		"gust_next": _gust_next,
+		"invasion_warning_deck": _invasion_warning_deck,
 		"deck_a": {"current": deck_a.current_type(), "remaining": deck_a.remaining_count()},
 		"deck_b": {"current": deck_b.current_type(), "remaining": deck_b.remaining_count()},
 		"powers": powers.counts.duplicate(),
@@ -476,6 +518,9 @@ func snapshot() -> LevelSnapshotType:
 	snap.generation_metrics = generation_metrics.duplicate(true)
 	snap.active_order = get_active_order()
 	snap.orders_completed = get_orders_completed()
+	snap.moves_until_gust = _moves_until_gust
+	snap.gust_next = _gust_next
+	snap.invasion_warning_deck = _invasion_warning_deck
 	# Veil/lock flags are also present on the Card objects; these dictionaries make them explicit per card.
 	for c in _active_board_cards():
 		snap.board_veil[c.id] = {"veiled": c.veiled, "blind": c.blind}
@@ -532,6 +577,59 @@ func _order_events_for_move(trio_type: String) -> Array[String]:
 		return []
 	return _orders.on_move(trio_type)
 
+func _refresh_field_state() -> Dictionary:
+	if not (_has_gust or _has_invasion):
+		_moves_until_gust = 0
+		_gust_next = false
+		_invasion_warning_deck = ""
+		return {}
+	var gust_every := _mechanics.gust_every if _has_gust else 0
+	var invasion_every := _mechanics.invasion_every if _has_invasion else 0
+	var state := FieldEventRules.history_state(action_history, gust_every, invasion_every)
+	_moves_until_gust = int(state.get("moves_until_gust", 0))
+	_gust_next = bool(state.get("gust_next", false))
+	if _has_invasion:
+		_invasion_warning_deck = FieldEventRules.invasion_warning_deck(
+			int(state.get("invasion_streak", 0)), invasion_every,
+			deck_a.remaining_count(), deck_b.remaining_count(), _invasion_events_done + 1)
+	else:
+		_invasion_warning_deck = ""
+	return state
+
+func _fire_gust(gust_number: int) -> Array[String]:
+	var ids: Array[String] = []
+	var picked := FieldEventRules.pick_gust_cards(board.cards, _mechanics.gust_veil, _level_seed, gust_number)
+	for raw_card in picked:
+		var card: Card = raw_card
+		if not card.veiled:
+			card.veiled = true
+			card.blind = true
+			_veiled_count += 1
+			ids.append(card.id)
+	return ids
+
+func _fire_invasion(invasion_number: int) -> Dictionary:
+	var deck_choice := FieldEventRules.next_deck(deck_a.remaining_count(), deck_b.remaining_count(), invasion_number)
+	if deck_choice == "":
+		return {}
+	var deck := deck_a if deck_choice == "a" else deck_b
+	var drawn := deck.draw_type()
+	var card := Card.new("invasion_%d" % invasion_number, drawn)
+	card.source = Card.Source.BOARD
+	card.location = Card.Location.BOARD
+	var cs := card_size if card_size > 0.0 else Card.DISPLAY_SIZE.x
+	var placement := FieldEventRules.invasion_placement(board.cards, board_width, board_height, cs, _level_seed, invasion_number)
+	card.position = placement["position"]
+	card.layer = int(placement["layer"])
+	board.add_card(card)
+	return {
+		"id": card.id,
+		"type": card.type,
+		"position": card.position,
+		"layer": card.layer,
+		"deck": deck_choice,
+	}
+
 func _attach_order_events(result: MoveResultType, events: Array[String]) -> void:
 	for event in events:
 		result.order_events.append(event)
@@ -560,8 +658,31 @@ func _apply_lock_progress(match_type: String) -> Dictionary:
 
 func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: Card = null, revealed = null) -> MoveResultType:
 	var matched: Array[Card] = zone.resolve_matches(card_type)
+	# Mark the card-play history entry with whether it closed a trio (invasion rule).
+	if _has_invasion and not action_history.is_empty() and action_history[-1] is Dictionary:
+		var last_action: Dictionary = action_history[-1]
+		if FieldEventRules.CARD_PLAY_TYPES.has(str(last_action.get("type", ""))):
+			last_action["trio"] = not matched.is_empty()
 	if board_change != null:
 		board.recalculate_availability(board_change)
+	var free_revealed = null
+	if board_change != null and _veiled_count > 0:
+		free_revealed = _reveal_free_veils()
+	if not (_has_locks or _has_orders or _has_gust or _has_invasion):
+		# Fast path for Levels without F4/F5 mechanics (Levels 1-15): no extra allocations.
+		_check_end()
+		var fast_result := _make_result(true, MoveResult.Reason.OK, false, matched.map(_card_id))
+		fast_result.zone_index = zone_index
+		if revealed != null:
+			for id in revealed:
+				fast_result.revealed_ids.append(str(id))
+		if free_revealed != null:
+			for id in free_revealed:
+				fast_result.revealed_ids.append(str(id))
+		if zone.last_joker_id != "":
+			fast_result.joker_id = zone.last_joker_id
+			fast_result.joker_as_type = zone.last_joker_as_type
+		return fast_result
 	var match_type := ""
 	if not matched.is_empty():
 		if zone.last_joker_as_type != "":
@@ -574,22 +695,51 @@ func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: C
 	if match_type != "" and _has_locks:
 		lock_info = _apply_lock_progress(match_type)
 	var events := _order_events_for_move(match_type)
+	var gust_fired := false
+	var gust_veiled: Array[String] = []
+	var invasion_data := {}
+	if _has_gust or _has_invasion:
+		var field_state := _refresh_field_state()
+		if _has_gust:
+			var target_gust := int(field_state.get("gust_events", 0))
+			while _gust_events_done < target_gust:
+				_gust_events_done += 1
+				var fired_ids := _fire_gust(_gust_events_done)
+				gust_fired = true
+				for id in fired_ids:
+					gust_veiled.append(id)
+		if _has_invasion:
+			var target_invasion := int(field_state.get("invasion_events", 0))
+			while _invasion_events_done < target_invasion:
+				_invasion_events_done += 1
+				var inv := _fire_invasion(_invasion_events_done)
+				if not inv.is_empty():
+					invasion_data = inv
+		_refresh_field_state()
 	_check_end()
 	var result := _make_result(true, MoveResult.Reason.OK, false, matched.map(_card_id))
 	result.zone_index = zone_index
 	if revealed != null:
 		for id in revealed:
 			result.revealed_ids.append(str(id))
-	if board_change != null and _veiled_count > 0:
-		for id in _reveal_free_veils():
+	if free_revealed != null:
+		for id in free_revealed:
 			result.revealed_ids.append(str(id))
-	result.joker_id = zone.last_joker_id
-	result.joker_as_type = zone.last_joker_as_type
+	if zone.last_joker_id != "":
+		result.joker_id = zone.last_joker_id
+		result.joker_as_type = zone.last_joker_as_type
 	if not lock_info.is_empty():
 		for id in lock_info.get("unlocked_ids", []):
 			result.unlocked_ids.append(str(id))
 		result.lock_counters = lock_info.get("counters", {})
-	_attach_order_events(result, events)
+	if gust_fired:
+		result.gust_fired = true
+		for id in gust_veiled:
+			result.gust_veiled_ids.append(id)
+	if not invasion_data.is_empty():
+		result.invasion = invasion_data
+	if not events.is_empty():
+		_attach_order_events(result, events)
 	return result
 
 func _card_id(c: Card) -> String:
@@ -631,4 +781,8 @@ func _make_result(ok: bool, reason: MoveResultType.Reason = MoveResultType.Reaso
 	if _has_orders:
 		result.orders_completed = _orders.completed_count()
 		result.active_order = _orders.active_order()
+	if _has_gust or _has_invasion:
+		result.moves_until_gust = _moves_until_gust
+		result.gust_next = _gust_next
+		result.invasion_warning_deck = _invasion_warning_deck
 	return result

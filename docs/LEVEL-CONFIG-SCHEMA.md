@@ -52,7 +52,17 @@ only serves hand-written `layout` levels (no shipped level uses it).
   - `joker.board` (int 0..3).
   - `locks.vine` (int >= 0), `locks.stone` (array of `{ "count": int >= 1, "trios": int >= 1 }`).
   - `orders` (array, max 3) of `{ "type": Card Type or "any_hero", "trios": int >= 1, "within": int >= 0 }` (`within` 0 = no move limit).
-  - `gust.every` (int >= 1), `gust.veil` (int >= 1); `invasion.every` (int >= 1).
+  - `gust.every` (int >= 1), `gust.veil` (int 1..3); `invasion.every` (int >= 1).
+  - Gust re-veils `veil` free, non-veiled cards of distinct types every `every` card plays
+    (card plays are select/deck/return-from-reserve; powers do not count). Re-veiled cards are
+    `veiled = true, blind = true` (I-9), reveal when entering the Clearing Zone and Undo returns
+    them revealed. The counter is derived from the card-play history: Undo moves the counter
+    back one but never undoes a gust that already occurred.
+  - Invasion drops the top card of a Support Deck (alternating A/B, falling back to the other
+    deck, never occurring when both are empty) every `every` card plays without a trio onto the
+    Board's quarter-card grid, above the highest card it covers. It requires non-empty Support
+    Decks (`deck`/`deck_a`/`deck_b`); an explicit Level with empty decks is rejected. Invasion
+    cards become normal Board cards (`source = BOARD`); Undo does not undo an occurred invasion.
 
 - `difficulty` — row index into `DifficultyProfile.LEVELS`; the board is
   generated from the profile. Optional overrides:

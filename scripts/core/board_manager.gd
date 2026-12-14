@@ -51,6 +51,15 @@ func get_card(card_id: String) -> Card:
 		return null
 	return _by_id.get(card_id, null)
 
+# Adds a new board card (invasion) and refreshes the spatial index/availability.
+func add_card(card: Card) -> void:
+	card.source = Card.Source.BOARD
+	card.location = Card.Location.BOARD
+	card.state = Card.State.HIDDEN
+	cards.append(card)
+	_rebuild_index()
+	recalculate_availability()
+
 func active_cards() -> Array[Card]:
 	var out: Array[Card] = []
 	for c in cards:

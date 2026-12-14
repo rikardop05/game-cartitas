@@ -33,3 +33,7 @@ var board_locks: Dictionary = {}
 # total orders completed in the Level.
 var active_order: Dictionary = {}
 var orders_completed: int = 0
+# Gust/invasion HUD state derived from the card-play history.
+var moves_until_gust: int = 0
+var gust_next: bool = false
+var invasion_warning_deck: String = ""

@@ -82,6 +82,8 @@ func _level_with(mechanics) -> Dictionary:
 				for _i in joker_count:
 					types.append("joker")
 			level["cards"] = _cards_for_types(types)
+	if mechanics is Dictionary and mechanics.get("invasion", null) is Dictionary and str(mechanics["invasion"].get("every", "")) != "0":
+		level["deck_a"] = ["cat", "cat", "cat"]
 	level["mechanics"] = mechanics
 	return level
 

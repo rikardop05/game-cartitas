@@ -57,6 +57,15 @@ var lock_counters: Dictionary = {}
 var order_events: Array[String] = []
 var orders_completed: int = 0
 var active_order: Dictionary = {}
+# Gust (vendaval): fired this move, ids re-veiled, HUD counter after the move and next-move flag.
+var gust_fired: bool = false
+var gust_veiled_ids: Array[String] = []
+var moves_until_gust: int = 0
+var gust_next: bool = false
+# Invasion: {id, type, position, layer, deck} of the invader this move ({} if none) and the deck
+# that will be used if the next no-trio card play triggers ("a"/"b"/"").
+var invasion: Dictionary = {}
+var invasion_warning_deck: String = ""
 
 func _init(p_ok: bool = false, p_reason: Reason = Reason.OK, p_status: int = 0, p_defeat: bool = false) -> void:
 	ok = p_ok
@@ -87,4 +96,10 @@ func to_dict() -> Dictionary:
 	out["order_events"] = order_events
 	out["orders_completed"] = orders_completed
 	out["active_order"] = active_order
+	out["gust_fired"] = gust_fired
+	out["gust_veiled_ids"] = gust_veiled_ids
+	out["moves_until_gust"] = moves_until_gust
+	out["gust_next"] = gust_next
+	out["invasion"] = invasion
+	out["invasion_warning_deck"] = invasion_warning_deck
 	return out

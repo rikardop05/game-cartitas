@@ -77,7 +77,7 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 				continue
 			cards = applied["cards"]
 			board["cards"] = cards
-		if not SolvabilityChecker.is_solvable(instantiate_level(config, cards, seed_used)):
+		if not SolvabilityChecker.is_solvable(instantiate_level(config, cards, seed_used, mechanics)):
 			continue
 		var spread_factor := Vector2.ONE
 		var hole := 0.0
@@ -313,10 +313,11 @@ static func _shuffle_no_adjacent(items: Array, rng: RandomNumberGenerator) -> Ar
 			return out
 	return items.duplicate()
 
-static func instantiate_level(config: LevelConfig, cards: Array, seed_used: int) -> Dictionary:
+static func instantiate_level(config: LevelConfig, cards: Array, seed_used: int, mechanics: LevelMechanics = null) -> Dictionary:
 	var decks := split_decks(config.deck_types, seed_used)
-	return {
+	var level := {
 		"id": "generated",
+		"seed": seed_used,
 		"clearing_capacity": CLEARING_CAPACITY,
 		"time_thresholds": {"three_stars": 60, "two_stars": 120},
 		"rewards": [],
@@ -324,6 +325,9 @@ static func instantiate_level(config: LevelConfig, cards: Array, seed_used: int)
 		"deck_a": decks["deck_a"],
 		"deck_b": decks["deck_b"],
 	}
+	if mechanics != null and not mechanics.is_empty():
+		level["mechanics"] = mechanics.to_dict()
+	return level
 
 # Pipeline cards -> level cards, shifted so the occupied box starts at (0, 0).
 # The shift is a whole number of cards (the base lattice), so the upper layers stay

@@ -200,8 +200,8 @@ static func _validate_mechanics_gust(block, errors: Array[String]) -> void:
 	_check_unknown_keys(block, ["every", "veil"], "mechanics.gust", errors)
 	if not _is_int_value(block.get("every", null)) or int(block.get("every", 0)) < 1:
 		errors.append("mechanics.gust.every must be an integer >= 1")
-	if not _is_int_value(block.get("veil", null)) or int(block.get("veil", 0)) < 1:
-		errors.append("mechanics.gust.veil must be an integer >= 1")
+	if not _is_int_value(block.get("veil", null)) or int(block.get("veil", 0)) < 1 or int(block.get("veil", 0)) > LevelMechanics.MAX_GUST_VEIL:
+		errors.append("mechanics.gust.veil must be an integer between 1 and %d" % LevelMechanics.MAX_GUST_VEIL)
 
 static func _validate_mechanics_invasion(block, errors: Array[String]) -> void:
 	if not (block is Dictionary):
@@ -276,6 +276,16 @@ static func _validate_locks_and_orders_coherence(level: Dictionary, cards, norma
 			var can_open := unlocked >= 3 or (unlocked >= 2 and joker_cards >= 1)
 			if not can_open:
 				errors.append("type '%s' has vine locks that can never open (needs 3 unlocked cards or 2 + a Joker)" % card_type)
+	if mechanics_obj.has_invasion():
+		var support_deck_cards := 0
+		if level.get("deck") is Array:
+			support_deck_cards += (level["deck"] as Array).size()
+		if level.get("deck_a") is Array:
+			support_deck_cards += (level["deck_a"] as Array).size()
+		if level.get("deck_b") is Array:
+			support_deck_cards += (level["deck_b"] as Array).size()
+		if support_deck_cards <= 0:
+			errors.append("mechanics.invasion requires Support Decks (deck/deck_a/deck_b must not be empty)")
 	if mechanics_obj.has_orders():
 		for i in mechanics_obj.orders.size():
 			var order: Dictionary = mechanics_obj.orders[i]

@@ -47,7 +47,7 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 			if not bool(applied.get("ok", false)):
 				continue
 			cards = applied["cards"]
-		if not SolvabilityChecker.is_solvable(LevelBoardGenerator.instantiate_level(config, cards, seed_used)):
+		if not SolvabilityChecker.is_solvable(LevelBoardGenerator.instantiate_level(config, cards, seed_used, mechanics)):
 			continue
 		var metrics := config.metrics()
 		metrics["status"] = "ok"
