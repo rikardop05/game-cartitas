@@ -17,6 +17,7 @@ const SUITE_PATHS := [
 	"res://tests/test_level_mechanics.gd",
 	"res://tests/test_level_mechanics_f3.gd",
 	"res://tests/test_level_mechanics_f4.gd",
+	"res://tests/test_level_mechanics_f5.gd",
 	"res://tests/test_integration.gd",
 	"res://tests/test_layout.gd",
 	"res://tests/test_difficulty_profile.gd",
