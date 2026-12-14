@@ -50,6 +50,7 @@ var _introduced := false
 var _elapsed := 0.0
 var _pending_left := 0.0
 var _peek_left := 0.0
+var _new_record := false
 var _hero_mood: int = Mascot.Mood.IDLE
 var _pause_armed := ""
 var _pause_arm_left := 0.0
@@ -109,6 +110,7 @@ func start_table(table_number: int, seed_value: int = -1) -> void:
 	elapsed_seconds = 0.0
 	_pending_left = 0.0
 	_peek_left = 0.0
+	_new_record = false
 	_hero_mood = Mascot.Mood.IDLE
 	_pause_armed = ""
 	_pause_arm_left = 0.0
@@ -188,6 +190,7 @@ func _back_to_select() -> void:
 	_leaving = false
 	_pending_left = 0.0
 	_peek_left = 0.0
+	_new_record = false
 	_elapsed = 0.0
 	elapsed_seconds = 0.0
 	_pause_armed = ""
@@ -310,27 +313,32 @@ func _build_select(layout: Control) -> void:
 			_make_table_button(layout, i + 1, rect, false)
 
 func _make_table_button(layout: Control, table_number: int, rect: Rect2, landscape: bool) -> void:
+	var unlocked := Game.progress.is_memory_table_unlocked(table_number)
+	var record: Dictionary = Game.progress.memory_best(table_number)
 	var btn := Button.new()
 	btn.name = "TableButton%d" % table_number
 	btn.position = rect.position
 	btn.size = rect.size
 	btn.custom_minimum_size = rect.size
-	btn.tooltip_text = _t_format("memory_table", table_number)
+	btn.set_meta("locked", not unlocked)
+	btn.tooltip_text = _t_format("memory_table", table_number) if unlocked else _t_format("memory_locked_hint", table_number - 1)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(_on_table_pressed.bind(table_number))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.12, 0.09, 0.07, 0.88)
-	normal.border_color = Color("#d9a94e")
+	normal.bg_color = Color(0.12, 0.09, 0.07, 0.88) if unlocked else Color(0.08, 0.08, 0.09, 0.86)
+	normal.border_color = Color("#d9a94e") if unlocked else Color("#7d7565")
 	normal.set_border_width_all(2)
 	normal.set_corner_radius_all(10)
 	normal.shadow_color = Color(0, 0, 0, 0.35)
 	normal.shadow_size = 3
 	normal.shadow_offset = Vector2(1, 2)
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.20, 0.15, 0.11, 0.94)
-	hover.border_color = Color("#ffe08a")
+	if unlocked:
+		hover.bg_color = Color(0.20, 0.15, 0.11, 0.94)
+		hover.border_color = Color("#ffe08a")
 	var pressed_style := normal.duplicate() as StyleBoxFlat
-	pressed_style.bg_color = Color(0.08, 0.06, 0.05, 0.96)
+	if unlocked:
+		pressed_style.bg_color = Color(0.08, 0.06, 0.05, 0.96)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed_style)
@@ -347,6 +355,8 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not unlocked:
+		column.modulate = Color(0.64, 0.64, 0.70, 0.85)
 	btn.add_child(column)
 	var number := Label.new()
 	number.name = "Number"
@@ -354,7 +364,7 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	number.add_theme_font_size_override("font_size", 26 if landscape else 21)
-	number.add_theme_color_override("font_color", UiHelpers.GOLD)
+	number.add_theme_color_override("font_color", UiHelpers.GOLD if unlocked else Color("#b8af9c"))
 	UiHelpers.add_text_shadow(number, 3)
 	column.add_child(number)
 	var def: Dictionary = MemoryGame.TABLES[table_number - 1]
@@ -380,18 +390,55 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 		mini.add_child(cell)
 	var label := Label.new()
 	label.name = "Label"
-	label.text = _t_format("memory_table", table_number)
+	if not unlocked:
+		label.text = Localizer.t("locked")
+	elif bool(record.get("completed", false)):
+		label.text = Localizer.t("endless_best") % int(record.get("best_score", 0))
+	else:
+		label.text = _t_format("memory_table", table_number)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", 10 if landscape else 9)
-	label.add_theme_color_override("font_color", UiHelpers.TEXT_MUTED)
+	label.add_theme_color_override("font_color", UiHelpers.GOLD if unlocked and bool(record.get("completed", false)) else UiHelpers.TEXT_MUTED)
 	column.add_child(label)
+	if not unlocked:
+		var lock := TextureRect.new()
+		lock.name = "Lock"
+		lock.texture = MapArt.lock_texture(MapArt.DEFAULT_THEME)
+		lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		lock.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lock.position = Vector2(rect.size.x - 32.0, 4.0)
+		lock.size = Vector2(28.0, 28.0)
+		btn.add_child(lock)
 
 func _on_table_pressed(table_number: int) -> void:
 	if _leaving:
 		return
+	if not Game.progress.is_memory_table_unlocked(table_number):
+		_shake_locked_table(table_number)
+		return
 	_play_sfx("play_ui_click")
 	start_table(table_number)
+
+func _shake_locked_table(table_number: int) -> void:
+	_play_sfx("play_blocked")
+	var target: Button = null
+	for button in _table_buttons:
+		if is_instance_valid(button) and button.name == "TableButton%d" % table_number:
+			target = button
+			break
+	if target == null or target.has_meta("shaking"):
+		return
+	target.set_meta("shaking", true)
+	var rest_x := target.position.x
+	var tween := target.create_tween()
+	for offset in [4.0, -4.0, 2.5, 0.0]:
+		tween.tween_property(target, "position:x", rest_x + offset, 0.05)
+	tween.tween_callback(func():
+		if is_instance_valid(target):
+			target.remove_meta("shaking"))
 
 # ---------------------------------------------------------------- game screen
 
@@ -913,6 +960,7 @@ func _finish_game() -> void:
 	_paused = false
 	_pending_left = 0.0
 	_peek_left = 0.0
+	_new_record = _record_memory_result()
 	_play_sfx("play_level_complete")
 	_hero_mood = Mascot.Mood.HAPPY
 	if _mascot != null and is_instance_valid(_mascot):
@@ -984,6 +1032,15 @@ func _build_result_overlay() -> void:
 	score_label.add_theme_color_override("font_color", UiHelpers.GOLD)
 	UiHelpers.add_text_shadow(score_label, 4)
 	col.add_child(score_label)
+	if _new_record:
+		var record_label := Label.new()
+		record_label.name = "ResultNewRecord"
+		record_label.text = Localizer.t("result_new_record")
+		record_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		record_label.add_theme_font_size_override("font_size", 13)
+		record_label.add_theme_color_override("font_color", UiHelpers.GOLD)
+		UiHelpers.add_text_shadow(record_label, 3)
+		col.add_child(record_label)
 	var stats := [
 		["ResultAttempts", "%s: %d" % [Localizer.t("memory_attempts"), game.attempts]],
 		["ResultTime", Localizer.t("result_time") % ResultSummary.format_time(_elapsed)],
@@ -1034,6 +1091,13 @@ func _make_result_button(node_name: String, text: String, callback: Callable, pr
 	btn.add_theme_stylebox_override("pressed", pressed_style)
 	btn.add_theme_stylebox_override("focus", hover)
 	return btn
+
+func _record_memory_result() -> bool:
+	if current_table <= 0 or game == null:
+		return false
+	var new_best := Game.progress.record_memory_result(current_table, game.score, game.attempts, _elapsed)
+	Game.save_progress()
+	return new_best
 
 func _on_play_again() -> void:
 	if not _in_game or current_table <= 0:

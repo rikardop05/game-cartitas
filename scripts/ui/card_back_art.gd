@@ -7,18 +7,16 @@ extends RefCounted
 #   1) card_back.png  -> royal-blue back with a gold frame and a central gold diamond.
 #   2) card_joker.png -> purple face with a gold frame and a code-drawn jester crown (no emoji).
 
-const CARD_DIR := "res://assets/cards/"
-const BACK_FILE := "card_back.png"
-const JOKER_FILE := "card_joker.png"
+const BACK_PATH := "res://assets/cards/card_back.png"
+const JOKER_PATH := "res://assets/cards/card_joker.png"
 const FALLBACK_SIZE := 256
 
 static var _back_fallback: Texture2D = null
 static var _joker_fallback: Texture2D = null
 
 static func back_texture() -> Texture2D:
-	var painted_path := CARD_DIR + BACK_FILE
-	if ResourceLoader.exists(painted_path):
-		var painted := UiHelpers.hires_texture(painted_path)
+	if ResourceLoader.exists(BACK_PATH):
+		var painted := UiHelpers.hires_texture(BACK_PATH)
 		if painted != null:
 			return painted
 	if _back_fallback == null:
@@ -26,9 +24,8 @@ static func back_texture() -> Texture2D:
 	return _back_fallback
 
 static func joker_texture() -> Texture2D:
-	var painted_path := CARD_DIR + JOKER_FILE
-	if ResourceLoader.exists(painted_path):
-		var painted := UiHelpers.hires_texture(painted_path)
+	if ResourceLoader.exists(JOKER_PATH):
+		var painted := UiHelpers.hires_texture(JOKER_PATH)
 		if painted != null:
 			return painted
 	if _joker_fallback == null:

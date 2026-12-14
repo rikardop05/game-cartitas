@@ -2,6 +2,7 @@ extends Control
 
 const KeyFocus := preload("res://scripts/ui/key_focus.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
+const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
 const MAP_PATH := "res://assets/ui/map/world_map.png"
 const MAP_SOURCE_SIZE := Vector2(1920.0, 1080.0)
 const TOP_BAR_ART := "res://assets/ui/map/top_bar.png"
@@ -37,6 +38,12 @@ const MEDAL_ART := "res://assets/ui/rewards/medal.png"
 # Endless chip on the castle wall at the bottom right, clear of the "coming soon" locks of the top row
 # (it used to sit on two of them at 640x360).
 const ENDLESS_SOURCE_CENTER := Vector2(1770.0, 915.0)
+# Dedicated Memory button (D-M1): visible from the start on both map pages, fixed inside the map
+# viewport below the top bar and moved to a free corner whenever the map pans under it.
+const MEMORY_BUTTON_ART := "res://assets/ui/map/btn_memory.png"
+const MEMORY_BUTTON_SIZE := Vector2(52.0, 52.0)
+const MEMORY_BUTTON_MARGIN := 6.0
+const MEMORY_BUTTON_CLEARANCE := 3.0
 const LEVEL_COUNT := 30
 const NODE_CENTERS: Array[Vector2] = [
 	Vector2(0.126, 0.843), Vector2(0.214, 0.829), Vector2(0.302, 0.808),
@@ -56,6 +63,7 @@ var _header_width := -1.0
 var _map_viewport: Control
 var _map_art: TextureRect
 var _endless_button: Button
+var _memory_button: Button
 var _node_buttons: Array[Button] = []
 var _star_art: Array[TextureRect] = []
 var _medal_art: Array[TextureRect] = []
@@ -219,6 +227,8 @@ func _build_scene() -> void:
 	_make_pin()
 	_endless_button = _make_endless_button()
 	_map_viewport.add_child(_endless_button)
+	_memory_button = _make_memory_button()
+	_map_viewport.add_child(_memory_button)
 	_refresh_stars()
 	_make_header()
 
@@ -267,6 +277,147 @@ func _place_endless_button() -> void:
 	var pos := _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
 	pos.x = clampf(pos.x, 0.0, maxf(0.0, _map_viewport.size.x - _endless_button.size.x))
 	_endless_button.position = pos
+
+func _make_memory_button() -> Button:
+	var button := Button.new()
+	button.name = "MemoryButton"
+	button.custom_minimum_size = MEMORY_BUTTON_SIZE
+	button.size = MEMORY_BUTTON_SIZE
+	button.tooltip_text = Localizer.t("memory_tip")
+	button.focus_mode = Control.FOCUS_ALL
+	# Pointer taps go through the map's single pointer path (_tap_candidates / _node_at), like
+	# the Level nodes and the Endless chip; keyboard/gamepad activation uses pressed directly.
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.pressed.connect(_on_memory_pressed)
+	button.focus_entered.connect(func(): _update_hover(Vector2(-INF, -INF)))
+	if ResourceLoader.exists(MEMORY_BUTTON_ART):
+		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+			button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+		var art := TextureRect.new()
+		art.name = "Icon"
+		art.texture = UiHelpers.hires_texture(MEMORY_BUTTON_ART)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.set_anchors_preset(Control.PRESET_FULL_RECT)
+		button.add_child(art)
+		button.set_meta("source_path", MEMORY_BUTTON_ART)
+	else:
+		# Placeholder medallion drawn in code: dark metal disc, gold rim and two cards fanned
+		# (card back from CardBackArt + a painted face).
+		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+			var plate := StyleBoxFlat.new()
+			plate.bg_color = Color("#3b332b", 0.95)
+			plate.border_color = Color("#d9a94e", 0.95)
+			plate.set_border_width_all(2)
+			plate.set_corner_radius_all(int(MEMORY_BUTTON_SIZE.x * 0.5))
+			plate.shadow_color = Color(0, 0, 0, 0.35)
+			plate.shadow_size = 3
+			plate.shadow_offset = Vector2(1, 2)
+			if state == "hover":
+				plate.bg_color = Color("#59452b", 0.97)
+				plate.border_color = Color("#ffe08a")
+			elif state == "pressed":
+				plate.bg_color = Color("#29241f", 0.97)
+			elif state == "focus":
+				plate.bg_color = Color("#463a2d", 0.98)
+				plate.border_color = Color("#fff0c0")
+				plate.set_border_width_all(3)
+			button.add_theme_stylebox_override(state, plate)
+		var card_size := Vector2(23.0, 23.0)
+		var back := TextureRect.new()
+		back.name = "CardBack"
+		back.texture = CardBackArt.back_texture()
+		back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		back.stretch_mode = TextureRect.STRETCH_SCALE
+		back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.position = Vector2(9.0, 14.5)
+		back.size = card_size
+		back.pivot_offset = card_size * 0.5
+		back.rotation = deg_to_rad(-17.0)
+		button.add_child(back)
+		var face := TextureRect.new()
+		face.name = "CardFace"
+		face.texture = UiHelpers.card_texture("cat")
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_SCALE
+		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		face.position = Vector2(20.0, 14.5)
+		face.size = card_size
+		face.pivot_offset = card_size * 0.5
+		face.rotation = deg_to_rad(17.0)
+		button.add_child(face)
+	if button.disabled:
+		button.focus_mode = Control.FOCUS_NONE
+	return button
+
+func _place_memory_button() -> void:
+	if not is_instance_valid(_memory_button) or not is_instance_valid(_map_viewport):
+		return
+	var button_size := _memory_button.size
+	var view := _map_viewport.size
+	if view.x <= 0.0 or view.y <= 0.0:
+		return
+	var header_bottom := 0.0
+	if is_instance_valid(_header):
+		header_bottom = _header.get_global_rect().end.y - _map_viewport.get_global_rect().position.y
+	else:
+		header_bottom = HEADER_HEIGHT - roundf(HEADER_HEIGHT * (TOP_BAR_BODY_BOTTOM - TOP_BAR_TRIM_TOP) / TOP_BAR_SRC_HEIGHT)
+	var margin := MEMORY_BUTTON_MARGIN
+	var top := maxf(margin, header_bottom + margin)
+	var right := maxf(margin, view.x - button_size.x - margin)
+	var bottom := maxf(top, view.y - button_size.y - margin)
+	var mid_x := maxf(margin, (view.x - button_size.x) * 0.5)
+	var mid_y := clampf((view.y - button_size.y) * 0.5, top, bottom)
+	var spots: Array[Vector2] = [
+		Vector2(margin, top),
+		Vector2(right, top),
+		Vector2(margin, bottom),
+		Vector2(right, bottom),
+		Vector2(margin, mid_y),
+		Vector2(right, mid_y),
+		Vector2(mid_x, top),
+		Vector2(mid_x, bottom),
+	]
+	var obstacles := _memory_button_obstacles()
+	var chosen := Vector2(margin, top)
+	for spot in spots:
+		if _memory_button_spot_free(Rect2(spot, button_size), view, obstacles):
+			chosen = spot
+			break
+	_memory_button.position = chosen.round()
+
+func _memory_button_obstacles() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for button in _node_buttons:
+		if is_instance_valid(button):
+			out.append(Rect2(button.position, button.size))
+	for mark in _lock_marks:
+		if is_instance_valid(mark) and mark.visible:
+			out.append(Rect2(mark.position, mark.size))
+	for art in _star_art:
+		if is_instance_valid(art) and art.visible:
+			out.append(Rect2(art.position, art.size))
+	for art in _medal_art:
+		if is_instance_valid(art) and art.visible:
+			out.append(Rect2(art.position, art.size))
+	if is_instance_valid(_pin) and _pin.visible:
+		out.append(Rect2(_pin.position, _pin.size))
+	if is_instance_valid(_endless_button) and _endless_button.visible:
+		out.append(Rect2(_endless_button.position, _endless_button.size))
+	return out
+
+func _memory_button_spot_free(rect: Rect2, view: Vector2, obstacles: Array[Rect2]) -> bool:
+	if not Rect2(Vector2.ZERO, view).encloses(rect):
+		return false
+	var padded := rect.grow(MEMORY_BUTTON_CLEARANCE)
+	for obstacle in obstacles:
+		if padded.intersects(obstacle):
+			return false
+	return true
 
 # Painted top bar (assets/ui/map/top_bar.png): the diamonds, vines and the back ring keep their
 # shape (fixed slices, only the slate between them stretches, as UiHelpers.sliced_bar does). The
@@ -628,6 +779,7 @@ func _layout_map() -> void:
 	_nudge_locks_from_pin()
 	_place_focus_label()
 	_place_endless_button()
+	_place_memory_button()
 
 # Horizontal extent (map-source px, min/max centre x) of the three consecutive campaign nodes around
 # `focus_id`: the one before, itself and the one after, slid to stay inside 1..playable Level count.
@@ -665,7 +817,7 @@ func _on_map_input(event: InputEvent) -> void:
 			_tap_locked = null if (_press_stopped_fling or _tap_target != null) else _locked_at(event.position)
 			# A pointer press takes over from the keyboard: the focus ring goes away.
 			var focused := get_viewport().gui_get_focus_owner()
-			if focused != null and (_node_buttons.has(focused) or focused == _endless_button):
+			if focused != null and (_node_buttons.has(focused) or focused == _endless_button or focused == _memory_button):
 				focused.release_focus()
 			_map_viewport.accept_event()
 		elif _drag_active:
@@ -745,6 +897,8 @@ func _tap_candidates() -> Array[Control]:
 		out.append(button)
 	if is_instance_valid(_endless_button):
 		out.append(_endless_button)
+	if is_instance_valid(_memory_button):
+		out.append(_memory_button)
 	return out
 
 # Enabled node (Level or Endless) whose plate holds the point, nearest centre first.
@@ -1045,6 +1199,8 @@ func _edge_strip(panel: PanelContainer, text: String, at_bottom: bool) -> Rect2:
 	var obstacles: Array[Control] = []
 	if is_instance_valid(_endless_button) and _endless_button.visible:
 		obstacles.append(_endless_button)
+	if is_instance_valid(_memory_button) and _memory_button.visible:
+		obstacles.append(_memory_button)
 	for art in _star_art:
 		if is_instance_valid(art) and art.visible:
 			obstacles.append(art)
@@ -1094,6 +1250,8 @@ func _focus_label_overlap(rect: Rect2, own: Button = null) -> float:
 	# The Endless plaque and the earned stars / medals are read on the map: a label never covers them.
 	if is_instance_valid(_endless_button) and _endless_button != own and _endless_button.visible:
 		area += rect.intersection(Rect2(_endless_button.position, _endless_button.size)).get_area()
+	if is_instance_valid(_memory_button) and _memory_button != own and _memory_button.visible:
+		area += rect.intersection(Rect2(_memory_button.position, _memory_button.size)).get_area()
 	for art in _star_art:
 		if is_instance_valid(art) and art.visible:
 			area += rect.intersection(Rect2(art.position, art.size)).get_area()
@@ -1166,6 +1324,7 @@ func _layout_map_at_current_offset() -> void:
 	_nudge_locks_from_pin()
 	_place_focus_label()
 	_place_endless_button()
+	_place_memory_button()
 
 func _refresh_stars() -> void:
 	for index in _star_art.size():
@@ -1207,6 +1366,12 @@ func _on_endless_pressed() -> void:
 		return
 	_launching = true
 	Game.start_endless()
+
+func _on_memory_pressed() -> void:
+	if _launching:
+		return
+	_launching = true
+	Game.open_memory()
 
 func _on_back() -> void:
 	if _launching:

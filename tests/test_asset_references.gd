@@ -8,6 +8,20 @@ extends RefCounted
 # Dynamic format strings (".../card_%s.png") are intentionally skipped by the literal
 # scan and covered by the family tests below.
 
+# Art commissioned in spec §6 that is still drawn in code until F7 (decision I-10):
+# Memory/veil/joker/back art (F1), the map Memory button (F1b) and the F4b locks/orders art.
+# The literal references stay audited: each path is skipped here only while absent, and
+# test_pending_art_is_listed fails as soon as the file arrives so the entry is removed.
+const PENDING_ART := [
+	"res://assets/cards/card_back.png",
+	"res://assets/cards/card_joker.png",
+	"res://assets/ui/map/btn_memory.png",
+	"res://assets/ui/fx/chain_vine.png",
+	"res://assets/ui/fx/chain_stone.png",
+	"res://assets/ui/hud/order_plate.png",
+	"res://assets/ui/rewards/final_art_2.png",
+]
+
 func test_literal_asset_paths_exist() -> void:
 	var regex := RegEx.new()
 	regex.compile("res://assets/[^\"'\\r\\n%]+\\.(?:png|ogg|wav|mp3|ttf)")
@@ -31,8 +45,15 @@ func test_literal_asset_paths_exist() -> void:
 		"literal scan found an audio track path")
 	Assert.is_true(found.size() >= 20, "literal scan found the expected asset references (got %d)" % found.size())
 	for asset_path in found:
+		if PENDING_ART.has(asset_path):
+			continue
 		Assert.is_true(ResourceLoader.exists(asset_path),
 			"%s references missing asset %s" % [found[asset_path], asset_path])
+
+func test_pending_art_is_listed() -> void:
+	for asset_path in PENDING_ART:
+		Assert.is_false(ResourceLoader.exists(asset_path),
+			"%s now exists: remove it from PENDING_ART (F7)" % asset_path)
 
 func test_card_art_family_exists() -> void:
 	# Every type the registry offers is a claim that assets/cards/card_<type>.png exists.

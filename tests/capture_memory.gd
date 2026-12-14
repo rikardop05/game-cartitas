@@ -84,6 +84,24 @@ func _run() -> void:
 		root.get_texture().get_image().save_png("%s/memory_table5_%s.png" % [out, str(view["tag"])])
 		scene.queue_free()
 		await process_frame
+	# Map captures showing the dedicated Memory button (portrait + landscape).
+	var saved_progress = game.progress
+	game.progress = ProgressManager.new()
+	for view in VIEWS:
+		game.settings["orientation"] = view["orientation"]
+		game.apply_orientation()
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_size(view["window"])
+		root.size = view["window"]
+		await _frames(4)
+		var map := (load("res://scenes/level_select.tscn") as PackedScene).instantiate()
+		root.add_child(map)
+		await _frames(12)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/memory_map_%s.png" % [out, str(view["tag"])])
+		map.queue_free()
+		await process_frame
+	game.progress = saved_progress
 	game.settings = saved_settings
 	if FileAccess.file_exists("user://capture_memory_save.json"):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://capture_memory_save.json"))

@@ -1,12 +1,15 @@
 extends SceneTree
 
-# Modo Memoria screen smoke (F1c-1):
+# Modo Memoria screen smoke (F1c-1 + F1b):
 # - opens the scene in the 4 capture resolutions;
-# - starts table 1 and table 5 from the gallery and checks every card is on screen, inside the
-#   safe/view rect, does not overlap another card, is at least 44 px (touch) and at most 120 px;
+# - table gallery: table 2 is locked at first, a tap on it shakes and opens nothing; completed
+#   tables show their best score and unlock the next table;
+# - starts table 1 and table 5 and checks every card is on screen, inside the view rect, does not
+#   overlap another card, is at least 44 px (touch) and at most 120 px;
 # - verifies the grid orientation and the 2 jokers of table 5;
 # - pause opens/freezes the screen clock and Quit returns to the table gallery;
-# - plays a full table 1 by tapping the card buttons until the result panel;
+# - plays a full table 1 by tapping the card buttons until the result panel, checks the new-record
+#   mark, progress/save and the unlock of table 2;
 # - from the gallery, Back goes to the world map.
 
 const VIEWS := [
@@ -18,6 +21,7 @@ const VIEWS := [
 
 const MAX_CARD_PX := 120.0
 const MIN_TOUCH_PX := 44.0
+const SAVE_PATH := "user://smoke_memory_screen_save.json"
 
 var _failures: Array[String] = []
 var _game
@@ -32,6 +36,10 @@ func _frames(n: int) -> void:
 func _check(ok: bool, what: String) -> void:
 	if not ok:
 		_failures.append(what)
+
+func _remove_save() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
 
 func _open_memory(view: Dictionary):
 	_game.settings["orientation"] = view["orientation"]
@@ -148,6 +156,9 @@ func _play_full_table_one(scene, tag: String) -> void:
 		var score_label := overlay.find_child("ResultScore", true, false) as Label
 		_check(score_label != null and score_label.text == str(g.score),
 			"%s: result highlights the score (%s)" % [tag, score_label.text if score_label != null else "missing"])
+		var new_record := overlay.find_child("ResultNewRecord", true, false) as Label
+		_check(new_record != null and new_record.text == Localizer.t("result_new_record"),
+			"%s: first finish shows the new record mark" % tag)
 		_check(overlay.find_child("ResultAttempts", true, false) != null, "%s: result shows attempts" % tag)
 		_check(overlay.find_child("ResultTime", true, false) != null, "%s: result shows time" % tag)
 		_check(overlay.find_child("ResultBestCombo", true, false) != null, "%s: result shows best combo" % tag)
@@ -163,16 +174,27 @@ func _run() -> void:
 		printerr("SMOKE MEMORY SCREEN FAIL: Game autoload missing")
 		quit(1)
 		return
-	_game.save_path = "user://smoke_memory_screen_save.json"
+	_game.save_path = SAVE_PATH
 	var saved_settings: Dictionary = _game.settings.duplicate()
 	for vi in VIEWS.size():
 		var view: Dictionary = VIEWS[vi]
 		var tag := str(view["tag"])
+		_remove_save()
+		_game.progress = ProgressManager.new()
 		var scene = await _open_memory(view)
 		if scene == null:
 			continue
 		var table_buttons: Array = scene.find_children("TableButton*", "Button", true, false)
 		_check(table_buttons.size() == 5, "%s: gallery has 5 tables (got %d)" % [tag, table_buttons.size()])
+		# Locked table 2: lock mark, tap shakes and opens nothing.
+		var table2 := scene.find_child("TableButton2", true, false) as Button
+		_check(table2 != null and bool(table2.get_meta("locked", false)), "%s: table 2 starts locked" % tag)
+		_check(table2 != null and table2.find_child("Lock", true, false) != null, "%s: locked table shows a lock" % tag)
+		if table2 != null:
+			table2.pressed.emit()
+			await _frames(2)
+			_check(scene.get("game") == null and int(scene.get("current_table")) == 0,
+				"%s: tapping a locked table opens nothing" % tag)
 		# Table 1.
 		if await _select_table(scene, 1, tag):
 			_check_board(scene, 1, tag)
@@ -197,23 +219,59 @@ func _run() -> void:
 				leave.pressed.emit()
 				await _frames(3)
 			_check(scene.find_child("TableButton5", true, false) != null, "%s: pause Quit returns to the table gallery" % tag)
-		# Table 5.
+		if vi == 0:
+			# Full table 1 by taps: result, new record, save and table 2 unlock.
+			if await _select_table(scene, 1, tag):
+				await _play_full_table_one(scene, tag)
+				_check(_game.progress.memory_completed(1), "%s: finishing table 1 marks it completed" % tag)
+				var best: Dictionary = _game.progress.memory_best(1)
+				_check(int(best.get("best_score", 0)) == 2000, "%s: best score recorded (got %d)" % [tag, int(best.get("best_score", 0))])
+				_check(int(best.get("best_attempts", 0)) == 6, "%s: best attempts recorded" % tag)
+				_check(FileAccess.file_exists(SAVE_PATH), "%s: finishing saves the profile" % tag)
+				var saved = SaveManager.load(SAVE_PATH)
+				_check(int(saved.get("version", 0)) == 3, "%s: save stamped v3" % tag)
+				var saved_memory: Dictionary = saved.get("progress", {}).get("memory", {})
+				_check(int(saved_memory.get("1", {}).get("best_score", -1)) == 2000, "%s: memory record on disk" % tag)
+				var back := scene.find_child("ResultBackButton", true, false) as Button
+				_check(back != null, "%s: result has Back to tables button" % tag)
+				if back != null:
+					back.pressed.emit()
+					await _frames(3)
+				_check(scene.find_child("TableButton1", true, false) != null, "%s: Back to tables returns to the gallery" % tag)
+				var table1_after := scene.find_child("TableButton1", true, false) as Button
+				if table1_after != null:
+					var rec_label := table1_after.find_child("Label", true, false) as Label
+					_check(rec_label != null and rec_label.text == Localizer.t("endless_best") % 2000,
+						"%s: gallery shows the table record (%s)" % [tag, rec_label.text if rec_label != null else "missing"])
+				var table2_after := scene.find_child("TableButton2", true, false) as Button
+				var table3_after := scene.find_child("TableButton3", true, false) as Button
+				_check(table2_after != null and not bool(table2_after.get_meta("locked", false)),
+					"%s: completing table 1 unlocks table 2" % tag)
+				_check(table3_after != null and bool(table3_after.get_meta("locked", false)),
+					"%s: table 3 stays locked" % tag)
+		# Unlock through table 5 for the layout check, rebuild the gallery and start table 5.
+		if scene.get("game") != null:
+			scene.call("back_to_select")
+			await _frames(3)
+		for table_number in range(1, 5):
+			if not _game.progress.memory_completed(table_number):
+				_game.progress.record_memory_result(table_number, 100 * table_number, table_number, float(table_number))
+		scene.call("back_to_select")
+		await _frames(3)
+		var table5 := scene.find_child("TableButton5", true, false) as Button
+		_check(table5 != null and not bool(table5.get_meta("locked", false)), "%s: table 5 unlocked after 1..4" % tag)
 		if await _select_table(scene, 5, tag):
 			_check_board(scene, 5, tag)
-			# Also verify safe-area containment when the screen has a cutout (same bounds as no cutout here).
 			scene.call("back_to_select")
 			await _frames(3)
 			_check(scene.find_child("TableButton1", true, false) != null, "%s: back_to_select returns to the gallery" % tag)
-		if vi == 0:
-			if await _select_table(scene, 1, tag):
-				await _play_full_table_one(scene, tag)
 		if vi == VIEWS.size() - 1:
 			# From the gallery, Back goes to the world map through Game.go_to_map().
-			var back := scene.find_child("BackButton", true, false) as Button
-			_check(back != null, "%s: gallery has Back" % tag)
-			if back != null:
+			var back_gallery := scene.find_child("BackButton", true, false) as Button
+			_check(back_gallery != null, "%s: gallery has Back" % tag)
+			if back_gallery != null:
 				var old_id: int = scene.get_instance_id()
-				back.pressed.emit()
+				back_gallery.pressed.emit()
 				var loaded_map := false
 				for i in 600:
 					await process_frame
@@ -223,9 +281,8 @@ func _run() -> void:
 						break
 				_check(loaded_map, "%s: gallery Back goes to LevelSelectMap" % tag)
 
+	_remove_save()
 	_game.settings = saved_settings
-	if FileAccess.file_exists("user://smoke_memory_screen_save.json"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://smoke_memory_screen_save.json"))
 	if _failures.is_empty():
 		print("SMOKE MEMORY SCREEN OK")
 		quit(0)
