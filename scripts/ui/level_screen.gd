@@ -2,6 +2,7 @@ extends Control
 
 const KeyFocus := preload("res://scripts/ui/key_focus.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
+const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
 const CARD_DISPLAY_SIZE := Card.DISPLAY_SIZE
 const RESERVE_MIN_CARD_PX := 18.0
 const TEXT_PRIMARY := Color("#fff1d2")
@@ -220,6 +221,11 @@ const FLIGHT_TILT := 0.07
 const FLIGHT_START_SCALE := 1.08
 const MATCH_FADE_SECONDS := 0.25
 const MATCH_FLASH_SECONDS := 0.45
+# Veil reveal: short horizontal-axis flip (back -> face) on freed board cards and blind cards.
+const REVEAL_FLIP_IN_SECONDS := 0.11
+const REVEAL_FLIP_OUT_SECONDS := 0.14
+# Joker chameleon effect: assumes the paired type's face before the normal match burst.
+const CHAMELEON_HOLD_SECONDS := 0.5
 # A card entering the zone lands beside its kind: the cards right of the gap slide over while
 # it flies. After a match, the survivors hop back into the freed slots once the flash has played.
 const ZONE_SHIFT_SECONDS := 0.18
@@ -270,6 +276,14 @@ const JUICE_INNER_FEATHER := 0.025    # soft edge, UV units
 
 static var _dim_shader: Shader
 static var _dim_materials := {}
+# Test seam (UI smokes/captures): an already-resolved in-memory Level dictionary used instead of
+# res://levels/level_<id>.json. Empty in normal play.
+static var test_level_override: Dictionary = {}
+# Reveal ids still drawn as the back while their horizontal flip is in its first half.
+var _reveal_flip_pending: Dictionary = {}
+# Observable Joker chameleon state (UI smoke/captures): history plus the type assumed while held.
+var chameleon_effects: Array[Dictionary] = []
+var chameleon_active_type := ""
 var _back_arrow_cache: Texture2D  # per screen: freed with the Level, not kept on the menu
 # Visible (alpha bbox) rect of each painted FX inside its texture, in texture px.
 static var _fx_optical_cache := {}
@@ -280,8 +294,11 @@ class MatchGroup extends RefCounted:
 	var pending := 0
 	var nodes: Array = []
 	var rects: Array = []
+	var card_ids: Array[String] = []
 	var shifts: Array = []
 	var combo_level := 1
+	var joker_id := ""
+	var joker_as_type := ""
 
 # One card of the zone drawn on its way to the slot it now owns: the insertion slides the
 # cards after the gap to the right, a match hops the survivors to the left.
@@ -295,6 +312,7 @@ class ZoneShift extends RefCounted:
 # One card in the air: its ghost node and where it is heading.
 class Flight extends RefCounted:
 	var card_id := ""
+	var card_type := ""
 	var ghost: Control
 	var target := Rect2()
 	# The ghost re-bases its path from where it is when the target slot moves under it.
@@ -303,6 +321,9 @@ class Flight extends RefCounted:
 	var origin_progress := 0.0
 	var lift := 0.0
 	var last_progress := 0.0
+	var base_scale_now := Vector2.ONE
+	var starts_veiled := false
+	var flip_swapped := true
 	var group: MatchGroup
 	var warn := false
 
@@ -437,6 +458,8 @@ func _ready() -> void:
 		level = _endless.build_round_level(board_size, orientation_hint)
 	elif Game.tutorial_active:
 		level = TutorialDirector.load_board(board_size, orientation_hint)
+	elif not test_level_override.is_empty():
+		level = test_level_override.duplicate(true)
 	else:
 		level = LevelLoader.load_level(_level_id, board_size, orientation_hint)
 	if level.has("error"):
@@ -641,6 +664,7 @@ func _build_ui() -> void:
 	_flights.clear()
 	_deal_nodes.clear()
 	_hidden_cards.clear()
+	_reveal_flip_pending.clear()
 	_layout_cache = {}
 	_timer_display_second = -1
 	_timer_warning_applied = false
@@ -1917,14 +1941,16 @@ func render() -> void:
 		live_board_ids[card.id] = true
 		var depth := int(depths.get(card.id, 0))
 		var node := _board_nodes.get(card.id) as Button
+		var desired_veiled: bool = card.veiled or _reveal_flip_pending.has(card.id)
 		if not is_instance_valid(node):
 			node = _make_card_button(card, depth, _on_card.bind(card.id), card_size, false)
 			_hook_juice(node)
 			node.gui_input.connect(_on_board_card_gui_input.bind(card.id, node))
 			_board_nodes[card.id] = node
 			board_container.add_child(node)
-		elif str(node.get_meta("card_type", "")) != card.type:
-			_set_card_button_type(node, card.type, card_size, false)
+		elif str(node.get_meta("card_type", "")) != card.type \
+				or bool(node.get_meta("veiled", false)) != desired_veiled:
+			_set_card_button_face(node, card.type, card_size, false, desired_veiled)
 		var visual_position: Vector2 = grid_positions.get(card.id, Vector2(
 			(card.position.x - origin.x) * position_scale.x,
 			(card.position.y - origin.y) * position_scale.y
@@ -1932,6 +1958,7 @@ func render() -> void:
 		_update_board_card_node(node, depth, card_size, _board_node_position(layout, visual_position), card.layer)
 	for card_id in _board_nodes.keys().duplicate():
 		if not live_board_ids.has(card_id):
+			_reveal_flip_pending.erase(card_id)
 			_remove_cached_node(_board_nodes, card_id)
 	_sync_board_pick_order()
 
@@ -1963,8 +1990,11 @@ func render() -> void:
 			var zone_card: Card = controller.zone.cards[i]
 			key = "card:%s" % zone_card.id
 			node = _zone_nodes.get(key) as Control
+			if is_instance_valid(node) and not _card_node_matches(node, zone_card.type, zone_card.veiled):
+				_remove_cached_node(_zone_nodes, key)
+				node = null
 			if not is_instance_valid(node):
-				node = _make_card_display(zone_card.type, zone_card_size, true)
+				node = _make_card_display(zone_card.type, zone_card_size, true, zone_card.veiled)
 				_apply_zone_juice(node, str(zone_card.id))
 				_zone_nodes[key] = node
 			_sync_zone_juice(node, zone_card_size)
@@ -2005,6 +2035,9 @@ func render() -> void:
 			node = _make_card_button(card, 0, _on_reserve_return.bind(card.id), reserve_size, true)
 			_reserve_nodes[card.id] = node
 			reserve_container.add_child(node)
+		elif str(node.get_meta("card_type", "")) != card.type \
+				or bool(node.get_meta("veiled", false)) != card.veiled:
+			_set_card_button_face(node, card.type, reserve_size, true, card.veiled)
 		_update_board_card_node(node, 0, reserve_size, reserve_positions[i], i)
 		var target_index := mini(i, reserve_container.get_child_count() - 1)
 		if node.get_index() != target_index:
@@ -2283,7 +2316,7 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 		face.size = card_size
 	if face.custom_minimum_size != card_size:
 		face.custom_minimum_size = card_size
-	var has_art := UiHelpers.has_card_art(str(button.get_meta("card_type", "")))
+	var has_art := bool(button.get_meta("veiled", false)) or _card_type_has_art(str(button.get_meta("card_type", "")))
 	var use_gyro := depth == 0 and _gyro_cards_enabled()
 	var material: Material
 	if depth > 0:
@@ -2309,13 +2342,13 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 				if child_control == _juice_art and not is_hovered_art:
 					child_control.material = null
 
-func _set_card_button_type(button: Button, card_type: String, card_size: Vector2, shadow: bool) -> void:
+func _set_card_button_face(button: Button, card_type: String, card_size: Vector2, shadow: bool, veiled: bool = false) -> void:
 	button.set_meta("card_type", card_type)
-	if button.get_child_count() > 0:
-		var old_face := button.get_child(0)
-		button.remove_child(old_face)
-		old_face.queue_free()
-	button.add_child(_make_card_rect(card_type, 0, card_size, shadow))
+	button.set_meta("veiled", veiled)
+	for child in button.get_children():
+		button.remove_child(child)
+		child.queue_free()
+	button.add_child(_make_card_rect(card_type, 0, card_size, shadow, false, veiled))
 
 # Depth of every board card under the cards that cover it: 0 = reachable, 1 = covered only
 # by reachable cards, 2 = covered by a depth-1 card, and so on. Cards are visited from the
@@ -2555,15 +2588,23 @@ func _show_layout_warning_if_needed() -> void:
 # _dim_material). `shadow` adds the soft drop shadow board cards use so stacked layers read.
 # A type with art is drawn as that art alone (it already carries its own frame); the others
 # get the coloured panel with the emoji placeholder.
-func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool = false, zone_shadow: bool = false) -> Control:
-	var root := Panel.new()
-	root.custom_minimum_size = card_size
-	root.size = card_size
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _card_texture_for_type(type: String) -> Texture2D:
+	if type == CardTypeRegistry.JOKER:
+		return CardBackArt.joker_texture()
+	return UiHelpers.card_texture(type)
+
+func _card_type_has_art(type: String) -> bool:
+	return type == CardTypeRegistry.JOKER or UiHelpers.has_card_art(type)
+
+func _card_node_matches(node: Control, type: String, veiled: bool) -> bool:
+	return str(node.get_meta("card_type", "")) == type and bool(node.get_meta("veiled", false)) == veiled
+
+func _apply_card_rect_style(root: Panel, type: String, shadow: bool, zone_shadow: bool, veiled: bool) -> void:
 	var card_style := StyleBoxFlat.new()
-	# bg_color always names the type (smoke_rapid_taps reads it back from the zone slots).
-	card_style.bg_color = CardTypeRegistry.color(type)
-	var has_art := UiHelpers.has_card_art(type)
+	# bg_color names the type for face-up cards (smoke_rapid_taps reads it back from the zone slots).
+	# A veiled card uses a neutral back colour so its style never leaks the hidden type.
+	card_style.bg_color = Color("#162560") if veiled else CardTypeRegistry.color(type)
+	var has_art := veiled or _card_type_has_art(type)
 	if has_art:
 		# Painted face: the fill is not drawn and there is no border, rounding or extra
 		# shadow, so only the frame painted in the PNG is visible.
@@ -2580,9 +2621,19 @@ func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool 
 		card_style.shadow_size = 5 if zone_shadow else 2
 		card_style.shadow_offset = Vector2(2.0, 4.0) if zone_shadow else Vector2(1.0, 2.0)
 	root.add_theme_stylebox_override("panel", card_style)
+
+func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool = false, zone_shadow: bool = false, veiled: bool = false) -> Control:
+	var root := Panel.new()
+	root.set_meta("card_type", type)
+	root.set_meta("veiled", veiled)
+	root.custom_minimum_size = card_size
+	root.size = card_size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apply_card_rect_style(root, type, shadow, zone_shadow, veiled)
+	var has_art := veiled or _card_type_has_art(type)
 	if (shadow or zone_shadow) and has_art:
 		# Painted cards use their own alpha silhouette, never a transparent rectangle.
-		var card_tex := UiHelpers.card_texture(type)
+		var card_tex: Texture2D = CardBackArt.back_texture() if veiled else _card_texture_for_type(type)
 		var shadow_tex := UiHelpers.shadow_texture(
 			card_tex, 3.4 if zone_shadow else 1.5, 0.62 if zone_shadow else 0.30)
 		if shadow_tex != null:
@@ -2595,12 +2646,26 @@ func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool 
 			shadow_node.draw.connect(func():
 				shadow_node.draw_texture_rect(shadow_tex, Rect2(shadow_offset, shadow_node.size), false))
 			root.add_child(shadow_node)
-	var art := _make_card_art(type, card_size)
+	var art := _make_card_art(type, card_size, veiled)
 	root.add_child(art)
 	if depth > 0:
-		root.material = _dim_material(depth, UiHelpers.has_card_art(type))
+		root.material = _dim_material(depth, has_art)
 		art.use_parent_material = true
 	return root
+
+# Swaps the face of an existing card rect in place (veil reveal on a flight ghost, Joker
+# chameleon on a matched card overlay) without touching its layout or transform.
+func _set_card_rect_face(root: Control, type: String, card_size: Vector2, veiled: bool) -> void:
+	if root is Panel:
+		_apply_card_rect_style(root as Panel, type, false, false, veiled)
+	for child in root.get_children():
+		if child.name == "CardShadow":
+			continue
+		root.remove_child(child)
+		child.queue_free()
+	root.set_meta("card_type", type)
+	root.set_meta("veiled", veiled)
+	root.add_child(_make_card_art(type, card_size, veiled))
 
 # One shared material per depth (and per art/placeholder kind): brightness and saturation
 # come from the DEPTH_* tables.
@@ -2622,10 +2687,11 @@ func _dim_material(depth: int, art: bool = false) -> ShaderMaterial:
 
 # Art cards draw the full-resolution face (UiHelpers.card_texture) at the card's size; the GPU
 # picks the right mipmap for the physical screen size, so it stays sharp at any window scale.
-func _make_card_art(type: String, card_size: Vector2) -> Control:
-	var texture := UiHelpers.card_texture(type)
+func _make_card_art(type: String, card_size: Vector2, veiled: bool = false) -> Control:
+	var texture: Texture2D = CardBackArt.back_texture() if veiled else _card_texture_for_type(type)
 	if texture != null:
 		var art := TextureRect.new()
+		art.name = "CardArt"
 		art.texture = texture
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_SCALE
@@ -2634,6 +2700,8 @@ func _make_card_art(type: String, card_size: Vector2) -> Control:
 		art.position = Vector2.ZERO
 		art.size = card_size
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.set_meta("veiled", veiled)
+		art.set_meta("face_kind", "back" if veiled else ("joker" if type == CardTypeRegistry.JOKER else type))
 		return art
 	return _make_card_placeholder(type, card_size)
 
@@ -2649,18 +2717,19 @@ func _make_card_placeholder(type: String, card_size: Vector2) -> Label:
 func _make_card_button(card: Card, depth: int, on_click: Callable, card_size: Vector2, shadow: bool = false) -> Button:
 	var btn := Button.new()
 	btn.set_meta("card_type", card.type)
+	btn.set_meta("veiled", card.veiled)
 	btn.flat = true
 	btn.custom_minimum_size = card_size
 	btn.size = card_size
 	btn.disabled = depth > 0
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_child(_make_card_rect(card.type, depth, card_size, shadow))
+	btn.add_child(_make_card_rect(card.type, depth, card_size, shadow, false, card.veiled))
 	btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	btn.pressed.connect(on_click)
 	return btn
 
-func _make_card_display(type: String, card_size: Vector2, zone_shadow: bool = false) -> Control:
-	return _make_card_rect(type, 0, card_size, false, zone_shadow)
+func _make_card_display(type: String, card_size: Vector2, zone_shadow: bool = false, veiled: bool = false) -> Control:
+	return _make_card_rect(type, 0, card_size, false, zone_shadow, veiled)
 
 # `on_zone` draws the painted card frame as the empty selection slot; otherwise it is
 # the dark kit slot used by an empty Support Deck.
@@ -3577,11 +3646,16 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 		target_index = _zone_insertion_index(snap["types"], card_type)
 	if card_id == "":
 		card_id = _drawn_card_id(snap_ids, matched, target_index)
+	var revealed_ids: Array = result.get("revealed_ids", [])
+	var pending_flips: Array = _queue_board_reveal_flips(revealed_ids)
+	var starts_veiled := card_id != "" and revealed_ids.has(card_id)
 	var target := _zone_slot_rect(snap_rects, target_index)
 	var group: MatchGroup = null
 	if not matched.is_empty():
 		group = MatchGroup.new()
 		group.combo_level = combo_level
+		group.joker_id = str(result.get("joker_id", ""))
+		group.joker_as_type = str(result.get("joker_as_type", ""))
 		for id in matched:
 			var matched_id := str(id)
 			if matched_id == card_id:
@@ -3599,13 +3673,63 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 				if index >= 0:
 					group.nodes.append(_spawn_card_overlay(snap["types"][index], snap_rects[index]))
 					group.rects.append(snap_rects[index])
+					group.card_ids.append(matched_id)
 	else:
 		_hidden_cards[card_id] = true
 	render()
+	_start_pending_board_flips(pending_flips)
 	_animate_zone_reorder(snap, group)
 	var warn := matched.is_empty() and controller.zone.size() == controller.clearing_capacity - 1
-	_launch_flight(card_id, card_type, source_rect, target, group, warn)
+	_launch_flight(card_id, card_type, source_rect, target, group, warn, starts_veiled)
 	_check_end()
+
+# Holds newly revealed board cards on their back for the first half of their flip, so render()
+# does not swap them to the face before the horizontal turn.
+func _queue_board_reveal_flips(revealed_ids: Array) -> Array[String]:
+	var pending: Array[String] = []
+	for raw_id in revealed_ids:
+		var rid := str(raw_id)
+		if _reveal_flip_pending.has(rid) or not _board_nodes.has(rid):
+			continue
+		var card: Card = controller.board.get_card(rid)
+		if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+			continue
+		_reveal_flip_pending[rid] = true
+		pending.append(rid)
+	return pending
+
+func _start_pending_board_flips(ids: Array) -> void:
+	for raw_id in ids:
+		_start_board_reveal_flip(str(raw_id))
+
+func _start_board_reveal_flip(card_id: String) -> void:
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node):
+		_reveal_flip_pending.erase(card_id)
+		return
+	if node.has_meta("reveal_tween"):
+		var previous = node.get_meta("reveal_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2.ONE
+	var tween := node.create_tween()
+	node.set_meta("reveal_tween", tween)
+	tween.tween_property(node, "scale:x", 0.0, REVEAL_FLIP_IN_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_swap_board_reveal_face.bind(card_id))
+	tween.tween_property(node, "scale:x", 1.0, REVEAL_FLIP_OUT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _swap_board_reveal_face(card_id: String) -> void:
+	_reveal_flip_pending.erase(card_id)
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node) or controller == null:
+		return
+	var card: Card = controller.board.get_card(card_id)
+	if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+		return
+	# render() rebuilds the face from the controller state (now face-up) and reapplies the
+	# depth material; the flip tween keeps scaling the same node from 0 back to 1.
+	render()
 
 # Where a card of `card_type` goes: right after the last card of its kind, else at the end.
 func _zone_insertion_index(types: Array, card_type: String) -> int:
@@ -3662,7 +3786,9 @@ func _on_power(power: String) -> void:
 		Game.save_progress()
 	_say("power_used")
 	_powers_used += 1
+	var pending_flips: Array = _queue_board_reveal_flips(result.get("revealed_ids", []))
 	render()
+	_start_pending_board_flips(pending_flips)
 	if _tutorial != null:
 		_tutorial.call_deferred("on_power", power)
 	var flights: Array = []
@@ -3700,6 +3826,7 @@ func _snapshot_power_zone() -> Array:
 		snapshot.append({
 			"id": str(card.id),
 			"type": str(card.type),
+			"veiled": card.veiled,
 			"card": card,
 			"rect": _zone_child_rect(i),
 		})
@@ -3713,6 +3840,7 @@ func _snapshot_refresh_cards() -> Dictionary:
 			continue
 		board.append({
 			"id": str(card.id), "type": str(card.type), "layer": int(card.layer),
+			"veiled": card.veiled,
 			"depth": int(depths.get(card.id, 0)), "rect": _board_card_rect(card),
 		})
 	var decks: Dictionary = {}
@@ -3736,6 +3864,7 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 			"id": str(card.id),
 			"from": old["rect"], "to": _board_card_rect(card),
 			"old_type": str(old["type"]), "new_type": str(card.type),
+			"old_veiled": bool(old.get("veiled", false)), "new_veiled": bool(card.veiled),
 			"old_depth": int(old["depth"]), "new_depth": depth,
 			"layer": int(card.layer), "target_node": target_node,
 		}
@@ -3760,6 +3889,7 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 		flights.append({
 			"from": old_deck["rect"], "to": board_flow["to"],
 			"old_type": str(old_deck["type"]), "new_type": str(board_flow["new_type"]),
+			"old_veiled": false, "new_veiled": bool(board_flow.get("new_veiled", false)),
 			"old_depth": 0, "new_depth": int(board_flow["new_depth"]),
 			"layer": int(board_flow["layer"]), "target_node": board_flow["target_node"],
 			"exchange": true,
@@ -3767,6 +3897,7 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 		flights.append({
 			"from": board_flow["from"], "to": deck_rect,
 			"old_type": str(board_flow["old_type"]), "new_type": str(deck.current_type()),
+			"old_veiled": bool(board_flow.get("old_veiled", false)), "new_veiled": false,
 			"old_depth": int(board_flow["old_depth"]), "new_depth": 0,
 			"layer": 2147483647, "target_node": deck_button,
 			"exchange": true,
@@ -3787,10 +3918,12 @@ func _build_undo_flights(zone_before: Array) -> Array:
 		var target_node: Control
 		var target_layer := 0
 		var target_type := str(card.type)
+		var target_veiled := bool(card.veiled)
 		if board_card != null and not board_card.is_removed() and board_card.location == Card.Location.BOARD:
 			target_rect = _board_card_rect(board_card)
 			target_node = _board_nodes.get(str(card.id)) as Control
 			target_layer = int(board_card.layer)
+			target_veiled = bool(board_card.veiled)
 		else:
 			var deck_id := "b" if card.source == Card.Source.DECK_B else "a"
 			var deck: DeckManager = controller.deck_b if deck_id == "b" else controller.deck_a
@@ -3800,9 +3933,11 @@ func _build_undo_flights(zone_before: Array) -> Array:
 			target_rect = _deck_face_rect(button)
 			target_node = button
 			target_type = str(deck.current_type())
+			target_veiled = false
 		flights.append({
 			"from": old["rect"], "to": target_rect,
 			"old_type": str(old["type"]), "new_type": target_type,
+			"old_veiled": bool(old.get("veiled", false)), "new_veiled": target_veiled,
 			"old_depth": 0, "new_depth": 0, "layer": target_layer,
 			"target_node": target_node,
 		})
@@ -3820,6 +3955,7 @@ func _build_hold_flights(zone_before: Array) -> Array:
 		flights.append({
 			"from": old["rect"], "to": _reserve_card_rect(card_id),
 			"old_type": str(old["type"]), "new_type": str(card.type),
+			"old_veiled": bool(old.get("veiled", false)), "new_veiled": bool(card.veiled),
 			"old_depth": 0, "new_depth": 0, "layer": index,
 			"target_node": node,
 		})
@@ -3857,7 +3993,7 @@ func _make_power_ghost(flight: Dictionary) -> Dictionary:
 	ghost.z_index = randi_range(0, 1000)
 	ghost.global_position = source.get_center()
 	ghost.scale = Vector2.ONE
-	var face := _make_card_rect(str(flight["old_type"]), int(flight["old_depth"]), source.size, true)
+	var face := _make_card_rect(str(flight["old_type"]), int(flight["old_depth"]), source.size, true, false, bool(flight.get("old_veiled", false)))
 	face.position = -source.size * 0.5
 	ghost.add_child(face)
 	_fx().add_child(ghost)
@@ -3892,7 +4028,7 @@ func _flip_power_ghost(state: Dictionary) -> void:
 		old_face.queue_free()
 	var destination: Rect2 = flight["to"]
 	var size := destination.size
-	var face := _make_card_rect(str(flight["new_type"]), int(flight["new_depth"]), size, true)
+	var face := _make_card_rect(str(flight["new_type"]), int(flight["new_depth"]), size, true, false, bool(flight.get("new_veiled", false)))
 	face.position = -size * 0.5
 	ghost.add_child(face)
 	state["face"] = face
@@ -4088,19 +4224,24 @@ func _cancel_zone_flights() -> void:
 	_clear_shifts()
 	_hidden_cards.clear()
 
-func _launch_flight(card_id: String, card_type: String, source_rect: Rect2, target: Rect2, group: MatchGroup, warn: bool) -> void:
+func _launch_flight(card_id: String, card_type: String, source_rect: Rect2, target: Rect2, group: MatchGroup, warn: bool, starts_veiled: bool = false) -> void:
 	var ghost_size := source_rect.size if source_rect.size.x > 0.0 else CARD_DISPLAY_SIZE
-	var ghost := _make_card_rect(card_type, 0, ghost_size)
+	var ghost := _make_card_rect(card_type, 0, ghost_size, false, false, starts_veiled)
+	ghost.set_meta("flight_card_id", card_id)
 	_fx().add_child(ghost)
 	ghost.global_position = source_rect.position
 	ghost.rotation = FLIGHT_TILT
 	ghost.scale = Vector2.ONE * FLIGHT_START_SCALE
 	var flight := Flight.new()
 	flight.card_id = card_id
+	flight.card_type = card_type
 	flight.ghost = ghost
 	flight.target = target
 	flight.origin_pos = source_rect.position
 	flight.origin_scale = ghost.scale
+	flight.base_scale_now = ghost.scale
+	flight.starts_veiled = starts_veiled
+	flight.flip_swapped = not starts_veiled
 	flight.group = group
 	flight.warn = warn
 	if group != null:
@@ -4122,13 +4263,26 @@ func _step_flight(t: float, flight: Flight) -> void:
 	var rect := _flight_target(flight)
 	if not rect.is_equal_approx(flight.target):
 		flight.origin_pos = ghost.global_position - Vector2(0.0, flight.lift)
-		flight.origin_scale = ghost.scale
+		flight.origin_scale = flight.base_scale_now
 		flight.origin_progress = flight.last_progress
 		flight.target = rect
 	var k := clampf((progress - flight.origin_progress) / maxf(0.0001, 1.0 - flight.origin_progress), 0.0, 1.0)
-	flight.lift = -sin(PI * progress) * ghost.size.y * ghost.scale.y * FLIGHT_ARC_RATIO
+	flight.lift = -sin(PI * progress) * ghost.size.y * flight.base_scale_now.y * FLIGHT_ARC_RATIO
 	ghost.global_position = flight.origin_pos.lerp(rect.position, k) + Vector2(0.0, flight.lift)
-	ghost.scale = flight.origin_scale.lerp(Vector2.ONE * (rect.size.x / maxf(1.0, ghost.size.x)), k)
+	var base_scale := flight.origin_scale.lerp(Vector2.ONE * (rect.size.x / maxf(1.0, ghost.size.x)), k)
+	flight.base_scale_now = base_scale
+	# A blind (veiled) card reveals on its way to the zone with the same horizontal-axis flip.
+	var flip_scale := 1.0
+	if flight.starts_veiled:
+		var flip_progress := clampf((progress - 0.08) / 0.84, 0.0, 1.0)
+		if flip_progress < 0.5:
+			flip_scale = maxf(0.0, 1.0 - flip_progress * 2.0)
+		else:
+			if not flight.flip_swapped:
+				flight.flip_swapped = true
+				_set_card_rect_face(ghost, flight.card_type, ghost.size, false)
+			flip_scale = minf(1.0, (flip_progress - 0.5) * 2.0)
+	ghost.scale = Vector2(base_scale.x * flip_scale, base_scale.y)
 	ghost.rotation = lerpf(FLIGHT_TILT, 0.0, progress)
 	flight.last_progress = progress
 
@@ -4149,6 +4303,7 @@ func _land_flight(flight: Flight) -> void:
 		var group: MatchGroup = flight.group
 		group.nodes.append(ghost)
 		group.rects.append(flight.target)
+		group.card_ids.append(flight.card_id)
 		group.pending -= 1
 		if group.pending <= 0:
 			_play_match(group)
@@ -4307,6 +4462,34 @@ func _zone_slot_rect(rects: Array, index: int) -> Rect2:
 # The gold flash over the three matched cards; they fade away under it. Plays once the last
 # of the three has landed, as an overlay: the zone underneath is already updated.
 func _play_match(group: MatchGroup) -> void:
+	if group.joker_id != "" and group.joker_as_type != "":
+		_start_chameleon(group)
+		get_tree().create_timer(CHAMELEON_HOLD_SECONDS).timeout.connect(_play_match_now.bind(group))
+		return
+	_play_match_now(group)
+
+# Joker chameleon (spec 2.2): the matched Joker assumes the paired type's face for half a second
+# before the normal burst. Three Jokers never set joker_id, so they use the plain burst.
+func _start_chameleon(group: MatchGroup) -> void:
+	chameleon_active_type = group.joker_as_type
+	chameleon_effects.append({
+		"joker_id": group.joker_id,
+		"joker_as_type": group.joker_as_type,
+	})
+	for i in group.card_ids.size():
+		if group.card_ids[i] != group.joker_id or i >= group.nodes.size():
+			continue
+		var joker_node := group.nodes[i] as Control
+		if not is_instance_valid(joker_node):
+			break
+		_set_card_rect_face(joker_node, group.joker_as_type, joker_node.size, false)
+		joker_node.set_meta("chameleon_as_type", group.joker_as_type)
+		break
+
+func _play_match_now(group: MatchGroup) -> void:
+	if not is_inside_tree():
+		return
+	chameleon_active_type = ""
 	match_flashes += 1
 	var combo_level := maxi(group.combo_level, 1)
 	_play_effect("play_match", combo_level)
