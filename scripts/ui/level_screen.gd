@@ -5040,7 +5040,7 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	if has_next:
 		var cont_cb: Callable = func(): Game.restart_level()
 		if not endless:
-			cont_cb = func(): Game.start_level(int(controller.level_id) + 1, false)
+			cont_cb = func(): Game.start_level(int(controller.level_id) + 1)
 		specs.append(["VictoryContinue", V2_KIT_DIR + str(END_CONTINUE_ART[locale]),
 			"next_round" if endless else "next_level", cont_cb])
 	if not endless:
