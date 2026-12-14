@@ -37,6 +37,8 @@ var board_height: float = 0.0
 var card_size: float = 0.0
 var generation_metrics: Dictionary = {}
 
+var _mechanics: LevelMechanics = LevelMechanics.new()
+
 var _id_counter: int = 0
 
 func _init() -> void:
@@ -44,6 +46,9 @@ func _init() -> void:
 	rng.randomize()
 	timer = TimerManager.new()
 	powers = PowerManager.new()
+
+func get_mechanics() -> LevelMechanics:
+	return _mechanics
 
 func set_seed(seed_value: int) -> void:
 	rng.seed = seed_value
@@ -58,6 +63,8 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	board_height = float(level_data.get("board_height", 0.0))
 	card_size = float(level_data.get("card_size", 0.0))
 	generation_metrics = (level_data.get("generation_metrics", {})).duplicate(true)
+	var raw_mechanics = level_data.get("mechanics", {})
+	_mechanics = LevelMechanics.from_dict(raw_mechanics) if raw_mechanics is Dictionary else LevelMechanics.new()
 
 	var board_cards: Array[Card] = []
 	for cdata in level_data.get("cards", []):

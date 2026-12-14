@@ -60,8 +60,136 @@ static func validate(level: Dictionary) -> Dictionary:
 			errors.append("missing %s" % deck)
 
 	_validate_hero_card(level, errors)
+	_validate_mechanics(level, errors)
 
 	return {"valid": errors.is_empty(), "errors": errors}
+
+# mechanics is optional; when present every block is checked (unknown keys, types and ranges).
+# Absent = all mechanics off, so Levels 1-15 are unchanged.
+static func _validate_mechanics(level: Dictionary, errors: Array[String]) -> void:
+	if not level.has("mechanics"):
+		return
+	if not (level["mechanics"] is Dictionary):
+		errors.append("mechanics must be an object")
+		return
+	var mechanics: Dictionary = level["mechanics"]
+	_check_unknown_keys(mechanics, LevelMechanics.BLOCKS, "mechanics", errors)
+	if mechanics.has("veil"):
+		_validate_mechanics_veil(mechanics["veil"], errors)
+	if mechanics.has("joker"):
+		_validate_mechanics_joker(mechanics["joker"], errors)
+	if mechanics.has("locks"):
+		_validate_mechanics_locks(mechanics["locks"], errors)
+	if mechanics.has("orders"):
+		_validate_mechanics_orders(mechanics["orders"], errors)
+	if mechanics.has("gust"):
+		_validate_mechanics_gust(mechanics["gust"], errors)
+	if mechanics.has("invasion"):
+		_validate_mechanics_invasion(mechanics["invasion"], errors)
+
+static func _validate_mechanics_veil(block, errors: Array[String]) -> void:
+	if not (block is Dictionary):
+		errors.append("mechanics.veil must be an object")
+		return
+	_check_unknown_keys(block, ["buried", "blind"], "mechanics.veil", errors)
+	if block.has("buried"):
+		var buried = block["buried"]
+		if not _is_number_value(buried) or float(buried) < 0.0 or float(buried) > 1.0:
+			errors.append("mechanics.veil.buried must be a number between 0 and 1")
+	if block.has("blind"):
+		if not _is_int_value(block["blind"]) or int(block["blind"]) < 0 or int(block["blind"]) > LevelMechanics.MAX_BLIND:
+			errors.append("mechanics.veil.blind must be an integer between 0 and %d" % LevelMechanics.MAX_BLIND)
+
+static func _validate_mechanics_joker(block, errors: Array[String]) -> void:
+	if not (block is Dictionary):
+		errors.append("mechanics.joker must be an object")
+		return
+	_check_unknown_keys(block, ["board"], "mechanics.joker", errors)
+	if block.has("board"):
+		if not _is_int_value(block["board"]) or int(block["board"]) < 0 or int(block["board"]) > LevelMechanics.MAX_JOKER_BOARD:
+			errors.append("mechanics.joker.board must be an integer between 0 and %d" % LevelMechanics.MAX_JOKER_BOARD)
+
+static func _validate_mechanics_locks(block, errors: Array[String]) -> void:
+	if not (block is Dictionary):
+		errors.append("mechanics.locks must be an object")
+		return
+	_check_unknown_keys(block, ["vine", "stone"], "mechanics.locks", errors)
+	if block.has("vine"):
+		if not _is_int_value(block["vine"]) or int(block["vine"]) < 0:
+			errors.append("mechanics.locks.vine must be an integer >= 0")
+	if block.has("stone"):
+		var stone = block["stone"]
+		if not (stone is Array):
+			errors.append("mechanics.locks.stone must be an array")
+			return
+		for i in stone.size():
+			var entry = stone[i]
+			var path := "mechanics.locks.stone[%d]" % i
+			if not (entry is Dictionary):
+				errors.append("%s must be an object" % path)
+				continue
+			_check_unknown_keys(entry, ["count", "trios"], path, errors)
+			if not _is_int_value(entry.get("count", null)) or int(entry.get("count", -1)) < 1:
+				errors.append("%s.count must be an integer >= 1" % path)
+			if not _is_int_value(entry.get("trios", null)) or int(entry.get("trios", -1)) < 1:
+				errors.append("%s.trios must be an integer >= 1" % path)
+
+static func _validate_mechanics_orders(block, errors: Array[String]) -> void:
+	if not (block is Array):
+		errors.append("mechanics.orders must be an array")
+		return
+	if block.size() > LevelMechanics.MAX_ORDERS:
+		errors.append("mechanics.orders must have at most %d entries" % LevelMechanics.MAX_ORDERS)
+	for i in block.size():
+		var entry = block[i]
+		var path := "mechanics.orders[%d]" % i
+		if not (entry is Dictionary):
+			errors.append("%s must be an object" % path)
+			continue
+		_check_unknown_keys(entry, ["type", "trios", "within"], path, errors)
+		var order_type = entry.get("type", null)
+		var type_name := str(order_type) if order_type != null else ""
+		if not (order_type is String) or type_name == "" or not (CardTypeRegistry.has_type(type_name) or type_name == LevelMechanics.ANY_HERO):
+			errors.append("%s.type '%s' is not a Card Type or '%s'" % [path, type_name, LevelMechanics.ANY_HERO])
+		if not _is_int_value(entry.get("trios", null)) or int(entry.get("trios", 0)) < 1:
+			errors.append("%s.trios must be an integer >= 1" % path)
+		if not _is_int_value(entry.get("within", null)) or int(entry.get("within", -1)) < 0:
+			errors.append("%s.within must be an integer >= 0" % path)
+
+static func _validate_mechanics_gust(block, errors: Array[String]) -> void:
+	if not (block is Dictionary):
+		errors.append("mechanics.gust must be an object")
+		return
+	_check_unknown_keys(block, ["every", "veil"], "mechanics.gust", errors)
+	if not _is_int_value(block.get("every", null)) or int(block.get("every", 0)) < 1:
+		errors.append("mechanics.gust.every must be an integer >= 1")
+	if not _is_int_value(block.get("veil", null)) or int(block.get("veil", 0)) < 1:
+		errors.append("mechanics.gust.veil must be an integer >= 1")
+
+static func _validate_mechanics_invasion(block, errors: Array[String]) -> void:
+	if not (block is Dictionary):
+		errors.append("mechanics.invasion must be an object")
+		return
+	_check_unknown_keys(block, ["every"], "mechanics.invasion", errors)
+	if not _is_int_value(block.get("every", null)) or int(block.get("every", 0)) < 1:
+		errors.append("mechanics.invasion.every must be an integer >= 1")
+
+static func _check_unknown_keys(block: Dictionary, allowed: Array, path: String, errors: Array[String]) -> void:
+	for key in block:
+		if not allowed.has(str(key)):
+			errors.append("%s: unknown key '%s'" % [path, str(key)])
+
+static func _is_int_value(value) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	if typeof(value) == TYPE_FLOAT:
+		return is_finite(value) and value == floorf(value)
+	return false
+
+static func _is_number_value(value) -> bool:
+	if typeof(value) == TYPE_INT:
+		return true
+	return typeof(value) == TYPE_FLOAT and is_finite(value)
 
 # hero_card is optional; when present it needs id/hero/art and a hero known to HeroRoster.
 static func _validate_hero_card(level: Dictionary, errors: Array[String]) -> void:

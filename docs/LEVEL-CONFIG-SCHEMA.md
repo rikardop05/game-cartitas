@@ -32,6 +32,28 @@ only serves hand-written `layout` levels (no shipped level uses it).
   placeholder until it exists). Name and lore come from the Localizer keys
   `hero_card_<id>_name` / `hero_card_<id>_lore`. Absent = no card for that Level.
 
+- `mechanics` (optional) — per-Level mechanics. Every block is optional and
+  absent = off, so Levels 1–15 are unchanged. `LevelValidator` rejects unknown
+  keys, non-object blocks and out-of-range values; `LevelMechanics.from_dict`
+  parses the validated block and `GameController.get_mechanics()` exposes it
+  (an empty `LevelMechanics` when absent). `LevelLoader.resolve` passes the
+  block through unchanged.
+  ```json
+  "mechanics": {
+    "veil": { "buried": 0.6, "blind": 3 },
+    "joker": { "board": 1 },
+    "locks": { "vine": 4, "stone": [{ "count": 2, "trios": 3 }] },
+    "orders": [{ "type": "owl", "trios": 2, "within": 0 }],
+    "gust": { "every": 8, "veil": 2 },
+    "invasion": { "every": 5 }
+  }
+  ```
+  - `veil.buried` (float 0..1), `veil.blind` (int 0..3).
+  - `joker.board` (int 0..3).
+  - `locks.vine` (int >= 0), `locks.stone` (array of `{ "count": int >= 1, "trios": int >= 1 }`).
+  - `orders` (array, max 3) of `{ "type": Card Type or "any_hero", "trios": int >= 1, "within": int >= 0 }` (`within` 0 = no move limit).
+  - `gust.every` (int >= 1), `gust.veil` (int >= 1); `invasion.every` (int >= 1).
+
 - `difficulty` — row index into `DifficultyProfile.LEVELS`; the board is
   generated from the profile. Optional overrides:
   - `max_generation_attempts` (int) — attempt budget (default 60).
