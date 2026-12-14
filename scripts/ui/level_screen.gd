@@ -238,7 +238,8 @@ const ORDER_PLATE_HEIGHT := 46.0
 const ORDER_REQUEST_DELAY_SECONDS := 2.2
 const ORDER_BONUS_POPUP_SECONDS := 0.9
 # Vendaval (gust) HUD counter + invasion warning / card drop.
-const GUST_COUNTER_SIDE := 28.0
+# Minimum 32 design px diameter (the counter texture fills ~97% of the box).
+const GUST_COUNTER_SIDE := 36.0
 const GUST_EFFECT_SECONDS := 0.95
 const INVASION_WARNING_SIZE := 24.0
 const INVASION_WARNING_SHAKE_SECONDS := 0.42
@@ -897,6 +898,13 @@ func _place_mascot() -> void:
 		mascot.global_position = hero_rect.position + _layout_origin()
 		# The hero fills the left column: the bubble floats over the empty Clearing Zone bar instead.
 		mascot.free_bounds = _landscape_bubble_band()
+		# Keep the bubble clear of the gust counter in the top-left HUD row.
+		if _gust_counter != null and is_instance_valid(_gust_counter) and _gust_counter.visible:
+			var band: Rect2 = mascot.free_bounds
+			var counter_rect := _gust_counter.get_global_rect()
+			if band.has_area() and band.intersects(counter_rect):
+				band.position.x = maxf(band.position.x, counter_rect.end.x + 3.0)
+				mascot.free_bounds = band
 		mascot.top_left_anchor = true
 		mascot.fallback_bounds = _global_layout_rect("instruction_area")
 		mascot.side_bubble_bounds = Rect2()
@@ -1329,29 +1337,23 @@ func _show_order_time_bonus() -> void:
 func _gust_counter_rect() -> Rect2:
 	var side := GUST_COUNTER_SIDE
 	if _is_landscape:
-		var clock := _rect("clock_pill")
-		var clock_scale := float(_layout.get("clock_scale", 1.0))
-		var top := maxf(_rect("back").end.y, clock.position.y + clock.size.y * clock_scale) + 4.0
-		var deck_top := _rect("deck_a").position.y
-		var x := 5.0
-		if _order_plate != null and is_instance_valid(_order_plate):
-			var plate_rect := Rect2(_order_plate.position, _order_plate.size)
-			var above := plate_rect.position.y - side - 3.0
-			if above >= top:
-				return Rect2(x, above, side, side)
-			var below := plate_rect.end.y + 3.0
-			if below + side <= deck_top:
-				return Rect2(x, below, side, side)
-		var y := clampf(top + 2.0, top, maxf(top, deck_top - side - 2.0))
-		return Rect2(x, y, side, side)
-	var zone := _rect("zone")
-	var y := zone.position.y + 2.0
-	if _order_plate != null and is_instance_valid(_order_plate):
-		y = _order_plate.position.y + _order_plate.size.y + 4.0
-	var deck_rect := _rect("deck_a")
-	if deck_rect.has_area():
-		y = minf(y, deck_rect.position.y - side - 2.0)
-	return Rect2(4.0, y, side, side)
+		# Top-left HUD row, between the Back button and the Board frame (above the clock).
+		# The hero rect starts at y=100 and the bubble band is pushed right of the counter, so
+		# this slot never touches the hero, the clock, the board frame or the bubble.
+		var x := _rect("back").end.x + 4.0
+		var board_left := _rect("board_frame").position.x
+		if board_left > 0.0:
+			x = minf(x, maxf(2.0, board_left - side - 4.0))
+		return Rect2(x, 4.0, side, side)
+	# Portrait: right of the clock in the top HUD row, between the clock and the wordmark.
+	var clock := _rect("clock_pill")
+	var logo := _rect("logo")
+	var x := clock.end.x + 3.0
+	if logo.has_area():
+		x = minf(x, logo.position.x - 3.0 - side)
+	x = maxf(2.0, x)
+	var y := maxf(2.0, (clock.size.y - side) * 0.5)
+	return Rect2(x, y, side, side)
 
 func _build_gust_counter(parent: Control) -> void:
 	_gust_counter = null

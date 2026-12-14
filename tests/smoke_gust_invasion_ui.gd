@@ -55,6 +55,7 @@ func _run_scenario(scene) -> void:
 	await _wait_until(func(): return CardImpactFx.live_count == 0)
 	_check(scene.find_child("Hud", true, false) != null, "the test Level screen is mounted")
 	var controller: GameController = scene.controller
+	await _check_counter_layout_views(scene)
 
 	# Gust counter exists only with the gust mechanic and starts at the full cadence (4).
 	var counter := scene.find_child("GustCounter", true, false) as Control
@@ -195,6 +196,75 @@ func _run_scenario(scene) -> void:
 			_check(bool(node.get_meta("veiled", false)), "%s ends face-down" % str(raw_id))
 	await _wait_until(func(): return scene._deal_nodes.is_empty())
 	await _wait_until(func(): return scene.visuals_settled())
+
+func _check_counter_layout_views(scene) -> void:
+	var views := [
+		{"tag": "portrait_360x640", "orientation": "portrait", "size": Vector2i(360, 640)},
+		{"tag": "portrait_360x800", "orientation": "portrait", "size": Vector2i(360, 800)},
+		{"tag": "landscape_740x360", "orientation": "landscape", "size": Vector2i(740, 360)},
+		{"tag": "landscape_640x360", "orientation": "landscape", "size": Vector2i(640, 360)},
+	]
+	for view in views:
+		var orientation := str(view["orientation"])
+		var size: Vector2i = view["size"]
+		_game.settings["orientation"] = orientation
+		_game.apply_orientation()
+		root.size = size
+		_game.sync_content_scale()
+		var expected_landscape := orientation == "landscape"
+		var settled := await _wait_until(func():
+			var counter = scene.get("_gust_counter")
+			if counter == null or not is_instance_valid(counter):
+				return false
+			if bool(scene.get("_is_landscape")) != expected_landscape:
+				return false
+			var vp: Vector2 = scene.get("_layout").get("viewport", Vector2.ZERO)
+			return absf(vp.x - float(size.x)) <= 1.0 and absf(vp.y - float(size.y)) <= 1.0)
+		await process_frame
+		await process_frame
+		await process_frame
+		var tag := str(view["tag"])
+		_check(settled, "%s: layout settles for the gust counter check" % tag)
+		var counter := scene.find_child("GustCounter", true, false) as Control
+		if counter == null:
+			_fail("%s: gust counter missing" % tag)
+			continue
+		var rect := counter.get_global_rect()
+		_check(rect.size.x >= 32.0 and rect.size.y >= 32.0,
+			"%s: gust counter is at least 32 design px across (%.1f x %.1f)" % [tag, rect.size.x, rect.size.y])
+		var number := counter.find_child("GustCounterNumber", true, false) as Label
+		_check(number != null and number.get_theme_font_size("font_size") >= 12,
+			"%s: gust counter number stays legible" % tag)
+		var mascot = scene.get("mascot")
+		if mascot == null or not is_instance_valid(mascot):
+			_fail("%s: hero mascot unavailable for the overlap check" % tag)
+		else:
+			var hero_rect: Rect2 = mascot.get_global_rect()
+			_check(not rect.intersects(hero_rect),
+				"%s: gust counter does not overlap the hero rect (%s vs %s)" % [tag, str(rect), str(hero_rect)])
+			var bubble_bounds: Rect2 = mascot.free_bounds
+			if bubble_bounds.has_area():
+				_check(not rect.intersects(bubble_bounds),
+					"%s: gust counter does not overlap the hero bubble band" % tag)
+			var bubble_rect: Rect2 = mascot.bubble_global_rect()
+			if bubble_rect.has_area():
+				_check(not rect.intersects(bubble_rect), "%s: gust counter does not overlap the hero bubble" % tag)
+		for node_name in ["BackButton", "PauseButton", "SoundButton", "ClockPill", "StarsPill", "Logo"]:
+			var node := scene.find_child(node_name, true, false) as Control
+			if node != null and node.is_visible_in_tree():
+				_check(not rect.intersects(node.get_global_rect()),
+					"%s: gust counter does not overlap HUD %s" % [tag, node_name])
+		_check(not rect.intersects(scene._global_layout_rect("zone_cards")),
+			"%s: gust counter does not overlap the Clearing Zone" % tag)
+		for deck_name in ["DeckA", "DeckB"]:
+			var deck_node := scene.find_child(deck_name, true, false) as Control
+			if deck_node != null:
+				_check(not rect.intersects(deck_node.get_global_rect()),
+					"%s: gust counter does not overlap %s" % [tag, deck_name])
+		var order_plate = scene.get("_order_plate")
+		if order_plate != null and is_instance_valid(order_plate) and order_plate.visible:
+			_check(not rect.intersects(order_plate.get_global_rect()),
+				"%s: gust counter does not overlap the Order plate" % tag)
 
 func _find_covered_card(scene, invader: Card) -> Card:
 	var invader_rect := invader.get_display_rect()

@@ -288,16 +288,16 @@ static func _make_gust_counter_fallback() -> Texture2D:
 		for x in size:
 			var p := Vector2(x + 0.5, y + 0.5)
 			var d := p.distance_to(center)
-			if d > 58.0:
+			if d > 62.0:
 				continue
 			var col := bronze
-			if d > 53.0:
+			if d > 57.0:
 				col = bronze_dark
-			elif d > 47.0:
+			elif d > 50.0:
 				col = bronze_light if p.x + p.y < 128.0 else bronze
-			elif d > 39.0:
+			elif d > 42.0:
 				col = bronze_dark
-			elif d > 35.0:
+			elif d > 38.0:
 				col = bronze
 			else:
 				col = inner
