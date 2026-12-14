@@ -413,6 +413,14 @@ const STRINGS := {
 	"order_done": {"en": "Order complete!", "pt": "Encomenda cumprida!"},
 	"order_failed": {"en": "Order missed. No worries!", "pt": "Encomenda perdida. Sem problemas!"},
 	"order_time_bonus": {"en": "+10 s", "pt": "+10 s"},
+	# F5b: Memory screen and map chip strings (exact keys used by memory_screen.gd / level_select_map.gd).
+	"memory_title": {"en": "Memory", "pt": "Memória"},
+	"memory_tip": {"en": "Pair-matching memory game", "pt": "Jogo da memória de pares"},
+	"memory_table": {"en": "Table %d", "pt": "Mesa %d"},
+	"memory_locked_hint": {"en": "Complete Table %d to unlock", "pt": "Complete a Mesa %d para liberar"},
+	"memory_complete": {"en": "Table complete!", "pt": "Mesa concluída!"},
+	"memory_attempts": {"en": "Attempts", "pt": "Tentativas"},
+	"memory_back_to_tables": {"en": "Back to tables", "pt": "Voltar às mesas"},
 }
 
 static func t(key: String) -> String:

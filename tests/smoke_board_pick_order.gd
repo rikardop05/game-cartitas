@@ -15,6 +15,7 @@ const THROWAWAY_SAVE := "user://smoke_board_pick_order_save.json"
 const LEVELS := ["3", "6", "10", "15"]
 const REFRESH_SEEDS := [1000, 1001, 1002, 1003]
 const UNDO_CARDS_PER_LEVEL := 6
+const GustInvasionLevel := preload("res://tests/gust_invasion_level.gd")
 
 var _failures: Array[String] = []
 var _game
@@ -33,6 +34,8 @@ func _run() -> void:
 	LevelLoader.deterministic = true
 	for level_id in LEVELS:
 		await _run_level(level_id)
+	await _run_invasion_case()
+	await _run_gust_case()
 	_finish()
 
 func _run_level(level_id: String) -> void:
@@ -73,6 +76,103 @@ func _run_level(level_id: String) -> void:
 		if any != null and c.status == GameController.Status.PLAYING:
 			scene._on_card(any.id)
 			await _wait_settled(scene)
+
+# F5b: an invader lands on a higher layer over existing cards; the invader must receive the tap
+# and the covered card below must not steal it (tree order follows layer order).
+func _run_invasion_case() -> void:
+	_game.progress = ProgressManager.new()
+	_game.endless_run = null
+	var scene = await _open_override(GustInvasionLevel.build(), "28", "invasion")
+	if scene == null:
+		return
+	scene._on_card("cat1")
+	await _wait_settled(scene)
+	scene._on_card("wolf1")
+	var landed := await _wait_until(func():
+		return int(scene.get("invasion_landings")) >= 1 and scene.get("_deal_nodes").is_empty())
+	if not landed:
+		_fail("invasion: the invader did not land")
+		return
+	await _wait_settled(scene)
+	_audit(scene, "invasion landed")
+	var c: GameController = scene.controller
+	var invader: Card = c.board.get_card("invasion_1")
+	if invader == null:
+		_fail("invasion: the invader card is missing")
+		return
+	var invader_node := scene._board_nodes.get(invader.id) as Button
+	var covered: Card = null
+	for card in c.board.cards:
+		if card.id == invader.id or card.is_removed() or card.location != Card.Location.BOARD:
+			continue
+		if card.layer < invader.layer and invader.get_display_rect().intersects(card.get_display_rect()):
+			covered = card
+			break
+	if covered == null:
+		_fail("invasion: no board card sits under the invader")
+		return
+	var covered_node := scene._board_nodes.get(covered.id) as Button
+	if covered_node == null or invader_node == null:
+		_fail("invasion: missing card node under/over the invader")
+		return
+	if not covered_node.disabled:
+		_fail("invasion: the covered card %s is not blocked/disabled" % covered.id)
+	var overlap := invader_node.get_global_rect().intersection(covered_node.get_global_rect())
+	if not overlap.has_area():
+		_fail("invasion: invader and covered card do not overlap on screen")
+		return
+	if _tree_top_at(scene.board_container, overlap.get_center()) != invader_node:
+		_fail("invasion: the invader does not receive the tap over the covered card")
+	if _tree_top_at(scene.board_container, overlap.get_center()) == covered_node:
+		_fail("invasion: the covered card steals the invader's tap")
+	_clear_override(scene)
+
+# F5b: a gust re-veils free cards (blind) without breaking layer order or the touch targets.
+func _run_gust_case() -> void:
+	_game.progress = ProgressManager.new()
+	_game.endless_run = null
+	var level := GustInvasionLevel.build()
+	level["mechanics"] = {"gust": {"every": 2, "veil": 2}}
+	var scene = await _open_override(level, "28", "gust")
+	if scene == null:
+		return
+	scene._on_card("cat1")
+	await _wait_settled(scene)
+	scene._on_card("wolf1")
+	var finished := await _wait_until(func():
+		return int(scene.get("gust_effects_played")) >= 1 and scene.get("_veil_flip_pending").is_empty())
+	if not finished:
+		_fail("gust: the gust/reveal flips did not finish")
+		return
+	await _wait_settled(scene)
+	var c: GameController = scene.controller
+	if (c.get_game_state()["veiled_cards"] as Array).is_empty():
+		_fail("gust: no card was re-veiled")
+	_audit(scene, "gust fired")
+	_clear_override(scene)
+
+func _open_override(level: Dictionary, level_id: String, tag: String):
+	var level_script = load("res://scripts/ui/level_screen.gd")
+	if level_script == null:
+		_fail("%s: could not load the Level screen script" % tag)
+		return null
+	level_script.test_level_override = level
+	_game.current_level_id = level_id
+	var previous = current_scene
+	change_scene_to_file("res://scenes/level.tscn")
+	var scene = await _wait_level(level_id, previous)
+	if scene == null:
+		return null
+	await _wait_until(func(): return not scene.is_dealing() and CardImpactFx.live_count == 0)
+	var c: GameController = scene.controller
+	c.clearing_capacity = 40
+	_audit(scene, "%s initial" % tag)
+	return scene
+
+func _clear_override(scene) -> void:
+	var level_script = load("res://scripts/ui/level_screen.gd")
+	if level_script != null:
+		level_script.test_level_override = {}
 
 func _tap_and_undo(scene, card: Card, tag: String) -> void:
 	var c: GameController = scene.controller

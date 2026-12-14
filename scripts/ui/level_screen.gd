@@ -237,6 +237,12 @@ const ORDER_PLATE_MAX_WIDTH := 86.0
 const ORDER_PLATE_HEIGHT := 46.0
 const ORDER_REQUEST_DELAY_SECONDS := 2.2
 const ORDER_BONUS_POPUP_SECONDS := 0.9
+# Vendaval (gust) HUD counter + invasion warning / card drop.
+const GUST_COUNTER_SIDE := 28.0
+const GUST_EFFECT_SECONDS := 0.95
+const INVASION_WARNING_SIZE := 24.0
+const INVASION_WARNING_SHAKE_SECONDS := 0.42
+const INVASION_DROP_SECONDS := 0.44
 # A card entering the zone lands beside its kind: the cards right of the gap slide over while
 # it flies. After a match, the survivors hop back into the freed slots once the flash has played.
 const ZONE_SHIFT_SECONDS := 0.18
@@ -316,6 +322,21 @@ var _order_moves_label: Label
 var _order_mini: Control
 var _order_plate_last_order: Dictionary = {}
 var _order_plate_pending_hide := false
+# F5b observable state: gust counter/effect and invasion warning/drop.
+var gust_counter_pulses := 0
+var gust_effects_played := 0
+var invasion_warning_deck := ""
+var invasion_warning_shakes := 0
+var invasion_warning_events: Array[Dictionary] = []
+var invasion_drops_started := 0
+var invasion_landings := 0
+var _gust_counter: Control
+var _gust_counter_signature := ""
+var _gust_counter_was_next := false
+var _invasion_warning_node: Control
+var _invasion_warning_slot: Control
+var _invasion_warning_shake_tween: Tween
+var _veil_flip_pending: Dictionary = {}
 var _back_arrow_cache: Texture2D  # per screen: freed with the Level, not kept on the menu
 # Visible (alpha bbox) rect of each painted FX inside its texture, in texture px.
 static var _fx_optical_cache := {}
@@ -516,6 +537,7 @@ func _ready() -> void:
 	var layout_node := get_node_or_null("Layout") as Control
 	if layout_node != null:
 		_build_order_plate(layout_node)
+		_build_gust_counter(layout_node)
 	render()
 	if str(level.get("mode", "")) == "tutorial":
 		_setup_tutorial(level)
@@ -700,6 +722,7 @@ func _build_ui() -> void:
 	_deal_nodes.clear()
 	_hidden_cards.clear()
 	_reveal_flip_pending.clear()
+	_veil_flip_pending.clear()
 	_layout_cache = {}
 	_timer_display_second = -1
 	_timer_warning_applied = false
@@ -719,6 +742,13 @@ func _build_ui() -> void:
 	_order_moves_label = null
 	_order_mini = null
 	_order_plate_pending_hide = false
+	_gust_counter = null
+	_gust_counter_signature = ""
+	_gust_counter_was_next = false
+	_invasion_warning_node = null
+	_invasion_warning_slot = null
+	_invasion_warning_shake_tween = null
+	invasion_warning_deck = ""
 
 	var background := UiHelpers.make_background(_is_landscape, _background_level())
 	add_child(background)
@@ -753,6 +783,7 @@ func _build_ui() -> void:
 	_build_mascot()
 	if controller != null:
 		_build_order_plate(layout)
+		_build_gust_counter(layout)
 	_fx()
 	# The settings overlay survives a rebuild (language, orientation, mascot): it is rebuilt on
 	# top of the new screen and the clock stays paused underneath.
@@ -1293,6 +1324,256 @@ func _show_order_time_bonus() -> void:
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "modulate:a", 0.0, ORDER_BONUS_POPUP_SECONDS).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(label.queue_free)
+
+# --- Vendaval + Invasao (spec 4.1 / 4.2 / 6.4 / 6.5) --------------------------------------
+func _gust_counter_rect() -> Rect2:
+	var side := GUST_COUNTER_SIDE
+	if _is_landscape:
+		var clock := _rect("clock_pill")
+		var clock_scale := float(_layout.get("clock_scale", 1.0))
+		var top := maxf(_rect("back").end.y, clock.position.y + clock.size.y * clock_scale) + 4.0
+		var deck_top := _rect("deck_a").position.y
+		var x := 5.0
+		if _order_plate != null and is_instance_valid(_order_plate):
+			var plate_rect := Rect2(_order_plate.position, _order_plate.size)
+			var above := plate_rect.position.y - side - 3.0
+			if above >= top:
+				return Rect2(x, above, side, side)
+			var below := plate_rect.end.y + 3.0
+			if below + side <= deck_top:
+				return Rect2(x, below, side, side)
+		var y := clampf(top + 2.0, top, maxf(top, deck_top - side - 2.0))
+		return Rect2(x, y, side, side)
+	var zone := _rect("zone")
+	var y := zone.position.y + 2.0
+	if _order_plate != null and is_instance_valid(_order_plate):
+		y = _order_plate.position.y + _order_plate.size.y + 4.0
+	var deck_rect := _rect("deck_a")
+	if deck_rect.has_area():
+		y = minf(y, deck_rect.position.y - side - 2.0)
+	return Rect2(4.0, y, side, side)
+
+func _build_gust_counter(parent: Control) -> void:
+	_gust_counter = null
+	_gust_counter_signature = ""
+	_gust_counter_was_next = false
+	if parent == null or controller == null:
+		return
+	var state: Dictionary = controller.get_game_state()
+	if int(state.get("moves_until_gust", 0)) <= 0:
+		return
+	var rect := _gust_counter_rect()
+	var root := Control.new()
+	root.name = "GustCounter"
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.z_index = ORDER_PLATE_Z
+	_place(root, rect)
+	parent.add_child(root)
+	_gust_counter = root
+	var art := TextureRect.new()
+	art.name = "GustCounterArt"
+	art.texture = MechanicArt.gust_counter_texture()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = Vector2.ZERO
+	art.size = rect.size
+	root.add_child(art)
+	var label := Label.new()
+	label.name = "GustCounterNumber"
+	label.text = str(int(state.get("moves_until_gust", 0)))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.position = Vector2.ZERO
+	label.size = rect.size
+	label.add_theme_font_size_override("font_size", maxi(10, int(round(rect.size.y * 0.44))))
+	label.add_theme_color_override("font_color", Color("#fff1d2"))
+	label.add_theme_color_override("font_outline_color", Color("#2a1608"))
+	label.add_theme_constant_override("outline_size", 3)
+	root.add_child(label)
+
+func _sync_field_hud() -> void:
+	if controller == null:
+		return
+	var state: Dictionary = controller.get_game_state()
+	_sync_gust_counter_state(int(state.get("moves_until_gust", 0)), bool(state.get("gust_next", false)))
+	_sync_invasion_warning_state(str(state.get("invasion_warning_deck", "")))
+
+func _sync_gust_counter_state(moves: int, gust_next: bool) -> void:
+	if _gust_counter == null or not is_instance_valid(_gust_counter):
+		return
+	_gust_counter.visible = moves > 0
+	var signature := "%d|%s" % [moves, str(gust_next)]
+	if signature == _gust_counter_signature:
+		return
+	_gust_counter_signature = signature
+	_gust_counter.set_meta("moves_until_gust", moves)
+	_gust_counter.set_meta("gust_next", gust_next)
+	var label := _gust_counter.get_node_or_null("GustCounterNumber") as Label
+	if label != null:
+		label.text = str(maxi(0, moves))
+	if gust_next and not _gust_counter_was_next:
+		_pulse_gust_counter()
+	_gust_counter_was_next = gust_next
+
+func _pulse_gust_counter() -> void:
+	if _gust_counter == null or not is_instance_valid(_gust_counter):
+		return
+	gust_counter_pulses += 1
+	_gust_counter.set_meta("pulse_count", gust_counter_pulses)
+	_gust_counter.set_meta("pulsing", true)
+	if _gust_counter.has_meta("pulse_tween"):
+		var previous = _gust_counter.get_meta("pulse_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	_gust_counter.pivot_offset = _gust_counter.size * 0.5
+	_gust_counter.scale = Vector2.ONE
+	var tween := _gust_counter.create_tween()
+	_gust_counter.set_meta("pulse_tween", tween)
+	tween.tween_property(_gust_counter, "scale", Vector2(1.22, 1.22), 0.14) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_gust_counter, "scale", Vector2.ONE, 0.23) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func():
+		if is_instance_valid(_gust_counter):
+			_gust_counter.set_meta("pulsing", false)
+	)
+
+func _play_gust_effect() -> void:
+	gust_effects_played += 1
+	var sheet := load(AmbientLayer.WIND_SHEET) as Texture2D
+	if sheet == null:
+		return
+	var layer := Control.new()
+	layer.name = "GustFx"
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 5
+	add_child(layer)
+	var board_rect := _rect("board_frame")
+	var area := Rect2(board_rect.position + _layout_origin(), board_rect.size)
+	if not area.has_area():
+		area = Rect2(Vector2.ZERO, get_viewport_rect().size)
+	var facing := 1.0 if gust_effects_played % 2 == 1 else -1.0
+	for i in 2:
+		var sprite := Sprite2D.new()
+		sprite.name = "GustSprite%d" % i
+		sprite.texture = sheet
+		sprite.hframes = AmbientLayer.WIND_GRID.x
+		sprite.vframes = AmbientLayer.WIND_GRID.y
+		sprite.frame = AmbientLayer.WIND_STREAK_FRAMES[(gust_effects_played + i) % AmbientLayer.WIND_STREAK_FRAMES.size()]
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var material := ShaderMaterial.new()
+		material.shader = AmbientLayer.GUST_SHADER
+		material.set_shader_parameter("cell_size", AmbientLayer.WIND_CELL)
+		material.set_shader_parameter("tint", Color(0.82, 0.92, 1.0, 1.0))
+		material.set_shader_parameter("progress", 0.0)
+		material.set_shader_parameter("alpha", 0.0)
+		sprite.material = material
+		var scale_factor := 0.72 + 0.12 * float(i)
+		sprite.scale = Vector2(scale_factor * facing, scale_factor)
+		var start_x := area.position.x - 120.0 if facing > 0.0 else area.end.x + 120.0
+		var travel := (area.size.x + 200.0) * facing
+		sprite.position = Vector2(start_x, area.position.y + area.size.y * (0.34 + 0.28 * float(i)))
+		layer.add_child(sprite)
+		var duration := GUST_EFFECT_SECONDS - 0.1 * float(i)
+		var tween := sprite.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(sprite, "position:x", start_x + travel, duration) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_method(func(value: float): material.set_shader_parameter("progress", value), 0.0, 1.0, duration)
+		tween.tween_method(func(value: float): material.set_shader_parameter("alpha", minf(1.0, sin(PI * value) * 0.72)), 0.0, 1.0, duration)
+		tween.chain().tween_callback(sprite.queue_free)
+	var cleanup := layer.create_tween()
+	cleanup.tween_interval(GUST_EFFECT_SECONDS + 0.15)
+	cleanup.tween_callback(func():
+		if is_instance_valid(layer):
+			layer.queue_free()
+	)
+
+func _sync_invasion_warning_state(deck: String) -> void:
+	if deck == invasion_warning_deck and (deck == "" or (_invasion_warning_node != null and is_instance_valid(_invasion_warning_node))):
+		return
+	if deck == "":
+		_clear_invasion_warning()
+		invasion_warning_deck = ""
+		return
+	_clear_invasion_warning()
+	var btn := deck_a_btn if deck == "a" else deck_b_btn
+	if not is_instance_valid(btn) or btn.get_parent() == null:
+		invasion_warning_deck = ""
+		return
+	var slot := btn.get_parent() as Control
+	if slot == null:
+		invasion_warning_deck = ""
+		return
+	invasion_warning_deck = deck
+	var mark := TextureRect.new()
+	mark.name = "InvasionWarning"
+	mark.texture = MechanicArt.invasion_warning_texture()
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var side := clampf(minf(slot.size.x, slot.size.y) * 0.36, 18.0, 26.0)
+	mark.size = Vector2.ONE * side
+	mark.position = Vector2(slot.size.x - side - 2.0, 2.0)
+	mark.z_index = 20
+	mark.set_meta("deck", deck)
+	slot.add_child(mark)
+	_invasion_warning_node = mark
+	_invasion_warning_slot = slot
+	invasion_warning_shakes += 1
+	invasion_warning_events.append({"deck": deck})
+	_shake_invasion_deck(slot, mark)
+
+func _clear_invasion_warning() -> void:
+	if _invasion_warning_shake_tween != null and _invasion_warning_shake_tween.is_valid():
+		_invasion_warning_shake_tween.kill()
+	_invasion_warning_shake_tween = null
+	if _invasion_warning_slot != null and is_instance_valid(_invasion_warning_slot):
+		var slot := _invasion_warning_slot
+		if slot.has_meta("invasion_shake_tween"):
+			var previous = slot.get_meta("invasion_shake_tween")
+			if previous is Tween and (previous as Tween).is_valid():
+				(previous as Tween).kill()
+			slot.remove_meta("invasion_shake_tween")
+		slot.rotation = 0.0
+		slot.set_meta("invasion_shaking", false)
+	if _invasion_warning_node != null and is_instance_valid(_invasion_warning_node):
+		if _invasion_warning_node.get_parent() != null:
+			_invasion_warning_node.get_parent().remove_child(_invasion_warning_node)
+		_invasion_warning_node.queue_free()
+	_invasion_warning_node = null
+	_invasion_warning_slot = null
+
+func _shake_invasion_deck(slot: Control, mark: Control) -> void:
+	if slot == null or not is_instance_valid(slot):
+		return
+	if slot.has_meta("invasion_shake_tween"):
+		var previous = slot.get_meta("invasion_shake_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	slot.pivot_offset = slot.size * 0.5
+	slot.rotation = 0.0
+	slot.set_meta("invasion_shaking", true)
+	if mark != null and is_instance_valid(mark):
+		mark.set_meta("shaking", true)
+	var tween := slot.create_tween()
+	slot.set_meta("invasion_shake_tween", tween)
+	_invasion_warning_shake_tween = tween
+	var step := INVASION_WARNING_SHAKE_SECONDS / 6.0
+	for angle in [-0.075, 0.075, -0.055, 0.045, -0.025, 0.0]:
+		tween.tween_property(slot, "rotation", float(angle), step)
+	tween.tween_callback(func():
+		if is_instance_valid(slot):
+			slot.set_meta("invasion_shaking", false)
+			slot.rotation = 0.0
+		if is_instance_valid(mark):
+			mark.set_meta("shaking", false)
+	)
 
 func _pick(landscape_value, portrait_value):
 	return landscape_value if _is_landscape else portrait_value
@@ -2286,7 +2567,7 @@ func render() -> void:
 		live_board_ids[card.id] = true
 		var depth := int(depths.get(card.id, 0))
 		var node := _board_nodes.get(card.id) as Button
-		var desired_veiled: bool = card.veiled or _reveal_flip_pending.has(card.id)
+		var desired_veiled: bool = (card.veiled and not _veil_flip_pending.has(card.id)) or _reveal_flip_pending.has(card.id)
 		if not is_instance_valid(node):
 			node = _make_card_button(card, depth, _on_card.bind(card.id), card_size, false)
 			_hook_juice(node)
@@ -2305,6 +2586,7 @@ func render() -> void:
 	for card_id in _board_nodes.keys().duplicate():
 		if not live_board_ids.has(card_id):
 			_reveal_flip_pending.erase(card_id)
+			_veil_flip_pending.erase(card_id)
 			_remove_cached_node(_board_nodes, card_id)
 	_sync_board_pick_order()
 
@@ -2413,6 +2695,7 @@ func render() -> void:
 			name_lbl.modulate = Color(0.6, 0.6, 0.6) if count <= 0 else Color.WHITE
 	_refresh_score()
 	_place_mascot()
+	_sync_field_hud()
 
 # ---------------------------------------------------------------- card juice
 # Only the card under the pointer/finger owns a ShaderMaterial (on its art); everyone else keeps
@@ -4166,8 +4449,11 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 		card_id = _drawn_card_id(snap_ids, matched, target_index)
 	var revealed_ids: Array = result.get("revealed_ids", [])
 	var pending_flips: Array = _queue_board_reveal_flips(revealed_ids)
+	var pending_veils: Array = _queue_board_veil_flips(result.get("gust_veiled_ids", []))
 	var starts_veiled := card_id != "" and revealed_ids.has(card_id)
 	var unlocked_info: Array = _collect_unlock_info(result.get("unlocked_ids", []))
+	var gust_fired := bool(result.get("gust_fired", false))
+	var invasion: Dictionary = result.get("invasion", {})
 	var target := _zone_slot_rect(snap_rects, target_index)
 	var group: MatchGroup = null
 	if not matched.is_empty():
@@ -4197,9 +4483,14 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 		_hidden_cards[card_id] = true
 	render()
 	_start_pending_board_flips(pending_flips)
+	_start_pending_board_veil_flips(pending_veils)
 	if not unlocked_info.is_empty():
 		_on_locks_unlocked(unlocked_info)
 	_apply_order_result(result)
+	if gust_fired:
+		_play_gust_effect()
+	if not invasion.is_empty():
+		_play_invasion_drop(invasion)
 	_animate_zone_reorder(snap, group)
 	var warn := matched.is_empty() and controller.zone.size() == controller.clearing_capacity - 1
 	_launch_flight(card_id, card_type, source_rect, target, group, warn, starts_veiled)
@@ -4251,6 +4542,52 @@ func _swap_board_reveal_face(card_id: String) -> void:
 		return
 	# render() rebuilds the face from the controller state (now face-up) and reapplies the
 	# depth material; the flip tween keeps scaling the same node from 0 back to 1.
+	render()
+
+# Gust: the selected free cards flip from their face back to the card back (the same horizontal
+# flip, reversed). They stay on the face through the first half and draw the back at the midpoint.
+func _queue_board_veil_flips(gust_veiled_ids: Array) -> Array[String]:
+	var pending: Array[String] = []
+	for raw_id in gust_veiled_ids:
+		var rid := str(raw_id)
+		if _veil_flip_pending.has(rid) or _reveal_flip_pending.has(rid) or not _board_nodes.has(rid):
+			continue
+		var card: Card = controller.board.get_card(rid)
+		if card == null or card.is_removed() or card.location != Card.Location.BOARD or not card.veiled:
+			continue
+		_veil_flip_pending[rid] = true
+		pending.append(rid)
+	return pending
+
+func _start_pending_board_veil_flips(ids: Array) -> void:
+	for raw_id in ids:
+		_start_board_veil_flip(str(raw_id))
+
+func _start_board_veil_flip(card_id: String) -> void:
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node):
+		_veil_flip_pending.erase(card_id)
+		return
+	if node.has_meta("veil_tween"):
+		var previous = node.get_meta("veil_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2.ONE
+	var tween := node.create_tween()
+	node.set_meta("veil_tween", tween)
+	tween.tween_property(node, "scale:x", 0.0, REVEAL_FLIP_IN_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_swap_board_veil_face.bind(card_id))
+	tween.tween_property(node, "scale:x", 1.0, REVEAL_FLIP_OUT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _swap_board_veil_face(card_id: String) -> void:
+	_veil_flip_pending.erase(card_id)
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node) or controller == null:
+		return
+	var card: Card = controller.board.get_card(card_id)
+	if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+		return
 	render()
 
 # Where a card of `card_type` goes: right after the last card of its kind, else at the end.
@@ -5260,12 +5597,62 @@ func _play_deal() -> void:
 	finish.tween_interval(DEAL_TOTAL_SECONDS)
 	finish.tween_callback(_end_deal)
 
+# Invasion (spec 4.2): the invader leaves the warning deck's top card and drops onto its board
+# slot, then lands with the initial-deal dust impact (_deal_fx). The real board node is created
+# by render() (layer/tree order already synced) and revealed at the landing.
+func _play_invasion_drop(invasion: Dictionary) -> void:
+	if invasion.is_empty() or controller == null or not is_instance_valid(board_container):
+		return
+	var card_id := str(invasion.get("id", ""))
+	var card_type := str(invasion.get("type", ""))
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node):
+		return
+	var deck_btn := deck_a_btn if str(invasion.get("deck", "")) == "a" else deck_b_btn
+	var source_rect := _deck_face_rect(deck_btn) if is_instance_valid(deck_btn) else Rect2()
+	var final_pos := node.position
+	var final_size := node.size
+	node.modulate = Color(1, 1, 1, 0)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.set_meta("invasion_pending", true)
+	var ghost := _make_card_rect(card_type, 0, final_size, true)
+	ghost.name = "InvasionGhost"
+	ghost.set_meta("invasion_card_id", card_id)
+	_fx().add_child(ghost)
+	var start_center := source_rect.get_center() if source_rect.has_area() else board_container.global_position
+	var end_center := board_container.global_position + final_pos + final_size * 0.5
+	var start_size := source_rect.size if source_rect.has_area() else final_size
+	var start_scale := Vector2(start_size.x / maxf(1.0, final_size.x), start_size.y / maxf(1.0, final_size.y))
+	ghost.scale = start_scale
+	ghost.global_position = start_center - final_size * start_scale * 0.5
+	ghost.rotation = 0.0
+	ghost.modulate = Color(1, 1, 1, 0)
+	invasion_drops_started += 1
+	var tween := ghost.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ghost, "modulate:a", 1.0, 0.08)
+	tween.tween_property(ghost, "global_position", end_center - final_size * 0.5, INVASION_DROP_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(ghost, "scale", Vector2.ONE, INVASION_DROP_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(_on_deal_landed.bind(card_id, 0))
+	_deal_nodes[card_id] = {"node": node, "tween": tween, "final": final_pos, "invasion": true, "ghost": ghost}
+
 func _on_deal_landed(card_id: String, level: int) -> void:
 	var entry: Dictionary = _deal_nodes.get(card_id, {})
 	_deal_nodes.erase(card_id)
 	if entry.is_empty() or not is_instance_valid(entry["node"]):
 		return
 	var node := entry["node"] as Button
+	var was_invasion := bool(entry.get("invasion", false))
+	var ghost = entry.get("ghost")
+	if is_instance_valid(ghost):
+		_drop_fx_node(ghost)
+	if was_invasion:
+		node.modulate = Color.WHITE
+		node.remove_meta("invasion_pending")
+		node.set_meta("invasion_landed", true)
+		invasion_landings += 1
 	node.position = entry["final"]
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	# level 0: dust puff; 1: dust + sparks + motes (no ring/glow/flash/rim); 2: the full green effect.
@@ -5274,6 +5661,8 @@ func _on_deal_landed(card_id: String, level: int) -> void:
 		config.merge({"ring": false, "glow": false, "flash": false, "rim": false})
 	elif level == 2:
 		config["glow_strength"] = 0.5
+	if was_invasion:
+		config["intensity"] = 1.0
 	CardImpactFx.play(_deal_fx_layer(), node, _impact_config("", config))
 
 # A programmatic tap on a card still in the air puts it in its place first (no half-fallen source).
@@ -5286,6 +5675,13 @@ func _settle_deal_card(card_id: String) -> void:
 		return
 	var node := entry["node"] as Button
 	(entry["tween"] as Tween).kill()
+	var ghost = entry.get("ghost")
+	if is_instance_valid(ghost):
+		_drop_fx_node(ghost)
+	if bool(entry.get("invasion", false)):
+		node.remove_meta("invasion_pending")
+		node.set_meta("invasion_landed", true)
+		invasion_landings += 1
 	node.position = entry["final"]
 	node.modulate = Color.WHITE
 	node.mouse_filter = Control.MOUSE_FILTER_STOP

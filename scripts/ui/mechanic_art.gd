@@ -8,12 +8,16 @@ extends RefCounted
 const CHAIN_VINE_PATH := "res://assets/ui/fx/chain_vine.png"
 const CHAIN_STONE_PATH := "res://assets/ui/fx/chain_stone.png"
 const ORDER_PLATE_PATH := "res://assets/ui/hud/order_plate.png"
+const GUST_COUNTER_PATH := "res://assets/ui/hud/gust_counter.png"
+const INVASION_WARNING_PATH := "res://assets/ui/hud/invasion_warning.png"
 const FALLBACK_SIZE := 256
 
 static var _chain_cache: Dictionary = {}
 static var _badge_cache: Dictionary = {}
 static var _plate_fallback: Texture2D = null
 static var _emblem_fallback: Texture2D = null
+static var _gust_fallback: Texture2D = null
+static var _invasion_fallback: Texture2D = null
 
 static func chain_texture(kind: String) -> Texture2D:
 	if kind == LockRules.STONE:
@@ -48,6 +52,24 @@ static func hero_emblem_texture() -> Texture2D:
 	if _emblem_fallback == null:
 		_emblem_fallback = _make_hero_emblem_fallback()
 	return _emblem_fallback
+
+static func gust_counter_texture() -> Texture2D:
+	if ResourceLoader.exists(GUST_COUNTER_PATH):
+		var painted := UiHelpers.hires_texture(GUST_COUNTER_PATH)
+		if painted != null:
+			return painted
+	if _gust_fallback == null:
+		_gust_fallback = _make_gust_counter_fallback()
+	return _gust_fallback
+
+static func invasion_warning_texture() -> Texture2D:
+	if ResourceLoader.exists(INVASION_WARNING_PATH):
+		var painted := UiHelpers.hires_texture(INVASION_WARNING_PATH)
+		if painted != null:
+			return painted
+	if _invasion_fallback == null:
+		_invasion_fallback = _make_invasion_warning_fallback()
+	return _invasion_fallback
 
 # --- code fallbacks -------------------------------------------------------------------------
 
@@ -250,6 +272,80 @@ static func _make_hero_emblem_fallback() -> Texture2D:
 	_fill_circle(img, Vector2i(30, 48), 4, Color("#fff1c2"))
 	_fill_circle(img, Vector2i(64, 38), 4, Color("#fff1c2"))
 	_fill_circle(img, Vector2i(98, 48), 4, Color("#fff1c2"))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+static func _make_gust_counter_fallback() -> Texture2D:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var center := Vector2(64.0, 64.0)
+	var bronze_dark := Color("#3d2612")
+	var bronze := Color("#a86b30")
+	var bronze_light := Color("#e0aa62")
+	var inner := Color("#6b431f")
+	var swirl := Color("#f0d29a")
+	for y in size:
+		for x in size:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var d := p.distance_to(center)
+			if d > 58.0:
+				continue
+			var col := bronze
+			if d > 53.0:
+				col = bronze_dark
+			elif d > 47.0:
+				col = bronze_light if p.x + p.y < 128.0 else bronze
+			elif d > 39.0:
+				col = bronze_dark
+			elif d > 35.0:
+				col = bronze
+			else:
+				col = inner
+			# Engraved wind swirl: a spiral arm around a small eye, plus a second curve.
+			var angle := p.angle()
+			var radius := clampf(d / 36.0, 0.0, 1.0)
+			var spiral_r := 0.18 + 0.65 * fposmod((angle + PI) / (TAU * 1.5), 1.0)
+			if d <= 34.0 and absf(radius - spiral_r) < 0.075:
+				col = swirl
+			var curve2 := Vector2(64.0 + cos(angle * 1.0 + 0.7) * 22.0, 64.0 + sin(angle * 1.0 + 0.7) * 10.0)
+			if d <= 30.0 and p.distance_to(curve2) < 2.2:
+				col = swirl
+			img.set_pixel(x, y, col)
+	_fill_circle(img, Vector2i(64, 64), 4, bronze_dark)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+static func _make_invasion_warning_fallback() -> Texture2D:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var red_dark := Color("#4f1414")
+	var red := Color("#c53030")
+	var red_light := Color("#ea5a4a")
+	var cream := Color("#fff3d6")
+	var ink := Color("#2b0d0d")
+	for y in range(8, 122):
+		for x in range(14, 114):
+			var half := 44.0
+			if y > 68:
+				half = maxf(0.0, 44.0 * (1.0 - float(y - 68) / 48.0))
+			var dx := absf(float(x) + 0.5 - 64.0)
+			if dx > half:
+				continue
+			if y < 26 and not _rounded_contains(Rect2i(20, 10, 88, 56), 18, x, y):
+				continue
+			var col := red
+			if dx > half - 5.0 or y < 16 or y > 112:
+				col = red_dark
+			elif dx > half - 9.0 and y < 68:
+				col = red_light if x < 64 else red
+			# Exclamation mark.
+			if x >= 57 and x <= 70 and y >= 32 and y <= 78:
+				col = ink if (x <= 59 or x >= 68 or y <= 34 or y >= 76) else cream
+			if dx > half - 4.0 or y < 14:
+				col = red_dark
+			img.set_pixel(x, y, col)
+	_fill_circle(img, Vector2i(64, 92), 9, ink)
+	_fill_circle(img, Vector2i(64, 92), 6, cream)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

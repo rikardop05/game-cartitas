@@ -9,7 +9,8 @@ extends RefCounted
 # scan and covered by the family tests below.
 
 # Art commissioned in spec §6 that is still drawn in code until F7 (decision I-10):
-# Memory/veil/joker/back art (F1), the map Memory button (F1b) and the F4b locks/orders art.
+# Memory/veil/joker/back art (F1), the map Memory button (F1b), the F4b locks/orders art and the
+# F5b gust/invasion HUD art.
 # The literal references stay audited: each path is skipped here only while absent, and
 # test_pending_art_is_listed fails as soon as the file arrives so the entry is removed.
 const PENDING_ART := [
@@ -19,6 +20,8 @@ const PENDING_ART := [
 	"res://assets/ui/fx/chain_vine.png",
 	"res://assets/ui/fx/chain_stone.png",
 	"res://assets/ui/hud/order_plate.png",
+	"res://assets/ui/hud/gust_counter.png",
+	"res://assets/ui/hud/invasion_warning.png",
 	"res://assets/ui/rewards/final_art_2.png",
 ]
 
