@@ -1,8 +1,9 @@
 class_name LevelMechanicsApplier
 extends RefCounted
 
-# Deterministically applies the F3 mechanics to a generated/explicit board:
+# Deterministically applies the F3/F4 mechanics to a generated/explicit board:
 # - joker.board: replaces cards with Jokers so the JokerRules count rule holds (board + decks).
+# - locks: assigns vine / stone chains fairly (never make a vine type impossible to open).
 # - veil: marks buried (blocked cards that reveal when freed) and blind (free cards that stay
 #   veiled until they enter the Clearing Zone, distinct types, max 3).
 # Same seed + same cards -> same decorated board. Cards without mechanics are left untouched.
@@ -10,6 +11,8 @@ extends RefCounted
 const JOKER_SALT := 0x6A09E667
 const BURIED_SALT := 0x3C6EF372
 const BLIND_SALT := 0x510E527F
+const VINE_LOCK_SALT := 0x1F83D9AB
+const STONE_LOCK_SALT := 0x5BE0CD19
 
 static func apply(cards: Array, mechanics: LevelMechanics, seed_value: int, deck_pool: Array = [], card_size: float = 48.0) -> Dictionary:
 	var out: Array = []
@@ -18,12 +21,16 @@ static func apply(cards: Array, mechanics: LevelMechanics, seed_value: int, deck
 			out.append((card as Dictionary).duplicate(true))
 		else:
 			out.append(card)
-	if mechanics == null or not (mechanics.has_joker() or mechanics.has_veil()):
+	if mechanics == null or not (mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks()):
 		return {"ok": true, "cards": out, "reason": "", "joker_count": 0, "veiled_count": 0, "blind_count": 0}
 	if mechanics.has_joker():
 		var joker_error := _apply_jokers(out, mechanics.joker_board, seed_value, deck_pool, card_size)
 		if joker_error != "":
 			return {"ok": false, "cards": [], "reason": joker_error, "joker_count": 0, "veiled_count": 0, "blind_count": 0}
+	if mechanics.has_locks():
+		var lock_error := _apply_locks(out, mechanics, seed_value, deck_pool)
+		if lock_error != "":
+			return {"ok": false, "cards": [], "reason": lock_error, "joker_count": _count_type(out, CardTypeRegistry.JOKER), "veiled_count": 0, "blind_count": 0}
 	if mechanics.has_veil():
 		var veil_error := _apply_veil(out, mechanics, seed_value, card_size)
 		if veil_error != "":
@@ -145,6 +152,104 @@ static func _search_replacements(types: Array, index: int, remaining: int, chose
 			return true
 	chosen.erase(card_type)
 	return false
+
+static func _apply_locks(cards: Array, mechanics: LevelMechanics, seed_value: int, deck_pool: Array) -> String:
+	for card in cards:
+		card["lock_kind"] = ""
+		card["lock_trios_left"] = 0
+	var candidates: Array = []
+	for i in cards.size():
+		if str(cards[i].get("type", "")) == CardTypeRegistry.JOKER:
+			continue
+		candidates.append(i)
+	if mechanics.locks_vine > 0:
+		if mechanics.locks_vine > candidates.size():
+			return "mechanics.locks.vine %d exceeds %d eligible board cards" % [mechanics.locks_vine, candidates.size()]
+		var vine_rng := _rng(seed_value, VINE_LOCK_SALT)
+		var vine_order := candidates.duplicate()
+		_shuffle(vine_order, vine_rng)
+		var vine_picked := 0
+		for raw_index in vine_order:
+			if vine_picked >= mechanics.locks_vine:
+				break
+			var index := int(raw_index)
+			cards[index]["lock_kind"] = LockRules.VINE
+			cards[index]["lock_trios_left"] = 0
+			if _locks_fair_enough(cards, deck_pool):
+				vine_picked += 1
+			else:
+				cards[index]["lock_kind"] = ""
+		if vine_picked < mechanics.locks_vine:
+			return "cannot place %d vine lock(s) fairly" % mechanics.locks_vine
+	var stone_requests: Array = []
+	for entry in mechanics.locks_stone:
+		var count := int(entry.get("count", 0))
+		var trios := int(entry.get("trios", 1))
+		for _i in count:
+			stone_requests.append(trios)
+	if not stone_requests.is_empty():
+		var stone_pool: Array = []
+		for raw_index in candidates:
+			if str(cards[int(raw_index)].get("lock_kind", "")) == "":
+				stone_pool.append(int(raw_index))
+		if stone_requests.size() > stone_pool.size():
+			return "mechanics.locks need %d stone cards but only %d unlocked cards exist" % [stone_requests.size(), stone_pool.size()]
+		var stone_rng := _rng(seed_value, STONE_LOCK_SALT)
+		_shuffle(stone_pool, stone_rng)
+		for raw_trios in stone_requests:
+			var trios := int(raw_trios)
+			var chosen_pos := -1
+			for pos in stone_pool.size():
+				var index := int(stone_pool[pos])
+				cards[index]["lock_kind"] = LockRules.STONE
+				cards[index]["lock_trios_left"] = trios
+				if _locks_fair_enough(cards, deck_pool):
+					chosen_pos = pos
+					break
+				cards[index]["lock_kind"] = ""
+				cards[index]["lock_trios_left"] = 0
+			if chosen_pos < 0:
+				return "cannot place stone lock(s) fairly"
+			stone_pool.remove_at(chosen_pos)
+	return ""
+
+# Minimum fairness: a vine-locked type needs a trio of its type to open, so there must be at
+# least 3 unlocked cards of that type (board + Support Decks) OR 2 unlocked cards + a Joker.
+# Also never leave the board with zero unlocked normal cards.
+static func _locks_fair_enough(cards: Array, deck_pool: Array) -> bool:
+	var total_normal := {}
+	var locked_normal := {}
+	var vine_locked_types := {}
+	var joker_total := 0
+	var unlocked_board_normal := 0
+	for card in cards:
+		var card_type := str(card.get("type", ""))
+		if card_type == CardTypeRegistry.JOKER:
+			joker_total += 1
+			continue
+		total_normal[card_type] = int(total_normal.get(card_type, 0)) + 1
+		var kind := str(card.get("lock_kind", ""))
+		if kind != "":
+			locked_normal[card_type] = int(locked_normal.get(card_type, 0)) + 1
+			if kind == LockRules.VINE:
+				vine_locked_types[card_type] = true
+		else:
+			unlocked_board_normal += 1
+	for raw_type in deck_pool:
+		var card_type := str(raw_type)
+		if card_type == CardTypeRegistry.JOKER:
+			joker_total += 1
+			continue
+		total_normal[card_type] = int(total_normal.get(card_type, 0)) + 1
+	if unlocked_board_normal == 0:
+		return false
+	for raw_type in vine_locked_types:
+		var card_type := str(raw_type)
+		var unlocked := int(total_normal.get(card_type, 0)) - int(locked_normal.get(card_type, 0))
+		var can_open := unlocked >= 3 or (unlocked >= 2 and joker_total >= 1)
+		if not can_open:
+			return false
+	return true
 
 static func _apply_veil(cards: Array, mechanics: LevelMechanics, seed_value: int, card_size: float) -> String:
 	for card in cards:

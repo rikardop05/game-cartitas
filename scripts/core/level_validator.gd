@@ -31,6 +31,16 @@ static func validate(level: Dictionary) -> Dictionary:
 			joker_cards += 1
 		else:
 			normal_counts[type] = int(normal_counts.get(type, 0)) + 1
+		if cdata is Dictionary and cdata.has("lock_kind"):
+			var lock_kind := str(cdata.get("lock_kind", ""))
+			if not LockRules.KINDS.has(lock_kind):
+				errors.append("card %s lock_kind '%s' must be '', 'vine' or 'stone'" % [id, lock_kind])
+			elif lock_kind == LockRules.STONE:
+				if not _is_int_value(cdata.get("lock_trios_left", null)) or int(cdata.get("lock_trios_left", 0)) < 1:
+					errors.append("card %s stone lock needs lock_trios_left >= 1" % id)
+			elif lock_kind == LockRules.VINE and cdata.has("lock_trios_left"):
+				if not _is_int_value(cdata.get("lock_trios_left", null)) or int(cdata.get("lock_trios_left", -1)) < 0:
+					errors.append("card %s vine lock lock_trios_left must be 0" % id)
 
 	_validate_spatial(level, cards, card_size, errors)
 	_validate_available(level, errors)
@@ -77,6 +87,7 @@ static func validate(level: Dictionary) -> Dictionary:
 
 	_validate_hero_card(level, errors)
 	_validate_mechanics(level, errors)
+	_validate_locks_and_orders_coherence(level, cards, normal_counts, joker_cards, errors)
 
 	return {"valid": errors.is_empty(), "errors": errors}
 
@@ -199,6 +210,86 @@ static func _validate_mechanics_invasion(block, errors: Array[String]) -> void:
 	_check_unknown_keys(block, ["every"], "mechanics.invasion", errors)
 	if not _is_int_value(block.get("every", null)) or int(block.get("every", 0)) < 1:
 		errors.append("mechanics.invasion.every must be an integer >= 1")
+
+# Coherence of locks/orders with the explicit board/deck:
+# - locks.vine/stone need enough eligible (non-Joker) board cards; when the cards carry explicit
+#   lock fields they must match the mechanics block and leave each vine-locked type able to open
+#   (3 unlocked cards of the type, or 2 + a Joker).
+# - each order type must appear in the Level (cards or Support Decks); "any_hero" needs at
+#   least one hero Card Type in the Level.
+static func _validate_locks_and_orders_coherence(level: Dictionary, cards, normal_counts: Dictionary, joker_cards: int, errors: Array[String]) -> void:
+	var mechanics_obj := LevelMechanics.new()
+	if level.has("mechanics") and level["mechanics"] is Dictionary:
+		mechanics_obj = LevelMechanics.from_dict(level["mechanics"])
+	var has_lock_fields := false
+	if cards is Array:
+		for cdata in cards:
+			if cdata is Dictionary and cdata.has("lock_kind"):
+				has_lock_fields = true
+				break
+	if mechanics_obj.has_locks() and cards is Array:
+		var eligible := 0
+		for cdata in cards:
+			if cdata is Dictionary and str(cdata.get("type", "")) != CardTypeRegistry.JOKER:
+				eligible += 1
+		if mechanics_obj.locks_vine > eligible:
+			errors.append("mechanics.locks.vine %d exceeds %d eligible board cards" % [mechanics_obj.locks_vine, eligible])
+		var total_stone := 0
+		for entry in mechanics_obj.locks_stone:
+			total_stone += int(entry.get("count", 0))
+		if mechanics_obj.locks_vine + total_stone > eligible:
+			errors.append("mechanics.locks need %d cards but only %d eligible board cards exist" % [mechanics_obj.locks_vine + total_stone, eligible])
+	if (mechanics_obj.has_locks() or has_lock_fields) and cards is Array:
+		var actual_vine := 0
+		var actual_stone_trios: Array = []
+		var locked_by_type := {}
+		var vine_by_type := {}
+		for cdata in cards:
+			if not (cdata is Dictionary):
+				continue
+			var card_type := str(cdata.get("type", ""))
+			if card_type == CardTypeRegistry.JOKER:
+				continue
+			var kind := str(cdata.get("lock_kind", ""))
+			if kind == LockRules.VINE:
+				actual_vine += 1
+				locked_by_type[card_type] = int(locked_by_type.get(card_type, 0)) + 1
+				vine_by_type[card_type] = int(vine_by_type.get(card_type, 0)) + 1
+			elif kind == LockRules.STONE:
+				actual_stone_trios.append(int(cdata.get("lock_trios_left", 0)))
+				locked_by_type[card_type] = int(locked_by_type.get(card_type, 0)) + 1
+		if mechanics_obj.has_locks() and has_lock_fields:
+			if actual_vine != mechanics_obj.locks_vine:
+				errors.append("mechanics.locks.vine is %d but level has %d vine-locked card(s)" % [mechanics_obj.locks_vine, actual_vine])
+			var expected_stone_trios: Array = []
+			for entry in mechanics_obj.locks_stone:
+				for _i in int(entry.get("count", 0)):
+					expected_stone_trios.append(int(entry.get("trios", 1)))
+			expected_stone_trios.sort()
+			actual_stone_trios.sort()
+			if actual_stone_trios != expected_stone_trios:
+				errors.append("mechanics.locks.stone does not match the stone-locked cards")
+		for raw_type in vine_by_type:
+			var card_type := str(raw_type)
+			var total := int(normal_counts.get(card_type, 0))
+			var unlocked := total - int(locked_by_type.get(card_type, 0))
+			var can_open := unlocked >= 3 or (unlocked >= 2 and joker_cards >= 1)
+			if not can_open:
+				errors.append("type '%s' has vine locks that can never open (needs 3 unlocked cards or 2 + a Joker)" % card_type)
+	if mechanics_obj.has_orders():
+		for i in mechanics_obj.orders.size():
+			var order: Dictionary = mechanics_obj.orders[i]
+			var order_type := str(order.get("type", ""))
+			if order_type == LevelMechanics.ANY_HERO:
+				var has_hero := false
+				for raw_type in normal_counts:
+					if CardTypeRegistry.is_hero_type(str(raw_type)):
+						has_hero = true
+						break
+				if not has_hero:
+					errors.append("mechanics.orders[%d].type 'any_hero' has no hero Card Type in the Level" % i)
+			elif not normal_counts.has(order_type):
+				errors.append("mechanics.orders[%d].type '%s' does not appear in the Level" % [i, order_type])
 
 static func _check_unknown_keys(block: Dictionary, allowed: Array, path: String, errors: Array[String]) -> void:
 	for key in block:

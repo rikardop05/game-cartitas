@@ -26,3 +26,10 @@ var generation_metrics: Dictionary = {}
 # {card_id: {"veiled": bool, "blind": bool}} for every active board card (Card objects also carry
 # `veiled`/`blind`). Card types are not hidden in the domain; the UI decides whether to show faces.
 var board_veil: Dictionary = {}
+# {card_id: {"kind": "vine"|"stone", "trios_left": int}} for every active board card (locked or
+# empty kind). Card objects also carry lock_kind/lock_trios_left directly.
+var board_locks: Dictionary = {}
+# Hero Orders state: active order {type, trios, progress, within, moves_left} ({} when none) and
+# total orders completed in the Level.
+var active_order: Dictionary = {}
+var orders_completed: int = 0

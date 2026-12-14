@@ -71,7 +71,7 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 		var gap := absf(free_ratio - config.free_ratio)
 		if not in_band and gap >= best_gap:
 			continue
-		if mechanics != null and (mechanics.has_joker() or mechanics.has_veil()):
+		if mechanics != null and (mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks()):
 			var applied := LevelMechanicsApplier.apply(cards, mechanics, seed_used, config.deck_types, config.card_size)
 			if not bool(applied.get("ok", false)):
 				continue

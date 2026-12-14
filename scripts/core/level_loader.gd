@@ -42,7 +42,7 @@ static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO, orien
 	if not level.has("layout"):
 		var out := level.duplicate(true)
 		var mechanics := _mechanics_of(level)
-		if mechanics.has_joker() or mechanics.has_veil():
+		if mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks():
 			if not (out.get("cards", null) is Array):
 				return {"error": "level %s: mechanics need explicit cards" % str(level.get("id", ""))}
 			var applied := LevelMechanicsApplier.apply(out["cards"], mechanics, int(level.get("seed", 1)), deck_pool, float(level.get("card_size", 48.0)))
@@ -75,7 +75,7 @@ static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO, orien
 		candidate["board_width"] = float(params.get("width", 240))
 		candidate["board_height"] = float(params.get("height", 200))
 		candidate["card_size"] = float(params.get("card_size", LayoutGenerator.CARD))
-		if mechanics.has_joker() or mechanics.has_veil():
+		if mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks():
 			var applied := LevelMechanicsApplier.apply(candidate["cards"], mechanics, int(params["seed"]), deck_pool, float(candidate["card_size"]))
 			if not bool(applied.get("ok", false)):
 				continue

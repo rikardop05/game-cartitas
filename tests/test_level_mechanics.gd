@@ -31,19 +31,57 @@ func _cards_for_types(types: Array) -> Array:
 
 func _level_with(mechanics) -> Dictionary:
 	var level := _base_level()
-	# Craft a matching board for valid Joker counts so this suite keeps testing the mechanics
-	# schema itself (the Joker count rule has its own tests in test_level_mechanics_f3.gd).
-	if mechanics is Dictionary and mechanics.get("joker", null) is Dictionary:
-		var joker_block: Dictionary = mechanics["joker"]
-		var board_value = joker_block.get("board", null)
-		if (typeof(board_value) == TYPE_INT or typeof(board_value) == TYPE_FLOAT) and float(board_value) == floorf(float(board_value)):
-			var count := int(board_value)
-			if count == 1:
-				level["cards"] = _cards_for_types(["cat", "cat", "joker"])
-			elif count == 2:
-				level["cards"] = _cards_for_types(["cat", "cat", "wolf", "wolf", "joker", "joker"])
-			elif count == 3:
-				level["cards"] = _cards_for_types(["cat", "cat", "cat", "joker", "joker", "joker"])
+	# Craft a matching board for Joker counts, locks and orders so this suite keeps testing the
+	# mechanics schema itself; the count/lock/order coherence has its own F3/F4 suites.
+	if mechanics is Dictionary:
+		var joker_count := -1
+		if mechanics.get("joker", null) is Dictionary:
+			var board_value = mechanics["joker"].get("board", null)
+			if (typeof(board_value) == TYPE_INT or typeof(board_value) == TYPE_FLOAT) and float(board_value) == floorf(float(board_value)):
+				var candidate := int(board_value)
+				if candidate >= 0 and candidate <= 3:
+					joker_count = candidate
+		var has_locks_block := mechanics.get("locks", null) is Dictionary
+		var has_orders_block := mechanics.get("orders", null) is Array and not (mechanics["orders"] as Array).is_empty()
+		if joker_count >= 0 or has_locks_block or has_orders_block:
+			var counts := {}
+			if joker_count == 1:
+				counts["cat"] = 2
+			elif joker_count == 2:
+				counts["cat"] = 2
+				counts["wolf"] = 2
+			else:
+				counts["cat"] = 3
+			if has_orders_block:
+				for raw_order in mechanics["orders"]:
+					if not (raw_order is Dictionary):
+						continue
+					var order_type := str(raw_order.get("type", ""))
+					if order_type != "" and order_type != LevelMechanics.ANY_HERO and not counts.has(order_type):
+						counts[order_type] = 3
+			var needed_locks := 0
+			if has_locks_block:
+				var locks: Dictionary = mechanics["locks"]
+				needed_locks += int(locks.get("vine", 0))
+				var stone = locks.get("stone", [])
+				if stone is Array:
+					for entry in stone:
+						if entry is Dictionary:
+							needed_locks += int(entry.get("count", 0))
+			var normal_total := 0
+			for t in counts:
+				normal_total += int(counts[t])
+			while normal_total < needed_locks:
+				counts["leaf"] = int(counts.get("leaf", 0)) + 3
+				normal_total += 3
+			var types: Array = []
+			for t in counts:
+				for _i in int(counts[t]):
+					types.append(str(t))
+			if joker_count > 0:
+				for _i in joker_count:
+					types.append("joker")
+			level["cards"] = _cards_for_types(types)
 	level["mechanics"] = mechanics
 	return level
 

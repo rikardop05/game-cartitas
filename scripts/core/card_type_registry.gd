@@ -6,6 +6,9 @@ const JOKER := "joker"
 const SPECIAL_TYPES := {
 	"joker": {"symbol": "🃏", "color": "#d9b84a"},
 }
+# Card Types that represent a Hero (used by "any_hero" orders). leaf/heart/gem are items and
+# joker is the special wild card, so they are not heroes.
+const HERO_TYPES := ["cat", "mouse", "boar", "owl", "wolf", "duck", "frog", "whale", "cat_mage", "rhino", "sacer"]
 const TYPES := {
 	"cat": {"symbol": "🐱", "color": "#c9564f"},
 	"mouse": {"symbol": "🐭", "color": "#b8a46a"},
@@ -35,6 +38,9 @@ static func is_normal_type(type: String) -> bool:
 
 static func is_joker(type: String) -> bool:
 	return type == JOKER
+
+static func is_hero_type(type: String) -> bool:
+	return HERO_TYPES.has(type)
 
 static func symbol(type: String) -> String:
 	if SPECIAL_TYPES.has(type):

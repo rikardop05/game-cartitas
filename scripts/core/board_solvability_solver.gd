@@ -18,7 +18,12 @@ var _rects: Array[Rect2] = []
 var _blockers: Array = []
 var _removed: Array[bool] = []
 var _blind: Array[bool] = []
+var _lock_kind: Array[String] = []
+var _lock_trios_left: Array[int] = []
 var _has_joker := false
+var _has_locks := false
+var _trios_closed := 0
+var _vine_opened: Dictionary = {}
 var _zone_counts: Dictionary = {}
 var _zone_order: Array[String] = []
 var _zone_size := 0
@@ -59,7 +64,12 @@ func _reset() -> void:
 	_blockers = []
 	_removed = []
 	_blind = []
+	_lock_kind = []
+	_lock_trios_left = []
 	_has_joker = false
+	_has_locks = false
+	_trios_closed = 0
+	_vine_opened = {}
 	_zone_counts = {}
 	_zone_order = []
 	_zone_size = 0
@@ -89,6 +99,20 @@ func _prepare(cards: Array) -> Dictionary:
 		_rects.append(_card_rect(card))
 		_removed.append(false)
 		_blind.append(bool(_card_value(card, "blind", false)))
+		var kind := String(_card_value(card, "lock_kind", ""))
+		var left := int(_card_value(card, "lock_trios_left", 0))
+		if not LockRules.is_lock_kind(kind):
+			kind = ""
+			left = 0
+		elif kind == LockRules.STONE and left <= 0:
+			kind = ""
+			left = 0
+		elif kind == LockRules.VINE:
+			left = 0
+		if kind != "":
+			_has_locks = true
+		_lock_kind.append(kind)
+		_lock_trios_left.append(left)
 	_remaining = _cards.size()
 	if _capacity < 1 and _remaining > 0:
 		return {"valid": false, "reason": "clearing capacity must be positive"}
@@ -134,6 +158,10 @@ func _search() -> bool:
 		if _has_joker:
 			previous_counts = _zone_counts.duplicate()
 			previous_order = _zone_order.duplicate()
+		var previous_trios := _trios_closed
+		var previous_vine: Dictionary = {}
+		if _has_locks:
+			previous_vine = _vine_opened.duplicate()
 		_removed[index] = true
 		_remaining -= 1
 		_witness.append(_ids[index])
@@ -141,6 +169,7 @@ func _search() -> bool:
 		# transient size even when this action immediately removes a trio.
 		_zone_size = previous_zone_size + 1
 		_peak_zone_size = maxi(_peak_zone_size, _zone_size)
+		var trio_type := ""
 		if _has_joker:
 			var counts_after := previous_counts.duplicate()
 			counts_after[card_type] = previous_count + 1
@@ -159,17 +188,25 @@ func _search() -> bool:
 						_zone_counts.erase(str(raw_type))
 				_zone_size -= 3
 				_zone_order = JokerRules.remove_from_order(_zone_order, removes)
+				trio_type = str(decision["type"])
 		elif previous_count >= 2:
 			_zone_counts.erase(card_type)
 			_zone_size -= 3
+			trio_type = card_type
 		else:
 			_zone_counts[card_type] = previous_count + 1
+		if trio_type != "" and _has_locks:
+			_trios_closed += 1
+			_vine_opened[trio_type] = true
 		if _search():
 			return true
 		_witness.pop_back()
 		_removed[index] = false
 		_remaining += 1
 		_zone_size = previous_zone_size
+		if _has_locks:
+			_trios_closed = previous_trios
+			_vine_opened = previous_vine
 		if _has_joker:
 			_zone_counts = previous_counts
 			_zone_order = previous_order
@@ -223,10 +260,22 @@ func _action_precedes(left: int, right: int) -> bool:
 	return left < right
 
 func _is_available(index: int) -> bool:
+	if _has_locks and _lock_is_locked(index):
+		return false
 	for blocker_index in _blockers[index]:
 		if not _removed[blocker_index]:
 			return false
 	return true
+
+func _lock_is_locked(index: int) -> bool:
+	var kind := _lock_kind[index]
+	if kind == "":
+		return false
+	if kind == LockRules.VINE:
+		return not LockRules.vine_is_open(_types[index], _vine_opened)
+	if kind == LockRules.STONE:
+		return not LockRules.stone_is_open(_lock_trios_left[index], _trios_closed)
+	return false
 
 func _state_key() -> String:
 	var removed_key := ""
@@ -239,6 +288,13 @@ func _state_key() -> String:
 		zone_key += "%s=%d;" % [String(card_type), int(_zone_counts[card_type])]
 	if _has_joker:
 		zone_key += "order=" + ",".join(_zone_order) + ";"
+	if _has_locks:
+		var opened: Array = _vine_opened.keys()
+		opened.sort()
+		var opened_key := ""
+		for raw_type in opened:
+			opened_key += str(raw_type) + ","
+		zone_key += "trios=%d;vine=%s;" % [_trios_closed, opened_key]
 	return removed_key + "|" + zone_key
 
 func _result(solvable: bool, budget_exhausted: bool, reason: String) -> Dictionary:

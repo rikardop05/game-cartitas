@@ -42,7 +42,7 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 				"y": int(round((i / columns) * card_size)),
 				"layer": 0,
 			})
-		if mechanics != null and (mechanics.has_joker() or mechanics.has_veil()):
+		if mechanics != null and (mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks()):
 			var applied := LevelMechanicsApplier.apply(cards, mechanics, seed_used, config.deck_types, config.card_size)
 			if not bool(applied.get("ok", false)):
 				continue

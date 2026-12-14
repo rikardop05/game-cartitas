@@ -39,6 +39,9 @@ var generation_metrics: Dictionary = {}
 
 var _mechanics: LevelMechanics = LevelMechanics.new()
 var _veiled_count: int = 0
+var _has_locks: bool = false
+var _orders: HeroOrders = HeroOrders.new()
+var _has_orders: bool = false
 
 var _id_counter: int = 0
 
@@ -50,6 +53,12 @@ func _init() -> void:
 
 func get_mechanics() -> LevelMechanics:
 	return _mechanics
+
+func get_active_order() -> Dictionary:
+	return _orders.active_order() if _has_orders else {}
+
+func get_orders_completed() -> int:
+	return _orders.completed_count() if _has_orders else 0
 
 func set_seed(seed_value: int) -> void:
 	rng.seed = seed_value
@@ -66,9 +75,12 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	generation_metrics = (level_data.get("generation_metrics", {})).duplicate(true)
 	var raw_mechanics = level_data.get("mechanics", {})
 	_mechanics = LevelMechanics.from_dict(raw_mechanics) if raw_mechanics is Dictionary else LevelMechanics.new()
+	_has_orders = _mechanics.has_orders()
+	_orders = HeroOrders.new(_mechanics.orders if _has_orders else [])
 
 	var board_cards: Array[Card] = []
 	_veiled_count = 0
+	_has_locks = false
 	for cdata in level_data.get("cards", []):
 		var c := Card.new(
 			str(cdata.get("id", "")),
@@ -84,6 +96,18 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 			c.veiled = true
 		if c.veiled:
 			_veiled_count += 1
+		c.lock_kind = str(cdata.get("lock_kind", ""))
+		c.lock_trios_left = int(cdata.get("lock_trios_left", 0))
+		if not LockRules.is_lock_kind(c.lock_kind):
+			c.lock_kind = ""
+			c.lock_trios_left = 0
+		elif c.lock_kind == LockRules.STONE and c.lock_trios_left <= 0:
+			c.lock_kind = ""
+			c.lock_trios_left = 0
+		elif c.lock_kind == LockRules.VINE:
+			c.lock_trios_left = 0
+		if c.lock_kind != "":
+			_has_locks = true
 		board_cards.append(c)
 	board = BoardManager.new(board_cards)
 	board.recalculate_availability()
@@ -112,6 +136,9 @@ func select_card_typed(card_id: String) -> MoveResultType:
 		return _make_result(false, MoveResult.Reason.CARD_NOT_FOUND)
 	if card.state != Card.State.AVAILABLE:
 		return _make_result(false, MoveResult.Reason.CARD_NOT_AVAILABLE)
+	if card.is_locked():
+		# A locked tap costs nothing: no move, no history entry, no power.
+		return _make_result(false, MoveResult.Reason.LOCKED)
 	if _would_overflow(card.type):
 		_lose()
 		return _make_result(false, MoveResult.Reason.ZONE_OVERFLOW, true)
@@ -167,6 +194,7 @@ func use_hold_typed() -> MoveResultType:
 	for card in taken:
 		card.location = Card.Location.RESERVE
 		reserve.append(card)
+	# Decision I-8: powers are not card plays and do not tick Hero Orders.
 	return _make_result(true)
 
 func return_from_reserve(card_id: String) -> Dictionary:
@@ -255,19 +283,23 @@ func use_refresh_typed() -> MoveResultType:
 		deck_a.shuffle_remaining(rng)
 		deck_b.shuffle_remaining(rng)
 		board.recalculate_availability()
-		var shuffle_result := _make_result(true)
+		var revealed: Array[String] = []
 		if _veiled_count > 0:
-			for id in _reveal_free_veils():
-				shuffle_result.revealed_ids.append(id)
+			revealed = _reveal_free_veils()
+		var shuffle_result := _make_result(true)
+		for id in revealed:
+			shuffle_result.revealed_ids.append(id)
 		return shuffle_result
 	var before := _refresh_payload()
 	board.redistribute(rng, deck_a, deck_b, _refresh_is_playable)
 	board.recalculate_availability()
+	var revealed: Array[String] = []
+	if _veiled_count > 0:
+		revealed = _reveal_free_veils()
 	var result := _make_result(true)
 	result.refresh = before
-	if _veiled_count > 0:
-		for id in _reveal_free_veils():
-			result.revealed_ids.append(id)
+	for id in revealed:
+		result.revealed_ids.append(id)
 	return result
 
 # State BEFORE the redistribution, for the animation: every active board card with its old slot
@@ -277,7 +309,11 @@ func _refresh_payload() -> Dictionary:
 	for c in board.cards:
 		if c.location != Card.Location.BOARD or c.is_removed():
 			continue
-		board_before[c.id] = {"position": c.position, "layer": c.layer, "type": c.type, "veiled": c.veiled, "blind": c.blind}
+		board_before[c.id] = {
+			"position": c.position, "layer": c.layer, "type": c.type,
+			"veiled": c.veiled, "blind": c.blind,
+			"lock_kind": c.lock_kind, "lock_trios_left": c.lock_trios_left,
+		}
 	return {
 		"board_before": board_before,
 		"deck_a_before": deck_a.remaining_count(),
@@ -337,6 +373,10 @@ func calculate_stars(elapsed: float) -> int:
 	var three: float = float(time_thresholds.get("three_stars", INF))
 	var two: float = float(time_thresholds.get("two_stars", INF))
 	var seconds := floorf(elapsed)
+	if _has_orders:
+		# Decision D-O1/I-6: each completed Hero Order is a 10 s bonus inside the star clock,
+		# never below zero; it does not touch the inventory or the save.
+		seconds = floorf(maxf(0.0, elapsed - 10.0 * float(_orders.completed_count())))
 	if seconds <= three:
 		return 3
 	if seconds <= two:
@@ -372,6 +412,8 @@ func get_game_state() -> Dictionary:
 	var veiled_ids: Array = []
 	var blind_ids: Array = []
 	var board_veil := {}
+	var locked_ids: Array = []
+	var board_locks := {}
 	for c in board.cards:
 		if c.is_removed() or c.location != Card.Location.BOARD:
 			continue
@@ -380,6 +422,9 @@ func get_game_state() -> Dictionary:
 			veiled_ids.append(c.id)
 		if c.blind:
 			blind_ids.append(c.id)
+		board_locks[c.id] = {"kind": c.lock_kind, "trios_left": c.lock_trios_left}
+		if c.is_locked():
+			locked_ids.append(c.id)
 	# NOTE: card types of veiled cards are still present in the domain state; the UI is responsible
 	# for not showing a veiled card's face/type. The domain keeps the real type for game rules.
 	return {
@@ -392,6 +437,10 @@ func get_game_state() -> Dictionary:
 		"veiled_cards": veiled_ids,
 		"blind_cards": blind_ids,
 		"board_veil": board_veil,
+		"locked_cards": locked_ids,
+		"board_locks": board_locks,
+		"active_order": get_active_order(),
+		"orders_completed": get_orders_completed(),
 		"deck_a": {"current": deck_a.current_type(), "remaining": deck_a.remaining_count()},
 		"deck_b": {"current": deck_b.current_type(), "remaining": deck_b.remaining_count()},
 		"powers": powers.counts.duplicate(),
@@ -425,9 +474,12 @@ func snapshot() -> LevelSnapshotType:
 	snap.board_height = board_height
 	snap.card_size = card_size
 	snap.generation_metrics = generation_metrics.duplicate(true)
-	# Veil flags are also present on the Card objects; this dictionary makes them explicit per card.
+	snap.active_order = get_active_order()
+	snap.orders_completed = get_orders_completed()
+	# Veil/lock flags are also present on the Card objects; these dictionaries make them explicit per card.
 	for c in _active_board_cards():
 		snap.board_veil[c.id] = {"veiled": c.veiled, "blind": c.blind}
+		snap.board_locks[c.id] = {"kind": c.lock_kind, "trios_left": c.lock_trios_left}
 	return snap
 
 func _active_board_cards() -> Array[Card]:
@@ -443,7 +495,7 @@ func get_legal_actions() -> Array:
 		return actions
 	if not zone.is_full():
 		for c in board.cards:
-			if c.state == Card.State.AVAILABLE and c.location == Card.Location.BOARD and not c.is_removed():
+			if c.state == Card.State.AVAILABLE and c.location == Card.Location.BOARD and not c.is_removed() and not c.is_locked():
 				actions.append({"action": "select_card", "card_id": c.id})
 		if not deck_a.is_empty():
 			actions.append({"action": "use_deck", "deck": "a"})
@@ -475,10 +527,53 @@ func _reveal_free_veils() -> Array[String]:
 			revealed.append(c.id)
 	return revealed
 
+func _order_events_for_move(trio_type: String) -> Array[String]:
+	if not _has_orders:
+		return []
+	return _orders.on_move(trio_type)
+
+func _attach_order_events(result: MoveResultType, events: Array[String]) -> void:
+	for event in events:
+		result.order_events.append(event)
+
+# Opens vine locks of the trio's type and decrements every stone lock by 1. Returns
+# {"unlocked_ids": Array[String], "counters": {stone_card_id: new left}} for this move.
+# Undo does not call this (closed trios are never undone; stone counters never go back up).
+func _apply_lock_progress(match_type: String) -> Dictionary:
+	var unlocked: Array[String] = []
+	var counters := {}
+	for c in board.cards:
+		if c.is_removed():
+			continue
+		if c.lock_kind == LockRules.STONE:
+			c.lock_trios_left = LockRules.stone_left_after_trio(c.lock_trios_left)
+			if c.lock_trios_left <= 0:
+				c.lock_kind = ""
+				c.lock_trios_left = 0
+				unlocked.append(c.id)
+			counters[c.id] = c.lock_trios_left
+		elif LockRules.vine_unlocks_for_trio(c.lock_kind, c.type, match_type):
+			c.lock_kind = ""
+			c.lock_trios_left = 0
+			unlocked.append(c.id)
+	return {"unlocked_ids": unlocked, "counters": counters}
+
 func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: Card = null, revealed = null) -> MoveResultType:
 	var matched: Array[Card] = zone.resolve_matches(card_type)
 	if board_change != null:
 		board.recalculate_availability(board_change)
+	var match_type := ""
+	if not matched.is_empty():
+		if zone.last_joker_as_type != "":
+			match_type = zone.last_joker_as_type
+		elif card_type == CardTypeRegistry.JOKER:
+			match_type = CardTypeRegistry.JOKER
+		else:
+			match_type = card_type
+	var lock_info := {}
+	if match_type != "" and _has_locks:
+		lock_info = _apply_lock_progress(match_type)
+	var events := _order_events_for_move(match_type)
 	_check_end()
 	var result := _make_result(true, MoveResult.Reason.OK, false, matched.map(_card_id))
 	result.zone_index = zone_index
@@ -490,6 +585,11 @@ func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: C
 			result.revealed_ids.append(str(id))
 	result.joker_id = zone.last_joker_id
 	result.joker_as_type = zone.last_joker_as_type
+	if not lock_info.is_empty():
+		for id in lock_info.get("unlocked_ids", []):
+			result.unlocked_ids.append(str(id))
+		result.lock_counters = lock_info.get("counters", {})
+	_attach_order_events(result, events)
 	return result
 
 func _card_id(c: Card) -> String:
@@ -528,4 +628,7 @@ func _make_result(ok: bool, reason: MoveResultType.Reason = MoveResultType.Reaso
 	var result := MoveResultType.new(ok, reason, status, defeat)
 	for id in matched_ids:
 		result.matched_ids.append(String(id))
+	if _has_orders:
+		result.orders_completed = _orders.completed_count()
+		result.active_order = _orders.active_order()
 	return result
