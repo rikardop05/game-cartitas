@@ -55,7 +55,9 @@ func _check_option_panel(panel: Control, tag: String) -> void:
 	if panel == null:
 		return
 	var title := panel.find_child("TitleText", true, false) as Label
-	_text_control_check(title, UiTypography.Role.TITLE, tag + " title")
+	# The title plate has its own floor (10): on the short landscape plate the stone band is
+	# shorter than the TITLE role floor, so the title shrinks to stay clear of the painted rim.
+	_text_control_check(title, UiTypography.Role.TITLE, tag + " title", 10)
 	var row_names := ["LanguageButton", "OrientationButton", "AmbientFxButton", "SoundPageButton", "DisplayPageButton", "ResetButton"]
 	var row_sizes: Array[int] = []
 	var sized_rows: Array[String] = []

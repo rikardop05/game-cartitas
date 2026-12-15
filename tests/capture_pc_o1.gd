@@ -15,7 +15,7 @@ const LOCALES := ["pt", "en"]
 var _game: Node
 var _out := ""
 var _stage := "after"
-var _items: PackedStringArray = PackedStringArray(["indicator", "strip", "icon", "back"])
+var _items: PackedStringArray = PackedStringArray(["indicator", "strip", "icon", "back", "typo"])
 
 func _init() -> void:
 	call_deferred("_run")
@@ -97,6 +97,8 @@ func _run() -> void:
 				await _capture_collection_indicator(view, locale)
 			if _items.has("strip") or _items.has("icon"):
 				await _capture_level_strip(view, locale)
+			if _items.has("typo"):
+				await _capture_typo(view, locale)
 		if _items.has("back"):
 			await _capture_back(view)
 	_game.save_path = saved_path
@@ -123,6 +125,38 @@ func _capture_collection_indicator(view: Dictionary, locale: String) -> void:
 			indicator.get_theme_font("font").resource_path,
 			indicator.get_theme_font_size("font_size"), indicator.text])
 	_save_crop(image, indicator, "%s_collection_page_indicator_%s" % [_stage, tag], 4.0)
+
+## The Options panel title plate in the menu and in the Level overlay (the two places
+## smoke_typography checks).
+func _capture_typo(view: Dictionary, locale: String) -> void:
+	_game.set_locale(locale)
+	var tag := _view_tag(view, locale)
+	change_scene_to_file("res://scenes/main.tscn")
+	var menu := await _wait_scene("MainMenu", "OptionsButton")
+	if menu == null:
+		print("TYPO MENU FAIL ", tag)
+		return
+	await _frames(20)
+	menu.call("_on_options")
+	await _frames(20)
+	var image := await _shot("%s/full_options_menu_%s.png" % [_out, tag])
+	_save_crop(image, menu.find_child("OptionsTitle", true, false) as Control,
+		"options_title_%s" % tag, 3.0)
+	_game.endless_run = null
+	_game.current_level_id = "1"
+	_game.tutorial_active = false
+	change_scene_to_file("res://scenes/level.tscn")
+	var level := await _wait_scene("LevelScreen", "LevelProgressHint")
+	if level == null:
+		print("TYPO LEVEL FAIL ", tag)
+		return
+	await _frames(40)
+	if level.has_method("_on_settings"):
+		level.call("_on_settings")
+		await _frames(24)
+		image = await _shot("%s/full_options_level_%s.png" % [_out, tag])
+		_save_crop(image, level.find_child("SettingsTitle", true, false) as Control,
+			"settings_title_%s" % tag, 3.0)
 
 func _capture_back(view: Dictionary) -> void:
 	_game.set_locale("pt")

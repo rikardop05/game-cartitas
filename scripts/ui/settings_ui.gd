@@ -661,7 +661,8 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 	# an even margin from the rim above and below like the map's top bar.
 	var band := Rect2(Vector2(left, height * HEADER_TEXT_BAND.position.y),
 		Vector2(maxf(8.0, width - left - right), height * HEADER_TEXT_BAND.size.y))
-	Typography.fit_label(label, band.grow(-2.0), Typography.Role.TITLE,
-		font_size, Typography.role_floor(Typography.Role.TITLE))
+	# The plate has its own floor (10): its stone band is shorter than the TITLE role floor, so
+	# the title must be allowed to shrink instead of overrunning the painted rim vertically.
+	Typography.fit_label(label, band.grow(-2.0), Typography.Role.TITLE, font_size, 10)
 	holder.add_child(label)
 	return holder

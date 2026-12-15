@@ -115,10 +115,14 @@ static func clear_cache() -> void:
 	_font_paths.clear()
 	_bmfont_metrics_cache.clear()
 
-static func apply_role(control: Control, role: int, size_override: int = -1) -> void:
+# `floor_size` is the minimum this control accepts; it defaults to the role floor. fit_control
+# passes the floor it fitted against, so a decorative plate that had to go under the role floor
+# keeps the size it chose instead of being clamped back up here.
+static func apply_role(control: Control, role: int, size_override: int = -1, floor_size: int = -1) -> void:
 	if control == null:
 		return
-	var size := maxi(role_floor(role), size_override if size_override > 0 else role_preferred(role))
+	var floor := floor_size if floor_size > 0 else role_floor(role)
+	var size := maxi(floor, size_override if size_override > 0 else role_preferred(role))
 	var font := font_for_role(role, size)
 	control.add_theme_font_override("font", font)
 	control.add_theme_font_size_override("font_size", size)
@@ -211,7 +215,10 @@ static func fit_control(control: Control, safe_size: Vector2, role: int, preferr
 	if control == null:
 		return 0
 	var text := _control_text(control)
-	var floor := maxi(role_floor(role), floor_size if floor_size > 0 else role_floor(role))
+	# An explicit floor wins over the role's: a decorative plate (a title on a narrow stone band)
+	# may need to go under the role floor to keep the painted frame clear. Every caller that
+	# passes the role floor itself (or nothing) keeps the old behaviour.
+	var floor := floor_size if floor_size > 0 else role_floor(role)
 	var top := maxi(floor, preferred if preferred > 0 else role_preferred(role))
 	var chosen := floor
 	var fits := false
@@ -223,7 +230,7 @@ static func fit_control(control: Control, safe_size: Vector2, role: int, preferr
 			chosen = candidate
 			fits = true
 			break
-	apply_role(control, role, chosen)
+	apply_role(control, role, chosen, floor)
 	control.set_meta("typography_fit_failed", not fits)
 	return chosen
 
