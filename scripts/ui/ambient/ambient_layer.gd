@@ -42,6 +42,9 @@ const WIND_CELL := Vector2(396.0, 192.0)
 # (anim_offset min..max straight from the sheet's metadata, which does not ship in the APK).
 const SMALL_SHEET := ATLAS_DIR + "particles_small.png"
 const SMALL_GRID := Vector2i(8, 11)
+# rain.png: 4x2 cells of 64x256, 8 slanted streaks (one per cell).
+const RAIN_SHEET := ATLAS_DIR + "rain.png"
+const RAIN_GRID := Vector2i(4, 2)
 const SMALL_KINDS := {
 	"petals": Vector2(0.25, 0.3522),     # spring_petals
 	"pollen": Vector2(0.3523, 0.409),    # gold_bits
@@ -64,6 +67,13 @@ const LEAF_LAYERS := [
 const WIND_PUSH := 70.0          # px/s^2 of sideways acceleration at full wind
 const GUST_ALPHA := 0.5
 const GUST_MAX_ACTIVE := 2
+# Lightning: a soft glow behind the weather. The peak alpha is capped low (no full-screen
+# blink), flashes are at most one every 8-15 s and none plays while the layer is frozen.
+const LIGHTNING_PEAK_ALPHA := 0.10
+const LIGHTNING_FIRST_MIN := 4.0
+const LIGHTNING_FIRST_MAX := 9.0
+const LIGHTNING_GAP_MIN := 8.0
+const LIGHTNING_GAP_MAX := 15.0
 # Falling things start FALL_MARGIN px above the top edge and live long enough to leave past the
 # bottom edge (LIFETIME_SLACK x the slowest crossing), fading only over the last 5% of their life.
 const FALL_MARGIN := 40.0
@@ -110,12 +120,17 @@ var use_cpu := false
 var pause_source := Callable()
 
 var leaf_emitters: Array = []    # back .. front
-var small_emitter: Node          # GPUParticles2D or CPUParticles2D, or null
+var small_emitters: Array = []   # one per kind listed in profile.small
+var small_emitter: Node          # first of small_emitters (kept for older callers), or null
 var _gust_parent: Node2D
 var _gusts_active: Array = []
 var _glow_texture: Texture2D
 var _mist_texture: Texture2D
 var _dot_texture: Texture2D
+var _lightning_rect: ColorRect
+var _lightning_tween: Tween
+var _lightning_wait := 0.0
+var _lightning_rng := RandomNumberGenerator.new()
 var _app_paused := false
 var _fx_enabled := true
 var _frozen := false
@@ -160,6 +175,8 @@ func _exit_tree() -> void:
 		if is_instance_valid(gust):
 			gust.queue_free()
 	_gusts_active.clear()
+	if _lightning_tween != null and _lightning_tween.is_valid():
+		_lightning_tween.kill()
 
 func _read_fx_enabled() -> bool:
 	var game := get_node_or_null("/root/Game")
@@ -199,13 +216,17 @@ func _rebuild_emitters() -> void:
 		if is_instance_valid(emitter):
 			emitter.queue_free()
 	leaf_emitters.clear()
-	if is_instance_valid(small_emitter):
-		small_emitter.queue_free()
+	for emitter in small_emitters:
+		if is_instance_valid(emitter):
+			emitter.queue_free()
+	small_emitters.clear()
 	small_emitter = null
 	_build()
 	_apply_state()
 
 func _build() -> void:
+	if profile.lightning:
+		_build_lightning()
 	if profile.has_leaves():
 		_build_leaves()
 	if profile.has_small():
@@ -214,6 +235,20 @@ func _build() -> void:
 		_gust_parent = Node2D.new()
 		_gust_parent.name = "Gusts"
 		add_child(_gust_parent)
+
+# Soft lightning glow, behind everything else in the layer. Built once per layer.
+func _build_lightning() -> void:
+	if _lightning_rect != null:
+		return
+	_lightning_rng.randomize()
+	_lightning_rect = ColorRect.new()
+	_lightning_rect.name = "Lightning"
+	_lightning_rect.color = Color(0.82, 0.88, 1.0, 0.0)
+	_lightning_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lightning_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_lightning_rect)
+	move_child(_lightning_rect, 0)
+	_lightning_wait = _lightning_rng.randf_range(LIGHTNING_FIRST_MIN, LIGHTNING_FIRST_MAX)
 
 func _build_leaves() -> void:
 	var texture := load(ATLAS_DIR + "leaves_%s.png" % profile.leaf_atlas) as Texture2D
@@ -267,14 +302,16 @@ func _build_leaves() -> void:
 		leaf_emitters.append(emitter)
 
 func _build_small() -> void:
-	var kind := profile.small
-	var spec := _small_spec(kind)
-	if spec.is_empty():
-		return
-	spec["amount"] = maxi(2, roundi(float(spec["amount"]) * profile.small_density))
-	small_emitter = _make_emitter(spec)
-	small_emitter.name = "Small" + kind.capitalize()
-	add_child(small_emitter)
+	for kind in profile.small_kinds():
+		var spec := _small_spec(kind)
+		if spec.is_empty():
+			continue
+		spec["amount"] = maxi(2, roundi(float(spec["amount"]) * profile.small_density))
+		var emitter := _make_emitter(spec)
+		emitter.name = "Small" + kind.capitalize()
+		add_child(emitter)
+		small_emitters.append(emitter)
+	small_emitter = small_emitters[0] if not small_emitters.is_empty() else null
 
 func _glow() -> Texture2D:
 	if _glow_texture == null:
@@ -319,6 +356,19 @@ func _mist() -> Texture2D:
 func _small_spec(kind: String) -> Dictionary:
 	var w := _viewport_size.x
 	var h := _viewport_size.y
+	match kind:
+		"rain":
+			return _rain_spec(w, h)
+		"swamp_mist":
+			return _swamp_mist_spec(w, h)
+		"spores":
+			return _spores_spec(w, h)
+		"candle_motes":
+			return _candle_motes_spec(w, h)
+		"fireflies_glow":
+			return _fireflies_glow_spec(w, h)
+		"embers_rise":
+			return _embers_rise_spec(w, h)
 	if not SMALL_KINDS.has(kind):
 		return {}
 	var sheet := load(SMALL_SHEET) as Texture2D
@@ -389,6 +439,91 @@ func _small_spec(kind: String) -> Dictionary:
 				"spread": 22.0, "direction": Vector2(0.0, 1.0), "box": Vector2(w * 0.5 + 100.0, 4.0),
 				"position": Vector2(w * 0.5, -FALL_MARGIN), "lifetime": float(petal_motion["lifetime"])}, true)
 	return base
+
+# Rain: fast slanted streaks falling from above the top edge, pushed sideways by the wind.
+func _rain_spec(w: float, h: float) -> Dictionary:
+	var sheet := load(RAIN_SHEET) as Texture2D
+	if sheet == null:
+		return {}
+	var distance := h + 2.0 * FALL_MARGIN
+	var motion := fall_motion(distance, 1.15, 0.85)
+	return {
+		"name": "Rain", "amount": 110, "lifetime": float(motion["lifetime"]),
+		"texture": sheet, "grid": RAIN_GRID, "anim_offset": Vector2(0.0, 0.9999),
+		"distance": distance, "ramp": Vector2(0.02, 0.95),
+		"speed": Vector2(float(motion["v_min"]), float(motion["v_max"])),
+		"scale": Vector2(0.35, 0.55), "angular": 0.0, "spread": 4.0,
+		"gravity": Vector2(0.0, float(motion["gravity"])),
+		"wind_gain": 1.5 * WIND_PUSH, "turbulence": 0.0,
+		"color": Color(0.78, 0.86, 1.0, 0.62), "additive": false,
+		"box": Vector2(w * 0.55, 4.0), "position": Vector2(w * 0.5, -FALL_MARGIN),
+		"direction": Vector2(0.0, 1.0),
+	}
+
+# Low mist over swamp water: the painted mist bands, wide, slow and low on the screen. Several
+# bands so the lower half really reads as fog in a still frame.
+func _swamp_mist_spec(w: float, h: float) -> Dictionary:
+	var sheet := load(MIST_SHEET) as Texture2D
+	return {
+		"name": "SwampMist", "amount": 15, "lifetime": 20.0,
+		"texture": sheet if sheet != null else _mist(),
+		"grid": MIST_GRID if sheet != null else Vector2i(1, 1), "anim_offset": Vector2(0.0, 0.9999),
+		"scale": Vector2(0.2, 0.3) if sheet != null else Vector2(1.4, 2.4),
+		"speed": Vector2(2.0, 5.0), "angular": 0.0, "spread": 10.0,
+		"gravity": Vector2(0.0, 0.0), "wind_gain": 0.1 * WIND_PUSH, "turbulence": 0.0,
+		"color": Color(0.82, 0.95, 0.86, 0.42), "additive": false, "fade": true,
+		"box": Vector2(w * 0.6, h * 0.06), "position": Vector2(w * 0.5, h * 0.76),
+		"direction": Vector2(1.0, 0.0),
+	}
+
+# Floating spores: green-gold dots drifting up through the air (the 16 px dot at this size).
+func _spores_spec(w: float, h: float) -> Dictionary:
+	return {
+		"name": "Spores", "amount": 60, "lifetime": 10.0,
+		"texture": _dot(), "grid": Vector2i(1, 1), "anim_offset": Vector2.ZERO,
+		"speed": Vector2(3.0, 9.0), "scale": Vector2(0.3, 0.5), "angular": 0.0, "spread": 180.0,
+		"gravity": Vector2(0.0, -1.5), "wind_gain": 0.35 * WIND_PUSH, "turbulence": 3.0,
+		"color": Color(0.85, 1.0, 0.55, 0.8), "additive": false, "fade": true,
+		"box": Vector2(w * 0.5, h * 0.45), "position": Vector2(w * 0.5, h * 0.6),
+	}
+
+# Swamp fireflies: soft warm-green glows (additive dot), drifting slowly up out of the reeds.
+func _fireflies_glow_spec(w: float, h: float) -> Dictionary:
+	return {
+		"name": "FirefliesGlow", "amount": 28, "lifetime": 11.0,
+		"texture": _dot(), "grid": Vector2i(1, 1), "anim_offset": Vector2.ZERO,
+		"speed": Vector2(3.0, 8.0), "scale": Vector2(0.55, 1.0), "angular": 0.0, "spread": 180.0,
+		"gravity": Vector2(0.0, -2.0), "wind_gain": 0.3 * WIND_PUSH, "turbulence": 5.0,
+		"color": Color(0.82, 1.0, 0.5, 0.95), "additive": true, "fade": true,
+		"box": Vector2(w * 0.6, h * 0.5), "position": Vector2(w * 0.5, h * 0.68),
+	}
+
+# Dungeon embers: warm sparks rising off the floor (additive dot), fading before the top band.
+func _embers_rise_spec(w: float, h: float) -> Dictionary:
+	var rise := 0.6 * h
+	return {
+		"name": "EmbersRise", "amount": 36, "lifetime": travel_time(rise, 12.0, 16.0),
+		"texture": _dot(), "grid": Vector2i(1, 1), "anim_offset": Vector2.ZERO,
+		"speed": Vector2(10.0, 26.0), "scale": Vector2(0.45, 0.9), "angular": 0.0, "spread": 30.0,
+		"gravity": Vector2(0.0, -16.0), "wind_gain": 0.0, "turbulence": 2.5,
+		"color": Color(1.0, 0.72, 0.35, 0.95), "additive": true, "fade": true,
+		"box": Vector2(w * 0.34, 10.0), "position": Vector2(w * 0.5, h + 8.0),
+		"direction": Vector2(0.0, -1.0),
+	}
+
+# Candle-lit tavern: warm gold sparkles floating slowly in the light, no wind.
+func _candle_motes_spec(w: float, h: float) -> Dictionary:
+	var sheet := load(SMALL_SHEET) as Texture2D
+	return {
+		"name": "CandleMotes", "amount": 22, "lifetime": 11.0,
+		"texture": sheet if sheet != null else _glow(),
+		"grid": SMALL_GRID if sheet != null else Vector2i(1, 1),
+		"anim_offset": Vector2(0.4091, 0.5226) if sheet != null else Vector2.ZERO,
+		"speed": Vector2(3.0, 8.0), "scale": Vector2(0.5, 0.8), "angular": 20.0, "spread": 180.0,
+		"gravity": Vector2(0.0, -2.0), "wind_gain": 0.0, "turbulence": 4.0,
+		"color": Color(1.0, 0.82, 0.42, 0.95), "additive": true, "fade": true,
+		"box": Vector2(w * 0.35, h * 0.3), "position": Vector2(w * 0.5, h * 0.55),
+	}
 
 # One emitter built from a spec, as GPUParticles2D or (use_cpu) CPUParticles2D.
 func _make_emitter(spec: Dictionary) -> Node:
@@ -515,6 +650,11 @@ func _apply_state() -> void:
 					tween.pause()
 				else:
 					tween.play()
+	if _lightning_tween != null and _lightning_tween.is_valid():
+		if _frozen:
+			_lightning_tween.pause()
+		else:
+			_lightning_tween.play()
 	set_process(enabled)
 
 func _all_emitters() -> Array:
@@ -522,8 +662,9 @@ func _all_emitters() -> Array:
 	for emitter in leaf_emitters:
 		if is_instance_valid(emitter):
 			result.append(emitter)
-	if is_instance_valid(small_emitter):
-		result.append(small_emitter)
+	for emitter in small_emitters:
+		if is_instance_valid(emitter):
+			result.append(emitter)
 	return result
 
 func _process(delta: float) -> void:
@@ -537,6 +678,30 @@ func _process(delta: float) -> void:
 	director.advance(delta)
 	_wind = director.wind_vector()
 	_push_wind()
+	_advance_lightning(delta)
+
+# Waits a random 8-15 s (4-9 s the first time) and then plays one soft flash.
+func _advance_lightning(delta: float) -> void:
+	if _lightning_rect == null:
+		return
+	_lightning_wait -= delta
+	if _lightning_wait <= 0.0:
+		_play_lightning()
+
+# Two soft pulses (a bigger then a smaller one), never a rapid strobe: the peak alpha is
+# LIGHTNING_PEAK_ALPHA and the whole flash takes about 1.7 s.
+func _play_lightning() -> void:
+	if _lightning_rect == null:
+		return
+	_lightning_wait = _lightning_rng.randf_range(LIGHTNING_GAP_MIN, LIGHTNING_GAP_MAX)
+	if _lightning_tween != null and _lightning_tween.is_valid():
+		_lightning_tween.kill()
+	_lightning_rect.color = Color(0.82, 0.88, 1.0, 0.0)
+	_lightning_tween = create_tween()
+	_lightning_tween.tween_property(_lightning_rect, "color:a", LIGHTNING_PEAK_ALPHA, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_lightning_tween.tween_property(_lightning_rect, "color:a", 0.03, 0.40).set_trans(Tween.TRANS_SINE)
+	_lightning_tween.tween_property(_lightning_rect, "color:a", 0.05, 0.20).set_trans(Tween.TRANS_SINE)
+	_lightning_tween.tween_property(_lightning_rect, "color:a", 0.0, 0.90).set_trans(Tween.TRANS_SINE)
 
 # Wind -> particles: sideways acceleration on every emitter (more on the front layers), and the
 # leaf supply swells and ebbs in waves (amount_ratio, cheap and smooth on GPUParticles2D).
