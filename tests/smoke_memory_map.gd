@@ -66,6 +66,9 @@ func _check_layout(map: Node, tag: String) -> void:
 		"%s: MemoryButton shows the localized Memory title (%s)" % [tag, label.text if label != null else "missing"])
 	var icon := button.find_child("Icon", true, false) as Control
 	_check(icon != null, "%s: MemoryButton has an icon" % tag)
+	var plate_art := button.find_child("btn_plate", true, false) as NinePatchRect
+	_check(plate_art != null and plate_art.texture == UiHelpers.hires_texture("res://assets/ui/map/btn_plate.png"),
+		"%s: MemoryButton draws the painted stone plate" % tag)
 	if icon != null:
 		var has_painted := icon.find_child("IconArt", true, false) != null
 		var has_fan := icon.find_child("CardBack", true, false) != null and icon.find_child("CardFace", true, false) != null

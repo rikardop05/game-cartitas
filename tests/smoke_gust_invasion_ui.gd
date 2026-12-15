@@ -98,6 +98,9 @@ func _run_scenario(scene) -> void:
 	var slot_a := warning.get_parent() as Control if warning != null else null
 	_check(slot_a != null and bool(slot_a.get_meta("invasion_shaking", false)), "the Deck A slot starts shaking")
 	_check(warning != null and bool(warning.get_meta("shaking", false)), "the warning mark shakes with the deck")
+	var count_badge := slot_a.find_child("DeckCountBadge", true, false) as Control if slot_a != null else null
+	_check(warning != null and count_badge != null and not warning.get_global_rect().intersects(count_badge.get_global_rect()),
+		"the invasion shield does not cover the deck count")
 	await _wait_until(func(): return scene.visuals_settled())
 
 	# Move 2: the warning is due -> the invader leaves Deck A's top and lands on the board.

@@ -16,9 +16,11 @@ const SLOTS := 7
 const SLOT_ART := "res://assets/ui/collection/generated/card_frame_standard_open.png"
 const SLOT_TINT := Color(1.0, 0.92, 0.78, 0.55)
 const TABLE_ART := "res://assets/ui/kit/v2/card_available_frame.png"
-const BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"  # 2048x512, 8x2 cells
-const BURST_GRID := Vector2i(8, 2)
-const BURST_SECONDS := 0.62
+const BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"  # grid from combo_burst.json
+# Peak span of the old 8x2 sheet: the scale this vignette was tuned for, kept when the new
+# sheet's wider peak needs a smaller drawn cell.
+const BURST_PEAK_REFERENCE := 0.66
+const BURST_SECONDS := 0.80  # 24 frames at 30 fps
 const PAW_ART := "res://assets/ui/tutorial/pointer_paw.png"
 const PAW_TIP := Vector2(0.08, 0.08)
 const STAR_ON := "res://assets/ui/collection/star_filled.png"
@@ -291,11 +293,17 @@ func _page_trio() -> void:
 		cards.append(card)
 		homes.append(card.position)
 	var burst_px := zc * 3.6
+	var info := UiHelpers.combo_burst_info()
+	var grid := Vector2i(int(info["hframes"]), int(info["vframes"]))
+	var frames := int(info["frame_count"])
+	# The new sheet's peak fills more of its cell than the old one: draw the cell smaller so the
+	# visible explosion keeps the size this vignette had at BURST_PEAK_REFERENCE.
+	burst_px *= BURST_PEAK_REFERENCE / float(info["peak_span"])
 	var atlas := AtlasTexture.new()
 	atlas.atlas = UiHelpers.hires_texture(BURST_ART)
 	var cell := Vector2.ZERO
 	if atlas.atlas != null:
-		cell = Vector2(atlas.atlas.get_width() / BURST_GRID.x, atlas.atlas.get_height() / BURST_GRID.y)
+		cell = atlas.atlas.get_size() / Vector2(grid)
 	atlas.region = Rect2(Vector2.ZERO, cell)
 	var burst := TextureRect.new()
 	burst.name = "HowBurst"
@@ -308,14 +316,14 @@ func _page_trio() -> void:
 	burst.modulate.a = 0.0
 	stage.add_child(burst)
 	var set_frame := func(f: int):
-		atlas.region = Rect2(Vector2(f % BURST_GRID.x, f / BURST_GRID.x) * cell, cell)
+		atlas.region = Rect2(Vector2(f % grid.x, f / grid.x) * cell, cell)
 	for i in 3:
 		var slot := _slot_center(i) - Vector2(c, c) * 0.5
 		_tween.tween_property(cards[i], "position", slot, 0.4).set_trans(Tween.TRANS_SINE)
 		_tween.parallel().tween_property(cards[i], "scale", Vector2.ONE * (zc / c), 0.4)
 		_tween.tween_interval(0.12)
 	_tween.tween_callback(func(): burst.modulate.a = 1.0)
-	_tween.tween_method(set_frame, 0, BURST_GRID.x * BURST_GRID.y - 1, BURST_SECONDS)
+	_tween.tween_method(set_frame, 0, frames - 1, BURST_SECONDS)
 	for card in cards:
 		_tween.parallel().tween_property(card, "modulate:a", 0.0, 0.3).set_delay(0.12)
 	_tween.tween_callback(func(): burst.modulate.a = 0.0)

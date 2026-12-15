@@ -81,6 +81,9 @@ func _scenario(game) -> void:
 	var controller: GameController = scene.controller
 	_check(scene.level_label.text == Localizer.t("endless_round") % 1, "HUD shows the round label (got '%s')" % scene.level_label.text)
 	_check(scene.stars_row == null and scene.score_label != null, "stars pill is replaced by a score pill")
+	var score_plate := scene.find_child("ScorePill", true, false).find_child("endless_score_plate", true, false) as NinePatchRect
+	_check(score_plate != null and score_plate.texture == UiHelpers.hires_texture("res://assets/ui/hud/endless_score_plate.png"),
+		"the Endless score is drawn on the painted wood plate")
 	if scene.score_label == null:
 		return
 	_check(scene.score_label.text == "✦ 0", "score pill starts at zero (got '%s')" % scene.score_label.text)
@@ -210,6 +213,9 @@ func _scenario(game) -> void:
 		return
 	var best_btn := map3.find_child("EndlessButton", true, false) as Button
 	_check(best_btn != null and best_btn.text.contains("300"), "map Endless button shows the best score")
+	var endless_plate := best_btn.find_child("btn_plate", true, false) as NinePatchRect if best_btn != null else null
+	_check(endless_plate != null and endless_plate.texture == UiHelpers.hires_texture("res://assets/ui/map/btn_plate.png"),
+		"the map Endless button draws the painted stone plate")
 
 # Plays one legal move through the scene (so the real _on_card/_on_deck code runs).
 # With prefer_match it feeds the type already in the zone; otherwise it avoids matches.

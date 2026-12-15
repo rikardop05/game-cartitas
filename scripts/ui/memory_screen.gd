@@ -8,6 +8,7 @@ extends Control
 const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const KeyFocus := preload("res://scripts/ui/key_focus.gd")
+const UiTypography := preload("res://scripts/ui/ui_typography.gd")
 
 const MEMORY_MAX_CARD_PX := 120.0
 const CARD_MIN_TOUCH_PX := 44.0
@@ -33,11 +34,32 @@ const BACK_ARROW_REGION := Rect2(235.0, 105.0, 725.0, 1045.0)
 const PAUSE_ICON_ART := "res://assets/ui/hud/icon_pause.png"
 const COMBO_PLATE_ART := "res://assets/ui/fx/combo_plate.png"
 const COMBO_PLATE_TEXT_RECT := Rect2(0.18, 0.32, 0.64, 0.46)
-const COMBO_PLATE_TEXT_MARGIN := 6.0
 const COMBO_PLATE_WIDTH_LANDSCAPE := 120.0
 const COMBO_PLATE_WIDTH_PORTRAIT := 110.0
 const COMBO_POPUP_SECONDS := 0.8
 const MATCH_BURST_ART := "res://assets/ui/fx/match_burst.png"
+const COMBO_BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"
+# Memory mode sits at the kingdom tavern table (spec §6.3), not on the menu city.
+const MEMORY_TABLE_BACKGROUND := "res://assets/ui/backgrounds/memory_table.png"
+const MEMORY_TABLE_BACKGROUND_PORTRAIT := "res://assets/ui/backgrounds/memory_table_portrait.png"
+# Painted F7d art (assets/ui/memory/). The frames are the art's inner stone window, measured
+# on each file as fractions (L, T, R, B), so a plate can be 9-sliced without stretching its
+# frame or ornaments.
+const TABLE_PANEL_ART := "res://assets/ui/memory/table_panel.png"
+const TABLE_PANEL_SIZE := Vector2(497.0, 1024.0)
+const TABLE_PANEL_FRAME := Rect2(0.177, 0.122, 0.179, 0.058)
+const TABLE_PANEL_LOCKED_ART := "res://assets/ui/memory/table_panel_locked.png"
+const TABLE_PANEL_LOCKED_SIZE := Vector2(508.0, 1024.0)
+const TABLE_PANEL_LOCKED_FRAME := Rect2(0.171, 0.053, 0.183, 0.063)
+const TITLE_PLATE_ART := "res://assets/ui/memory/title_plate.png"
+const TITLE_PLATE_SIZE := Vector2(1024.0, 329.0)
+const TITLE_PLATE_FRAME := Rect2(0.177, 0.328, 0.187, 0.295)
+const HUD_STAT_PLATE_ART := "res://assets/ui/memory/hud_stat_plate.png"
+const HUD_STAT_PLATE_SIZE := Vector2(1024.0, 246.0)
+const HUD_STAT_PLATE_FRAME := Rect2(0.06, 0.203, 0.06, 0.203)
+const LEVEL_BADGE_ART := "res://assets/ui/memory/level_badge.png"
+const LEVEL_BADGE_SIZE := Vector2(384.0, 374.0)
+const LEVEL_BADGE_FRAME := Rect2(0.172, 0.126, 0.167, 0.118)
 
 # Current game while playing; null on the table gallery.
 var game: MemoryGame = null
@@ -240,7 +262,8 @@ func _build_scene() -> void:
 	_mascot = null
 	_combo_popup = null
 	_landscape_view = _is_landscape()
-	var background := UiHelpers.make_background(_landscape_view, 0)
+	var table_back := MEMORY_TABLE_BACKGROUND if _landscape_view else MEMORY_TABLE_BACKGROUND_PORTRAIT
+	var background := UiHelpers.make_background(_landscape_view, 0, table_back)
 	background.name = "MemoryBackground"
 	add_child(background)
 	var dim := ColorRect.new()
@@ -273,27 +296,37 @@ func _is_landscape() -> bool:
 
 # ---------------------------------------------------------------- table gallery
 
+# Thickness of a painted plate's frame at the scale it is drawn (the frame is measured on the
+# art; the plate is drawn to `rect`'s height), for insetting content inside it.
+func _plate_insets(rect: Rect2, art_size: Vector2, frame: Rect2) -> Rect2:
+	var s := rect.size.y / art_size.y
+	return Rect2(frame.position.x * art_size.x * s, frame.position.y * art_size.y * s,
+		frame.size.x * art_size.x * s, frame.size.y * art_size.y * s)
+
 func _build_select(layout: Control) -> void:
 	var size := layout.size
 	var landscape := size.x >= size.y
 	_landscape_view = landscape
 	var back := _make_icon_button(layout, "BackButton", _back_arrow_texture(), Rect2(MARGIN, 0.0, 44.0, 44.0), _go_map)
 	back.tooltip_text = Localizer.t("back")
+	# Painted plate behind the title, its text centred on the stone window.
+	var title_rect := Rect2(52.0, 0.0, size.x - 104.0, 54.0)
+	UiHelpers.framed_plate(layout, TITLE_PLATE_ART, title_rect, TITLE_PLATE_FRAME)
 	var title := Label.new()
 	title.name = "Title"
 	title.text = Localizer.t("memory_title")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_font_size_override("font_size", 20 if landscape else 22)
 	title.add_theme_color_override("font_color", UiHelpers.TEXT_PRIMARY)
 	UiHelpers.add_text_shadow(title, 4)
-	title.position = Vector2(52.0, 0.0)
-	title.size = Vector2(size.x - 104.0, 44.0)
+	var title_insets := _plate_insets(title_rect, TITLE_PLATE_SIZE, TITLE_PLATE_FRAME)
+	var title_safe := Rect2(title_rect.position + title_insets.position,
+		title_rect.size - title_insets.position - title_insets.size)
+	UiTypography.fit_label(title, title_safe, UiTypography.Role.TITLE,
+		22 if landscape else 22, UiTypography.role_floor(UiTypography.Role.TITLE))
 	layout.add_child(title)
 	var tables := MemoryGame.TABLES.size()
-	var gap := 8.0
-	var content_y := 50.0
+	var gap := 8.0 if landscape else 4.0
+	var content_y := 60.0
 	var content_h := size.y - content_y - 6.0
 	if landscape:
 		var cell_h := minf(content_h - 8.0, 200.0)
@@ -306,7 +339,7 @@ func _build_select(layout: Control) -> void:
 			_make_table_button(layout, i + 1, rect, true)
 	else:
 		var cell_w := minf(300.0, size.x - 24.0)
-		var cell_h := clampf((content_h - gap * float(tables - 1)) / float(tables), 58.0, 92.0)
+		var cell_h := clampf((content_h - gap * float(tables - 1)) / float(tables), 58.0, 110.0)
 		var total_h := cell_h * float(tables) + gap * float(tables - 1)
 		var x0 := (size.x - cell_w) * 0.5
 		var y0 := content_y + (content_h - total_h) * 0.5
@@ -326,36 +359,24 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 	btn.tooltip_text = _t_format("memory_table", table_number) if unlocked else _t_format("memory_locked_hint", table_number - 1)
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.pressed.connect(_on_table_pressed.bind(table_number))
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.12, 0.09, 0.07, 0.88) if unlocked else Color(0.08, 0.08, 0.09, 0.86)
-	normal.border_color = Color("#d9a94e") if unlocked else Color("#7d7565")
-	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(10)
-	normal.shadow_color = Color(0, 0, 0, 0.35)
-	normal.shadow_size = 3
-	normal.shadow_offset = Vector2(1, 2)
-	var hover := normal.duplicate() as StyleBoxFlat
-	if unlocked:
-		hover.bg_color = Color(0.20, 0.15, 0.11, 0.94)
-		hover.border_color = Color("#ffe08a")
-	var pressed_style := normal.duplicate() as StyleBoxFlat
-	if unlocked:
-		pressed_style.bg_color = Color(0.08, 0.06, 0.05, 0.96)
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", pressed_style)
-	btn.add_theme_stylebox_override("focus", hover)
+	for state in ["normal", "hover", "pressed", "focus", "disabled"]:
+		btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	layout.add_child(btn)
 	_table_buttons.append(btn)
+	# Painted panel: warm stone + gold rim when open, cold stone + iron rim when locked.
+	var panel_art := TABLE_PANEL_ART if unlocked else TABLE_PANEL_LOCKED_ART
+	var panel_size := TABLE_PANEL_SIZE if unlocked else TABLE_PANEL_LOCKED_SIZE
+	var panel_frame := TABLE_PANEL_FRAME if unlocked else TABLE_PANEL_LOCKED_FRAME
+	UiHelpers.framed_plate(btn, panel_art, Rect2(Vector2.ZERO, rect.size), panel_frame)
+	var insets := _plate_insets(Rect2(Vector2.ZERO, rect.size), panel_size, panel_frame)
 	var column := VBoxContainer.new()
 	column.name = "Content"
-	column.set_anchors_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 6.0
-	column.offset_top = 4.0
-	column.offset_right = -6.0
-	column.offset_bottom = -4.0
+	# Reserve a few more pixels at the bottom of the true parchment window than at the top;
+	# this keeps the table name and the final MiniGrid row away from the lower metal rail.
+	column.position = insets.position + Vector2(2.0, 4.0)
+	column.size = rect.size - insets.position - insets.size - Vector2(4.0, 8.0)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 2)
+	column.add_theme_constant_override("separation", 1)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not unlocked:
 		column.modulate = Color(0.64, 0.64, 0.70, 0.85)
@@ -365,7 +386,8 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 	number.text = str(table_number)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	number.add_theme_font_size_override("font_size", 26 if landscape else 21)
+	UiTypography.apply_role(number, UiTypography.Role.HUD_NUMBER, 26 if landscape else 24)
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	number.add_theme_color_override("font_color", UiHelpers.GOLD if unlocked else Color("#b8af9c"))
 	UiHelpers.add_text_shadow(number, 3)
 	column.add_child(number)
@@ -375,11 +397,11 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 	mini.name = "MiniGrid"
 	mini.columns = grid.x
 	mini.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	mini.add_theme_constant_override("h_separation", 2)
-	mini.add_theme_constant_override("v_separation", 2)
+	mini.add_theme_constant_override("h_separation", 2 if landscape else 0)
+	mini.add_theme_constant_override("v_separation", 2 if landscape else 0)
 	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(mini)
-	var cell_px := 6.0 if landscape else 5.0
+	var cell_px := 9.0 if landscape else 6.25
 	var back_tex := CardBackArt.back_texture()
 	for i in grid.x * grid.y:
 		var cell := TextureRect.new()
@@ -400,7 +422,8 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 		label.text = _t_format("memory_table", table_number)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 10 if landscape else 9)
+	UiTypography.apply_role(label, UiTypography.Role.SECONDARY, 14 if landscape else 12)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_color", UiHelpers.GOLD if unlocked and bool(record.get("completed", false)) else UiHelpers.TEXT_MUTED)
 	column.add_child(label)
 	if not unlocked:
@@ -411,7 +434,8 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 		lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		lock.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lock.position = Vector2(rect.size.x - 32.0, 4.0)
+		# In the corner, inside the iron rim.
+		lock.position = Vector2(rect.size.x - insets.size.x - 30.0, insets.position.y + 2.0)
 		lock.size = Vector2(28.0, 28.0)
 		btn.add_child(lock)
 
@@ -467,24 +491,20 @@ func _build_game(layout: Control) -> void:
 	var badge_x := 52.0 if landscape else (size.x - badge_rect.x) * 0.5
 	badge.position = Vector2(badge_x, 5.0)
 	badge.size = badge_rect
-	var badge_style := StyleBoxFlat.new()
-	badge_style.bg_color = Color(0.14, 0.10, 0.07, 0.9)
-	badge_style.border_color = Color("#d9a94e")
-	badge_style.set_border_width_all(2)
-	badge_style.set_corner_radius_all(12)
-	badge.add_theme_stylebox_override("panel", badge_style)
 	layout.add_child(badge)
+	UiHelpers.framed_plate(badge, LEVEL_BADGE_ART, Rect2(Vector2.ZERO, badge_rect), LEVEL_BADGE_FRAME)
 	var badge_label := Label.new()
 	badge_label.name = "Number"
 	badge_label.text = str(current_table)
-	badge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	badge_label.add_theme_font_size_override("font_size", 18)
 	badge_label.add_theme_color_override("font_color", UiHelpers.GOLD)
 	UiHelpers.add_text_shadow(badge_label, 2)
 	badge.add_child(badge_label)
+	var badge_insets := _plate_insets(Rect2(Vector2.ZERO, badge_rect), LEVEL_BADGE_SIZE, LEVEL_BADGE_FRAME)
+	var badge_safe := Rect2(badge_insets.position, badge_rect - badge_insets.position - badge_insets.size)
+	UiTypography.fit_label(badge_label, badge_safe, UiTypography.Role.HUD_NUMBER, 18,
+		UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
 	# Same geometry source as the Level screen: the hero keeps the exact hero_rect box computed by
 	# LevelLayout for this safe size, and the card grid takes the space left clear of the hero/bubble.
 	var level_layout := LevelLayout.compute(size)
@@ -510,10 +530,11 @@ func _build_game(layout: Control) -> void:
 		# Portrait: the hero keeps the Level's big bottom-left box. The stats flank the table badge in
 		# the header, and the grid uses the free band above the hero and the bubble's instruction area
 		# (the bubble speaks over that bar, exactly as on the Level screen).
-		var score_x := MARGIN + 44.0 + GRID_GAP
-		var score_rect := Rect2(score_x, 3.0, maxf(1.0, badge_x - GRID_GAP - score_x), 38.0)
-		var time_x := badge_x + badge_rect.x + GRID_GAP
-		var time_right := size.x - MARGIN - 44.0 - GRID_GAP
+		var header_gap := 2.0
+		var score_x := MARGIN + 44.0 + header_gap
+		var score_rect := Rect2(score_x, 3.0, maxf(1.0, badge_x - header_gap - score_x), 38.0)
+		var time_x := badge_x + badge_rect.x + header_gap
+		var time_right := size.x - MARGIN - 44.0 - header_gap
 		var time_rect := Rect2(time_x, 3.0, maxf(1.0, time_right - time_x), 38.0)
 		_build_stats(layout, score_rect, time_rect, false)
 		var grid_top := HEADER_H + MARGIN
@@ -550,49 +571,63 @@ func _build_stats(layout: Control, score_rect: Rect2, time_rect: Rect2, landscap
 	_time_value = _add_stat_cell(layout, "TimeCell", Localizer.t("time"), time_rect, landscape)
 
 func _add_stat_cell(layout: Control, node_name: String, title_text: String, rect: Rect2, landscape: bool) -> Label:
-	var pair := _make_stat_cell(node_name, title_text, landscape)
-	var cell: PanelContainer = pair[0]
+	var pair := _make_stat_cell(node_name, title_text, landscape, rect)
+	var cell: Control = pair[0]
 	layout.add_child(cell)
 	cell.position = rect.position
 	cell.size = rect.size
 	return pair[1]
 
-func _make_stat_cell(node_name: String, title_text: String, landscape: bool) -> Array:
-	var cell := PanelContainer.new()
+func _make_stat_cell(node_name: String, title_text: String, landscape: bool, rect: Rect2) -> Array:
+	var cell := Control.new()
 	cell.name = node_name
-	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.07, 0.05, 0.82)
-	style.border_color = Color(0.85, 0.66, 0.30, 0.55)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(8)
-	style.content_margin_left = 8.0
-	style.content_margin_right = 8.0
-	style.content_margin_top = 2.0
-	style.content_margin_bottom = 2.0
-	cell.add_theme_stylebox_override("panel", style)
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 0)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cell.add_child(col)
+	cell.size = rect.size
+	# Painted stone plate; the label and value stay in its window.
+	UiHelpers.framed_plate(cell, HUD_STAT_PLATE_ART, Rect2(Vector2.ZERO, rect.size), HUD_STAT_PLATE_FRAME)
+	var insets := _plate_insets(Rect2(Vector2.ZERO, rect.size), HUD_STAT_PLATE_SIZE, HUD_STAT_PLATE_FRAME)
+	var inner := Rect2(insets.position, rect.size - insets.position - insets.size)
+	# The plate is a shallow strip: arrange title + live value on one optical line instead
+	# of stacking them past the lower bevel at small portrait widths.
+	var row := HBoxContainer.new()
+	row.name = "StatLine"
+	# The row keeps 3 px clear of the painted window on each side; the title sits on the left
+	# and the value on the right, so neither can crowd the frame when the value is widest.
+	row.position = inner.position + Vector2(3.0, 0.0)
+	row.size = inner.size - Vector2(6.0, 0.0)
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN
+	row.add_theme_constant_override("separation", 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cell.add_child(row)
 	var title := Label.new()
+	title.name = "StatTitle"
 	title.text = title_text
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_font_size_override("font_size", 9 if landscape else 10)
+	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# The game font keeps the caption narrow enough to share the shallow plate with the
+	# widest value (88:88) at the smallest screen, without dropping under its role floor.
+	UiTypography.apply_role(title, UiTypography.Role.HUD_LABEL, 11)
 	title.add_theme_color_override("font_color", UiHelpers.TEXT_MUTED)
 	UiHelpers.add_text_shadow(title, 2)
-	col.add_child(title)
+	row.add_child(title)
+	var gap := Control.new()
+	gap.name = "StatGap"
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(gap)
 	var value := Label.new()
+	value.name = "StatValue"
 	value.text = "0"
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	value.add_theme_font_size_override("font_size", 14 if landscape else 18)
+	value.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	UiTypography.apply_role(value, UiTypography.Role.HUD_NUMBER, 14)
 	value.add_theme_color_override("font_color", UiHelpers.GOLD)
 	UiHelpers.add_text_shadow(value, 2)
-	col.add_child(value)
+	row.add_child(value)
 	return [cell, value]
 
 func _create_card_view(layout: Control, index: int, rect: Rect2) -> void:
@@ -905,21 +940,15 @@ func _show_combo_popup(level: int, rects: Array) -> void:
 	plate.pivot_offset = plate_size / 2.0
 	plate.z_index = 2100
 	var label := Label.new()
+	label.name = "ComboText"
 	label.text = Localizer.t("combo_popup") % mini(level, ComboTracker.MAX_MULTIPLIER)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.position = plate_size * COMBO_PLATE_TEXT_RECT.position
-	label.size = plate_size * COMBO_PLATE_TEXT_RECT.size
-	var font_size := int(label.size.y * 0.75)
-	var font := label.get_theme_default_font()
-	var room := label.size.x - 2.0 * COMBO_PLATE_TEXT_MARGIN
-	while font_size > 8 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
-		font_size -= 1
-	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", UiHelpers.GOLD)
 	label.add_theme_color_override("font_outline_color", Color(0.16, 0.10, 0.08))
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_constant_override("outline_size", 2)
+	var text_rect := Rect2(plate_size * COMBO_PLATE_TEXT_RECT.position, plate_size * COMBO_PLATE_TEXT_RECT.size)
+	UiTypography.fit_label(label, text_rect, UiTypography.Role.HUD_LABEL,
+		UiTypography.role_preferred(UiTypography.Role.HUD_LABEL), UiTypography.role_floor(UiTypography.Role.HUD_LABEL))
 	plate.add_child(label)
 	_layout.add_child(plate)
 	_combo_popup = plate
@@ -937,28 +966,35 @@ func _show_combo_popup(level: int, rects: Array) -> void:
 func _spawn_burst(center: Vector2) -> void:
 	if _layout == null:
 		return
+	var rect := _card_rect_local_for_center(center)
+	var side := maxf(44.0, rect.size.x if rect.has_area() else 56.0)
+	# Same explosion as the Level Clearing Zone, its peak covering the pair card (ComboBurstFx).
+	var burst := ComboBurstFx.spawn(_layout, center + _layout.global_position,
+		ComboBurstFx.peak_width_for_card(side), COMBO_BURST_ART)
+	if burst != null:
+		burst.z_index = 1800
+		return
+	# Fallback (sheet missing): the old blue burst.
 	var texture := UiHelpers.hires_texture(MATCH_BURST_ART)
 	if texture == null:
 		return
-	var rect := _card_rect_local_for_center(center)
-	var side := maxf(44.0, rect.size.x if rect.has_area() else 56.0)
-	var burst := TextureRect.new()
-	burst.texture = texture
-	burst.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	burst.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	burst.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	burst.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	burst.z_index = 1800
-	burst.size = Vector2.ONE * (side * 1.9)
-	burst.position = center - burst.size * 0.5
-	burst.pivot_offset = burst.size * 0.5
-	burst.scale = Vector2.ONE * 0.55
-	_layout.add_child(burst)
-	var tween := burst.create_tween()
+	var fallback := TextureRect.new()
+	fallback.texture = texture
+	fallback.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fallback.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	fallback.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fallback.z_index = 1800
+	fallback.size = Vector2.ONE * (side * 1.9)
+	fallback.position = center - fallback.size * 0.5
+	fallback.pivot_offset = fallback.size * 0.5
+	fallback.scale = Vector2.ONE * 0.55
+	_layout.add_child(fallback)
+	var tween := fallback.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(burst, "scale", Vector2.ONE * 1.25, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tween.tween_property(burst, "modulate:a", 0.0, 0.32).set_delay(0.05)
-	tween.chain().tween_callback(burst.queue_free)
+	tween.tween_property(fallback, "scale", Vector2.ONE * 1.25, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(fallback, "modulate:a", 0.0, 0.32).set_delay(0.05)
+	tween.chain().tween_callback(fallback.queue_free)
 
 func _card_rect_local_for_center(center: Vector2) -> Rect2:
 	for view in _card_views:
@@ -1228,30 +1264,16 @@ func _build_pause_overlay() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(center)
-	var panel := PanelContainer.new()
+	var panel := UiHelpers.options_panel(_landscape_view, 3)
 	panel.name = "PausePanel"
-	panel.custom_minimum_size = Vector2(258.0 if _landscape_view else 248.0, 0.0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.13, 0.09, 0.06, 0.96)
-	style.border_color = Color("#d9a94e")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(12)
-	style.shadow_color = Color(0, 0, 0, 0.5)
-	style.shadow_size = 6
-	style.content_margin_left = 12.0
-	style.content_margin_right = 12.0
-	style.content_margin_top = 10.0
-	style.content_margin_bottom = 12.0
-	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
-	var col := VBoxContainer.new()
+	var col := panel.find_child("SettingsBody", true, false) as VBoxContainer
+	if col == null:
+		return
 	col.name = "PauseBody"
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 6)
-	panel.add_child(col)
-	var plate_height := 38.0 if _landscape_view else 44.0
+	var plate_height := 38.0 if _landscape_view else 46.0
 	col.add_child(SettingsUi.title_plate("PauseTitle", Localizer.t("pause"), plate_height,
-		int(round(plate_height * 0.62)), Color.WHITE, 232.0, SettingsUi.PAUSE_HEADER_ART,
+		int(round(plate_height * 0.62)), Color.WHITE, 255.0, SettingsUi.PAUSE_HEADER_ART,
 		SettingsUi.PAUSE_TEXT_LEFT_SRC, SettingsUi.PAUSE_TEXT_RIGHT_SRC))
 	var rows := VBoxContainer.new()
 	rows.name = "PauseRows"

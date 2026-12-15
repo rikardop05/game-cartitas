@@ -171,6 +171,22 @@ func _check_board(scene, table: int, tag: String, level_hero_rect: Rect2 = Rect2
 				_check(not rects[i].intersects(bubble.grow(-0.5)),
 					"%s table %d: card %d %s does not overlap the hero bubble %s" % [tag, table, i, str(rects[i]), str(bubble)])
 
+# F7: a matching pair plays the combo burst flipbook (the Level's Clearing Zone sheet), not the
+# old blue match burst.
+func _check_memory_burst(scene, tag: String) -> void:
+	var burst := scene.find_child("ComboBurst", true, false) as TextureRect
+	_check(burst != null, "%s: a matching pair spawns the combo burst" % tag)
+	if burst == null:
+		return
+	var atlas := burst.texture as AtlasTexture
+	var sheet := UiHelpers.hires_texture("res://assets/ui/fx/combo_burst/combo_burst.png")
+	_check(atlas != null and atlas.atlas == sheet, "%s: the memory burst draws the combo sheet" % tag)
+	_check(burst.size.x > 40.0, "%s: the memory burst has a real size (%s)" % [tag, str(burst.size)])
+	if atlas != null:
+		var region_before := atlas.region
+		await create_timer(0.2).timeout
+		_check(atlas.region != region_before, "%s: the memory burst steps through the frames" % tag)
+
 func _select_table(scene, table: int, tag: String) -> bool:
 	var button := scene.find_child("TableButton%d" % table, true, false) as Button
 	_check(button != null, "%s: TableButton%d exists" % [tag, table])
@@ -201,6 +217,8 @@ func _play_full_table_one(scene, tag: String) -> void:
 		await _frames(1)
 		second.pressed.emit()
 		await _frames(1)
+		if guard == 1:
+			await _check_memory_burst(scene, tag)
 	_check(g.is_finished(), "%s: full table 1 finishes by taps" % tag)
 	_check(g.attempts == 6, "%s: table 1 took 6 attempts (got %d)" % [tag, g.attempts])
 	_check(g.score == 2000, "%s: table 1 no-miss score is 2000 (got %d)" % [tag, g.score])
@@ -223,6 +241,37 @@ func _play_full_table_one(scene, tag: String) -> void:
 		var panel := overlay.find_child("ResultPanel", true, false) as Control
 		_check(panel != null and view_rect.grow(1.0).encloses(panel.get_global_rect()),
 			"%s: result panel fits the viewport" % tag)
+
+# F7d: the painted Memory UI (title plate, table panels, lock inside the rim).
+func _check_painted_ui(scene, tag: String) -> void:
+	var title := scene.find_child("Title", true, false) as Label
+	var title_plate := scene.find_child("title_plate", true, false) as NinePatchRect
+	_check(title != null and title_plate != null and title_plate.texture != null,
+		"%s: the Memory title sits on its painted plate" % tag)
+	if title != null and title_plate != null:
+		_check(title_plate.get_global_rect().grow(0.5).encloses(title.get_global_rect()),
+			"%s: the title plate encloses the title" % tag)
+	for entry in [["TableButton1", "table_panel"], ["TableButton2", "table_panel_locked"]]:
+		var button := scene.find_child(str(entry[0]), true, false) as Button
+		var panel: NinePatchRect = button.find_child(str(entry[1]), true, false) as NinePatchRect if button != null else null
+		_check(panel != null and panel.texture != null, "%s: %s draws %s" % [tag, entry[0], entry[1]])
+		if button != null and panel != null:
+			_check(panel.get_global_rect().grow(0.5).encloses(button.get_global_rect().grow(-0.5)),
+				"%s: %s fills its button" % [tag, entry[1]])
+	var locked := scene.find_child("TableButton2", true, false) as Button
+	var lock: Control = locked.find_child("Lock", true, false) as Control if locked != null else null
+	_check(lock != null and locked.get_global_rect().grow(0.5).encloses(lock.get_global_rect()),
+		"%s: the lock stays inside the locked panel" % tag)
+
+# F7d: the HUD plates of a match (badge seal and the two stat plates).
+func _check_game_plates(scene, tag: String) -> void:
+	var badge := scene.find_child("TableBadge", true, false) as Control
+	var badge_plate: NinePatchRect = badge.find_child("level_badge", true, false) as NinePatchRect if badge != null else null
+	_check(badge_plate != null and badge_plate.texture != null, "%s: the table badge draws its painted seal" % tag)
+	for cell_name in ["ScoreCell", "TimeCell"]:
+		var cell := scene.find_child(str(cell_name), true, false) as Control
+		var plate: NinePatchRect = cell.find_child("hud_stat_plate", true, false) as NinePatchRect if cell != null else null
+		_check(plate != null and plate.texture != null, "%s: %s draws the stone stat plate" % [tag, cell_name])
 
 func _run() -> void:
 	_game = root.get_node_or_null("Game")
@@ -252,6 +301,7 @@ func _run() -> void:
 			continue
 		var table_buttons: Array = scene.find_children("TableButton*", "Button", true, false)
 		_check(table_buttons.size() == 5, "%s: gallery has 5 tables (got %d)" % [tag, table_buttons.size()])
+		_check_painted_ui(scene, tag)
 		# Locked table 2: lock mark, tap shakes and opens nothing.
 		var table2 := scene.find_child("TableButton2", true, false) as Button
 		_check(table2 != null and bool(table2.get_meta("locked", false)), "%s: table 2 starts locked" % tag)
@@ -264,6 +314,7 @@ func _run() -> void:
 		# Table 1.
 		if await _select_table(scene, 1, tag):
 			_check_board(scene, 1, tag, level_hero_rect)
+			_check_game_plates(scene, tag)
 			var mascot: Node = scene.find_child("Mascot", true, false)
 			_check(mascot != null and str(mascot.get("character")) == "cat",
 				"%s: table 1 hero comes from the 14-hero rotation" % tag)
@@ -274,6 +325,10 @@ func _run() -> void:
 			pause_button.pressed.emit()
 			await _frames(2)
 			_check(scene.find_child("PauseOverlay", true, false) != null, "%s: pause overlay opens" % tag)
+			var pause_panel := scene.find_child("PausePanel", true, false) as Control
+			var pause_art := pause_panel.find_child("SettingsPanelArt", true, false) as TextureRect if pause_panel != null else null
+			_check(pause_art != null and pause_art.texture == UiHelpers.hires_texture(UiHelpers.OPTIONS_PANEL_ART),
+				"%s: the Memory pause uses the Level's stone panel" % tag)
 			var elapsed_before := float(scene.get("elapsed_seconds"))
 			await _frames(6)
 			_check(is_equal_approx(float(scene.get("elapsed_seconds")), elapsed_before), "%s: frame clock frozen while paused" % tag)

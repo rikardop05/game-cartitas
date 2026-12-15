@@ -77,6 +77,30 @@ func _run_scenario(scene) -> void:
 			"the order plate clears %s" % forbidden_name)
 	_check(not plate_rect.intersects(scene._global_layout_rect("zone_cards")), "the order plate clears the Clearing Zone")
 
+	# F7c: the rim hints sit on the painted stone strips, and the 0/2 stays inside the parchment.
+	var strip_source := "res://assets/ui/hud/info_strip.png"
+	var star_strip := scene.find_child("StarTimeStrip", true, false) as NinePatchRect
+	var progress_strip := scene.find_child("LevelProgressStrip", true, false) as NinePatchRect
+	_check(star_strip != null and str(star_strip.get_meta("plate_source", "")) == strip_source, "the star-time hint draws the painted stone strip")
+	_check(progress_strip != null and str(progress_strip.get_meta("plate_source", "")) == strip_source, "the cards-left hint draws the painted stone strip")
+	_check(star_strip != null and star_strip.visible and progress_strip != null and progress_strip.visible,
+		"both rim strips are visible behind their hints")
+	var plaque := scene.find_child("StarsPill", true, false) as Control
+	for raw_strip in [star_strip, progress_strip]:
+		var strip := raw_strip as NinePatchRect
+		if strip == null:
+			continue
+		var strip_rect: Rect2 = strip.get_global_rect()
+		_check(strip_rect.size.x > 0.0 and strip_rect.size.y > 0.0, "the rim strip has a real box (%s)" % str(strip_rect))
+		if plaque != null:
+			_check(not strip_rect.intersects(plaque.get_global_rect()), "the rim strip stays clear of the stars plaque")
+	var progress_label := plate.find_child("OrderProgress", true, false) as Label
+	var inner: Rect2 = scene.ORDER_PLATE_INNER
+	var plate_rect_global := plate.get_global_rect()
+	var parchment := Rect2(plate_rect_global.position + plate_rect_global.size * inner.position, plate_rect_global.size * inner.size)
+	_check(progress_label != null and parchment.encloses(progress_label.get_global_rect()),
+		"the 0/2 text sits inside the parchment window")
+
 	# Initial order request, spoken by the hero after the Level-name intro.
 	var announced := await _wait_until(func(): return scene.order_announcements.size() >= 1)
 	_check(announced, "the initial order request is announced")
@@ -168,12 +192,23 @@ func _run_scenario(scene) -> void:
 
 	# Star hint with the +10 s order bonus: 65 s real time minus 10 s = 55 s, still 3 stars for 5 s.
 	controller.timer.set_elapsed_seconds(65.0)
-	var expected_hint := Localizer.t("hud_star_time") % "5 s"
+	var expected_hint := "5 s"
 	await _wait_until(func(): return scene._star_hint_time != null and scene._star_hint_time.text == expected_hint)
 	_check(controller.calculate_stars(65.0) == 3, "calculate_stars counts the order bonus")
 	_check(scene._star_hint_count.text == "3", "the HUD star hint still shows 3 stars with the bonus")
 	_check(scene._star_hint_time.text == expected_hint,
-		"the HUD star hint counts the adjusted clock (%s)" % scene._star_hint_time.text)
+		"the compact HUD star hint counts the adjusted clock (%s)" % scene._star_hint_time.text)
+	_check(scene._star_hint.tooltip_text == Localizer.t("hud_star_time") % expected_hint,
+		"the star strip keeps the full localized explanation in its tooltip")
+	var cards_count := scene.find_child("LevelProgressCount", true, false) as Label
+	var slots_count := scene.find_child("LevelProgressFree", true, false) as Label
+	var cards_icon := scene.find_child("LevelProgressCardIcon", true, false) as TextureRect
+	var slots_icon := scene.find_child("LevelProgressSlotsIcon", true, false) as TextureRect
+	_check(cards_count != null and cards_count.text == str(scene._cards_left())
+		and slots_count != null and slots_count.text == str(controller.clearing_capacity - controller.zone.size()),
+		"the narrow progress strip shows the remaining-card and free-slot counts")
+	_check(cards_icon != null and cards_icon.texture != null and slots_icon != null and slots_icon.texture != null,
+		"the compact progress counts keep their card and free-slot icons")
 
 	# The within order counts card moves (I-8: one card = one move) and updates its moves line.
 	scene._on_card("mouse1")

@@ -4,6 +4,7 @@ const KeyFocus := preload("res://scripts/ui/key_focus.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
 const MechanicArt := preload("res://scripts/ui/mechanic_art.gd")
+const UiTypography := preload("res://scripts/ui/ui_typography.gd")
 const CARD_DISPLAY_SIZE := Card.DISPLAY_SIZE
 const RESERVE_MIN_CARD_PX := 18.0
 const TEXT_PRIMARY := Color("#fff1d2")
@@ -66,26 +67,19 @@ const POWERS_BOARD_MARGINS := Rect2(0.09, 0.05, 0.09, 0.05)
 const DECK_TABLE_ART := "res://assets/ui/kit/v2/card_available_frame.png"
 const MATCH_BURST_ART := "res://assets/ui/fx/match_burst.png"
 const MATCH_SMOKE_ART := "res://assets/ui/fx/match_smoke.png"
-# Match explosion flipbook (gold ring -> burst of light and leaves -> dust): 8x2 frames of one
-# square cell each, every cell centred on the explosion (tools/clean_combo_burst.py).
+# Match explosion flipbook (gold ring -> burst of light and leaves -> dust): one square cell per
+# frame, every cell centred on the explosion (tools/clean_combo_burst.py). Played by
+# ComboBurstFx, which reads the grid, the frame count and the peak span from combo_burst.json.
 const COMBO_BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"
 # W4.4 combo plate (asset A-3, 1499x384). The label goes in its dark stone centre (fractions of the plate).
 const COMBO_PLATE_ART := "res://assets/ui/fx/combo_plate.png"
 const COMBO_PLATE_TEXT_RECT := Rect2(0.18, 0.32, 0.64, 0.46)
-const COMBO_PLATE_TEXT_MARGIN := 6.0
 const COMBO_PLATE_WIDTH_LANDSCAPE := 120.0
 const COMBO_PLATE_WIDTH_PORTRAIT := 110.0
 const COMBO_POPUP_SECONDS := 0.8
 # From which combo level the mascot speaks its own line and the vibration is the longer one.
 const COMBO_SPEECH_FROM := 3
 const COMBO_HAPTIC_FROM := 3
-const COMBO_BURST_GRID := Vector2i(8, 2)
-const COMBO_BURST_SECONDS := 0.62
-# Visible width of the peak frame over the cell width: sizes the flipbook so its peak covers
-# the footprint the old burst + smoke reached (end scale ~1.12-1.28 of the FX side).
-const COMBO_BURST_PEAK_SPAN := 0.66
-const COMBO_BURST_FOOTPRINT := 1.28
-const COMBO_BURST_ADDITIVE := false
 const MATCH_FX_CARD_SPAN := 2.0
 const MATCH_FX_SECONDS := 0.34
 # The Clearing Zone bar's painted body inside its file (the file has wide transparent margins)
@@ -113,8 +107,6 @@ const V2_GEAR_ART := V2_KIT_DIR + "Config_Icon.png"
 const PAUSE_ICON_ART := "res://assets/ui/hud/icon_pause.png"
 const V2_HELP_ART := V2_KIT_DIR + "interrog.png"
 const V2_SETTINGS_TITLE_ART := {"pt": "config_2.png", "en": "Configu.png"}
-const V2_OPTIONS_PANEL_ART := V2_KIT_DIR + "panel_options.png"
-const V2_OPTIONS_PANEL_ASPECT := 1227.0 / 1202.0
 const V2_CONFIG_ROW_ART := [
 	V2_KIT_DIR + "config_row_1.png",
 	V2_KIT_DIR + "config_row_2.png",
@@ -128,6 +120,9 @@ const LOGO_ART := "res://assets/ui/branding/logo_claw_and_crown.png"
 const BACK_ARROW_ART := "res://assets/ui/kit/v2/icon_back.png"
 const BACK_ARROW_REGION := Rect2(235.0, 105.0, 725.0, 1045.0)
 const CLOCK_PLANK_ART := "res://assets/ui/hud/clock_plank.png"
+# Painted wood plate behind the Endless score (640x251): the star + number sit in its centre.
+const ENDLESS_SCORE_PLATE_ART := "res://assets/ui/hud/endless_score_plate.png"
+const ENDLESS_SCORE_PLATE_MARGINS := Rect2i(75, 41, 62, 43)
 # Where the three stars sit on the plaque art (fractions of its width / height).
 const PLAQUE_STAR_X := [0.235, 0.5, 0.765]
 const PLAQUE_STAR_Y := 0.52
@@ -235,6 +230,9 @@ const ORDER_PLATE_Z := 9
 const ORDER_PLATE_ASPECT := 2.0
 const ORDER_PLATE_MAX_WIDTH := 86.0
 const ORDER_PLATE_HEIGHT := 46.0
+# Parchment window of the painted order plate (fractions of the 512x256 art, measured on its
+# bright inner area): the text block is centred in it, right of the emblem/mini card.
+const ORDER_PLATE_INNER := Rect2(0.041, 0.047, 0.918, 0.883)
 const ORDER_REQUEST_DELAY_SECONDS := 2.2
 const ORDER_BONUS_POPUP_SECONDS := 0.9
 # F6b: first-time mechanic tutorial order (the Localizer key is also the progress.hints_seen id).
@@ -423,6 +421,7 @@ var stars_shown := -1
 var _star_overlay_index := -1
 var _star_burn_state := -1
 var score_label: Label
+var _score_value_label: Label
 var level_label: Label
 var _sound_icon: TextureRect
 var _mascot_area: Control
@@ -1100,22 +1099,21 @@ func _build_order_plate(parent: Control) -> void:
 	var progress := Label.new()
 	progress.name = "OrderProgress"
 	progress.text = "0/1"
-	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	progress.add_theme_font_size_override("font_size", 12)
+	UiTypography.apply_role(progress, UiTypography.Role.HUD_NUMBER, 14)
 	progress.add_theme_color_override("font_color", Color("#3a2410"))
 	plate.add_child(progress)
 	_order_progress_label = progress
 	var moves := Label.new()
 	moves.name = "OrderMoves"
 	moves.text = ""
-	moves.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	moves.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	moves.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	moves.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	moves.add_theme_font_size_override("font_size", 7)
+	UiTypography.apply_role(moves, UiTypography.Role.META, 10)
 	moves.add_theme_color_override("font_color", Color("#6b2f1f"))
-	moves.clip_text = true
 	plate.add_child(moves)
 	_order_moves_label = moves
 	_sync_order_plate()
@@ -1313,30 +1311,52 @@ func _sync_order_plate() -> void:
 	var within := int(active.get("within", 0))
 	var moves_left := int(active.get("moves_left", 0))
 	var plate_size := _order_plate.size
-	var mini_size := Vector2.ONE * clampf(plate_size.y * 0.62, 22.0, 30.0)
+	var mini_size := Vector2.ONE * clampf(plate_size.y * 0.46, 22.0, 26.0)
 	if _order_mini == null or not is_instance_valid(_order_mini) \
-			or str(_order_mini.get_meta("order_type", "")) != order_type:
+			or str(_order_mini.get_meta("order_type", "")) != order_type \
+			or _order_mini.size != mini_size:
 		if _order_mini != null and is_instance_valid(_order_mini):
 			if _order_mini.get_parent() != null:
 				_order_mini.get_parent().remove_child(_order_mini)
 			_order_mini.queue_free()
 		var mini := _make_order_mini(order_type, mini_size)
-		mini.position = Vector2(plate_size.x * 0.07, (plate_size.y - mini_size.y) * 0.5)
 		_order_plate.add_child(mini)
 		_order_mini = mini
-	var text_x := plate_size.x * 0.07 + mini_size.x + 3.0
-	var text_w := maxf(10.0, plate_size.x - text_x - 5.0)
+	var inner := Rect2(
+		Vector2(plate_size.x * ORDER_PLATE_INNER.position.x, plate_size.y * ORDER_PLATE_INNER.position.y),
+		Vector2(plate_size.x * ORDER_PLATE_INNER.size.x, plate_size.y * ORDER_PLATE_INNER.size.y))
+	var has_moves := within > 0
+	# The mini card and the progress share the top row; the moves line then owns the full
+	# parchment width under them, so a long localized count never reaches the rim.
+	var mini_y := inner.position.y if has_moves else inner.get_center().y - mini_size.y * 0.5
+	if _order_mini != null and is_instance_valid(_order_mini):
+		_order_mini.position = Vector2(inner.position.x + 1.0, mini_y)
+	var progress_h := 20.0
+	var progress_x := inner.position.x + 1.0 + mini_size.x + 3.0
+	var progress_y := inner.position.y + (mini_size.y - progress_h) * 0.5 if has_moves \
+		else inner.get_center().y - progress_h * 0.5
+	var progress_w := maxf(10.0, inner.end.x - progress_x - 1.0)
 	if _order_progress_label != null:
-		_order_progress_label.position = Vector2(text_x, 3.0)
-		_order_progress_label.size = Vector2(text_w, 20.0)
+		_order_progress_label.position = Vector2(progress_x, progress_y)
+		_order_progress_label.size = Vector2(progress_w, progress_h)
 		_order_progress_label.text = "%d/%d" % [progress, trios]
+		UiTypography.fit_label(_order_progress_label,
+			Rect2(Vector2(progress_x, progress_y), Vector2(progress_w, progress_h)),
+			UiTypography.Role.HUD_NUMBER, 14, UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
 	if _order_moves_label != null:
-		_order_moves_label.position = Vector2(text_x, 22.0)
-		_order_moves_label.size = Vector2(text_w, 17.0)
-		_order_moves_label.visible = within > 0
-		if within > 0:
+		var band := Rect2(inner.position.x + 1.0, inner.position.y + mini_size.y if has_moves else inner.position.y,
+			inner.size.x - 2.0, inner.end.y - mini_y - (mini_size.y if has_moves else 0.0))
+		var moves_h := minf(15.0, band.size.y)
+		var moves_rect := Rect2(band.position + Vector2(0.0, (band.size.y - moves_h) * 0.5),
+			Vector2(band.size.x, moves_h))
+		_order_moves_label.position = moves_rect.position
+		_order_moves_label.size = moves_rect.size
+		_order_moves_label.visible = has_moves
+		if has_moves:
 			_order_moves_label.text = Localizer.t("order_moves_left_one") if moves_left == 1 \
 				else Localizer.t("order_moves_left") % moves_left
+			UiTypography.fit_label(_order_moves_label, moves_rect,
+				UiTypography.Role.META, 10, UiTypography.role_floor(UiTypography.Role.META))
 	_order_plate.visible = true
 	_order_plate.set_meta("order_type", order_type)
 	_order_plate.set_meta("order_progress", progress)
@@ -1489,7 +1509,10 @@ func _build_gust_counter(parent: Control) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.position = Vector2.ZERO
 	label.size = rect.size
-	label.add_theme_font_size_override("font_size", maxi(10, int(round(rect.size.y * 0.44))))
+	var counter_inner := Rect2(rect.size * 0.25, rect.size * 0.50)
+	UiTypography.fit_label(label, counter_inner, UiTypography.Role.HUD_NUMBER,
+		maxi(UiTypography.role_floor(UiTypography.Role.HUD_NUMBER), int(round(rect.size.y * 0.44))),
+		UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
 	label.add_theme_color_override("font_color", Color("#fff1d2"))
 	label.add_theme_color_override("font_outline_color", Color("#2a1608"))
 	label.add_theme_constant_override("outline_size", 3)
@@ -1620,7 +1643,10 @@ func _sync_invasion_warning_state(deck: String) -> void:
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var side := clampf(minf(slot.size.x, slot.size.y) * 0.36, 18.0, 26.0)
 	mark.size = Vector2.ONE * side
-	mark.position = Vector2(slot.size.x - side - 2.0, 2.0)
+	# The deck count badge owns the face's top-right corner: the warning sits on the opposite
+	# edge (left, vertically centred) so neither the shield nor the number hides the other.
+	var face: Rect2 = btn.get_meta("face_rect", Rect2(Vector2.ZERO, btn.size))
+	mark.position = btn.position + face.position + Vector2(2.0, (face.size.y - side) * 0.5)
 	mark.z_index = 20
 	mark.set_meta("deck", deck)
 	slot.add_child(mark)
@@ -1921,7 +1947,7 @@ func _make_pill(node_name: String, rect: Rect2) -> NinePatchRect:
 	_place(pill, rect)
 	return pill
 
-func _make_pill_label(pill: Control, text: String, font_size: int, color: Color, symbols: bool = false, inset_left: float = 0.0) -> Label:
+func _make_pill_label(pill: Control, text: String, font_size: int, color: Color, symbols: bool = false, inset_left: float = 0.0, text_rect: Rect2 = Rect2()) -> Label:
 	var label := UiHelpers.symbol_label(text, font_size) if symbols else Label.new()
 	if not symbols:
 		label.text = text
@@ -1931,7 +1957,10 @@ func _make_pill_label(pill: Control, text: String, font_size: int, color: Color,
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(label, Rect2(inset_left, 3.0, pill.size.x - inset_left - 4.0, pill.size.y - 6.0))
+	if text_rect.has_area():
+		_place(label, text_rect)
+	else:
+		_place(label, Rect2(inset_left, 3.0, pill.size.x - inset_left - 4.0, pill.size.y - 6.0))
 	pill.add_child(label)
 	return label
 
@@ -1963,14 +1992,45 @@ func _build_hud_pills(hud: Control) -> void:
 		stars_base = null
 		stars_overlay = null
 		var score_rect := _rect("score_pill")
-		var score := _make_pill("ScorePill", score_rect)
-		var score_shadow := _make_drop_shadow(UiHelpers.kit_texture("pill"), score_rect.grow(1.0), 1.5, 0.35)
+		var score := Control.new()
+		score.name = "ScorePill"
+		_place(score, score_rect)
+		var plate := UiHelpers.plate(score, ENDLESS_SCORE_PLATE_ART, Rect2(Vector2.ZERO, score_rect.size), ENDLESS_SCORE_PLATE_MARGINS)
+		var plate_rect: Rect2 = plate.get_meta("fitted_rect")
+		var score_texture := UiHelpers.hires_texture(ENDLESS_SCORE_PLATE_ART)
+		var score_shadow := _make_drop_shadow(score_texture, Rect2(score_rect.position + plate_rect.position, plate_rect.size).grow(1.0), 1.5, 0.35) if score_texture != null else null
 		if score_shadow != null:
 			hud.add_child(score_shadow)
 		hud.add_child(score)
-		score_label = _make_pill_label(score, _score_text(), 11, GOLD, true)
+		score_label = _make_pill_label(score, _score_text(), 14, GOLD, true, 0.0, plate_rect.grow(-2.0))
+		score_label.name = "ScoreAccessibleText"
+		score_label.modulate.a = 0.0
+		var score_text := HBoxContainer.new()
+		score_text.name = "ScoreText"
+		score_text.alignment = BoxContainer.ALIGNMENT_CENTER
+		score_text.add_theme_constant_override("separation", 3)
+		score_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var score_text_rect := plate_rect.grow(-2.0)
+		score_text_rect.position.y += 1.2
+		_place(score_text, score_text_rect)
+		score.add_child(score_text)
+		var score_symbol := UiHelpers.symbol_label("✦", 14)
+		score_symbol.name = "ScoreSymbol"
+		score_symbol.add_theme_color_override("font_color", GOLD)
+		UiHelpers.add_text_shadow(score_symbol, 2)
+		score_text.add_child(score_symbol)
+		_score_value_label = Label.new()
+		_score_value_label.name = "ScoreValue"
+		_score_value_label.text = str(_endless.score)
+		_score_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_score_value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTypography.apply_role(_score_value_label, UiTypography.Role.HUD_NUMBER, 16)
+		_score_value_label.add_theme_color_override("font_color", GOLD)
+		UiHelpers.add_text_shadow(_score_value_label, 2)
+		score_text.add_child(_score_value_label)
 	else:
 		score_label = null
+		_score_value_label = null
 		_build_stars_plaque(hud)
 	_build_rim_hints(hud)
 
@@ -1978,18 +2038,32 @@ func _build_hud_pills(hud: Control) -> void:
 # Endless). Left: how long the current star count still holds ("3★ por mais 47 s"; campaign only, gone at
 # 1 star). Right: the Level's progress, cards still to clear and free Clearing Zone slots, as pack icons
 # with numbers (the card, and the same socket the Zone draws for a free slot).
-const RIM_HINT_FONT := 9
-const RIM_HINT_MIN_FONT := 7
-const RIM_HINT_CORNER_GAP := 4.0  # clear of the frame art's corner block (its leaves) by at least this
-const RIM_HINT_PLAQUE_GAP := 4.0
+const RIM_HINT_FONT := 11
+const RIM_HINT_MIN_FONT := 9
+const RIM_HINT_CORNER_GAP := 1.5  # clear of the frame art's corner block (its leaves) by at least this
+const RIM_HINT_PLAQUE_GAP := 1.5
 const RIM_HINT_BAND_RESERVE := 90.0   # width kept for the "3 stars for X" rim hint when sizing the bubble band
-const RIM_HINT_STAR_ICON := 11.0
+const RIM_HINT_STAR_ICON := 8.0
 const RIM_HINT_STAR_ART := "res://assets/ui/map/star.png"
+# Thin stone band (768x83) behind each rim hint: the text is centred on it and it never reaches
+# the stars plaque in the middle.
+const INFO_STRIP_ART = "res://assets/ui/hud/info_strip.png"
+const INFO_STRIP_ART_SIZE := Vector2(768.0, 83.0)
+const INFO_STRIP_FRAME := Rect2(0.049, 0.145, 0.048, 0.145)
+const INFO_STRIP_PAD := 3.0  # clear air kept between the glyphs and the painted frame, design px
+const INFO_STRIP_HEIGHT_FACTOR := 2.2  # strip height per text line height (frame stays proportional)
+const INFO_STRIP_TEXT_NUDGE := 0.5  # the line box paints its ink above centre: settle it back down
 var _star_hint: HBoxContainer
 var _star_hint_count: Label
 var _star_hint_time: Label
+var _star_hint_strip: NinePatchRect
 var _progress_hint: HBoxContainer
 var _progress_cards: Label
+var _progress_cards_icon: TextureRect
+var _progress_count_label: Label
+var _progress_slots_icon: TextureRect
+var _progress_free_label: Label
+var _progress_hint_strip: NinePatchRect
 var _rim_hint_signature := ""
 
 func _rim_band() -> Rect2:
@@ -2000,6 +2074,11 @@ func _build_rim_hints(hud: Control) -> void:
 	_rim_hint_signature = ""
 	_star_hint = null
 	_progress_hint = null
+	_progress_cards = null
+	_progress_cards_icon = null
+	_progress_count_label = null
+	_progress_slots_icon = null
+	_progress_free_label = null
 	var band := _rim_band()
 	var plaque := _rect("score_pill") if _endless != null else _rect("plaque")
 	if not band.has_area() or not plaque.has_area():
@@ -2013,17 +2092,42 @@ func _build_rim_hints(hud: Control) -> void:
 	var right_x := plaque.end.x + RIM_HINT_PLAQUE_GAP
 	var right := Rect2(right_x, band.position.y, maxf(0.0, band.end.x - corner - right_x), band.size.y)
 	if _endless == null and left.size.x > 0.0:
-		_star_hint = _rim_box("StarTimeHint", left, BoxContainer.ALIGNMENT_END)
+		_star_hint_strip = UiHelpers.framed_plate(hud, INFO_STRIP_ART, Rect2(0.0, 0.0, 100.0, 12.0), INFO_STRIP_FRAME)
+		_star_hint_strip.name = "StarTimeStrip"
+		_star_hint_strip.visible = false
+		_star_hint = _rim_box("StarTimeHint", left, BoxContainer.ALIGNMENT_CENTER)
+		_star_hint.set_meta("rim_original_rect", left)
 		_star_hint_count = _rim_label("StarTimeCount")
+		_star_hint_count.visible = false  # StarsPill already shows the active star count
 		_star_hint.add_child(_star_hint_count)
-		_star_hint.add_child(_rim_icon("StarTimeIcon", RIM_HINT_STAR_ART, Vector2(RIM_HINT_STAR_ICON, RIM_HINT_STAR_ICON)))
+		var star_icon := _rim_icon("StarTimeIcon", RIM_HINT_STAR_ART, Vector2(RIM_HINT_STAR_ICON, RIM_HINT_STAR_ICON))
+		star_icon.visible = false
+		_star_hint.add_child(star_icon)
 		_star_hint_time = _rim_label("StarTimeText")
+		_star_hint_time.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_star_hint.add_child(_star_hint_time)
 		hud.add_child(_star_hint)
 	if right.size.x > 0.0:
+		_progress_hint_strip = UiHelpers.framed_plate(hud, INFO_STRIP_ART, Rect2(0.0, 0.0, 100.0, 12.0), INFO_STRIP_FRAME)
+		_progress_hint_strip.name = "LevelProgressStrip"
+		_progress_hint_strip.visible = false
 		_progress_hint = _rim_box("LevelProgressHint", right, BoxContainer.ALIGNMENT_BEGIN)
-		_progress_cards = _rim_label("LevelProgressText")  # words, not icons: unreadable at rim size
+		_progress_hint.set_meta("rim_original_rect", right)
+		_progress_cards = _rim_label("LevelProgressText")
+		_progress_cards.visible = false  # complete localized wording retained for accessibility/tooltips
 		_progress_hint.add_child(_progress_cards)
+		_progress_cards_icon = _rim_card_icon("LevelProgressCardIcon")
+		_progress_hint.add_child(_progress_cards_icon)
+		_progress_count_label = _rim_label("LevelProgressCount")
+		_progress_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_progress_count_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_progress_hint.add_child(_progress_count_label)
+		_progress_slots_icon = _rim_icon("LevelProgressSlotsIcon", ZONE_SLOT_FRAME_ART, Vector2(6.0, 6.0))
+		_progress_hint.add_child(_progress_slots_icon)
+		_progress_free_label = _rim_label("LevelProgressFree")
+		_progress_free_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_progress_free_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_progress_hint.add_child(_progress_free_label)
 		hud.add_child(_progress_hint)
 	_update_rim_hints()
 
@@ -2032,7 +2136,7 @@ func _rim_box(node_name: String, rect: Rect2, alignment: BoxContainer.AlignmentM
 	box.name = node_name
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = alignment
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 1)
 	box.clip_contents = true
 	_place(box, rect)
 	return box
@@ -2042,7 +2146,7 @@ func _rim_label(node_name: String) -> Label:
 	label.name = node_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", RIM_HINT_FONT)
+	UiTypography.apply_role(label, UiTypography.Role.RIM_HINT, RIM_HINT_FONT)
 	label.add_theme_color_override("font_color", TEXT_PRIMARY)
 	label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.95))
 	label.add_theme_constant_override("outline_size", 3)
@@ -2054,6 +2158,18 @@ func _rim_icon(node_name: String, path: String, icon_size: Vector2) -> TextureRe
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if path == ZONE_SLOT_FRAME_ART:
 		icon.modulate = Color(ZONE_SLOT_TINT.r, ZONE_SLOT_TINT.g, ZONE_SLOT_TINT.b, 1.0)
+	return icon
+
+func _rim_card_icon(node_name: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.texture = CardBackArt.back_texture()
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.custom_minimum_size = Vector2(7.0, 8.0)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return icon
 
 # "47 s" under a minute, "1:05" from there.
@@ -2089,7 +2205,9 @@ func _update_rim_hints() -> void:
 	var left := _star_seconds_left(stars) if playing else -1
 	var cards := _cards_left()
 	var free := maxi(0, controller.clearing_capacity - controller.zone.size())
-	var signature := "%s|%d|%d|%d|%d|%d|%s|%s" % [str(playing), stars, left, cards, free, _star_bonus_seconds(), Localizer.current, str(_tutorial != null)]
+	var signature := "%s|%d|%d|%d|%d|%d|%s|%s|%s|%s" % [str(playing), stars, left, cards, free, _star_bonus_seconds(), Localizer.current, str(_tutorial != null),
+		str(_star_hint.size if is_instance_valid(_star_hint) else Vector2.ZERO),
+		str(_progress_hint.size if is_instance_valid(_progress_hint) else Vector2.ZERO)]
 	if signature == _rim_hint_signature:
 		return
 	_rim_hint_signature = signature
@@ -2097,17 +2215,96 @@ func _update_rim_hints() -> void:
 		_star_hint.visible = left >= 0 and _tutorial == null  # the tutorial has no stars (W4.1)
 		if left >= 0:
 			_star_hint_count.text = str(stars)
-			_star_hint_time.text = Localizer.t("hud_star_time") % _rim_time_text(left)
+			_star_hint_time.text = _rim_time_text(left)
+			_star_hint.tooltip_text = Localizer.t("hud_star_time") % _star_hint_time.text
 			_fit_rim_box(_star_hint, [_star_hint_count, _star_hint_time])
 	if _progress_hint != null and is_instance_valid(_progress_hint):
 		_progress_hint.visible = _tutorial == null  # hidden with the stars in the tutorial (W4.1)
 		_progress_cards.text = Localizer.t("hud_progress_one" if free == 1 else "hud_progress") % [cards, free]
+		_progress_hint.tooltip_text = _progress_cards.text
+		var parts := _progress_cards.text.split(" · ", false, 1)
+		if parts.size() == 2:
+			var left_words: PackedStringArray = str(parts[0]).split(" ", false)
+			var right_words: PackedStringArray = str(parts[1]).split(" ", false)
+			_progress_count_label.text = str(left_words[left_words.size() - 1] if Localizer.current == "pt" else left_words[0])
+			_progress_free_label.text = str(right_words[0])
 		_fit_rim_box(_progress_hint, [_progress_cards])
+	_layout_rim_strip(_star_hint_strip, _star_hint)
+	_layout_rim_strip(_progress_hint_strip, _progress_hint)
 
-# Shrinks the box's labels (down to RIM_HINT_MIN_FONT) until the row fits its rim segment.
+# The stone band hugs its hint text inside the rim segment: as wide as the row plus the frame
+# and 2 px of air, twice as tall as the text so it wraps it, centred on the rim band. The row is
+# then re-seated inside the painted frame (not the band), so every glyph and icon keeps its
+# clearance whatever the string length or the screen scale.
+func _layout_rim_strip(strip: NinePatchRect, box: HBoxContainer) -> void:
+	if strip == null or not is_instance_valid(strip):
+		return
+	if box == null or not is_instance_valid(box):
+		strip.visible = false
+		return
+	strip.visible = box.visible
+	if not box.visible or strip.texture == null:
+		return
+	var content_w := 0.0
+	var text_h := 0.0
+	var count := 0
+	for child in box.get_children():
+		var control := child as Control
+		if control == null or not control.visible:
+			continue
+		count += 1
+		if control is Label:
+			var label := control as Label
+			var font_size := label.get_theme_font_size("font_size")
+			var font := label.get_theme_font("font")
+			content_w += font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			text_h = maxf(text_h, font.get_height(font_size))
+		else:
+			content_w += control.custom_minimum_size.x
+			text_h = maxf(text_h, control.custom_minimum_size.y)
+	content_w += float(box.get_theme_constant("separation")) * maxf(0.0, count - 1)
+	if text_h <= 0.0:
+		text_h = box.size.y
+	var original_rect: Rect2 = box.get_meta("rim_original_rect", Rect2(box.position, box.size))
+	var height := text_h * INFO_STRIP_HEIGHT_FACTOR
+	var frame := _rim_strip_frame(height)
+	var wanted := Vector2(
+		minf(original_rect.size.x, content_w + frame.position.x + frame.size.x + INFO_STRIP_PAD * 2.0),
+		height)
+	var x := original_rect.position.x
+	if box.alignment == BoxContainer.ALIGNMENT_END:
+		x = original_rect.position.x + original_rect.size.x - wanted.x
+	elif box.alignment == BoxContainer.ALIGNMENT_CENTER:
+		x = original_rect.position.x + (original_rect.size.x - wanted.x) * 0.5
+	# The band is taller than the rim inset, so it laps the painted frame: keep it on screen.
+	var y := maxf(original_rect.position.y, original_rect.position.y + (original_rect.size.y - wanted.y) * 0.5)
+	UiHelpers.fit_framed_plate(strip, Rect2(x, y, wanted.x, wanted.y), INFO_STRIP_FRAME)
+	var inner := Rect2(
+		Vector2(x + frame.position.x, y + frame.position.y),
+		Vector2(maxf(0.0, wanted.x - frame.position.x - frame.size.x),
+			maxf(0.0, wanted.y - frame.position.y - frame.size.y)))
+	box.position = inner.position + Vector2(0.0, INFO_STRIP_TEXT_NUDGE)
+	box.size = Vector2(inner.size.x, maxf(1.0, inner.size.y - INFO_STRIP_TEXT_NUDGE))
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+
+# Painted frame of the strip, in node pixels, exactly as fit_framed_plate bakes it: the 768x83
+# art is resized to the strip height first, then the measured fractions become 9-slice margins.
+func _rim_strip_frame(height: float) -> Rect2:
+	var baked_h := maxi(1, roundi(height))
+	var baked_w := maxi(1, roundi(INFO_STRIP_ART_SIZE.x * float(baked_h) / INFO_STRIP_ART_SIZE.y))
+	return Rect2(
+		roundi(INFO_STRIP_FRAME.position.x * float(baked_w)),
+		roundi(INFO_STRIP_FRAME.position.y * float(baked_h)),
+		roundi(INFO_STRIP_FRAME.size.x * float(baked_w)),
+		roundi(INFO_STRIP_FRAME.size.y * float(baked_h)))
+
+# Shrinks the box's labels (down to RIM_HINT_MIN_FONT) until the row fits inside the painted
+# frame of its rim segment, keeping INFO_STRIP_PAD on each side.
 func _fit_rim_box(box: HBoxContainer, _labels: Array) -> void:
+	var original_rect: Rect2 = box.get_meta("rim_original_rect", Rect2(box.position, box.size))
 	for font_size in range(RIM_HINT_FONT, RIM_HINT_MIN_FONT - 1, -1):
 		var width := 0.0
+		var text_h := 0.0
 		var count := 0
 		for child in box.get_children():
 			var control := child as Control
@@ -2116,12 +2313,18 @@ func _fit_rim_box(box: HBoxContainer, _labels: Array) -> void:
 			count += 1
 			if control is Label:
 				var label := control as Label
-				label.add_theme_font_size_override("font_size", font_size)
-				width += label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+				UiTypography.apply_role(label, UiTypography.Role.RIM_HINT, font_size)
+				var font := label.get_theme_font("font")
+				width += font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+				text_h = maxf(text_h, font.get_height(font_size))
 			else:
 				width += control.custom_minimum_size.x
+				text_h = maxf(text_h, control.custom_minimum_size.y)
 		width += float(box.get_theme_constant("separation")) * maxf(0.0, count - 1)
-		if width <= box.size.x:
+		var frame := _rim_strip_frame(text_h * INFO_STRIP_HEIGHT_FACTOR)
+		var inner_w := original_rect.size.x - frame.position.x - frame.size.x
+		var inner_h := text_h * INFO_STRIP_HEIGHT_FACTOR - frame.position.y - frame.size.y
+		if width + INFO_STRIP_PAD * 2.0 <= inner_w and text_h + 4.5 <= inner_h:
 			return
 
 func _make_flat_button_compact(button: Button) -> void:
@@ -3135,7 +3338,7 @@ func _layout_lock_overlay(overlay: Control, kind: String, card_size: Vector2, tr
 	var badge := overlay.get_node_or_null("LockBadge") as Control
 	if badge == null:
 		return
-	var badge_size := maxf(14.0, minf(card_size.x, card_size.y) * 0.48)
+	var badge_size := maxf(18.0, minf(card_size.x, card_size.y) * 0.58)
 	badge.size = Vector2.ONE * badge_size
 	badge.position = (card_size - badge.size) * 0.5
 	badge.pivot_offset = badge.size * 0.5
@@ -3147,10 +3350,13 @@ func _layout_lock_overlay(overlay: Control, kind: String, card_size: Vector2, tr
 		var label := badge.get_node_or_null("LockNumber") as Label
 		if label != null:
 			label.text = str(maxi(1, trios_left))
-			label.position = Vector2(0.0, badge_size * 0.28)
-			label.size = Vector2(badge_size, badge_size * 0.64)
-			label.add_theme_font_size_override("font_size", maxi(10, int(round(badge_size * 0.58))))
-			label.add_theme_constant_override("outline_size", maxi(2, int(round(badge_size * 0.12))))
+			var number_size := maxi(UiTypography.role_floor(UiTypography.Role.HUD_NUMBER),
+				int(round(badge_size * 0.62)))
+			label.add_theme_constant_override("outline_size", maxi(1, int(round(badge_size * 0.05))))
+			UiTypography.fit_label(label,
+				Rect2(badge_size * Vector2(0.12, 0.10), badge_size * Vector2(0.76, 0.80)),
+				UiTypography.Role.HUD_NUMBER, number_size,
+				UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
 
 func _attach_lock_overlay(face: Control, kind: String, card_size: Vector2, trios_left: int) -> Control:
 	if face == null or not is_instance_valid(face) or kind == "":
@@ -3741,6 +3947,7 @@ func _update_deck_button(btn: Button, deck: DeckManager, edges_left: bool) -> vo
 	btn.add_child(face)
 	btn.set_meta("face", face)
 	var badge := Panel.new()
+	badge.name = "DeckCountBadge"
 	var badge_scale := card_size.x / DECK_CARD_SIZE.x
 	badge.size = Vector2(16.0, 12.0) * badge_scale
 	badge.position = face_position + Vector2(
@@ -3753,6 +3960,7 @@ func _update_deck_button(btn: Button, deck: DeckManager, edges_left: bool) -> vo
 	badge.add_theme_stylebox_override("panel", badge_style)
 	btn.add_child(badge)
 	var cnt := Label.new()
+	cnt.name = "DeckCount"
 	cnt.text = str(deck.remaining_count())
 	cnt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -4083,41 +4291,7 @@ func _play_settings_click() -> void:
 # v2 Options frame: panel_options.png scaled to its own aspect, with a body margin that
 # keeps the rows on the painted stone, clear of the gold border and the top gem.
 func _make_settings_panel(row_count := 4) -> Control:
-	var width := 351.0 if _is_landscape else 344.0
-	var height := width / V2_OPTIONS_PANEL_ASPECT
-	if not _is_landscape:
-		# Title + rows share the stone (70% of the height is body): grow the panel if they don't fit.
-		height = maxf(height, (46.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
-	var frame := Control.new()
-	frame.name = "SettingsPanel"
-	frame.custom_minimum_size = Vector2(width, height)
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var art := TextureRect.new()
-	art.name = "SettingsPanelArt"
-	art.texture = UiHelpers.hires_texture(V2_OPTIONS_PANEL_ART)
-	art.set_meta("source_path", V2_OPTIONS_PANEL_ART)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_SCALE
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(art)
-	var body := MarginContainer.new()
-	body.name = "SettingsBodyFrame"
-	body.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var side := int(round(width * 0.117))
-	var vertical := int(round(height * 0.15))
-	body.add_theme_constant_override("margin_left", side)
-	body.add_theme_constant_override("margin_right", side)
-	body.add_theme_constant_override("margin_top", vertical)
-	body.add_theme_constant_override("margin_bottom", vertical)
-	frame.add_child(body)
-	var col := VBoxContainer.new()
-	col.name = "SettingsBody"
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 2 if _is_landscape else 4)
-	body.add_child(col)
-	return frame
+	return UiHelpers.options_panel(_is_landscape, row_count)
 
 # Circular v2 Accept/Close badge (the painted icon carries the action; no text label).
 func _make_v2_action_icon(node_name: String, art_path: String, label: String, callback: Callable, button_size: Vector2, nine_slice: bool = false) -> Button:
@@ -5531,44 +5705,15 @@ func _play_match_now(group: MatchGroup) -> void:
 # Kept short and entirely on the FX layer so rapid taps never wait for it.
 func _play_match_burst(center: Vector2, card_side: float) -> void:
 	var side := maxf(72.0, card_side * MATCH_FX_CARD_SPAN)
-	if _spawn_combo_burst(center, side * MATCH_FX_VISUAL_SCALE * COMBO_BURST_FOOTPRINT):
+	if _spawn_combo_burst(center, ComboBurstFx.peak_width_for_card(card_side)):
 		return
 	# Fallback (atlas missing): the old blue burst + smoke.
 	_spawn_match_fx(MATCH_BURST_ART, center, side * MATCH_FX_VISUAL_SCALE, 0.15, 1.08)
 	_spawn_match_fx(MATCH_SMOKE_ART, center, side * 1.14 * MATCH_FX_VISUAL_SCALE, 0.15, 1.12)
 
-# Plays the 16-frame explosion once, centred on `center`, its peak frame `peak_width` wide.
-# A TextureRect over an AtlasTexture whose region steps through the grid; frees itself.
+# Plays the sheet's explosion once, centred on `center`, its peak frame `peak_width` wide.
 func _spawn_combo_burst(center: Vector2, peak_width: float) -> bool:
-	var texture := UiHelpers.hires_texture(COMBO_BURST_ART)
-	if texture == null:
-		return false
-	var cell := texture.get_size() / Vector2(COMBO_BURST_GRID)
-	var drawn := Vector2.ONE * (peak_width / COMBO_BURST_PEAK_SPAN)
-	var atlas := AtlasTexture.new()
-	atlas.atlas = texture
-	atlas.region = Rect2(Vector2.ZERO, cell)
-	var node := TextureRect.new()
-	node.texture = atlas
-	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	node.stretch_mode = TextureRect.STRETCH_SCALE
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	node.size = drawn
-	if COMBO_BURST_ADDITIVE:
-		var material := CanvasItemMaterial.new()
-		material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		node.material = material
-	_fx().add_child(node)
-	node.global_position = center - drawn * 0.5
-	var frames := COMBO_BURST_GRID.x * COMBO_BURST_GRID.y
-	var step := func(t: float) -> void:
-		var f := mini(frames - 1, int(t))
-		atlas.region = Rect2(Vector2(f % COMBO_BURST_GRID.x, f / COMBO_BURST_GRID.x) * cell, cell)
-	var tween := node.create_tween()
-	tween.tween_method(step, 0.0, float(frames) - 0.001, COMBO_BURST_SECONDS)
-	tween.tween_callback(node.queue_free)
-	return true
+	return ComboBurstFx.spawn(_fx(), center, peak_width, COMBO_BURST_ART) != null
 
 # The painted FX files carry wide transparent margins, so centring the whole texture rect
 # made the visible puff sit visibly above the card. This returns the alpha bounding box
@@ -5745,13 +5890,19 @@ func _play_invasion_drop(invasion: Dictionary) -> void:
 func _on_deal_landed(card_id: String, level: int) -> void:
 	var entry: Dictionary = _deal_nodes.get(card_id, {})
 	_deal_nodes.erase(card_id)
-	if entry.is_empty() or not is_instance_valid(entry["node"]):
-		return
-	var node := entry["node"] as Button
 	var was_invasion := bool(entry.get("invasion", false))
 	var ghost = entry.get("ghost")
 	if is_instance_valid(ghost):
 		_drop_fx_node(ghost)
+	if entry.is_empty() or not is_instance_valid(entry["node"]):
+		# The drop node can be gone (the board was rebuilt mid-deal): still clear the pending
+		# invasion on the live card, so neither the ghost nor the pending marker is left behind.
+		if was_invasion:
+			var live := _board_nodes.get(card_id) as Button
+			if is_instance_valid(live):
+				live.remove_meta("invasion_pending")
+		return
+	var node := entry["node"] as Button
 	if was_invasion:
 		node.modulate = Color.WHITE
 		node.remove_meta("invasion_pending")
@@ -7091,6 +7242,8 @@ func _score_text() -> String:
 func _refresh_score() -> void:
 	if score_label != null and _endless != null:
 		score_label.text = _score_text()
+	if _score_value_label != null and _endless != null:
+		_score_value_label.text = str(_endless.score)
 
 # W4.4: the "COMBO xN" plate (from x2), over the matched trio, popping up and fading. One at a time.
 func _show_combo_popup(level: int, rects: Array) -> void:
@@ -7121,22 +7274,15 @@ func _show_combo_popup(level: int, rects: Array) -> void:
 	plate.z_index = 2100  # over the match bursts (FxLayer is 2000)
 	# The label sits in the dark stone centre of the plate and shrinks until it fits.
 	var label := Label.new()
+	label.name = "ComboText"
 	label.text = Localizer.t("combo_popup") % mini(level, ComboTracker.MAX_MULTIPLIER)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.position = plate_size * COMBO_PLATE_TEXT_RECT.position
-	label.size = plate_size * COMBO_PLATE_TEXT_RECT.size
-	var font_size := int(label.size.y * 0.75)
-	var font := label.get_theme_default_font()
-	# Fits inside the stone with the outline (3 px a side) and a small margin accounted for.
-	var room := label.size.x - 2.0 * COMBO_PLATE_TEXT_MARGIN
-	while font_size > 8 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
-		font_size -= 1
-	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", GOLD)
 	label.add_theme_color_override("font_outline_color", Color(0.16, 0.10, 0.08))
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_constant_override("outline_size", 2)
+	var text_rect := Rect2(plate_size * COMBO_PLATE_TEXT_RECT.position, plate_size * COMBO_PLATE_TEXT_RECT.size)
+	UiTypography.fit_label(label, text_rect, UiTypography.Role.HUD_LABEL,
+		UiTypography.role_preferred(UiTypography.Role.HUD_LABEL), UiTypography.role_floor(UiTypography.Role.HUD_LABEL))
 	plate.add_child(label)
 	add_child(plate)
 	_combo_popup = plate
