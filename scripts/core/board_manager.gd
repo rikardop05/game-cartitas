@@ -169,6 +169,12 @@ func shuffle_positions(rng: RandomNumberGenerator) -> void:
 # deck_a and deck_b). The decks are refilled with exactly their previous counts, the zone and the
 # Reserve are never touched, so the counts and the overall type multiset are invariant.
 #
+# A LOCKED card keeps its own type: a vine lock only opens with a trio of its type, so moving
+# the lock onto a type that has no other copies could make it impossible to open (the generator
+# fairness rule, LevelMechanicsApplier._locks_fair_enough, forbids exactly that). Keeping the
+# locked types fixed leaves every type's total and locked counts untouched, so a fair board stays
+# fair; the free board cards and both decks still swap types among themselves.
+#
 # Everything is driven by the controller's rng, so the same state + seed redistributes the same
 # way. Up to REDISTRIBUTE_ATTEMPTS candidates are tried: one that actually changes the
 # arrangement and that `accept` (the controller: at least one available card and a reachable
@@ -181,9 +187,15 @@ func redistribute(rng: RandomNumberGenerator, deck_a: DeckManager, deck_b: DeckM
 	var slots: Array = []
 	for c in active:
 		slots.append({"position": c.position, "layer": c.layer})
+	# Only unlocked cards may change type (see the lock note above); the locked ones stay out of
+	# the pool so the type multiset is still preserved.
+	var type_targets: Array = []
+	for i in active.size():
+		if not (active[i] as Card).is_locked():
+			type_targets.append(i)
 	var pool: Array = []
-	for c in active:
-		pool.append(c.type)
+	for i in type_targets:
+		pool.append((active[i] as Card).type)
 	for t in deck_a.card_types.slice(deck_a.current_index):
 		pool.append(str(t))
 	for t in deck_b.card_types.slice(deck_b.current_index):
@@ -197,7 +209,7 @@ func redistribute(rng: RandomNumberGenerator, deck_a: DeckManager, deck_b: DeckM
 	for attempt in REDISTRIBUTE_ATTEMPTS:
 		_shuffle_in_place(pool, rng)
 		_shuffle_in_place(slots, rng)
-		_apply_arrangement(active, slots, pool, deck_a, deck_b, deck_a_count, deck_b_count)
+		_apply_arrangement(active, slots, pool, type_targets, deck_a, deck_b, deck_a_count, deck_b_count)
 		_rebuild_index()
 		recalculate_availability()
 		if _arrangement_signature(active, deck_a, deck_b) == signature:
@@ -211,17 +223,18 @@ func redistribute(rng: RandomNumberGenerator, deck_a: DeckManager, deck_b: DeckM
 	if have_fallback:
 		# Nobody satisfied the playability preference: keep the first arrangement that at least
 		# changed something (deterministic, because the rng draws above are deterministic too).
-		_apply_arrangement(active, fallback_slots, fallback_pool, deck_a, deck_b, deck_a_count, deck_b_count)
+		_apply_arrangement(active, fallback_slots, fallback_pool, type_targets, deck_a, deck_b, deck_a_count, deck_b_count)
 		_rebuild_index()
 		recalculate_availability()
 
-func _apply_arrangement(active: Array, slots: Array, pool: Array, deck_a: DeckManager, deck_b: DeckManager, deck_a_count: int, deck_b_count: int) -> void:
+func _apply_arrangement(active: Array, slots: Array, pool: Array, type_targets: Array, deck_a: DeckManager, deck_b: DeckManager, deck_a_count: int, deck_b_count: int) -> void:
 	for i in active.size():
 		var card: Card = active[i]
 		card.position = slots[i]["position"]
 		card.layer = int(slots[i]["layer"])
-		card.type = str(pool[i])
-	var cursor := active.size()
+	for k in type_targets.size():
+		(active[int(type_targets[k])] as Card).type = str(pool[k])
+	var cursor := type_targets.size()
 	_fill_remaining(deck_a, pool, cursor, deck_a_count)
 	cursor += deck_a_count
 	_fill_remaining(deck_b, pool, cursor, deck_b_count)

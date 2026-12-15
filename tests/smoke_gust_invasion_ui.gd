@@ -141,6 +141,19 @@ func _run_scenario(scene) -> void:
 			"the invader receives the tap over the covered card")
 		_check(_tree_top_at(scene.board_container, point) != covered_node,
 			"the covered card below does not steal the invader's tap")
+	# A pending invasion whose drop node is gone must still free its ghost and clear the flag.
+	if invader_node != null:
+		var orphan_ghost := Control.new()
+		orphan_ghost.name = "InvasionGhostOrphan"
+		scene._fx().add_child(orphan_ghost)
+		var gone_node := Button.new()
+		gone_node.free()
+		invader_node.set_meta("invasion_pending", true)
+		scene._deal_nodes["invasion_1"] = {"node": gone_node, "final": Vector2.ZERO, "invasion": true, "ghost": orphan_ghost}
+		scene._on_deal_landed("invasion_1", 0)
+		_check(not invader_node.has_meta("invasion_pending"),
+			"the pending invasion flag is cleared even when the drop node is gone")
+		_check(orphan_ghost.is_queued_for_deletion(), "the orphaned invasion ghost is freed")
 	_check(number != null and number.text == "2", "the gust counter updates to 2 after move 2")
 	_check(not bool(controller.get_game_state()["gust_next"]) and scene.gust_counter_pulses == 0,
 		"the counter still does not pulse at 2 moves left")

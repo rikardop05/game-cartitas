@@ -378,14 +378,15 @@ func _refresh_payload() -> Dictionary:
 
 # Cheap "the player is not stuck" test used to pick between redistribution candidates: at least
 # one card must be playable and some type must have three copies among the cards the player can
-# still reach (available board cards, both deck remainders, the Reserve and the zone).
+# still reach (available board cards, both deck remainders, the Reserve and the zone). A locked
+# card is not playable (its chain still has to open), so it counts in neither.
 func _refresh_is_playable() -> bool:
 	var reachable := {}
 	var available := 0
 	for c in board.cards:
 		if c.location != Card.Location.BOARD or c.is_removed():
 			continue
-		if c.state != Card.State.AVAILABLE:
+		if c.state != Card.State.AVAILABLE or c.is_locked():
 			continue
 		available += 1
 		reachable[c.type] = int(reachable.get(c.type, 0)) + 1

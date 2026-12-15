@@ -187,6 +187,76 @@ func test_refresh_carries_locks_with_the_card() -> void:
 	Assert.equals(stone.lock_kind, "stone", "stone lock follows the card through Refresh")
 	Assert.equals(stone.lock_trios_left, 2, "stone counter follows the card through Refresh")
 
+# Copies of `card_type` the player can still use to close a trio: unlocked board cards plus the
+# remaining Support Deck cards.
+func _unlocked_copies(g: GameController, card_type: String) -> int:
+	var n := 0
+	for c in g.board.active_cards():
+		if c.type == card_type and not c.is_locked():
+			n += 1
+	for deck in [g.deck_a, g.deck_b]:
+		for t in deck.card_types.slice(deck.current_index):
+			if str(t) == card_type:
+				n += 1
+	return n
+
+func test_refresh_never_leaves_a_vine_lock_impossible() -> void:
+	# The vine-locked cat is fair at the start (3 unlocked cats). A naive redistribution can give
+	# the lock a type with only 1-2 copies left (the locked card itself included), and such a vine
+	# can never open: the trio of its type needs the locked card. Locks must keep their type.
+	var cards: Array = [
+		_lock_card("vine", "cat", 0, 0, 0, "vine"),
+		_card("c1", "cat", 48), _card("c2", "cat", 96), _card("c3", "cat", 144),
+		_card("w1", "wolf", 192), _card("w2", "wolf", 240),
+		_card("o1", "owl", 288), _card("o2", "owl", 336),
+		_lock_card("stone", "gem", 384, 0, 0, "stone", 2),
+		_card("g1", "gem", 432), _card("g2", "gem", 480),
+		_card("d1", "duck", 528),
+	]
+	var level := _level(cards)
+	var rearranged := 0
+	for seed_value in 200:
+		var g := GameController.new()
+		g.set_seed(seed_value)
+		g.start_level(level, {"refresh": 1})
+		var before := {}
+		for c in g.board.active_cards():
+			if not c.is_locked():
+				before[c.id] = c.type
+		var vine := g.board.get_card("vine")
+		var stone := g.board.get_card("stone")
+		Assert.is_true(g.use_refresh()["ok"], "refresh accepted (seed %d)" % seed_value)
+		Assert.equals(vine.type, "cat", "the vine-locked card keeps its type (seed %d)" % seed_value)
+		Assert.equals(stone.lock_kind, "stone", "the stone lock survives Refresh (seed %d)" % seed_value)
+		Assert.equals(stone.lock_trios_left, 2, "the stone counter survives Refresh (seed %d)" % seed_value)
+		var unlocked := _unlocked_copies(g, "cat")
+		Assert.is_true(unlocked >= 3 or (unlocked >= 2 and _unlocked_copies(g, "joker") >= 1),
+			"the vine still has a trio to open it (seed %d, %d unlocked)" % [seed_value, unlocked])
+		var after := {}
+		for c in g.board.active_cards():
+			if not c.is_locked():
+				after[c.id] = c.type
+		if before != after:
+			rearranged += 1
+	Assert.is_true(rearranged > 0, "Refresh still rearranges the free cards (%d of 200 seeds)" % rearranged)
+	# Stone keeps counting trios after a Refresh.
+	var g2 := GameController.new()
+	g2.set_seed(7)
+	g2.start_level(_level([
+		_card("s", "owl", 0), _lock_card("stone", "gem", 48, 0, 0, "stone", 1),
+		_card("a1", "cat", 96), _card("a2", "cat", 144), _card("a3", "cat", 192),
+	]), {"refresh": 1})
+	Assert.is_true(g2.use_refresh()["ok"], "refresh accepted on the stone flow board")
+	var stone_flow := g2.board.get_card("stone")
+	var cat_ids: Array = []
+	for c in g2.board.active_cards():
+		if c.type == "cat" and not c.is_locked():
+			cat_ids.append(c.id)
+	Assert.equals(cat_ids.size(), 3, "the three cat copies stay on free cards")
+	for id in cat_ids:
+		g2.select_card(str(id))
+	Assert.equals(stone_flow.lock_kind, "", "a trio after Refresh still opens the stone lock")
+
 # --- Solver -------------------------------------------------------------------------------------
 
 func _solver_card(card_id: String, card_type: String, x: float, lock_kind: String = "", left: int = 0) -> Dictionary:

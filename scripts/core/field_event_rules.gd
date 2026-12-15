@@ -24,6 +24,8 @@ static func initial_state() -> Dictionary:
 		"invasion_streak": 0,
 		"invasion_events": 0,
 		"play_stack": [],
+		"next_play_seq": 0,
+		"invasion_anchors": [],
 	}
 
 # Advances a derived state by one action (history entries append; Undo moves the counters back
@@ -37,7 +39,9 @@ static func advance_state(state: Dictionary, action: Dictionary, gust_every: int
 		if not state.has("play_stack"):
 			state["play_stack"] = stack
 		var card_id := str(action.get("card_id", ""))
-		stack.append({"id": card_id, "prior_streak": int(state.get("invasion_streak", 0))})
+		var seq := int(state.get("next_play_seq", 0))
+		state["next_play_seq"] = seq + 1
+		stack.append({"id": card_id, "seq": seq, "trio": bool(action.get("trio", false))})
 		if gust_every > 0 and effective % gust_every == 0:
 			state["gust_events"] = int(state.get("gust_events", 0)) + 1
 		if invasion_every > 0:
@@ -47,6 +51,10 @@ static func advance_state(state: Dictionary, action: Dictionary, gust_every: int
 				var streak := int(state.get("invasion_streak", 0)) + 1
 				if streak >= invasion_every:
 					state["invasion_events"] = int(state.get("invasion_events", 0)) + 1
+					var anchors: Array = state.get("invasion_anchors", [])
+					if not state.has("invasion_anchors"):
+						state["invasion_anchors"] = anchors
+					anchors.append(seq)
 					streak = 0
 				state["invasion_streak"] = streak
 	elif action_type == "USE_UNDO":
@@ -63,9 +71,33 @@ static func advance_state(state: Dictionary, action: Dictionary, gust_every: int
 					break
 			if match_index < 0:
 				match_index = stack.size() - 1
-			var entry: Dictionary = stack[match_index]
 			stack.remove_at(match_index)
-			state["invasion_streak"] = int(entry.get("prior_streak", 0))
+			# Re-derive the sequence instead of restoring the undone entry's old streak: the
+			# later plays are still there and their trios/invasions still count.
+			state["invasion_streak"] = _streak_from_stack(stack, state.get("invasion_anchors", []))
+
+# Current invasion streak over the remaining plays. Trios reset it, and so does every invasion
+# that already occurred: an event is never undone, so its reset stays anchored to the play
+# sequence even when the play that fired it is removed from the stack.
+static func _streak_from_stack(stack: Array, anchors: Array) -> int:
+	var streak := 0
+	var anchor_index := 0
+	for entry in stack:
+		var seq := int(entry.get("seq", -1))
+		while anchor_index < anchors.size() and int(anchors[anchor_index]) < seq:
+			streak = 0
+			anchor_index += 1
+		if bool(entry.get("trio", false)):
+			streak = 0
+		else:
+			streak += 1
+			if anchor_index < anchors.size() and int(anchors[anchor_index]) == seq:
+				streak = 0
+				anchor_index += 1
+	while anchor_index < anchors.size():
+		streak = 0
+		anchor_index += 1
+	return streak
 
 # Scans the action history and derives:
 # effective_card_plays (card plays minus Undo), gust_events (monotonic), gust_fired_last,

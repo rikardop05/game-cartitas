@@ -271,6 +271,33 @@ func test_invasion_trio_resets_the_counter() -> void:
 	var r6 := g.select_card("l")
 	Assert.is_false((r6.get("invasion", null) as Dictionary).is_empty(), "invasion fires on the third no-trio move after trio")
 
+func test_undo_recomputes_the_invasion_streak_from_history() -> void:
+	# A no trio, B trio, C no trio: undoing A must replay B and C (streak 1), not restore the
+	# streak A saw when it was played (0).
+	var history := [
+		{"type": "SELECT_CARD", "card_id": "a"},
+		{"type": "SELECT_CARD", "card_id": "b", "trio": true},
+		{"type": "SELECT_CARD", "card_id": "c"},
+	]
+	Assert.equals(int(FieldEventRules.history_state(history, 0, 10)["invasion_streak"]), 1,
+		"streak after a no-trio, a trio and a no-trio")
+	history.append({"type": "USE_UNDO", "undone_card_id": "a"})
+	Assert.equals(int(FieldEventRules.history_state(history, 0, 10)["invasion_streak"]), 1,
+		"undoing A replays B trio then C -> 1")
+	# An invasion that already happened stays a reset after its play is undone.
+	var event_history := [
+		{"type": "SELECT_CARD", "card_id": "a"},
+		{"type": "SELECT_CARD", "card_id": "b"},
+		{"type": "SELECT_CARD", "card_id": "c"},
+		{"type": "SELECT_CARD", "card_id": "d"},
+	]
+	var fired := FieldEventRules.history_state(event_history, 0, 3)
+	Assert.equals(int(fired["invasion_events"]), 1, "the third no-trio play fires an invasion")
+	event_history.append({"type": "USE_UNDO", "undone_card_id": "a"})
+	var after := FieldEventRules.history_state(event_history, 0, 3)
+	Assert.equals(int(after["invasion_events"]), 1, "Undo never undoes the invasion event")
+	Assert.equals(int(after["invasion_streak"]), 1, "after undoing A the streak is 1 (D after the event)")
+
 # --- Solver and generator -----------------------------------------------------------------------
 
 func test_solvability_checker_simulates_invasion() -> void:

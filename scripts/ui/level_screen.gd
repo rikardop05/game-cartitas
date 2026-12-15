@@ -7463,6 +7463,11 @@ func _update_live_stars() -> void:
 			_puff_star(index)
 		stars_shown = stars
 		stars_base.texture = UiHelpers.hud_texture(STARS_PATH_FORMAT % stars)
+	elif stars > stars_shown:
+		# A completed Hero Order gives its 10 s back (D-O1), so a star can come back: re-sync the
+		# base art with no puff, and let the burn state below re-arm the overlay from scratch.
+		stars_shown = stars
+		stars_base.texture = UiHelpers.hud_texture(STARS_PATH_FORMAT % stars)
 	var overlay_index := stars - 1 if stars > 1 else -1
 	if overlay_index != _star_overlay_index:
 		if overlay_index > 0:

@@ -183,11 +183,24 @@ func _run_scenario(scene) -> void:
 	await _wait_until(func(): return scene.visuals_settled())
 	_check(moves != null and moves.text == "4 jogadas", "the moves line drops to 4 after two card moves")
 	_check(progress != null and progress.text == "0/1", "non-trio moves do not advance the order progress")
+	# The order bonus can give a star back (D-O1): 131 s - 10 s = 121 s is 1 star, and completing
+	# the any_hero order takes another 10 s off the star clock, back to 2 stars.
+	controller.timer.set_elapsed_seconds(131.0)
+	await process_frame
+	await process_frame
+	_check(scene.stars_shown == 1, "the plaque drops to 1 star past the two-star limit (%d)" % scene.stars_shown)
 	# any_hero completes with an owl trio (owl1/owl2 are moves 3 and 4 of the limit; owl3 closes it).
 	scene._on_card("owl1")
 	scene._on_card("owl2")
 	scene._on_card("owl3")
 	_check(controller.get_orders_completed() == 2, "the any_hero order completes with the owl trio")
+	await process_frame
+	await process_frame
+	_check(scene.stars_shown == 2, "the plaque goes back up to 2 stars after the order bonus (%d)" % scene.stars_shown)
+	_check(scene.stars_base.texture == UiHelpers.hud_texture("stars_2"),
+		"the plaque shows the 2-star base art again")
+	_check(scene._star_burn_state == 2 and scene.stars_overlay.visible,
+		"the burn overlay is re-armed for the 2 stars")
 	_check(str(plate.get_meta("order_type", "")) == "mouse", "the plate advances to the mouse order")
 	_check(moves != null and moves.visible and moves.text == "1 jogada",
 		"the one-move left label is singular (%s)" % (moves.text if moves != null else "<none>"))
