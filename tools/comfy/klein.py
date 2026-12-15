@@ -126,6 +126,44 @@ def zimage(prompt: str, size=(1344, 768), seed: int = 1, steps: int = 8, shift: 
     return run(wf, "save")[0].convert("RGB")
 
 
+def sdxl(prompt: str, negative: str = "", ckpt: str = "animagine-xl-4.0-opt.safetensors", size=(1024, 1024),
+         seed: int = 1, steps: int = 28, cfg: float = 5.0, sampler: str = "euler_ancestral", scheduler: str = "normal",
+         control_image: str | None = None, control_strength: float = 0.6, control_type: str = "canny/lineart/anime_lineart/mlsd",
+         init_image: str | None = None, denoise: float = 1.0) -> Image.Image:
+    """SDXL checkpoint (DreamShaper XL Turbo, Animagine XL 4.0...). Optional ControlNet Union guide
+    image (keeps a pose or outline) and optional img2img start (init_image + denoise < 1)."""
+    w, h = (int(size[0]) // 8 * 8, int(size[1]) // 8 * 8)
+    wf = {
+        "ck": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
+        "pos": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ck", 1], "text": prompt}},
+        "neg": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ck", 1], "text": negative}},
+        "lat": {"class_type": "EmptyLatentImage", "inputs": {"width": w, "height": h, "batch_size": 1}},
+    }
+    positive, negative_ref, latent = ["pos", 0], ["neg", 0], ["lat", 0]
+    if init_image:
+        wf["init"] = {"class_type": "LoadImage", "inputs": {"image": upload(Image.open(init_image).convert("RGB"))}}
+        wf["init_s"] = {"class_type": "ImageScale", "inputs": {"image": ["init", 0], "upscale_method": "lanczos",
+                        "width": w, "height": h, "crop": "center"}}
+        wf["init_l"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["init_s", 0], "vae": ["ck", 2]}}
+        latent = ["init_l", 0]
+    if control_image:
+        wf["cn"] = {"class_type": "ControlNetLoader", "inputs": {"control_net_name": "controlnet-union-sdxl-promax.safetensors"}}
+        wf["cnt"] = {"class_type": "SetUnionControlNetType", "inputs": {"control_net": ["cn", 0], "type": control_type}}
+        wf["cimg"] = {"class_type": "LoadImage", "inputs": {"image": upload(Image.open(control_image).convert("RGB"))}}
+        wf["cimg_s"] = {"class_type": "ImageScale", "inputs": {"image": ["cimg", 0], "upscale_method": "lanczos",
+                        "width": w, "height": h, "crop": "center"}}
+        wf["apply"] = {"class_type": "ControlNetApplyAdvanced", "inputs": {"positive": positive, "negative": negative_ref,
+                       "control_net": ["cnt", 0], "image": ["cimg_s", 0], "strength": control_strength,
+                       "start_percent": 0.0, "end_percent": 0.8, "vae": ["ck", 2]}}
+        positive, negative_ref = ["apply", 0], ["apply", 1]
+    wf["ks"] = {"class_type": "KSampler", "inputs": {"model": ["ck", 0], "seed": int(seed), "steps": steps, "cfg": cfg,
+                "sampler_name": sampler, "scheduler": scheduler, "positive": positive, "negative": negative_ref,
+                "latent_image": latent, "denoise": denoise}}
+    wf["dec"] = {"class_type": "VAEDecode", "inputs": {"samples": ["ks", 0], "vae": ["ck", 2]}}
+    wf["save"] = {"class_type": "SaveImage", "inputs": {"images": ["dec", 0], "filename_prefix": "cartitas_gen/sdxl"}}
+    return run(wf, "save")[0].convert("RGB")
+
+
 def remove_background(img: Image.Image, resolution: int = 1024) -> Image.Image:
     """BiRefNet v2 matte -> RGBA (straight alpha)."""
     name = upload(img.convert("RGB"))
