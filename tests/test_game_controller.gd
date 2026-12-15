@@ -196,7 +196,10 @@ func test_start_level_resets_timer() -> void:
 	g.start_level(_level())
 	g.timer.set_elapsed_seconds(42)
 	g.start_level(_level("second"))
-	Assert.equals(g.timer.elapsed_seconds(), 0.0, "new level starts at zero")
+	# TimerManager reads Time.get_ticks_msec, so a tick boundary between start_level and this
+	# read can leave one millisecond: any real failure would still carry the 42 s from above.
+	Assert.is_true(g.timer.elapsed_seconds() < 0.05,
+		"new level starts at zero (elapsed %.3f s)" % g.timer.elapsed_seconds())
 
 func test_power_consumption_persists_to_inventory() -> void:
 	var inventory := {"hold": 2, "undo": 1, "refresh": 1}
