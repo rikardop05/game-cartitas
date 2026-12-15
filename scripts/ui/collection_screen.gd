@@ -2,6 +2,7 @@ class_name CollectionScreen
 extends Control
 
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
+const UiTypography := preload("res://scripts/ui/ui_typography.gd")
 
 # Hero Card Collection: one slot per Level that defines a hero_card, in Level order.
 # Earned slots show the card face (HeroCardArt) in a frame, with a "New" seal until seen;
@@ -14,6 +15,9 @@ const ART_DIR := "res://assets/ui/collection/" # Fantasy Collection UI pack (no 
 const BACK_PACK_ART := ART_DIR + "button_back.png"
 const TITLE_PLAQUE_ART := ART_DIR + "title_plaque_empty.png" # 1074x230
 const TITLE_PLAQUE_SIZE := Vector2(1074.0, 230.0)
+# The painted stone window of the plaque (fractions of its canvas): the title is centred there,
+# not on the whole plaque, so the ornaments never push it onto the bottom rim.
+const TITLE_PLAQUE_WINDOW := Rect2(0.17, 0.35, 0.66, 0.42)
 const CLOSE_ART := ART_DIR + "button_close_icon_red.png" # 256x250
 const BOARD_ART := ART_DIR + "description_board.png" # 1538x884
 const BOARD_SIZE := Vector2(1538.0, 884.0)
@@ -219,9 +223,7 @@ func _build_header() -> void:
 	var title := Label.new()
 	title.name = "CollectionTitle"
 	title.text = Localizer.t("collection_title")
-	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", UiHelpers.TEXT_PRIMARY)
 	var plaque_texture := UiHelpers.hires_texture(TITLE_PLAQUE_ART)
 	if plaque_texture != null:
@@ -244,17 +246,19 @@ func _build_header() -> void:
 		plaque.set_anchors_preset(Control.PRESET_FULL_RECT)
 		plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(plaque)
-		title.set_anchors_preset(Control.PRESET_FULL_RECT)
-		title.offset_left = plaque_size.x * 0.2
-		title.offset_right = -plaque_size.x * 0.2
 		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(title)
 		row.add_child(holder)
+		# The game font, fitted and optically centred in the painted window (the Label's own
+		# line box is asymmetric, which used to drop the text towards the bottom rim).
+		var window := Rect2(plaque_size * TITLE_PLAQUE_WINDOW.position, plaque_size * TITLE_PLAQUE_WINDOW.size)
+		UiTypography.fit_label(title, window, UiTypography.Role.TITLE, 18, UiTypography.role_floor(UiTypography.Role.TITLE))
 		var spacer := Control.new()
 		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(spacer)
 	else:
+		UiTypography.apply_role(title, UiTypography.Role.TITLE, 18)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(title)
@@ -525,50 +529,67 @@ func _on_page_arrow(delta: int) -> void:
 	go_to_page(_page + delta)
 
 func _build_page_controls() -> void:
-	_prev_button = _make_page_arrow("PagePrevButton", "‹", -1, "collection_prev_page", "Página anterior", "Previous page")
-	_next_button = _make_page_arrow("PageNextButton", "›", 1, "collection_next_page", "Próxima página", "Next page")
+	_prev_button = _make_page_arrow("PagePrevButton", -1, "collection_prev_page", "Página anterior", "Previous page")
+	_next_button = _make_page_arrow("PageNextButton", 1, "collection_next_page", "Próxima página", "Next page")
 	_page_indicator = Label.new()
 	_page_indicator.name = "PageIndicator"
 	_page_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_page_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_page_indicator.add_theme_font_size_override("font_size", 11)
+	UiTypography.apply_role(_page_indicator, UiTypography.Role.RIM_HINT, 11)
 	_page_indicator.add_theme_color_override("font_color", UiHelpers.TEXT_MUTED)
 	_page_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_page_indicator)
 	_update_page_controls()
 
-func _make_page_arrow(node_name: String, glyph: String, delta: int, tip_key: String, tip_pt: String, tip_en: String) -> Button:
+func _make_page_arrow(node_name: String, delta: int, tip_key: String, tip_pt: String, tip_en: String) -> Button:
+	# The map's back arrow icon, mirrored for "next": no new art is needed and both arrows keep
+	# the same painted style.
 	var arrow := Button.new()
 	arrow.name = node_name
-	arrow.text = glyph
 	arrow.tooltip_text = _text_with_fallback(tip_key, tip_pt, tip_en)
 	arrow.custom_minimum_size = Vector2(PAGE_ARROW_SIZE, PAGE_ARROW_SIZE)
 	arrow.size = arrow.custom_minimum_size
 	arrow.focus_mode = Control.FOCUS_ALL
-	arrow.add_theme_font_size_override("font_size", 26)
-	arrow.add_theme_color_override("font_color", Color("#fff0c0"))
-	arrow.add_theme_color_override("font_disabled_color", Color(0.55, 0.52, 0.48, 0.55))
+	arrow.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var plate := StyleBoxFlat.new()
-		plate.bg_color = Color("#3b332b", 0.94)
-		plate.border_color = Color("#c79a45", 0.95)
-		plate.set_border_width_all(2)
-		plate.set_corner_radius_all(10)
-		if state == "hover":
-			plate.bg_color = Color("#59452b", 0.96)
-		elif state == "pressed":
-			plate.bg_color = Color("#29241f", 0.96)
-		elif state == "disabled":
-			plate.bg_color = Color("#282a25", 0.78)
-			plate.border_color = Color("#998b6f", 0.55)
-		elif state == "focus":
-			plate.bg_color = Color("#463a2d", 0.98)
-			plate.border_color = Color("#fff0c0")
-		arrow.add_theme_stylebox_override(state, plate)
+		arrow.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	var icon := TextureRect.new()
+	icon.name = "ArrowIcon"
+	icon.texture = UiHelpers.hires_texture(BACK_ICON_ART)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.flip_h = delta > 0
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arrow.add_child(icon)
+	arrow.mouse_entered.connect(func():
+		if not arrow.disabled:
+			icon.modulate = Color(1.16, 1.1, 0.92))
+	arrow.mouse_exited.connect(func():
+		if not arrow.disabled:
+			icon.modulate = Color.WHITE)
+	arrow.button_down.connect(func():
+		if not arrow.disabled:
+			icon.modulate = Color(0.78, 0.72, 0.6))
+	arrow.button_up.connect(func():
+		if not arrow.disabled:
+			icon.modulate = Color.WHITE)
+	arrow.focus_entered.connect(func(): icon.modulate = Color(1.2, 1.14, 0.95))
+	arrow.focus_exited.connect(func():
+		if not arrow.disabled:
+			icon.modulate = Color.WHITE)
 	arrow.pressed.connect(_on_page_arrow.bind(delta))
 	arrow.pressed.connect(_play_click)
 	add_child(arrow)
 	return arrow
+
+func _dim_page_arrow(button: Button, dimmed: bool) -> void:
+	if button == null:
+		return
+	var icon := button.get_node_or_null("ArrowIcon") as TextureRect
+	if icon != null:
+		icon.modulate = Color(1, 1, 1, 0.4) if dimmed else Color.WHITE
 
 func _update_page_controls() -> void:
 	var multi := page_count() > 1
@@ -583,6 +604,8 @@ func _update_page_controls() -> void:
 	_next_button.disabled = not has_next
 	_prev_button.focus_mode = Control.FOCUS_ALL if has_prev else Control.FOCUS_NONE
 	_next_button.focus_mode = Control.FOCUS_ALL if has_next else Control.FOCUS_NONE
+	_dim_page_arrow(_prev_button, not has_prev)
+	_dim_page_arrow(_next_button, not has_next)
 	var key := "collection_page"
 	var text := Localizer.t(key)
 	var fmt := text if text != key else "%d/%d"

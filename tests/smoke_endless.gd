@@ -159,7 +159,9 @@ func _scenario(game) -> void:
 	var final_score := run.score
 	_check(run.is_over, "run is over")
 	_check(game.progress.endless_best == final_score, "best score recorded in memory (%d vs %d)" % [game.progress.endless_best, final_score])
-	_check(_find_label(scene2, "★ %s" % Localizer.t("new_best")) != null, "run-over panel highlights the new best")
+	_check(_find_label(scene2, Localizer.t("new_best")) != null
+		and scene2.find_child("NewBestStar", true, false) != null,
+		"run-over panel highlights the new best")
 	_check(_find_label(scene2, "%s: %d" % [Localizer.t("rounds_cleared"), 1]) != null, "run-over panel shows the rounds cleared")
 	_check(int(SaveManager.load(game.save_path).get("progress", {}).get("endless_best", -1)) == final_score, "best score was saved to disk (throwaway save)")
 	var again_btn := _find_button(scene2, Localizer.t("play_again"))
@@ -212,10 +214,19 @@ func _scenario(game) -> void:
 	if map3 == null:
 		return
 	var best_btn := map3.find_child("EndlessButton", true, false) as Button
-	_check(best_btn != null and best_btn.text.contains("300"), "map Endless button shows the best score")
+	var best_label := best_btn.find_child("BestText", true, false) as Label if best_btn != null else null
+	_check(best_label != null and best_label.text.contains("300"), "map Endless button shows the best score")
 	var endless_plate := best_btn.find_child("btn_plate", true, false) as NinePatchRect if best_btn != null else null
-	_check(endless_plate != null and endless_plate.texture == UiHelpers.hires_texture("res://assets/ui/map/btn_plate.png"),
+	_check(endless_plate != null and endless_plate.texture != null and
+		str(endless_plate.get_meta("source_path", "")) == "res://assets/ui/map/btn_plate.png",
 		"the map Endless button draws the painted stone plate")
+	var best_star := best_btn.find_child("StarIcon", true, false) as TextureRect if best_btn != null else null
+	_check(best_star != null and best_star.texture == UiHelpers.hires_texture("res://assets/ui/map/star.png"),
+		"the Endless best line uses the painted star icon")
+	for line_name in ["Title", "Best"]:
+		var line := best_btn.find_child(str(line_name), true, false) as Control if best_btn != null else null
+		_check(line != null and endless_plate != null and endless_plate.get_global_rect().grow(0.5).encloses(line.get_global_rect()),
+			"the Endless %s line stays inside the plate" % str(line_name))
 
 # Plays one legal move through the scene (so the real _on_card/_on_deck code runs).
 # With prefer_match it feeds the type already in the zone; otherwise it avoids matches.

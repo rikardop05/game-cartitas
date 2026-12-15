@@ -2056,6 +2056,9 @@ const RIM_HINT_PLAQUE_GAP := 1.5
 const RIM_HINT_BAND_RESERVE := 90.0   # width kept for the "3 stars for X" rim hint when sizing the bubble band
 const RIM_HINT_STAR_ICON := 8.0
 const RIM_HINT_STAR_ART := "res://assets/ui/map/star.png"
+# The empty Clearing Zone socket: a purpose-made card frame (dark inside, gold rim) so it reads
+# as a slot at rim size instead of a thin outline or a flat block.
+const RIM_HINT_SLOT_ART := "res://assets/ui/hud/icon_slot_empty.png"
 # Thin stone band (768x83) behind each rim hint: the text is centred on it and it never reaches
 # the stars plaque in the middle.
 const INFO_STRIP_ART = "res://assets/ui/hud/info_strip.png"
@@ -2183,17 +2186,18 @@ func _rim_card_icon(node_name: String) -> TextureRect:
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return icon
 
-# The free-slot socket: the kit's filled slot, so it reads as an empty card socket instead of
-# the thin transparent frame outline that looked like a missing glyph at rim size.
+# The free-slot socket at rim size: a dedicated empty card frame (gold rim, dark middle) sampled
+# from its full-resolution texture with mipmaps and linear filtering exactly like the card icon
+# beside it. No code-drawn pixels, no flat fill.
 func _rim_slot_icon(node_name: String) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.name = node_name
-	icon.texture = UiHelpers.kit_texture("slot_48")
+	icon.texture = UiHelpers.hires_texture(RIM_HINT_SLOT_ART)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.custom_minimum_size = Vector2(9.0, 9.0)
+	icon.custom_minimum_size = Vector2(8.0, 9.0)  # same height as the card icon
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return icon
 
@@ -6661,7 +6665,23 @@ func _show_endless_end(win: bool) -> void:
 	info.add_child(_make_end_label(str(result["score"]), 40, TEXT_PRIMARY))
 	info.add_child(_make_end_label("%s: %d" % [Localizer.t("rounds_cleared"), int(result["rounds_cleared"])], 14, TEXT_PRIMARY))
 	if bool(result["new_best"]):
-		info.add_child(_make_end_label("★ %s" % Localizer.t("new_best"), 18, GOLD, true))
+		# The bitmap game font has no U+2605, so the star is the HUD's star texture, not a glyph.
+		var best_row := HBoxContainer.new()
+		best_row.name = "NewBestRow"
+		best_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		best_row.add_theme_constant_override("separation", 6)
+		var best_star := TextureRect.new()
+		best_star.name = "NewBestStar"
+		best_star.texture = UiHelpers.hires_texture(RIM_HINT_STAR_ART)
+		best_star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		best_star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		best_star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		best_star.custom_minimum_size = Vector2(18.0, 18.0)
+		best_star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		best_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		best_row.add_child(best_star)
+		best_row.add_child(_make_end_label(Localizer.t("new_best"), 18, GOLD))
+		info.add_child(best_row)
 	else:
 		info.add_child(_make_end_label("%s: %d" % [Localizer.t("best_score"), Game.progress.endless_best], 14, TEXT_MUTED))
 	_add_end_mascot(info, false, "lose", {})

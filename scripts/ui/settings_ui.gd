@@ -39,6 +39,9 @@ const HEADER_SLICES := [[0, 200, true], [200, 500, false], [500, 655, true]]
 const HEADER_LEFT_SRC := 200.0
 const HEADER_RIGHT_SRC := 155.0
 const HEADER_VISIBLE_HEIGHT := 182.0
+# Vertical stone band of the header art, as fractions of the displayed plate height (measured
+# from the art): the title is fitted and centred inside it, never on the ornaments above/below.
+const HEADER_TEXT_BAND := Rect2(0.0, 0.26, 1.0, 0.48)
 # The Pause plate: same art and slices as the header but without the gear, so its title centres on
 # the whole free stone (x ~95..565 of 655) instead of the part right of the gear.
 const PAUSE_HEADER_ART := DIR + "pause_header.png"
@@ -654,9 +657,11 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 		art.name = "TitleArt"
 		art.set_meta("source_path", art_path)
 		holder.add_child(art)
-	label.position = Vector2(left, 0.0)
-	label.size = Vector2(maxf(8.0, width - left - right), height)
-	Typography.fit_label(label, Rect2(label.position, label.size), Typography.Role.TITLE,
+	# Fit and optically centre the title in the painted stone band (not the full plate), keeping
+	# an even margin from the rim above and below like the map's top bar.
+	var band := Rect2(Vector2(left, height * HEADER_TEXT_BAND.position.y),
+		Vector2(maxf(8.0, width - left - right), height * HEADER_TEXT_BAND.size.y))
+	Typography.fit_label(label, band.grow(-2.0), Typography.Role.TITLE,
 		font_size, Typography.role_floor(Typography.Role.TITLE))
 	holder.add_child(label)
 	return holder
