@@ -1060,12 +1060,17 @@ func _order_plate_rect() -> Rect2:
 		var bottom := _rect("deck_a").position.y - 4.0
 		var width := clampf(minf(board.position.x - 6.0, ORDER_PLATE_MAX_WIDTH), 60.0, ORDER_PLATE_MAX_WIDTH)
 		var height := minf(ORDER_PLATE_HEIGHT, maxf(32.0, bottom - top))
-		var y := clampf((top + bottom - height) * 0.5, top, maxf(top, bottom - height))
+		# Sit at the bottom of the free band between the clock and the decks: the hero's face
+		# keeps the space above, and the plate still clears the HUD and the play area.
+		var y := clampf(bottom - height, top, maxf(top, bottom - height))
 		return Rect2(4.0, y, width, height)
 	var zone := _rect("zone")
+	var board := _rect("board_frame")
 	var portrait_width := clampf(zone.position.x - 5.0, 62.0, ORDER_PLATE_MAX_WIDTH)
 	var x := maxf(2.0, zone.position.x - portrait_width - 3.0)
-	return Rect2(x, zone.position.y + 2.0, portrait_width, ORDER_PLATE_HEIGHT)
+	# Right under the Board, at the top of the hero column: never over the play area nor the
+	# Clearing Zone, and as high as possible above the hero's head.
+	return Rect2(x, board.end.y + 1.0, portrait_width, ORDER_PLATE_HEIGHT)
 
 func _build_order_plate(parent: Control) -> void:
 	_order_plate = null
@@ -2061,7 +2066,7 @@ var _progress_hint: HBoxContainer
 var _progress_cards: Label
 var _progress_cards_icon: TextureRect
 var _progress_count_label: Label
-var _progress_slots_icon: TextureRect
+var _progress_slots_icon: Control
 var _progress_free_label: Label
 var _progress_hint_strip: NinePatchRect
 var _rim_hint_signature := ""
@@ -2122,7 +2127,7 @@ func _build_rim_hints(hud: Control) -> void:
 		_progress_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_progress_count_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_progress_hint.add_child(_progress_count_label)
-		_progress_slots_icon = _rim_icon("LevelProgressSlotsIcon", ZONE_SLOT_FRAME_ART, Vector2(6.0, 6.0))
+		_progress_slots_icon = _rim_slot_icon("LevelProgressSlotsIcon")
 		_progress_hint.add_child(_progress_slots_icon)
 		_progress_free_label = _rim_label("LevelProgressFree")
 		_progress_free_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2168,7 +2173,21 @@ func _rim_card_icon(node_name: String) -> TextureRect:
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.custom_minimum_size = Vector2(7.0, 8.0)
+	icon.custom_minimum_size = Vector2(8.0, 9.0)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return icon
+
+# The free-slot socket: the kit's filled slot, so it reads as an empty card socket instead of
+# the thin transparent frame outline that looked like a missing glyph at rim size.
+func _rim_slot_icon(node_name: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.texture = UiHelpers.kit_texture("slot_48")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.custom_minimum_size = Vector2(9.0, 9.0)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return icon
 
@@ -2681,9 +2700,15 @@ func _build_controls(parent: Control) -> void:
 	box.add_theme_constant_override("separation", 2)
 	_place(box, inner)
 	panel.add_child(box)
+	# The painted miolo is narrower than three 46 px cells plus the 2 px gaps, so the row is
+	# fitted to it: otherwise the widest caption ("Embaralhar") runs into the right rim.
+	var cell_width := floorf((inner.size.x - 4.0) / 3.0) if not _is_landscape else 0.0
 	for i in PowerManager.POWERS.size():
 		var button_rect: Rect2 = _layout["power_buttons"][i]
-		box.add_child(_make_power_button(str(PowerManager.POWERS[i]), button_rect.size))
+		var button_size := button_rect.size
+		if cell_width > 0.0:
+			button_size.x = minf(button_size.x, cell_width)
+		box.add_child(_make_power_button(str(PowerManager.POWERS[i]), button_size))
 
 # W2.2: height of the short power name under each icon (design px) and its font size.
 const POWER_NAME_HEIGHT := 10.0
@@ -2794,11 +2819,16 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	name_lbl.clip_text = false
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
-	name_lbl.add_theme_constant_override("outline_size", 3)
+	# A hairline outline plus a 1 px drop shadow keeps the tiny caption legible on the wood
+	# without widening the widest name ("Embaralhar") past the fitted cell.
+	name_lbl.add_theme_constant_override("outline_size", 1)
 	name_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
+	name_lbl.add_theme_color_override("font_shadow_color", Color(0.05, 0.02, 0.01, 0.8))
+	name_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	name_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	var name_size := POWER_NAME_FONT
 	var face := name_lbl.get_theme_font("font")
-	while name_size > 7 and face != null and face.get_string_size(name_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > button_size.x - 2.0:
+	while name_size > 7 and face != null and face.get_string_size(name_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > button_size.x - 5.0:
 		name_size -= 1
 	name_lbl.add_theme_font_size_override("font_size", name_size)
 	name_lbl.anchor_left = 0.0
