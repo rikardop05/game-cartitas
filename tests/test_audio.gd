@@ -63,6 +63,10 @@ func _sfx_gains() -> Dictionary:
 		AudioManager.DECK_DRAW_SFX: AudioManager.DECK_DRAW_DB,
 		AudioManager.LEVEL_START_SFX: AudioManager.LEVEL_START_DB,
 		AudioManager.TRIPLE_MATCH_SFX: AudioManager.TRIPLE_MATCH_DB,
+		AudioManager.COMBO_MATCH_SFX[2]: AudioManager.COMBO_MATCH_DB,
+		AudioManager.COMBO_MATCH_SFX[3]: AudioManager.COMBO_MATCH_DB,
+		AudioManager.COMBO_MATCH_SFX[4]: AudioManager.COMBO_MATCH_DB,
+		AudioManager.COMBO_MATCH_SFX[5]: AudioManager.COMBO_MATCH_DB,
 		AudioManager.LEVEL_COMPLETE_SFX: AudioManager.LEVEL_COMPLETE_DB,
 		AudioManager.LEVEL_FAILED_SFX: AudioManager.LEVEL_FAILED_DB,
 		AudioManager.POWER_HOLD_SFX: AudioManager.POWER_HOLD_DB,
@@ -92,6 +96,35 @@ func test_sfx_peak_plus_its_gain_keeps_headroom() -> void:
 			continue
 		var peak_db := _peak_db(wav) + AudioManager.sfx_output_gain_db(float(_sfx_gains()[path]))
 		Assert.is_true(peak_db < -3.0, "%s peaks at %.1f dB with its gain (never clips)" % [path, peak_db])
+
+# W4.4 sounds: x1 has only the trio, x2..x5 have their own sting and anything above the cap
+# repeats x5 (the ComboTracker multiplier never goes past 5).
+func test_combo_match_sound_per_level() -> void:
+	Assert.equals(AudioManager.combo_match_sfx(1), "", "x1 keeps only the trio sound")
+	Assert.equals(AudioManager.combo_match_sfx(0), "", "level 0 is treated as x1")
+	for level in range(2, ComboTracker.MAX_MULTIPLIER + 1):
+		Assert.equals(AudioManager.combo_match_sfx(level), AudioManager.COMBO_MATCH_SFX[level],
+			"x%d plays its own combo sound" % level)
+	Assert.equals(AudioManager.combo_match_sfx(ComboTracker.MAX_MULTIPLIER + 1),
+		AudioManager.combo_match_sfx(ComboTracker.MAX_MULTIPLIER), "x6 falls back to the x5 sound")
+	Assert.equals(AudioManager.combo_match_sfx(99), AudioManager.combo_match_sfx(5),
+		"far above the cap still repeats x5")
+
+func test_trio_and_combo_together_keep_headroom() -> void:
+	var trio := load(AudioManager.TRIPLE_MATCH_SFX) as AudioStreamWAV
+	Assert.is_true(trio != null, "the trio sound loads")
+	if trio == null:
+		return
+	var trio_peak := db_to_linear(_peak_db(trio) + AudioManager.sfx_output_gain_db(AudioManager.TRIPLE_MATCH_DB))
+	var worst := trio_peak
+	for level in range(2, ComboTracker.MAX_MULTIPLIER + 1):
+		var combo := load(AudioManager.combo_match_sfx(level)) as AudioStreamWAV
+		if combo == null:
+			continue
+		var combo_peak := db_to_linear(_peak_db(combo) + AudioManager.sfx_output_gain_db(AudioManager.COMBO_MATCH_DB))
+		worst = maxf(worst, trio_peak + combo_peak)
+	Assert.is_true(linear_to_db(worst) < -3.0,
+		"trio + combo peak at %.1f dBFS (below -3)" % linear_to_db(worst))
 
 func _peak_db(wav: AudioStreamWAV) -> float:
 	var peak := 0

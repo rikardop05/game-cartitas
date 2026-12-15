@@ -37,6 +37,15 @@ func _bus_db(bus_name: String) -> float:
 func _scenario() -> void:
 	for bus_name in [AudioManager.MUSIC_BUS, AudioManager.SFX_BUS, AudioManager.AMBIENT_BUS]:
 		_check(AudioServer.get_bus_index(bus_name) >= 0, "the %s bus exists" % bus_name)
+	# Combo match layer: x1 keeps only the trio, x2..x5 have their own sting, above the cap is x5.
+	_check(AudioManager.combo_match_sfx(1) == "", "x1 plays no combo sting")
+	for level in range(2, ComboTracker.MAX_MULTIPLIER + 1):
+		var combo_path := AudioManager.combo_match_sfx(level)
+		_check(combo_path == AudioManager.COMBO_MATCH_SFX[level] and FileAccess.file_exists(combo_path),
+			"x%d plays its own combo sting (%s)" % [level, combo_path])
+	_check(AudioManager.combo_match_sfx(ComboTracker.MAX_MULTIPLIER + 1)
+		== AudioManager.combo_match_sfx(ComboTracker.MAX_MULTIPLIER),
+		"above the cap repeats the x5 sting")
 	_game.reset_audio_defaults()
 	_audio.call("_sync_volume")
 	for bus_name in [AudioManager.MUSIC_BUS, AudioManager.SFX_BUS, AudioManager.AMBIENT_BUS]:
