@@ -174,7 +174,7 @@ func _search() -> bool:
 			var counts_after := previous_counts.duplicate()
 			counts_after[card_type] = previous_count + 1
 			_zone_order = _insert_zone_order(previous_order, card_type)
-			var decision := JokerRules.resolve_after_add(counts_after, card_type, _zone_order)
+			var decision := JokerRules.resolve_after_add(counts_after, card_type, _zone_order, _outside_counts_now())
 			var removes: Dictionary = decision.get("removes", {})
 			if removes.is_empty():
 				_zone_counts = counts_after
@@ -218,6 +218,23 @@ func _search() -> bool:
 			return false
 	_memo[state_key] = true
 	return false
+
+# What is outside the zone right now, by type, for JokerRules (J-1): every card not removed
+# from the board minus the ones already in the zone.
+func _outside_counts_now() -> Dictionary:
+	var counts := {}
+	for i in _cards.size():
+		if _removed[i]:
+			continue
+		counts[_types[i]] = int(counts.get(_types[i], 0)) + 1
+	for raw_type in _zone_counts:
+		var card_type := str(raw_type)
+		var left := int(counts.get(card_type, 0)) - int(_zone_counts[raw_type])
+		if left > 0:
+			counts[card_type] = left
+		else:
+			counts.erase(card_type)
+	return counts
 
 func _insert_zone_order(order: Array[String], card_type: String) -> Array[String]:
 	var out: Array[String] = order.duplicate()

@@ -55,11 +55,15 @@ func test_vine_lock_opens_on_same_type_trio() -> void:
 	Assert.is_true(g.select_card("c4")["ok"], "unlocked card can now be selected")
 
 func test_vine_lock_opens_via_joker_pair() -> void:
+	# J-1: the cat pair is only Joker-eligible when the cat total is 2 mod 3 (here 2 in the zone
+	# + the vine-locked one + 2 free = 5), so the pair + Joker closes and opens the vine.
 	var level := _level([
 		_card("j", "joker", 0),
 		_card("c1", "cat", 48),
 		_card("c2", "cat", 96),
 		_lock_card("c3", "cat", 144, 0, 0, "vine"),
+		_card("c4", "cat", 192),
+		_card("c5", "cat", 240),
 	])
 	var g := GameController.new()
 	g.start_level(level)

@@ -215,3 +215,19 @@ func test_real_level_17_seed_no_longer_deadlocks() -> void:
 		return
 	var result := _play_robot(level, DEADLOCK_SEED)
 	Assert.is_false(bool(result["stuck"]), "level 17 seed %d no longer deadlocks (zone %s)" % [DEADLOCK_SEED, str(result["zone"])])
+
+# The pure solver follows J-1 too: the Joker waits instead of being spent on a pair whose type
+# can still close by itself. Here the Joker sits on A3, which sits on two Bs, so the only order
+# is A1, A2, Joker: the cat total is 3 (a multiple of 3) and the Joker must stay for the wolf pair.
+func test_solver_waits_instead_of_wasting_the_joker() -> void:
+	var cards := [
+		{"id": "a1", "type": "cat", "rect": Rect2(Vector2(48, 0), Vector2(48, 48)), "layer": 0},
+		{"id": "a2", "type": "cat", "rect": Rect2(Vector2(96, 0), Vector2(48, 48)), "layer": 0},
+		{"id": "j", "type": "joker", "rect": Rect2(Vector2(0, 0), Vector2(48, 48)), "layer": 2},
+		{"id": "a3", "type": "cat", "rect": Rect2(Vector2(0, 0), Vector2(48, 48)), "layer": 1},
+		{"id": "b1", "type": "wolf", "rect": Rect2(Vector2(0, 0), Vector2(48, 48)), "layer": 0},
+		{"id": "b2", "type": "wolf", "rect": Rect2(Vector2(0, 0), Vector2(48, 48)), "layer": 0},
+	]
+	var solver: RefCounted = load("res://scripts/core/board_solvability_solver.gd").new()
+	var result: Dictionary = solver.solve(cards, 7, 100000)
+	Assert.is_true(bool(result.get("solvable", false)), "the solver keeps the Joker for the pair that needs it")
