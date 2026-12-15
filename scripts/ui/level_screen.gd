@@ -237,6 +237,11 @@ const ORDER_PLATE_MAX_WIDTH := 86.0
 const ORDER_PLATE_HEIGHT := 46.0
 const ORDER_REQUEST_DELAY_SECONDS := 2.2
 const ORDER_BONUS_POPUP_SECONDS := 0.9
+# F6b: first-time mechanic tutorial order (the Localizer key is also the progress.hints_seen id).
+const MECHANIC_TUTORIAL_ORDER: Array[String] = [
+	"tut_veil_buried", "tut_veil_blind", "tut_joker", "tut_lock_vine", "tut_lock_stone",
+	"tut_order", "tut_gust", "tut_invasion", "tut_small_zone",
+]
 # Vendaval (gust) HUD counter + invasion warning / card drop.
 # Minimum 32 design px diameter (the counter texture fills ~97% of the box).
 const GUST_COUNTER_SIDE := 36.0
@@ -323,6 +328,12 @@ var _order_moves_label: Label
 var _order_mini: Control
 var _order_plate_last_order: Dictionary = {}
 var _order_plate_pending_hide := false
+# F6b first-time mechanic tutorials (one hero bubble at a time, after the initial deal).
+var mechanic_tutorials_pending: Array[String] = []
+var mechanic_tutorials_spoken: Array[String] = []
+var last_mechanic_tutorial := ""
+var mechanic_tutorials_active := false
+var _mechanic_tutorial_current := ""
 # F5b observable state: gust counter/effect and invasion warning/drop.
 var gust_counter_pulses := 0
 var gust_effects_played := 0
@@ -1161,6 +1172,94 @@ func _order_request_text(order: Dictionary) -> String:
 
 func _order_signature(order: Dictionary) -> String:
 	return "%s|%d|%d" % [str(order.get("type", "")), int(order.get("trios", 1)), int(order.get("within", 0))]
+
+# --- F6b first-time mechanic tutorials ------------------------------------------------
+func _prepare_mechanic_tutorial_queue() -> void:
+	mechanic_tutorials_pending.clear()
+	mechanic_tutorials_spoken.clear()
+	last_mechanic_tutorial = ""
+	_mechanic_tutorial_current = ""
+	mechanic_tutorials_active = false
+	if controller == null:
+		return
+	var mechanics: LevelMechanics = controller.get_mechanics()
+	var present: Array[String] = []
+	if mechanics.veil_buried > 0.0:
+		present.append("tut_veil_buried")
+	if mechanics.veil_blind > 0:
+		present.append("tut_veil_blind")
+	if mechanics.has_joker():
+		present.append("tut_joker")
+	if mechanics.locks_vine > 0:
+		present.append("tut_lock_vine")
+	if not mechanics.locks_stone.is_empty():
+		present.append("tut_lock_stone")
+	if mechanics.has_orders():
+		present.append("tut_order")
+	if mechanics.has_gust():
+		present.append("tut_gust")
+	if mechanics.has_invasion():
+		present.append("tut_invasion")
+	if int(controller.clearing_capacity) < 7:
+		present.append("tut_small_zone")
+	for key in MECHANIC_TUTORIAL_ORDER:
+		if present.has(key) and Game.progress.hint_count(key) == 0:
+			mechanic_tutorials_pending.append(key)
+
+func _run_mechanic_tutorial_queue() -> void:
+	if controller == null or _tutorial != null or _ended:
+		mechanic_tutorials_active = false
+		return
+	mechanic_tutorials_active = true
+	if not deal_complete:
+		await deal_finished
+	if not is_inside_tree() or _ended:
+		mechanic_tutorials_active = false
+		return
+	while not mechanic_tutorials_pending.is_empty() and is_inside_tree() and not _ended and _tutorial == null:
+		var key: String = mechanic_tutorials_pending.pop_front()
+		if Game.progress.hint_count(key) > 0:
+			continue
+		Game.progress.note_hint(key)
+		Game.save_progress()
+		_mechanic_tutorial_current = key
+		last_mechanic_tutorial = key
+		mechanic_tutorials_spoken.append(key)
+		var text := Localizer.t(key)
+		if mascot != null and is_instance_valid(mascot) and mascot.visible:
+			mascot.hide_bubble(true)
+			mascot.say_text(text, 0.0, "instruction")
+			await _wait_for_mechanic_tutorial_bubble()
+		else:
+			_show_instruction_bubble(text)
+			await get_tree().create_timer(INSTRUCTION_SECONDS).timeout
+	_mechanic_tutorial_current = ""
+	mechanic_tutorials_active = false
+	if is_inside_tree() and not _ended and _tutorial == null:
+		# The Hero Order request comes after the order tutorial (never at the same time).
+		_announce_order_if_new()
+
+func _wait_for_mechanic_tutorial_bubble() -> void:
+	if mascot == null or not is_instance_valid(mascot):
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	while is_inside_tree() and not _ended and mascot != null and is_instance_valid(mascot) and mascot.bubble_active():
+		await get_tree().process_frame
+
+func _skip_mechanic_tutorial_speech() -> void:
+	if _mechanic_tutorial_current == "":
+		return
+	if mascot != null and is_instance_valid(mascot):
+		mascot.hide_bubble(true)
+
+func _is_press_event(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	return false
 
 func _intro_speech() -> void:
 	if not _announce_order_if_new():
@@ -2254,6 +2353,9 @@ func _reserve_release() -> void:
 # still does its job (a Hold, a card, a deck).
 func _input(event: InputEvent) -> void:
 	_track_contact(event)
+	if _mechanic_tutorial_current != "" and not _pause_open and not _help_shown and not _settings_open \
+			and _is_press_event(event):
+		_skip_mechanic_tutorial_speech()
 	# Result screens (W1.4): read here, before the GUI, because with nothing focused the Viewport itself
 	# would answer Tab by focusing the first focusable Control (a HUD icon) instead of the default plate.
 	if _ended and not _help_shown and not _settings_open and not (event is InputEventMouse):
@@ -7196,6 +7298,7 @@ func _make_intro_plaque(text: String, view: Vector2) -> Control:
 
 func _play_intro() -> void:
 	_play_effect("play_level_start")
+	_prepare_mechanic_tutorial_queue()
 	var overlay := Control.new()
 	overlay.name = "IntroOverlay"
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -7224,13 +7327,20 @@ func _play_intro() -> void:
 	await get_tree().create_timer(0.7).timeout
 	# A rebuild (settings change) during the intro frees the overlay with everything else.
 	if not is_instance_valid(overlay) or not is_instance_valid(title):
-		_intro_speech()
+		if not mechanic_tutorials_pending.is_empty():
+			_run_mechanic_tutorial_queue()
+		else:
+			_intro_speech()
 		return
 	var fade := create_tween()
 	fade.tween_property(title, "modulate:a", 0.0, 0.2)
 	await fade.finished
 	if is_instance_valid(overlay):
 		overlay.queue_free()
+	if not mechanic_tutorials_pending.is_empty():
+		# First-time mechanic tutorials take priority over the normal opening hero speech.
+		await _run_mechanic_tutorial_queue()
+		return
 	_intro_speech()
 	# After the how-to line, the hero says one neutral intro line (hero_intro_*).
 	# Skip it if a match/warning bubble is already showing or the level ended.

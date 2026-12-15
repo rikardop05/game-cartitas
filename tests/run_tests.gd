@@ -50,6 +50,7 @@ const SUITE_PATHS := [
 	"res://tests/test_gameplay_wave4.gd",
 	"res://tests/test_memory_game.gd",
 	"res://tests/test_memory_progress.gd",
+	"res://tests/test_localizer.gd",
 ]
 
 const THROWAWAY_SAVE := "user://run_tests_throwaway_save.json"

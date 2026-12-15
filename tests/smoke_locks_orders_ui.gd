@@ -23,6 +23,10 @@ func _run() -> void:
 	_game.save_path = THROWAWAY_SAVE
 	_remove_throwaway_save()
 	_game.progress = ProgressManager.new()
+	# Keep this F4b UI smoke focused on locks/orders (the first-time mechanic tutorials are
+	# covered by smoke_mechanic_tutorials.gd).
+	for key in ["tut_lock_vine", "tut_lock_stone", "tut_order"]:
+		_game.progress.note_hint(key)
 	LevelLoader.deterministic = true
 	_game.endless_run = null
 	_game.tutorial_active = false

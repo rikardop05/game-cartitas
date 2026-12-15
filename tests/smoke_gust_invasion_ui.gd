@@ -24,6 +24,9 @@ func _run() -> void:
 	_game.save_path = THROWAWAY_SAVE
 	_remove_throwaway_save()
 	_game.progress = ProgressManager.new()
+	# First-time mechanic tutorials are covered by smoke_mechanic_tutorials.gd.
+	for key in ["tut_gust", "tut_invasion"]:
+		_game.progress.note_hint(key)
 	LevelLoader.deterministic = true
 	_game.endless_run = null
 	_game.tutorial_active = false

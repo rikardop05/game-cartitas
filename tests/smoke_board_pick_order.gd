@@ -81,6 +81,8 @@ func _run_level(level_id: String) -> void:
 # and the covered card below must not steal it (tree order follows layer order).
 func _run_invasion_case() -> void:
 	_game.progress = ProgressManager.new()
+	for key in ["tut_gust", "tut_invasion"]:
+		_game.progress.note_hint(key)
 	_game.endless_run = null
 	var scene = await _open_override(GustInvasionLevel.build(), "28", "invasion")
 	if scene == null:
@@ -130,6 +132,7 @@ func _run_invasion_case() -> void:
 # F5b: a gust re-veils free cards (blind) without breaking layer order or the touch targets.
 func _run_gust_case() -> void:
 	_game.progress = ProgressManager.new()
+	_game.progress.note_hint("tut_gust")
 	_game.endless_run = null
 	var level := GustInvasionLevel.build()
 	level["mechanics"] = {"gust": {"every": 2, "veil": 2}}
