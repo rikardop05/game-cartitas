@@ -255,7 +255,7 @@ func _play_full_table_one(scene, tag: String) -> void:
 # F7d: the painted Memory UI (title plate, table panels, lock inside the rim).
 func _check_painted_ui(scene, tag: String) -> void:
 	var title := scene.find_child("Title", true, false) as Label
-	var title_plate := scene.find_child("title_plate", true, false) as NinePatchRect
+	var title_plate := scene.find_child("title_plate", true, false) as TextureRect
 	_check(title != null and title_plate != null and title_plate.texture != null,
 		"%s: the Memory title sits on its painted plate" % tag)
 	if title != null and title_plate != null:
@@ -280,7 +280,7 @@ func _check_game_plates(scene, tag: String) -> void:
 	_check(badge_plate != null and badge_plate.texture != null, "%s: the table badge draws its painted seal" % tag)
 	for cell_name in ["ScoreCell", "TimeCell"]:
 		var cell := scene.find_child(str(cell_name), true, false) as Control
-		var plate: NinePatchRect = cell.find_child("hud_stat_plate", true, false) as NinePatchRect if cell != null else null
+		var plate: TextureRect = cell.find_child("hud_stat_plate", true, false) as TextureRect if cell != null else null
 		_check(plate != null and plate.texture != null, "%s: %s draws the stone stat plate" % [tag, cell_name])
 
 func _run() -> void:

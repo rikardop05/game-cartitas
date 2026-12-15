@@ -29,8 +29,7 @@ const MEMORY_HEROES := [
 	"bunny", "wolf_knight", "cat_mage", "rhino", "sacer", "whale", "duck",
 ]
 
-const BACK_ARROW_ART := "res://assets/ui/kit/v2/icon_back.png"
-const BACK_ARROW_REGION := Rect2(235.0, 105.0, 725.0, 1045.0)
+const BACK_ARROW_ART := "res://assets/ui/hud/icon_back.png"
 const PAUSE_ICON_ART := "res://assets/ui/hud/icon_pause.png"
 const COMBO_PLATE_ART := "res://assets/ui/fx/combo_plate.png"
 const COMBO_PLATE_TEXT_RECT := Rect2(0.18, 0.32, 0.64, 0.46)
@@ -53,10 +52,15 @@ const TABLE_PANEL_LOCKED_SIZE := Vector2(508.0, 1024.0)
 const TABLE_PANEL_LOCKED_FRAME := Rect2(0.171, 0.053, 0.183, 0.063)
 const TITLE_PLATE_ART := "res://assets/ui/memory/title_plate.png"
 const TITLE_PLATE_SIZE := Vector2(1024.0, 329.0)
+# The stone window inside the painted frame (fractions of the art), for insetting the title text.
 const TITLE_PLATE_FRAME := Rect2(0.177, 0.328, 0.187, 0.295)
+# Fixed pieces (ends, and the crown + gem) vs stretches, in source px of the 1024x329 art.
+const TITLE_PLATE_SLICES := [[0, 195, true], [195, 440, false], [440, 590, true], [590, 830, false], [830, 1024, true]]
 const HUD_STAT_PLATE_ART := "res://assets/ui/memory/hud_stat_plate.png"
 const HUD_STAT_PLATE_SIZE := Vector2(1024.0, 246.0)
 const HUD_STAT_PLATE_FRAME := Rect2(0.06, 0.203, 0.06, 0.203)
+# Fixed pieces (ends, and the diamonds) vs stretches, in source px of the 1024x246 art.
+const HUD_STAT_PLATE_SLICES := [[0, 70, true], [70, 490, false], [490, 538, true], [538, 955, false], [955, 1024, true]]
 const LEVEL_BADGE_ART := "res://assets/ui/memory/level_badge.png"
 const LEVEL_BADGE_SIZE := Vector2(384.0, 374.0)
 const LEVEL_BADGE_FRAME := Rect2(0.172, 0.126, 0.167, 0.118)
@@ -266,6 +270,7 @@ func _build_scene() -> void:
 	var background := UiHelpers.make_background(_landscape_view, 0, table_back)
 	background.name = "MemoryBackground"
 	add_child(background)
+	AmbientLayer.attach(self, table_back, background)
 	var dim := ColorRect.new()
 	dim.name = "MemoryDim"
 	dim.color = Color(0.05, 0.035, 0.025, 0.42)
@@ -311,7 +316,11 @@ func _build_select(layout: Control) -> void:
 	back.tooltip_text = Localizer.t("back")
 	# Painted plate behind the title, its text centred on the stone window.
 	var title_rect := Rect2(52.0, 0.0, size.x - 104.0, 54.0)
-	UiHelpers.framed_plate(layout, TITLE_PLATE_ART, title_rect, TITLE_PLATE_FRAME)
+	var title_art := UiHelpers.sliced_bar(UiHelpers.hires_texture(TITLE_PLATE_ART), title_rect.size,
+		TITLE_PLATE_SLICES, "memory_title_plate")
+	title_art.name = "title_plate"
+	title_art.position = title_rect.position
+	layout.add_child(title_art)
 	var title := Label.new()
 	title.name = "Title"
 	title.text = Localizer.t("memory_title")
@@ -363,18 +372,22 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 		btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	layout.add_child(btn)
 	_table_buttons.append(btn)
-	# Painted panel: warm stone + gold rim when open, cold stone + iron rim when locked.
+	# Painted panel: warm stone + gold rim when open, cold stone + iron rim when locked. The
+	# oversampled 9-slice keeps the painted frame sharp on the device upscale.
 	var panel_art := TABLE_PANEL_ART if unlocked else TABLE_PANEL_LOCKED_ART
-	var panel_size := TABLE_PANEL_SIZE if unlocked else TABLE_PANEL_LOCKED_SIZE
 	var panel_frame := TABLE_PANEL_FRAME if unlocked else TABLE_PANEL_LOCKED_FRAME
-	UiHelpers.framed_plate(btn, panel_art, Rect2(Vector2.ZERO, rect.size), panel_frame)
-	var insets := _plate_insets(Rect2(Vector2.ZERO, rect.size), panel_size, panel_frame)
+	var panel_data := UiHelpers.trimmed_nine_patch(UiHelpers.hires_texture(panel_art),
+		rect.size, panel_frame, "memory_table_panel_%d" % table_number)
+	var panel := UiHelpers.nine_patch_rect(panel_data, rect.size)
+	panel.name = "table_panel" if unlocked else "table_panel_locked"
+	btn.add_child(panel)
+	var inner: Rect2 = panel_data.get("inner", Rect2(Vector2.ZERO, rect.size))
 	var column := VBoxContainer.new()
 	column.name = "Content"
 	# Reserve a few more pixels at the bottom of the true parchment window than at the top;
 	# this keeps the table name and the final MiniGrid row away from the lower metal rail.
-	column.position = insets.position + Vector2(2.0, 4.0)
-	column.size = rect.size - insets.position - insets.size - Vector2(4.0, 8.0)
+	column.position = inner.position + Vector2(2.0, 4.0)
+	column.size = inner.size - Vector2(4.0, 8.0)
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 1)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -435,7 +448,7 @@ func _make_table_button(layout: Control, table_number: int, rect: Rect2, landsca
 		lock.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		# In the corner, inside the iron rim.
-		lock.position = Vector2(rect.size.x - insets.size.x - 30.0, insets.position.y + 2.0)
+		lock.position = Vector2(inner.end.x - 30.0, inner.position.y + 2.0)
 		lock.size = Vector2(28.0, 28.0)
 		btn.add_child(lock)
 
@@ -492,7 +505,11 @@ func _build_game(layout: Control) -> void:
 	badge.position = Vector2(badge_x, 5.0)
 	badge.size = badge_rect
 	layout.add_child(badge)
-	UiHelpers.framed_plate(badge, LEVEL_BADGE_ART, Rect2(Vector2.ZERO, badge_rect), LEVEL_BADGE_FRAME)
+	var badge_data := UiHelpers.trimmed_nine_patch(UiHelpers.hires_texture(LEVEL_BADGE_ART),
+		badge_rect, LEVEL_BADGE_FRAME, "memory_level_badge")
+	var badge_art := UiHelpers.nine_patch_rect(badge_data, badge_rect)
+	badge_art.name = "level_badge"
+	badge.add_child(badge_art)
 	var badge_label := Label.new()
 	badge_label.name = "Number"
 	badge_label.text = str(current_table)
@@ -501,8 +518,7 @@ func _build_game(layout: Control) -> void:
 	badge_label.add_theme_color_override("font_color", UiHelpers.GOLD)
 	UiHelpers.add_text_shadow(badge_label, 2)
 	badge.add_child(badge_label)
-	var badge_insets := _plate_insets(Rect2(Vector2.ZERO, badge_rect), LEVEL_BADGE_SIZE, LEVEL_BADGE_FRAME)
-	var badge_safe := Rect2(badge_insets.position, badge_rect - badge_insets.position - badge_insets.size)
+	var badge_safe: Rect2 = badge_data.get("inner", Rect2(Vector2.ZERO, badge_rect))
 	UiTypography.fit_label(badge_label, badge_safe, UiTypography.Role.HUD_NUMBER, 18,
 		UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
 	# Same geometry source as the Level screen: the hero keeps the exact hero_rect box computed by
@@ -583,8 +599,11 @@ func _make_stat_cell(node_name: String, title_text: String, landscape: bool, rec
 	cell.name = node_name
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cell.size = rect.size
-	# Painted stone plate; the label and value stay in its window.
-	UiHelpers.framed_plate(cell, HUD_STAT_PLATE_ART, Rect2(Vector2.ZERO, rect.size), HUD_STAT_PLATE_FRAME)
+	# Painted stone plate with fixed end pieces and diamonds; the label and value stay in its window.
+	var stat_plate := UiHelpers.sliced_bar(UiHelpers.hires_texture(HUD_STAT_PLATE_ART), rect.size,
+		HUD_STAT_PLATE_SLICES, "memory_stat_plate")
+	stat_plate.name = "hud_stat_plate"
+	cell.add_child(stat_plate)
 	var insets := _plate_insets(Rect2(Vector2.ZERO, rect.size), HUD_STAT_PLATE_SIZE, HUD_STAT_PLATE_FRAME)
 	var inner := Rect2(insets.position, rect.size - insets.position - insets.size)
 	# The plate is a shallow strip: arrange title + live value on one optical line instead
@@ -1430,10 +1449,4 @@ func _t_format(key: String, value: Variant) -> String:
 	return text
 
 func _back_arrow_texture() -> Texture2D:
-	var source := UiHelpers.hires_texture(BACK_ARROW_ART)
-	if source == null:
-		return null
-	var atlas := AtlasTexture.new()
-	atlas.atlas = source
-	atlas.region = BACK_ARROW_REGION
-	return atlas
+	return UiHelpers.hires_texture(BACK_ARROW_ART)

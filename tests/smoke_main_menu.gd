@@ -109,7 +109,7 @@ func _scenario(game) -> void:
 		return
 	var map_art := map.find_child("WorldMapArt", true, false) as TextureRect
 	_check(map_art != null and map_art.texture != null and
-		str(map_art.get_meta("source_path", "")).ends_with("world_map.png"), "level select uses the painted world map")
+		str(map_art.get_meta("source_path", "")).ends_with("world_map_tall.png"), "level select uses the painted world map")
 	_check(map.find_child("MapTitle", true, false) != null, "map shows its heading")
 	var map_back := map.find_child("BackButton", true, false) as Button
 	var map_bar := map.find_child("TopBarArt", true, false) as TextureRect

@@ -99,33 +99,52 @@ static func hires_texture(path: String) -> Texture2D:
 static func hud_texture(name: String) -> Texture2D:
 	return hires_texture(HUD_DIR + name + ".png")
 
-# A painted plate fitted into `rect` inside `parent`: a NinePatchRect kept at the texture's own
-# size with true 9-slice margins (source px), uniformly scaled down and centred, so its frame and
-# ornaments keep their proportions instead of being stretched. Returns it; its meta "fitted_rect"
-# holds the drawn rect (in `parent` coordinates) for laying text over the plate's centre.
+# A painted picture fitted whole into `rect` (uniform, centred), baked at the real device scale
+# like sliced_bar so the canvas upscale never blurs it. The margins are kept for the callers that
+# inspect them; a uniform fit never stretches the frame anyway. Returns it; its meta
+# "fitted_rect" holds the drawn rect (in `parent` coordinates) for laying text over the centre.
 static func plate(parent: Control, path: String, rect: Rect2, margins: Rect2i) -> NinePatchRect:
 	var node := NinePatchRect.new()
 	node.name = path.get_file().get_basename()
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	node.texture = hires_texture(path)
-	var fitted := rect
-	if node.texture != null:
-		node.patch_margin_left = margins.position.x
-		node.patch_margin_top = margins.position.y
-		node.patch_margin_right = margins.size.x
-		node.patch_margin_bottom = margins.size.y
-		node.size = node.texture.get_size()
-		var fit := minf(1.0, minf(rect.size.x / node.size.x, rect.size.y / node.size.y))
-		node.scale = Vector2(fit, fit)
-		fitted = Rect2(rect.position + (rect.size - node.size * fit) * 0.5, node.size * fit)
-	node.set_meta("fitted_rect", fitted)
+	node.set_meta("plate_source", path)
 	parent.add_child(node)
+	fit_plate(node, rect, margins)
 	return node
 
-# A painted plate for a control of `rect`: the art is first scaled so its height matches the
-# rect (its frame keeps its proportions at that scale), then 9-sliced with the measured frame,
-# so only the plain centre stretches. `frame` is the frame as fractions of the art (L, T, R, B).
+# Re-fits a whole picture plate (see plate): the bake follows the real device scale, capped at
+# the source resolution. Like nine_patch_rect, the control is laid out `factor` times larger and
+# scaled back down, so its painted frame is sampled at the real screen resolution.
+static func fit_plate(node: NinePatchRect, rect: Rect2, margins: Rect2i) -> void:
+	if node == null or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var source := hires_texture(str(node.get_meta("plate_source", "")))
+	var fitted := rect
+	if source != null:
+		var source_size := source.get_size()
+		var fit := minf(1.0, minf(rect.size.x / source_size.x, rect.size.y / source_size.y))
+		var factor := minf(ui_oversample(), 1.0 / maxf(fit, 0.001))
+		if factor <= 1.01:
+			# A 1x window needs no bake: draw the source texture at the fitted size.
+			factor = 1.0
+		var drawn := source_size * fit
+		var baked := Vector2i(maxi(2, roundi(drawn.x * factor)), maxi(2, roundi(drawn.y * factor)))
+		node.texture = source if factor <= 1.0 else _scaled_texture(source, baked)
+		node.patch_margin_left = roundi(margins.position.x * fit * factor)
+		node.patch_margin_top = roundi(margins.position.y * fit * factor)
+		node.patch_margin_right = roundi(margins.size.x * fit * factor)
+		node.patch_margin_bottom = roundi(margins.size.y * fit * factor)
+		node.size = drawn * factor
+		node.scale = Vector2.ONE / factor
+		node.position = rect.position + (rect.size - drawn) * 0.5
+		fitted = Rect2(node.position, drawn)
+	node.set_meta("fitted_rect", fitted)
+
+# A painted plate for a control of `rect`, through the project's oversampled 9-slice pipeline
+# (trimmed_nine_patch + nine_patch_rect): the art is fitted to the rect's height, 9-sliced with
+# the measured frame (`frame` = L, T, R, B as fractions of the art) and baked at the real device
+# scale, so only the plain centre stretches and the device upscale never blurs it.
 static func framed_plate(parent: Control, path: String, rect: Rect2, frame: Rect2) -> NinePatchRect:
 	var node := NinePatchRect.new()
 	node.name = path.get_file().get_basename()
@@ -136,25 +155,20 @@ static func framed_plate(parent: Control, path: String, rect: Rect2, frame: Rect
 	fit_framed_plate(node, rect, frame)
 	return node
 
-# Re-fits an already built framed plate to `rect` (same rule: the art is baked at the rect's
-# height, so its frame keeps its proportions; the centre takes the rest of the width).
+# Re-fits a framed plate on an existing node (callers keep their reference): same pipeline as
+# framed_plate, applied to `node`.
 static func fit_framed_plate(node: NinePatchRect, rect: Rect2, frame: Rect2) -> void:
 	if node == null or rect.size.y <= 0.0:
 		return
-	var source := hires_texture(str(node.get_meta("plate_source", "")))
-	if source == null:
+	var path := str(node.get_meta("plate_source", ""))
+	var texture := hires_texture(path)
+	if texture == null:
 		return
-	var baked_size := Vector2i(
-		maxi(1, roundi(source.get_size().x * rect.size.y / source.get_size().y)),
-		maxi(1, roundi(rect.size.y)))
-	var texture := _scaled_texture(source, baked_size)
-	node.texture = texture
+	var data := trimmed_nine_patch(texture, rect.size, frame, path)
+	if data.is_empty():
+		return
+	_apply_nine_patch(node, data, rect.size)
 	node.position = rect.position
-	node.size = rect.size
-	node.patch_margin_left = roundi(frame.position.x * baked_size.x)
-	node.patch_margin_top = roundi(frame.position.y * baked_size.y)
-	node.patch_margin_right = roundi(frame.size.x * baked_size.x)
-	node.patch_margin_bottom = roundi(frame.size.y * baked_size.y)
 
 static var _scaled_cache: Dictionary = {}
 
@@ -864,12 +878,10 @@ static func _baked_nine_patch(crop: Image, target_size: Vector2, margins: Rect2i
 		"fit_scale": maxf(sx, sy),
 	}
 
-# A NinePatchRect for alpha_nine_patch / trimmed_nine_patch data filling `size` design px.
-# With an oversampled bake it is laid out `oversample` times larger and scaled back down,
-# so the corners keep their design size but are sampled at the real screen resolution.
-# StyleBoxTexture users keep reading "texture"/"margins" (design size) unchanged.
-static func nine_patch_rect(data: Dictionary, size: Vector2) -> NinePatchRect:
-	var art := NinePatchRect.new()
+# Fills a NinePatchRect from alpha_nine_patch / trimmed_nine_patch data: the oversampled bake
+# (when present) is laid out `oversample` times larger and scaled back down, so the corners keep
+# their design size but are sampled at the real screen resolution.
+static func _apply_nine_patch(art: NinePatchRect, data: Dictionary, size: Vector2) -> void:
 	var hires := data.has("hires_texture")
 	var factor := float(data.get("oversample", 1.0)) if hires else 1.0
 	art.texture = data["hires_texture"] if hires else data.get("texture")
@@ -878,13 +890,21 @@ static func nine_patch_rect(data: Dictionary, size: Vector2) -> NinePatchRect:
 	art.patch_margin_top = margins.position.y
 	art.patch_margin_right = margins.size.x
 	art.patch_margin_bottom = margins.size.y
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.size = size * factor
 	art.scale = Vector2.ONE / factor
-	if hires and data.has("mag_centre"):
+
+# A NinePatchRect for alpha_nine_patch / trimmed_nine_patch data filling `size` design px.
+# With an oversampled bake it is laid out `oversample` times larger and scaled back down,
+# so the corners keep their design size but are sampled at the real screen resolution.
+# StyleBoxTexture users keep reading "texture"/"margins" (design size) unchanged.
+static func nine_patch_rect(data: Dictionary, size: Vector2) -> NinePatchRect:
+	var art := NinePatchRect.new()
+	_apply_nine_patch(art, data, size)
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if data.has("hires_texture") and data.has("mag_centre"):
 		art.set_meta("nine_patch_info", {
-			"oversample": factor, "mag_corner": data["mag_corner"], "mag_edge": data["mag_edge"],
+			"oversample": float(data.get("oversample", 1.0)), "mag_corner": data["mag_corner"], "mag_edge": data["mag_edge"],
 			"mag_centre": data["mag_centre"], "centre_over_cap": data["centre_over_cap"],
 			"copies": data["copies"], "baked_size": data["baked_size"], "fit_scale": data["fit_scale"],
 		})

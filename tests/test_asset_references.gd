@@ -172,7 +172,7 @@ const NO_MIPMAP_ALLOWED := [
 	"res://assets/ui/kit/icon_plus.png",
 	"res://assets/ui/kit/slot_48.png",
 	# The world map is drawn full-bleed and the final art is a full-screen showcase.
-	"res://assets/ui/map/world_map.png",
+	"res://assets/ui/map/world_map_tall.png",
 	"res://assets/ui/rewards/final_art_1.png",
 ]
 

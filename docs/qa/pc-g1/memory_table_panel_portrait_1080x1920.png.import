@@ -2,24 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cegqd6c38jnlp"
-path.s3tc="res://.godot/imported/world_map.png-9206b80abbbb5ad93e4263ed30188808.s3tc.ctex"
-path.etc2="res://.godot/imported/world_map.png-9206b80abbbb5ad93e4263ed30188808.etc2.ctex"
+uid="uid://cvk2nklu74p0g"
+path="res://.godot/imported/memory_table_panel_portrait_1080x1920.png-36c18d0ce98a4403d6b4a55e56362c27.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/map/world_map.png"
-dest_files=["res://.godot/imported/world_map.png-9206b80abbbb5ad93e4263ed30188808.s3tc.ctex", "res://.godot/imported/world_map.png-9206b80abbbb5ad93e4263ed30188808.etc2.ctex"]
+source_file="res://docs/qa/pc-g1/memory_table_panel_portrait_1080x1920.png"
+dest_files=["res://.godot/imported/memory_table_panel_portrait_1080x1920.png-36c18d0ce98a4403d6b4a55e56362c27.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

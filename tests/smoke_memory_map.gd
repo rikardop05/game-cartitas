@@ -67,7 +67,8 @@ func _check_layout(map: Node, tag: String) -> void:
 	var icon := button.find_child("Icon", true, false) as Control
 	_check(icon != null, "%s: MemoryButton has an icon" % tag)
 	var plate_art := button.find_child("btn_plate", true, false) as NinePatchRect
-	_check(plate_art != null and plate_art.texture == UiHelpers.hires_texture("res://assets/ui/map/btn_plate.png"),
+	_check(plate_art != null and plate_art.texture != null and
+		str(plate_art.get_meta("plate_source", "")) == "res://assets/ui/map/btn_plate.png",
 		"%s: MemoryButton draws the painted stone plate" % tag)
 	if icon != null:
 		var has_painted := icon.find_child("IconArt", true, false) != null
@@ -88,8 +89,11 @@ func _check_layout(map: Node, tag: String) -> void:
 		var header_bottom_local := header_rect.end.y - map_vp_rect.position.y
 		_check(button.position.x <= 16.0 and button.position.x >= 0.0,
 			"%s: MemoryButton stays in the top-left corner (x=%.1f)" % [tag, button.position.x])
-		_check(button.position.y >= header_bottom_local - 0.5 and button.position.y <= header_bottom_local + 12.0,
-			"%s: MemoryButton sits just below the top bar (y=%.1f, header=%.1f)" % [tag, button.position.y, header_bottom_local])
+		# The plaque prefers the top-left corner but falls back to another free spot when the
+		# full-bleed map puts a node or lock under it (the no-overlap checks below).
+		if button.position.y <= header_bottom_local + 12.0:
+			_check(button.position.y >= header_bottom_local - 0.5,
+				"%s: MemoryButton sits just below the top bar (y=%.1f, header=%.1f)" % [tag, button.position.y, header_bottom_local])
 	# Visible campaign nodes.
 	for node in map.get("_node_buttons"):
 		var node_button := node as Button

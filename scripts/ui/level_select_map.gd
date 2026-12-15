@@ -4,8 +4,10 @@ const KeyFocus := preload("res://scripts/ui/key_focus.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
 const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
 const UiTypography := preload("res://scripts/ui/ui_typography.gd")
-const MAP_PATH := "res://assets/ui/map/world_map.png"
-const MAP_SOURCE_SIZE := Vector2(1920.0, 1080.0)
+const MAP_PATH := "res://assets/ui/map/world_map_tall.png"
+# The tall map: the old 1920x1080 picture with 224 source px of sky/castle added on top, so the
+# top bar never covers the last Levels. Every map-source y below accounts for that offset.
+const MAP_SOURCE_SIZE := Vector2(1920.0, 1304.0)
 const TOP_BAR_ART := "res://assets/ui/map/top_bar.png"
 # top_bar.png is 2166x330 (322 visible rows from y=4). Slices in its own px: [from, to, fixed]; the
 # left block (back ring + vines), the centre diamonds and the right block (star pocket + vines) keep
@@ -36,9 +38,11 @@ const PIN_BOB_PERIOD := 1.1
 const STAR_SIZE := Vector2(34.0, 13.0)
 const MEDAL_SIZE := Vector2(15.0, 15.0)
 const MEDAL_ART := "res://assets/ui/rewards/medal.png"
+# Painted star, for text lines that need one (the game font has no ★).
+const STAR_ART := "res://assets/ui/map/star.png"
 # Endless chip on the castle wall at the bottom right, clear of the "coming soon" locks of the top row
 # (it used to sit on two of them at 640x360).
-const ENDLESS_SOURCE_CENTER := Vector2(1770.0, 915.0)
+const ENDLESS_SOURCE_CENTER := Vector2(1770.0, 1139.0)
 # Dedicated Memory button (D-M1): visible from the start on both map pages, fixed inside the map
 # viewport below the top bar and moved to a free corner whenever the map pans under it.
 const MEMORY_BUTTON_ART := "res://assets/ui/map/btn_memory.png"
@@ -64,20 +68,26 @@ const SCROLLBAR_GUTTER := 26.0
 const SCROLLBAR_EDGE_MARGIN := 2.7
 const SCROLLBAR_MARGIN := 4.0
 const SCROLLBAR_MIN_THUMB := 34.0
-const SCROLLBAR_TRACK_FRAME := Rect2(0.185, 0.049, 0.169, 0.039)
-const SCROLLBAR_THUMB_FRAME := Rect2(0.158, 0.091, 0.132, 0.117)
+# The two bar pieces are drawn through sliced_panel: fixed end pieces (the caps and the painted
+# ends) plus plain stretches, so no dot or ornament is ever stretched. Source px of each art.
+const SCROLLBAR_TRACK_SLICES := [[0, 24, true], [24, 106, false], [106, 130, true]]
+const SCROLLBAR_TRACK_TOP := 93.0
+const SCROLLBAR_TRACK_BOTTOM := 80.0
+const SCROLLBAR_THUMB_SLICES := [[0, 12, true], [12, 66, false], [66, 76, true]]
+const SCROLLBAR_THUMB_TOP := 35.0
+const SCROLLBAR_THUMB_BOTTOM := 45.0
 const LEVEL_COUNT := 30
 const NODE_CENTERS: Array[Vector2] = [
-	Vector2(0.126, 0.843), Vector2(0.214, 0.829), Vector2(0.302, 0.808),
-	Vector2(0.387, 0.804), Vector2(0.449, 0.757), Vector2(0.501, 0.695),
-	Vector2(0.581, 0.662), Vector2(0.661, 0.670), Vector2(0.749, 0.691),
-	Vector2(0.855, 0.685), Vector2(0.865, 0.581), Vector2(0.811, 0.457),
-	Vector2(0.897, 0.434), Vector2(0.922, 0.362), Vector2(0.871, 0.294),
-	Vector2(0.795, 0.318), Vector2(0.666, 0.424), Vector2(0.576, 0.433),
-	Vector2(0.514, 0.506), Vector2(0.416, 0.555), Vector2(0.303, 0.524),
-	Vector2(0.207, 0.499), Vector2(0.119, 0.502), Vector2(0.351, 0.256),
-	Vector2(0.416, 0.212), Vector2(0.491, 0.191), Vector2(0.583, 0.205),
-	Vector2(0.689, 0.193), Vector2(0.781, 0.177), Vector2(0.866, 0.161),
+	Vector2(0.126, 0.8700), Vector2(0.214, 0.8584), Vector2(0.302, 0.8410),
+	Vector2(0.387, 0.8377), Vector2(0.449, 0.7987), Vector2(0.501, 0.7474),
+	Vector2(0.581, 0.7201), Vector2(0.661, 0.7267), Vector2(0.749, 0.7441),
+	Vector2(0.855, 0.7391), Vector2(0.865, 0.6530), Vector2(0.811, 0.5503),
+	Vector2(0.897, 0.5312), Vector2(0.922, 0.4716), Vector2(0.871, 0.4153),
+	Vector2(0.795, 0.4352), Vector2(0.666, 0.5229), Vector2(0.576, 0.5304),
+	Vector2(0.514, 0.5909), Vector2(0.416, 0.6314), Vector2(0.303, 0.6058),
+	Vector2(0.207, 0.5851), Vector2(0.119, 0.5875), Vector2(0.351, 0.3838),
+	Vector2(0.416, 0.3474), Vector2(0.491, 0.3300), Vector2(0.583, 0.3416),
+	Vector2(0.689, 0.3316), Vector2(0.781, 0.3184), Vector2(0.866, 0.3051),
 ]
 var _header: Control = null
 var _header_width := -1.0
@@ -96,8 +106,10 @@ var _pin_level := 1
 var _playable_level_count := 0
 var _map_scale: float = 1.0
 var _map_position := Vector2.ZERO
-var _scroll_track: NinePatchRect
-var _scroll_thumb: NinePatchRect
+var _scroll_track: Control
+var _scroll_thumb: Control
+var _scroll_track_size := Vector2.ZERO
+var _scroll_thumb_size := Vector2.ZERO
 var _scroll_dragging := false
 var _scroll_drag_start := 0.0
 var _scroll_drag_origin := 0.0
@@ -199,7 +211,7 @@ func _build_scene() -> void:
 	cover_style.set_corner_radius_all(7)
 	stray_icon_cover.add_theme_stylebox_override("panel", cover_style)
 	_map_viewport.add_child(stray_icon_cover)
-	stray_icon_cover.set_meta("map_fraction", Vector2(0.7255, 0.8213))
+	stray_icon_cover.set_meta("map_fraction", Vector2(0.7255, 0.8520))
 	stray_icon_cover.set_meta("map_patch_size", Vector2(50.0, 42.0))
 
 	for i in LEVEL_COUNT:
@@ -263,20 +275,10 @@ func _build_scene() -> void:
 	_map_viewport.add_child(_endless_button)
 	_memory_button = _make_memory_button()
 	_map_viewport.add_child(_memory_button)
-	_scroll_track = NinePatchRect.new()
-	_scroll_track.name = "MapScrollTrack"
-	_scroll_track.texture = UiHelpers.hires_texture(SCROLLBAR_TRACK_ART)
-	_scroll_track.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_scroll_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scroll_track.visible = false
-	_map_viewport.add_child(_scroll_track)
-	_scroll_thumb = NinePatchRect.new()
-	_scroll_thumb.name = "MapScrollThumb"
-	_scroll_thumb.texture = UiHelpers.hires_texture(SCROLLBAR_THUMB_ART)
-	_scroll_thumb.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_scroll_thumb.visible = false
-	_map_viewport.add_child(_scroll_thumb)
+	_scroll_track = null
+	_scroll_thumb = null
+	_scroll_track_size = Vector2.ZERO
+	_scroll_thumb_size = Vector2.ZERO
 	_refresh_stars()
 	_make_header()
 
@@ -475,7 +477,7 @@ func _place_endless_button() -> void:
 	var area := _map_area()
 	var margin := 4.0
 	var plaque_size := _endless_button.size
-	var ideal := area.position + _map_position + ENDLESS_SOURCE_CENTER * _map_scale - plaque_size * 0.5
+	var ideal := _map_position + ENDLESS_SOURCE_CENTER * _map_scale - plaque_size * 0.5
 	ideal.x = clampf(ideal.x, area.position.x + margin, maxf(area.position.x + margin, area.end.x - plaque_size.x - margin))
 	ideal.y = clampf(ideal.y, area.position.y + margin, maxf(area.position.y + margin, area.end.y - plaque_size.y - margin))
 	var spots: Array[Vector2] = [
@@ -629,43 +631,86 @@ func _focus_ring(diameter: float) -> StyleBoxFlat:
 	style.set_corner_radius_all(int(diameter * 0.5))
 	return style
 
+# The Endless chip: a painted stone plate with two stacked lines (the mode name, and the best
+# score with the painted star icon; the game font has no ★). The content is measured, the plate
+# is 9-sliced and stretched to the chip, so nothing spills over its frame.
 func _make_endless_button() -> Button:
 	var button := Button.new()
 	button.name = "EndlessButton"
-	button.custom_minimum_size = Vector2(112.0, 38.0)
-	button.size = button.custom_minimum_size
-	button.text = "∞  " + Localizer.t("endless")
 	button.tooltip_text = Localizer.t("endless_tip") if Game.progress.is_endless_unlocked() else _endless_requirement()
 	button.disabled = not Game.progress.is_endless_unlocked()
 	button.focus_mode = Control.FOCUS_NONE if button.disabled else Control.FOCUS_ALL
 	if not button.disabled:
 		button.focus_entered.connect(func(): _scroll_into_view(button))
-	if Game.progress.is_endless_unlocked() and Game.progress.endless_best > 0:
-		button.text += "  ★ %s" % (Localizer.t("endless_best") % Game.progress.endless_best)
 	button.add_theme_color_override("font_color", Color("#fff0c0"))
 	button.add_theme_color_override("font_disabled_color", Color("#c2b9a5"))
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	button.add_theme_stylebox_override("focus", _focus_ring(button.size.y))
 	button.pressed.connect(_on_endless_pressed)
 	button.mouse_filter = Control.MOUSE_FILTER_IGNORE  # tapped through the map's single pointer path
-	var metrics_font := UiTypography.game_font(14, UiTypography.canvas_scale(button))
-	var bitmap_width := metrics_font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x if metrics_font != null else 0.0
-	var fallback_width := ThemeDB.fallback_font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-	button.custom_minimum_size.x = maxf(ENDLESS_BUTTON_MIN_WIDTH, ceilf(maxf(bitmap_width, fallback_width) + 24.0))
-	button.size.x = button.custom_minimum_size.x
-	# Behind the button's own label (show_behind_parent), so the text stays readable on the stone.
-	var plate := UiHelpers.plate(button, BTN_PLATE_ART, Rect2(Vector2.ZERO, button.size), BTN_PLATE_MARGINS)
-	plate.show_behind_parent = true
-	UiTypography.apply_role(button, UiTypography.Role.ACTION, 14)
-	var inner := _nine_patch_inner_rect(plate)
+	var content := VBoxContainer.new()
+	content.name = "Content"
+	content.set_anchors_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = 8.0
+	content.offset_right = -8.0
+	content.offset_top = 1.0
+	content.offset_bottom = -1.0
+	content.alignment = BoxContainer.ALIGNMENT_CENTER
+	content.add_theme_constant_override("separation", -3)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(content)
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "∞  " + Localizer.t("endless")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTypography.apply_role(title, UiTypography.Role.ACTION, 14)
+	title.add_theme_color_override("font_color", Color("#fff0c0"))
+	content.add_child(title)
+	var best := Game.progress.endless_best
+	var best_width := 0.0
+	if Game.progress.is_endless_unlocked() and best > 0:
+		var line := HBoxContainer.new()
+		line.name = "Best"
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", 3)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var star := TextureRect.new()
+		star.name = "StarIcon"
+		star.texture = UiHelpers.hires_texture(STAR_ART)
+		star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		star.custom_minimum_size = Vector2(10.0, 10.0)
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		line.add_child(star)
+		var best_label := Label.new()
+		best_label.name = "BestText"
+		best_label.text = Localizer.t("endless_best") % best
+		best_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		best_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		best_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTypography.apply_role(best_label, UiTypography.Role.SECONDARY, 11)
+		best_label.add_theme_color_override("font_color", Color("#fff0c0"))
+		line.add_child(best_label)
+		content.add_child(line)
+		best_width = 10.0 + 3.0 + _label_width(best_label)
+	var width := maxf(ENDLESS_BUTTON_MIN_WIDTH, ceilf(maxf(_label_width(title), best_width) + 28.0))
+	button.custom_minimum_size = Vector2(width, 38.0)
+	button.size = button.custom_minimum_size
+	button.add_theme_stylebox_override("focus", _focus_ring(button.size.y))
 	if button.disabled:
-		var original_right := button.size.x - inner.end.x
-		inner.position.x = maxf(inner.position.x, 32.0)
-		inner.size.x = maxf(1.0, button.size.x - inner.position.x - original_right)
-	UiTypography.set_button_safe_area(button, inner, button.size)
-	UiTypography.fit_button(button, inner, UiTypography.Role.ACTION, 14,
-		UiTypography.role_floor(UiTypography.Role.ACTION))
+		content.offset_left = 30.0
+	var plate_data := UiHelpers.trimmed_nine_patch(UiHelpers.hires_texture(BTN_PLATE_ART), button.size,
+		Rect2(float(BTN_PLATE_MARGINS.position.x) / 768.0, float(BTN_PLATE_MARGINS.position.y) / 249.0,
+			float(BTN_PLATE_MARGINS.size.x) / 768.0, float(BTN_PLATE_MARGINS.size.y) / 249.0),
+		"map_endless_plate")
+	var plate := UiHelpers.nine_patch_rect(plate_data, button.size)
+	plate.name = "btn_plate"
+	plate.set_meta("source_path", BTN_PLATE_ART)
+	button.add_child(plate)
+	button.move_child(plate, 0)
 	if button.disabled:
 		plate.modulate = Color(0.72, 0.72, 0.72, 0.85)
 		var lock := _make_lock_mark("EndlessLock", Vector2(24.0, 24.0))
@@ -673,18 +718,14 @@ func _make_endless_button() -> Button:
 		lock.position = Vector2(2.0, 7.0)
 	return button
 
-func _nine_patch_inner_rect(plate: NinePatchRect) -> Rect2:
-	if plate == null:
-		return Rect2()
-	var fitted: Variant = plate.get_meta("fitted_rect", Rect2(Vector2.ZERO, plate.size))
-	var art_rect: Rect2 = fitted if fitted is Rect2 else Rect2(Vector2.ZERO, plate.size)
-	var scale := art_rect.size / Vector2(maxf(plate.size.x, 1.0), maxf(plate.size.y, 1.0))
-	var left := float(plate.patch_margin_left) * scale.x
-	var right := float(plate.patch_margin_right) * scale.x
-	var top := float(plate.patch_margin_top) * scale.y
-	var bottom := float(plate.patch_margin_bottom) * scale.y
-	return Rect2(art_rect.position + Vector2(left, top),
-		Vector2(maxf(0.0, art_rect.size.x - left - right), maxf(0.0, art_rect.size.y - top - bottom)))
+func _label_width(label: Label) -> float:
+	if label == null:
+		return 0.0
+	var font := label.get_theme_font("font")
+	if font == null:
+		return 0.0
+	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		label.get_theme_font_size("font_size")).x
 
 # Lock size in map-source px: the art box, capped so two neighbouring locks never overlap
 # (nearest other node centre * LOCK_NEIGHBOR_FILL) but never below the painted node (~101).
@@ -805,7 +846,7 @@ func _nudge_locks_from_pin() -> void:
 func _place_pin() -> void:
 	if not is_instance_valid(_pin):
 		return
-	var center := _map_area().position + _map_position + _source_center(_pin_level) * _map_scale
+	var center := _map_position + _source_center(_pin_level) * _map_scale
 	var art_size := (_pin_bob.get_node("PinArt") as TextureRect).texture.get_size()
 	var pin_size := Vector2(PIN_SOURCE_SIZE.y * art_size.x / art_size.y, PIN_SOURCE_SIZE.y) * _map_scale
 	_pin.size = pin_size
@@ -825,7 +866,8 @@ func _is_level_available(level_id: int) -> bool:
 func _node_tooltip(level_id: int) -> String:
 	if level_id > _playable_level_count or not Game.progress.is_level_unlocked(level_id):
 		return "%s %d · %s" % [Localizer.t("level"), level_id, _lock_requirement(level_id)]
-	var tip := "%s %d · %d ★" % [Localizer.t("level"), level_id, Game.progress.get_stars(str(level_id))]
+	# The game font has no ★: the tooltip spells the stars as a fraction instead.
+	var tip := "%s %d · %d/%d" % [Localizer.t("level"), level_id, Game.progress.get_stars(str(level_id)), 3]
 	# W4.6: the local record (W4.5 fills it): best time and the bonus medal, only when they exist.
 	var best := _best_time(level_id)
 	if best >= 0.0:
@@ -848,24 +890,22 @@ func _layout_map() -> void:
 	_apply_safe_area()
 	if not is_instance_valid(_map_viewport) or not is_instance_valid(_map_art):
 		return
-	var area := _map_area()
-	var viewport_size := area.size
-	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+	var view := _map_viewport.size
+	if view.x <= 0.0 or view.y <= 0.0:
 		return
-	var portrait := viewport_size.y > viewport_size.x
-	var scale_x := viewport_size.x / MAP_SOURCE_SIZE.x
-	var scale_y := viewport_size.y / MAP_SOURCE_SIZE.y
-	# Portrait fills the height (pan sideways). Landscape fills the WIDTH on screens wider than the
-	# art (no dark side bars) and pans vertically for the overflow; narrower than the art it keeps
-	# the whole map in view (contain).
+	var portrait := view.y > view.x
+	# Cover the whole viewport (the map runs full-bleed under the top bar and the scrollbar
+	# gutter): no orientation ever shows the backdrop around the picture's edges.
+	var scale_x := view.x / MAP_SOURCE_SIZE.x
+	var scale_y := view.y / MAP_SOURCE_SIZE.y
 	var wide := not portrait and scale_x > scale_y
-	_map_scale = maxf(scale_x, scale_y) if (portrait or wide) else minf(scale_x, scale_y)
+	_map_scale = maxf(scale_x, scale_y)
 	var displayed_size := MAP_SOURCE_SIZE * _map_scale
 	if wide:
 		var wide_focus := _source_center(clampi(Game.progress.get_unlocked_level(), 1, maxi(1, _playable_level_count)))
 		_map_position = Vector2(
-			(viewport_size.x - displayed_size.x) * 0.5,
-			clampf(viewport_size.y * 0.5 - wide_focus.y * _map_scale, viewport_size.y - displayed_size.y, 0.0))
+			(view.x - displayed_size.x) * 0.5,
+			clampf(view.y * 0.5 - wide_focus.y * _map_scale, view.y - displayed_size.y, 0.0))
 	elif portrait:
 		# Opens on the current node and its neighbours: the window is centred on the span of the three
 		# consecutive nodes around it (the first three on a fresh save), so a tall 20:9 phone, whose
@@ -874,23 +914,22 @@ func _layout_map() -> void:
 		var focus_id := clampi(Game.progress.get_unlocked_level(), 1, maxi(1, _playable_level_count))
 		var span := _focus_span_x(focus_id)
 		var focus_x := _source_center(focus_id).x * _map_scale
-		var x := viewport_size.x * 0.5 - (span.x + span.y) * 0.5 * _map_scale
-		x = clampf(x, NODE_SIZE.x - focus_x, viewport_size.x - NODE_SIZE.x - focus_x)
-		_map_position = Vector2(
-			clampf(x, viewport_size.x - displayed_size.x, 0.0),
-			(viewport_size.y - displayed_size.y) * 0.5)
+		var x := view.x * 0.5 - (span.x + span.y) * 0.5 * _map_scale
+		x = clampf(x, NODE_SIZE.x - focus_x, view.x - NODE_SIZE.x - focus_x)
+		_map_position = Vector2(x, (view.y - displayed_size.y) * 0.5)
 	else:
-		_map_position = (viewport_size - displayed_size) * 0.5
-	_map_art.position = area.position + _map_position
+		_map_position = (view - displayed_size) * 0.5
+	_clamp_map_pan()
+	_map_art.position = _map_position
 	_map_art.size = displayed_size
 	var cover: Panel = _map_viewport.get_node("MapStrayIconCover") as Panel
 	var cover_fraction: Vector2 = cover.get_meta("map_fraction")
 	var cover_size: Vector2 = cover.get_meta("map_patch_size") * _map_scale
 	cover.size = cover_size
-	cover.position = area.position + _map_position + cover_fraction * displayed_size - cover_size * 0.5
+	cover.position = _map_position + cover_fraction * displayed_size - cover_size * 0.5
 	for index in LEVEL_COUNT:
 		var level_id := index + 1
-		var center := area.position + _map_position + _source_center(level_id) * _map_scale
+		var center := _map_position + _source_center(level_id) * _map_scale
 		var button := _node_buttons[index]
 		button.position = center - NODE_SIZE * 0.5
 		var stars := _star_art[index]
@@ -917,13 +956,39 @@ func _layout_map() -> void:
 # whichever axis pans). Its thumb is as long as the visible share of the map and can be dragged;
 # the whole gutter is the touch target.
 
-func _set_bar_rect(node: NinePatchRect, rect: Rect2, frame: Rect2) -> void:
+# A scrollbar piece through sliced_panel (fixed caps + plain stretches, baked at the window's
+# oversample factor). Rebuilt only when its size changes: the position always follows.
+func _bar_piece(node: Control, known_size: Vector2, rect: Rect2, art_path: String, slices: Array, fixed_top: float, fixed_bottom: float, key: String, node_name: String) -> Control:
+	var art := UiHelpers.hires_texture(art_path)
+	if art == null:
+		return node
+	if node == null or not is_instance_valid(node) or known_size != rect.size:
+		if node != null and is_instance_valid(node):
+			node.queue_free()
+		node = UiHelpers.sliced_panel(art, rect.size, slices, fixed_top, fixed_bottom, rect.size.x / art.get_size().x, key)
+		node.name = node_name
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_map_viewport.add_child(node)
 	node.position = rect.position
-	node.size = rect.size
-	node.patch_margin_left = roundi(frame.position.x * rect.size.x)
-	node.patch_margin_top = roundi(frame.position.y * rect.size.y)
-	node.patch_margin_right = roundi(frame.size.x * rect.size.x)
-	node.patch_margin_bottom = roundi(frame.size.y * rect.size.y)
+	return node
+
+func _layout_scrollbar() -> void:
+	var overflowing := _pan_axis() >= 0
+	if is_instance_valid(_scroll_track):
+		_scroll_track.visible = overflowing
+	if is_instance_valid(_scroll_thumb):
+		_scroll_thumb.visible = overflowing
+	if not overflowing:
+		return
+	var track := _scroll_track_rect()
+	var thumb_length := _scroll_thumb_length(track.size.y)
+	var thumb_y := track.position.y + (track.size.y - thumb_length) * _scroll_fraction()
+	_scroll_track = _bar_piece(_scroll_track, _scroll_track_size, track, SCROLLBAR_TRACK_ART,
+		SCROLLBAR_TRACK_SLICES, SCROLLBAR_TRACK_TOP, SCROLLBAR_TRACK_BOTTOM, "map_scroll_track", "MapScrollTrack")
+	_scroll_track_size = track.size
+	_scroll_thumb = _bar_piece(_scroll_thumb, _scroll_thumb_size, Rect2(track.position.x, thumb_y, track.size.x, thumb_length),
+		SCROLLBAR_THUMB_ART, SCROLLBAR_THUMB_SLICES, SCROLLBAR_THUMB_TOP, SCROLLBAR_THUMB_BOTTOM, "map_scroll_thumb", "MapScrollThumb")
+	_scroll_thumb_size = Vector2(track.size.x, thumb_length)
 
 func _scroll_track_rect() -> Rect2:
 	var area := _map_area()
@@ -934,7 +999,7 @@ func _scroll_track_rect() -> Rect2:
 # 0 at the map's start (top/left) and 1 at its end (bottom/right) on the panning axis.
 func _scroll_fraction() -> float:
 	var axis := maxi(_pan_axis(), 0)
-	var span := _map_viewport.size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale
+	var span := _pan_min(axis)
 	if span >= -0.01:
 		return 0.0
 	return clampf(-_map_position[axis] / -span, 0.0, 1.0)
@@ -942,23 +1007,8 @@ func _scroll_fraction() -> float:
 func _scroll_thumb_length(track_height: float) -> float:
 	var axis := maxi(_pan_axis(), 0)
 	var displayed := maxf(1.0, MAP_SOURCE_SIZE[axis] * _map_scale)
-	var visible := clampf(_map_area().size[axis] / displayed, 0.0, 1.0)
+	var visible := clampf(_map_viewport.size[axis] / displayed, 0.0, 1.0)
 	return clampf(track_height * visible, SCROLLBAR_MIN_THUMB, track_height)
-
-func _layout_scrollbar() -> void:
-	if not is_instance_valid(_scroll_track) or not is_instance_valid(_scroll_thumb):
-		return
-	var overflowing := _pan_axis() >= 0
-	_scroll_track.visible = overflowing
-	_scroll_thumb.visible = overflowing
-	if not overflowing:
-		return
-	var track := _scroll_track_rect()
-	_set_bar_rect(_scroll_track, track, SCROLLBAR_TRACK_FRAME)
-	var thumb_length := _scroll_thumb_length(track.size.y)
-	var span := track.size.y - thumb_length
-	var thumb_y := track.position.y + span * _scroll_fraction()
-	_set_bar_rect(_scroll_thumb, Rect2(track.position.x, thumb_y, track.size.x, thumb_length), SCROLLBAR_THUMB_FRAME)
 
 # The gutter beside the track is the bar's touch target.
 func _scroll_hit(point: Vector2) -> bool:
@@ -974,7 +1024,7 @@ func _drag_scrollbar(point_y: float) -> void:
 	if span <= 0.0:
 		return
 	var axis := maxi(_pan_axis(), 0)
-	var min_p := _map_viewport.size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale
+	var min_p := _pan_min(axis)
 	var fraction := clampf(_scroll_drag_origin + (point_y - _scroll_drag_start) / span, 0.0, 1.0)
 	_map_position[axis] = lerpf(0.0, min_p, fraction)
 	_clamp_map_pan()
@@ -1107,7 +1157,7 @@ func _start_fling() -> void:
 
 func _at_pan_limit() -> bool:
 	var a := maxi(_pan_axis(), 0)
-	var min_p := _map_viewport.size[a] - MAP_SOURCE_SIZE[a] * _map_scale
+	var min_p := _pan_min(a)
 	return (_map_position[a] <= min_p + 0.01 and _fling_velocity < 0.0) or (_map_position[a] >= -0.01 and _fling_velocity > 0.0)
 
 func _tap_candidates() -> Array[Control]:
@@ -1523,15 +1573,14 @@ func _activate(target: Control) -> void:
 func _layout_map_at_current_offset() -> void:
 	if _map_art == null:
 		return
-	var area := _map_area()
-	_map_art.position = area.position + _map_position
+	_map_art.position = _map_position
 	var cover: Panel = _map_viewport.get_node("MapStrayIconCover") as Panel
 	var cover_fraction: Vector2 = cover.get_meta("map_fraction")
 	var cover_size: Vector2 = cover.get_meta("map_patch_size") * _map_scale
 	cover.size = cover_size
-	cover.position = area.position + _map_position + cover_fraction * (MAP_SOURCE_SIZE * _map_scale) - cover_size * 0.5
+	cover.position = _map_position + cover_fraction * (MAP_SOURCE_SIZE * _map_scale) - cover_size * 0.5
 	for index in LEVEL_COUNT:
-		var center := area.position + _map_position + _source_center(index + 1) * _map_scale
+		var center := _map_position + _source_center(index + 1) * _map_scale
 		_node_buttons[index].position = center - NODE_SIZE * 0.5
 		_star_art[index].position = center + Vector2(-STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31)
 		_medal_art[index].position = center + Vector2(STAR_SIZE.x * 0.5, NODE_SIZE.y * 0.31 + (STAR_SIZE.y - MEDAL_SIZE.y) * 0.5)
@@ -1561,23 +1610,27 @@ func _refresh_stars() -> void:
 			stars.texture = UiHelpers.hud_texture("stars_%d" % star_count)
 			stars.set_meta("source_path", "res://assets/ui/hud/stars_%d.png" % star_count)
 
-func _clamp_map_pan() -> void:
-	# The painted map is full-bleed: it may slide under the scrollbar gutter (and the top bar),
-	# so the limits use the whole viewport, not the interactive area.
-	var view := _map_viewport.size
-	var min_x := view.x - MAP_SOURCE_SIZE.x * _map_scale
-	_map_position.x = clampf(_map_position.x, min_x, 0.0)
-	var min_y := view.y - MAP_SOURCE_SIZE.y * _map_scale
-	if min_y < 0.0:
-		_map_position.y = clampf(_map_position.y, min_y, 0.0)
+# Lowest allowed pan on an axis (<= 0): the map must keep covering the whole viewport on both
+# axes (it runs full-bleed under the top bar and the scrollbar gutter). 0 when it fits.
+func _pan_min(axis: int) -> float:
+	return minf(_map_viewport.size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale, 0.0)
 
-# The axis a drag pans: X in portrait (map wider than the screen), Y on landscape screens wider than
-# the art (map taller than the screen), -1 when the whole map fits.
+func _clamp_map_pan() -> void:
+	# Never show background outside the picture: on an overflowing axis the map covers the
+	# window; on one where it fits it stays centred.
+	for axis in [Vector2.AXIS_X, Vector2.AXIS_Y]:
+		var min_p := _pan_min(axis)
+		if min_p < -0.01:
+			_map_position[axis] = clampf(_map_position[axis], min_p, 0.0)
+		else:
+			_map_position[axis] = min_p * 0.5
+
+# The axis a drag pans: X when the map overflows sideways (portrait), Y when it overflows
+# vertically (landscape wider than the art), -1 when it fits exactly.
 func _pan_axis() -> int:
-	var size := _map_area().size
-	if MAP_SOURCE_SIZE.x * _map_scale > size.x + 1.0:
+	if _pan_min(Vector2.AXIS_X) < -1.0:
 		return Vector2.AXIS_X
-	if MAP_SOURCE_SIZE.y * _map_scale > size.y + 1.0:
+	if _pan_min(Vector2.AXIS_Y) < -1.0:
 		return Vector2.AXIS_Y
 	return -1
 
