@@ -117,8 +117,7 @@ const V2_CLOSE_ART := V2_KIT_DIR + "icon_close_v2.png"
 
 
 const LOGO_ART := "res://assets/ui/branding/logo_claw_and_crown.png"
-const BACK_ARROW_ART := "res://assets/ui/kit/v2/icon_back.png"
-const BACK_ARROW_REGION := Rect2(235.0, 105.0, 725.0, 1045.0)
+const BACK_ARROW_ART := "res://assets/ui/hud/icon_back.png"
 const CLOCK_PLANK_ART := "res://assets/ui/hud/clock_plank.png"
 # Painted wood plate behind the Endless score (640x251): the star + number sit in its centre.
 const ENDLESS_SCORE_PLATE_ART := "res://assets/ui/hud/endless_score_plate.png"
@@ -347,7 +346,6 @@ var _invasion_warning_node: Control
 var _invasion_warning_slot: Control
 var _invasion_warning_shake_tween: Tween
 var _veil_flip_pending: Dictionary = {}
-var _back_arrow_cache: Texture2D  # per screen: freed with the Level, not kept on the menu
 # Visible (alpha bbox) rect of each painted FX inside its texture, in texture px.
 static var _fx_optical_cache := {}
 var _layout: Dictionary = {}
@@ -1746,19 +1744,6 @@ func _make_drop_shadow(texture: Texture2D, rect: Rect2, softness: float = 1.8, s
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return shadow
 
-# The painted gold back arrow, cropped to its visible pixels (alpha > 24; the 1254x1254 PNG
-# has a faint halo almost to its edges) so it fills the button like the other HUD icons.
-func _back_arrow_texture() -> Texture2D:
-	if _back_arrow_cache == null:
-		var source := UiHelpers.hires_texture(BACK_ARROW_ART)
-		if source == null:
-			return null
-		var atlas := AtlasTexture.new()
-		atlas.atlas = source
-		atlas.region = BACK_ARROW_REGION
-		_back_arrow_cache = atlas
-	return _back_arrow_cache
-
 # A 9-sliced painted panel from UiHelpers' alpha-cropped data: the carved corners
 # keep their shape, the border never squashes, and nothing is stretched diagonally.
 func _make_nine_patch_art(node_name: String, frame_data: Dictionary, rect: Rect2) -> NinePatchRect:
@@ -1859,11 +1844,11 @@ func _build_hud(parent: Control) -> void:
 	parent.add_child(hud)
 
 	# Portrait header icons are small (the 44 px touch area stays); landscape keeps its badges.
-	# (Landscape too: small icons inside 44 px touch areas; its back arrow only has 26 px of width.)
+	# The back button and the pause button share one icon box, inset and hover/press behaviour.
 	var header_inset := PORTRAIT_HEADER_ICON_INSET if not _is_landscape else 10.0
-	var back_inset := header_inset if not _is_landscape else 11.0
-	var back := _make_icon_button("BackButton", _back_arrow_texture(), _rect("back"), true, back_inset)
-	(back.get_node("Icon") as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var back := _make_icon_button("BackButton", UiHelpers.hires_texture(BACK_ARROW_ART), _rect("back"), true,
+		header_inset if header_inset > 0.0 else 3.0)
+	back.tooltip_text = Localizer.t("back")
 	back.pressed.connect(_on_back)
 	hud.add_child(back)
 

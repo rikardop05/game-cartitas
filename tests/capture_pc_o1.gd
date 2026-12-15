@@ -15,7 +15,7 @@ const LOCALES := ["pt", "en"]
 var _game: Node
 var _out := ""
 var _stage := "after"
-var _items: PackedStringArray = PackedStringArray(["indicator", "strip", "icon"])
+var _items: PackedStringArray = PackedStringArray(["indicator", "strip", "icon", "back"])
 
 func _init() -> void:
 	call_deferred("_run")
@@ -97,6 +97,8 @@ func _run() -> void:
 				await _capture_collection_indicator(view, locale)
 			if _items.has("strip") or _items.has("icon"):
 				await _capture_level_strip(view, locale)
+		if _items.has("back"):
+			await _capture_back(view)
 	_game.save_path = saved_path
 	_game.progress = saved_progress
 	_game.settings = saved_settings
@@ -121,6 +123,22 @@ func _capture_collection_indicator(view: Dictionary, locale: String) -> void:
 			indicator.get_theme_font("font").resource_path,
 			indicator.get_theme_font_size("font_size"), indicator.text])
 	_save_crop(image, indicator, "%s_collection_page_indicator_%s" % [_stage, tag], 4.0)
+
+func _capture_back(view: Dictionary) -> void:
+	_game.set_locale("pt")
+	_game.endless_run = null
+	_game.current_level_id = "1"
+	_game.tutorial_active = false
+	change_scene_to_file("res://scenes/level.tscn")
+	var level := await _wait_scene("LevelScreen", "BackButton")
+	if level == null:
+		print("BACK FAIL ", view["tag"])
+		return
+	await _frames(40)
+	await create_timer(1.2).timeout
+	var image := await _shot("%s/full_level_%s.png" % [_out, view["tag"]])
+	_save_crop(image, level.find_child("BackButton", true, false) as Control,
+		"back_button_%s" % view["tag"], 4.0)
 
 func _capture_level_strip(view: Dictionary, locale: String) -> void:
 	_game.set_locale(locale)
