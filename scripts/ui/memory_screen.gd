@@ -717,6 +717,9 @@ func _build_mascot(layout: Control, level_layout: Dictionary, landscape: bool) -
 	mascot.z_index = 5
 	mascot.cover_check = _bubble_covers_cards
 	layout.add_child(mascot)
+	# The screen-wide warm theme gives every Label a thick dark outline and a shadow; the
+	# Level's speech bubble has neither, so its dark ink stays crisp.
+	_style_bubble_like_the_level(mascot)
 	var hero_rect: Rect2 = level_layout.get("hero_rect", Rect2())
 	if landscape:
 		# Same box and anchoring as level_screen._place_mascot (landscape): the whole hero_rect,
@@ -752,22 +755,28 @@ func _global_layout_rect(level_layout: Dictionary, rect_name: String, layout: Co
 	var r: Rect2 = rects.get(rect_name, Rect2())
 	return Rect2(r.position + _layout_origin(layout), r.size)
 
-# Mirrors level_screen._landscape_bubble_band: top-left corner, right of Back and left of the rim hint.
+# Mirrors the Level's bubble: same font (the default theme font), same dark ink and no outline
+# or shadow (the Memory screen's warm theme would otherwise blur the text).
+func _style_bubble_like_the_level(mascot: Mascot) -> void:
+	var label := mascot.find_child("BubbleText", true, false) as Label
+	if label == null:
+		return
+	label.add_theme_constant_override("outline_size", 0)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
+	label.add_theme_constant_override("shadow_offset_x", 0)
+	label.add_theme_constant_override("shadow_offset_y", 0)
+	label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+
+# The Memory HUD owns the whole header row (Back, table badge, Pontos/Tempo, Pause), so the
+# bubble band starts under it, stays over the hero's side and never reaches the card grid.
 func _landscape_bubble_band(level_layout: Dictionary, layout: Control) -> Rect2:
-	var rects: Dictionary = level_layout.get("rects", {})
-	var back: Rect2 = rects.get("back", Rect2())
-	var inner: Rect2 = rects.get("board_inner", Rect2())
-	var plaque: Rect2 = rects.get("plaque", Rect2())
-	if not back.has_area() or not inner.has_area() or not plaque.has_area():
-		return Rect2()
-	var hint_w := RIM_HINT_BAND_RESERVE
-	var left := back.end.x + 4.0
-	var right := plaque.position.x - RIM_HINT_PLAQUE_GAP - hint_w - 4.0
-	var top := 3.0
-	var bottom := maxf(inner.position.y - 2.0, top + 34.0)
-	if right - left < 60.0:
-		return Rect2()
-	return Rect2(Vector2(left, top) + _layout_origin(layout), Vector2(right - left, bottom - top))
+	var hero: Rect2 = level_layout.get("hero_rect", Rect2())
+	var origin := _layout_origin(layout)
+	var top := HEADER_H + 4.0
+	var left := MARGIN
+	var right := maxf(left + 60.0, maxf(MARGIN, hero.end.x + GRID_GAP) - 4.0)
+	var bottom := maxf(top + 56.0, hero.position.y - 4.0)
+	return Rect2(Vector2(left, top) + origin, Vector2(right - left, bottom - top))
 
 func _bubble_covers_cards(area: Rect2) -> bool:
 	for view in _card_views:

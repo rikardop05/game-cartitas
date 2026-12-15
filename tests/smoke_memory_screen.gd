@@ -166,10 +166,20 @@ func _check_board(scene, table: int, tag: String, level_hero_rect: Rect2 = Rect2
 		var bubble := Rect2()
 		if mascot.has_method("bubble_global_rect"):
 			bubble = mascot.call("bubble_global_rect")
+		var bubble_label := mascot.find_child("BubbleText", true, false) as Label
+		_check(bubble_label != null and bubble_label.get_theme_constant("outline_size") == 0,
+			"%s table %d: the bubble text has no outline (like the Level's)" % [tag, table])
 		if bubble.has_area():
 			for i in rects.size():
 				_check(not rects[i].intersects(bubble.grow(-0.5)),
 					"%s table %d: card %d %s does not overlap the hero bubble %s" % [tag, table, i, str(rects[i]), str(bubble)])
+			# F7f: the bubble never covers a HUD plate.
+			for plate_name in ["BackButton", "PauseButton", "TableBadge", "ScoreCell", "TimeCell"]:
+				var plate := scene.find_child(plate_name, true, false) as Control
+				if plate == null or not plate.visible:
+					continue
+				_check(not bubble.grow(-0.5).intersects(plate.get_global_rect()),
+					"%s table %d: hero bubble %s does not cover %s %s" % [tag, table, str(bubble), plate_name, str(plate.get_global_rect())])
 
 # F7: a matching pair plays the combo burst flipbook (the Level's Clearing Zone sheet), not the
 # old blue match burst.
