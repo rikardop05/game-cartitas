@@ -1068,8 +1068,14 @@ func _order_plate_rect() -> Rect2:
 	var board := _rect("board_frame")
 	var portrait_width := clampf(zone.position.x - 5.0, 62.0, ORDER_PLATE_MAX_WIDTH)
 	var x := maxf(2.0, zone.position.x - portrait_width - 3.0)
-	# Right under the Board, at the top of the hero column: never over the play area nor the
-	# Clearing Zone, and as high as possible above the hero's head.
+	if _portrait_hero_rect().size.y > 0.0:
+		# The hero's face owns the top of the column, so the plate sits at the bottom of the
+		# band between the face and the left deck (over the chest): the whole head, eyes
+		# included, stays visible while the plate still clears the Board and the Zone.
+		var deck := _rect("deck_a")
+		var y := maxf(board.end.y + 1.0, deck.position.y - ORDER_PLATE_HEIGHT - 3.0)
+		return Rect2(x, y, portrait_width, ORDER_PLATE_HEIGHT)
+	# No hero on screen: right under the Board, as high as possible in the empty column.
 	return Rect2(x, board.end.y + 1.0, portrait_width, ORDER_PLATE_HEIGHT)
 
 func _build_order_plate(parent: Control) -> void:
