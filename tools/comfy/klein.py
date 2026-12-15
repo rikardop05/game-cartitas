@@ -164,6 +164,30 @@ def sdxl(prompt: str, negative: str = "", ckpt: str = "animagine-xl-4.0-opt.safe
     return run(wf, "save")[0].convert("RGB")
 
 
+def sdxl_inpaint(image: Image.Image, mask: Image.Image, prompt: str, negative: str = "",
+                 ckpt: str = "DreamShaperXL_Turbo_v2_1.safetensors", seed: int = 1, steps: int = 10, cfg: float = 2.0,
+                 denoise: float = 0.9, sampler: str = "dpmpp_sde", scheduler: str = "karras") -> Image.Image:
+    """Repaints only the white area of `mask` (same size as `image`), keeping everything else pixel-exact.
+    Work on a ~1024 px crop around the defect and paste the result back with the same mask."""
+    wf = {
+        "ck": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": ckpt}},
+        "pos": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ck", 1], "text": prompt}},
+        "neg": {"class_type": "CLIPTextEncode", "inputs": {"clip": ["ck", 1], "text": negative}},
+        "img": {"class_type": "LoadImage", "inputs": {"image": upload(image.convert("RGB"))}},
+        "msk": {"class_type": "LoadImage", "inputs": {"image": upload(mask.convert("RGB"))}},
+        "m": {"class_type": "ImageToMask", "inputs": {"image": ["msk", 0], "channel": "red"}},
+        "enc": {"class_type": "VAEEncode", "inputs": {"pixels": ["img", 0], "vae": ["ck", 2]}},
+        "nm": {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["enc", 0], "mask": ["m", 0]}},
+        "ks": {"class_type": "KSampler", "inputs": {"model": ["ck", 0], "seed": int(seed), "steps": steps, "cfg": cfg,
+               "sampler_name": sampler, "scheduler": scheduler, "positive": ["pos", 0], "negative": ["neg", 0],
+               "latent_image": ["nm", 0], "denoise": denoise}},
+        "dec": {"class_type": "VAEDecode", "inputs": {"samples": ["ks", 0], "vae": ["ck", 2]}},
+        "save": {"class_type": "SaveImage", "inputs": {"images": ["dec", 0], "filename_prefix": "cartitas_gen/inpaint"}},
+    }
+    out = run(wf, "save")[0].convert("RGB").resize(image.size, Image.LANCZOS)
+    return Image.composite(out, image.convert("RGB"), mask.convert("L"))
+
+
 def remove_background(img: Image.Image, resolution: int = 1024) -> Image.Image:
     """BiRefNet v2 matte -> RGBA (straight alpha)."""
     name = upload(img.convert("RGB"))
