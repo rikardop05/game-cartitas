@@ -1,19 +1,16 @@
 {
  "texture": "res://assets/ui/fx/combo_burst/combo_burst.png",
  "hframes": 8,
- "vframes": 2,
- "frame_count": 16,
+ "vframes": 3,
+ "frame_count": 24,
  "cell_size": [
-  256,
-  256
+  384,
+  384
  ],
  "explosion_centre_in_cell": [
-  128.0,
-  128.0
+  192.0,
+  192.0
  ],
- "source_px_per_cell_px": 1.6532,
- "row_offset_corrected_source_px": [
-  12.1,
-  -40.3
- ]
+ "peak_span": 0.95,
+ "source": "tools/comfy/build_combo_burst.py (FLUX.2 Klein 4B painted layers, luma-keyed)"
 }

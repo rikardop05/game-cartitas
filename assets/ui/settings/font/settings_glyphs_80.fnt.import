@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://djq7hhwslgf8o"
+path="res://.godot/imported/settings_glyphs_80.fnt-4411fcacc185be0d6f4bb4ce2636761a.fontdata"
+
+[deps]
+
+source_file="res://assets/ui/settings/font/settings_glyphs_80.fnt"
+dest_files=["res://.godot/imported/settings_glyphs_80.fnt-4411fcacc185be0d6f4bb4ce2636761a.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2
