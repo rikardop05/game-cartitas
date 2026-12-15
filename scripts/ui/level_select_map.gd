@@ -318,26 +318,12 @@ func _apply_safe_area() -> void:
 		_map_viewport.offset_right = -_safe.size.x
 		_map_viewport.offset_top = _safe.position.y
 
-# The interactive map window: the full-bleed viewport minus the top bar and the scrollbar
-# gutter. The painted map itself runs under both.
+# The interactive map window: the full-bleed viewport minus the top bar's painted base and the
+# scrollbar gutter. The painted map runs under both, so no empty band shows below the bar.
 func _map_area() -> Rect2:
-	var top := 0.0
-	if is_instance_valid(_header):
-		top = _header.get_global_rect().end.y - _map_viewport.get_global_rect().position.y
-	else:
-		top = roundf(HEADER_HEIGHT * (TOP_BAR_BODY_BOTTOM - TOP_BAR_TRIM_TOP) / TOP_BAR_SRC_HEIGHT)
+	var top := roundf(HEADER_HEIGHT * (TOP_BAR_BODY_BOTTOM - TOP_BAR_TRIM_TOP) / TOP_BAR_SRC_HEIGHT)
 	var view := _map_viewport.size
 	return Rect2(0.0, top, maxf(0.0, view.x - SCROLLBAR_GUTTER), maxf(0.0, view.y - top))
-
-# The Endless chip stays inside the map's interactive area.
-func _place_endless_button() -> void:
-	if not is_instance_valid(_endless_button):
-		return
-	var area := _map_area()
-	var pos := area.position + _map_position + ENDLESS_SOURCE_CENTER * _map_scale - _endless_button.size * 0.5
-	pos.x = clampf(pos.x, area.position.x, maxf(area.position.x, area.end.x - _endless_button.size.x))
-	pos.y = clampf(pos.y, area.position.y, maxf(area.position.y, area.end.y - _endless_button.size.y))
-	_endless_button.position = pos
 
 func _text_with_fallback(key: String, pt: String, en: String) -> String:
 	var text := Localizer.t(key)
@@ -456,6 +442,9 @@ func _place_memory_button() -> void:
 		return
 	var margin := MEMORY_BUTTON_MARGIN
 	var top := area.position.y + margin
+	if is_instance_valid(_header) and is_instance_valid(_map_viewport):
+		# The map runs under the bar, but the Memory plaque stays clear of the whole bar Control.
+		top = maxf(top, _header.get_global_rect().end.y - _map_viewport.get_global_rect().position.y + margin)
 	var right := area.end.x - button_size.x - margin
 	var bottom := maxf(top, area.end.y - button_size.y - margin)
 	var mid_x := maxf(area.position.x + margin, area.position.x + (area.size.x - button_size.x) * 0.5)
@@ -470,7 +459,7 @@ func _place_memory_button() -> void:
 		Vector2(mid_x, top),
 		Vector2(mid_x, bottom),
 	]
-	var obstacles := _memory_button_obstacles()
+	var obstacles := _plaque_obstacles(_memory_button)
 	var chosen := Vector2(area.position.x + margin, top)
 	for spot in spots:
 		if _memory_button_spot_free(Rect2(spot, button_size), area, obstacles):
@@ -478,7 +467,38 @@ func _place_memory_button() -> void:
 			break
 	_memory_button.position = chosen.round()
 
-func _memory_button_obstacles() -> Array[Rect2]:
+# The Endless plaque floats over the map: it prefers its painted spot but never covers a pin, a
+# Level number or the Memory plaque (it tries the corners and edge centres after that).
+func _place_endless_button() -> void:
+	if not is_instance_valid(_endless_button):
+		return
+	var area := _map_area()
+	var margin := 4.0
+	var plaque_size := _endless_button.size
+	var ideal := area.position + _map_position + ENDLESS_SOURCE_CENTER * _map_scale - plaque_size * 0.5
+	ideal.x = clampf(ideal.x, area.position.x + margin, maxf(area.position.x + margin, area.end.x - plaque_size.x - margin))
+	ideal.y = clampf(ideal.y, area.position.y + margin, maxf(area.position.y + margin, area.end.y - plaque_size.y - margin))
+	var spots: Array[Vector2] = [
+		ideal,
+		Vector2(area.end.x - plaque_size.x - margin, area.position.y + margin),
+		Vector2(area.position.x + margin, area.end.y - plaque_size.y - margin),
+		Vector2(area.position.x + margin, area.position.y + margin),
+		Vector2(area.end.x - plaque_size.x - margin, area.end.y - plaque_size.y - margin),
+		Vector2(area.position.x + (area.size.x - plaque_size.x) * 0.5, area.end.y - plaque_size.y - margin),
+		Vector2(area.position.x + (area.size.x - plaque_size.x) * 0.5, area.position.y + margin),
+		Vector2(area.end.x - plaque_size.x - margin, area.position.y + (area.size.y - plaque_size.y) * 0.5),
+	]
+	var obstacles := _plaque_obstacles(_endless_button)
+	var chosen := ideal
+	for spot in spots:
+		if _memory_button_spot_free(Rect2(spot, plaque_size), area, obstacles):
+			chosen = spot
+			break
+	_endless_button.position = chosen.round()
+
+# Boxes a floating plaque (Memory, Endless) must keep clear of: every node, lock, earned star or
+# medal, the pin and the other plaque.
+func _plaque_obstacles(ignore: Control) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for button in _node_buttons:
 		if is_instance_valid(button):
@@ -494,7 +514,9 @@ func _memory_button_obstacles() -> Array[Rect2]:
 			out.append(Rect2(art.position, art.size))
 	if is_instance_valid(_pin) and _pin.visible:
 		out.append(Rect2(_pin.position, _pin.size))
-	if is_instance_valid(_endless_button) and _endless_button.visible:
+	if ignore != _memory_button and is_instance_valid(_memory_button) and _memory_button.visible:
+		out.append(Rect2(_memory_button.position, _memory_button.size))
+	if ignore != _endless_button and is_instance_valid(_endless_button) and _endless_button.visible:
 		out.append(Rect2(_endless_button.position, _endless_button.size))
 	return out
 
@@ -912,7 +934,7 @@ func _scroll_track_rect() -> Rect2:
 # 0 at the map's start (top/left) and 1 at its end (bottom/right) on the panning axis.
 func _scroll_fraction() -> float:
 	var axis := maxi(_pan_axis(), 0)
-	var span := _map_area().size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale
+	var span := _map_viewport.size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale
 	if span >= -0.01:
 		return 0.0
 	return clampf(-_map_position[axis] / -span, 0.0, 1.0)
@@ -952,7 +974,7 @@ func _drag_scrollbar(point_y: float) -> void:
 	if span <= 0.0:
 		return
 	var axis := maxi(_pan_axis(), 0)
-	var min_p := _map_area().size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale
+	var min_p := _map_viewport.size[axis] - MAP_SOURCE_SIZE[axis] * _map_scale
 	var fraction := clampf(_scroll_drag_origin + (point_y - _scroll_drag_start) / span, 0.0, 1.0)
 	_map_position[axis] = lerpf(0.0, min_p, fraction)
 	_clamp_map_pan()
@@ -1085,7 +1107,7 @@ func _start_fling() -> void:
 
 func _at_pan_limit() -> bool:
 	var a := maxi(_pan_axis(), 0)
-	var min_p := _map_area().size[a] - MAP_SOURCE_SIZE[a] * _map_scale
+	var min_p := _map_viewport.size[a] - MAP_SOURCE_SIZE[a] * _map_scale
 	return (_map_position[a] <= min_p + 0.01 and _fling_velocity < 0.0) or (_map_position[a] >= -0.01 and _fling_velocity > 0.0)
 
 func _tap_candidates() -> Array[Control]:
@@ -1540,7 +1562,9 @@ func _refresh_stars() -> void:
 			stars.set_meta("source_path", "res://assets/ui/hud/stars_%d.png" % star_count)
 
 func _clamp_map_pan() -> void:
-	var view := _map_area().size
+	# The painted map is full-bleed: it may slide under the scrollbar gutter (and the top bar),
+	# so the limits use the whole viewport, not the interactive area.
+	var view := _map_viewport.size
 	var min_x := view.x - MAP_SOURCE_SIZE.x * _map_scale
 	_map_position.x = clampf(_map_position.x, min_x, 0.0)
 	var min_y := view.y - MAP_SOURCE_SIZE.y * _map_scale

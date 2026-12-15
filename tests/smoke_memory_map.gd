@@ -122,6 +122,26 @@ func _check_layout(map: Node, tag: String) -> void:
 	button.grab_focus()
 	_check(root.gui_get_focus_owner() == button, "%s: MemoryButton can hold focus" % tag)
 	button.release_focus()
+	# The Endless plaque never covers a Level (number), the pin, a lock or the Memory plaque.
+	var endless_plaque := map.get("_endless_button") as Control
+	if endless_plaque != null and endless_plaque.visible:
+		var plaque_rect := endless_plaque.get_global_rect()
+		for node in map.get("_node_buttons"):
+			var node_button := node as Button
+			if node_button == null:
+				continue
+			_check(not plaque_rect.grow(-0.5).intersects(node_button.get_global_rect()),
+				"%s: Endless plaque covers no Level node (%s)" % [tag, node_button.name])
+		var pin_control := map.get("_pin") as Control
+		if pin_control != null and pin_control.visible:
+			_check(not plaque_rect.grow(-0.5).intersects(pin_control.get_global_rect()), "%s: Endless plaque covers no pin" % tag)
+		for mark in map.get("_lock_marks"):
+			var mark_control := mark as Control
+			if mark_control != null and mark_control.visible:
+				_check(not plaque_rect.grow(-0.5).intersects(mark_control.get_global_rect()),
+					"%s: Endless plaque covers no lock (%s)" % [tag, mark_control.name])
+		_check(button != null and not plaque_rect.grow(-0.5).intersects(button.get_global_rect()),
+			"%s: Endless plaque does not touch the Memory plaque" % tag)
 
 func _run() -> void:
 	_game = root.get_node_or_null("Game")
