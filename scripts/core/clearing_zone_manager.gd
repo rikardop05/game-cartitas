@@ -45,13 +45,16 @@ func count_of_type(card_type: String) -> int:
 			n += 1
 	return n
 
-func resolve_matches(card_type: String) -> Array[Card]:
+func joker_count() -> int:
+	return _joker_count
+
+func resolve_matches(card_type: String, remaining_counts: Dictionary = {}) -> Array[Card]:
 	# Hot path without Jokers: single shared plain-trio pass, no info dictionary.
 	if card_type != CardTypeRegistry.JOKER and _joker_count == 0:
 		last_joker_id = ""
 		last_joker_as_type = ""
 		return _resolve_plain_match(card_type)
-	var info := resolve_matches_with_info(card_type)
+	var info := resolve_matches_with_info(card_type, remaining_counts)
 	last_joker_id = str(info.get("joker_id", ""))
 	last_joker_as_type = str(info.get("joker_as_type", ""))
 	var out: Array[Card] = []
@@ -75,11 +78,12 @@ func _resolve_plain_match(card_type: String) -> Array[Card]:
 		c.state = Card.State.REMOVED
 	return matched
 
-# Resolves one trio using the shared JokerRules: normal trio, first pair + Joker, or three
-# Jokers. Returns {"matched": Array[Card], "joker_id": String, "joker_as_type": String,
-# "kind": String}. For a pair completed by the Joker, joker_id names the Joker card that was
-# used and joker_as_type is the type card it assumed (UI chameleon effect).
-func resolve_matches_with_info(card_type: String) -> Dictionary:
+# Resolves one trio using the shared JokerRules: normal trio, first eligible pair + Joker, or
+# three Jokers. `remaining_counts` is what is still outside the zone (J-1 reads it to decide
+# whether a pair really needs the Joker). Returns {"matched": Array[Card], "joker_id": String,
+# "joker_as_type": String, "kind": String}. For a pair completed by the Joker, joker_id names the
+# Joker card that was used and joker_as_type is the type card it assumed (UI chameleon effect).
+func resolve_matches_with_info(card_type: String, remaining_counts: Dictionary = {}) -> Dictionary:
 	# Hot path without Jokers: same algorithm as before, no dictionary allocations beyond the result.
 	var has_joker := card_type == CardTypeRegistry.JOKER or _joker_count > 0
 	if not has_joker:
@@ -98,7 +102,7 @@ func resolve_matches_with_info(card_type: String) -> Dictionary:
 		if not counts.has(c.type):
 			type_order.append(c.type)
 		counts[c.type] = int(counts.get(c.type, 0)) + 1
-	var decision := JokerRules.resolve_after_add(counts, card_type, type_order)
+	var decision := JokerRules.resolve_after_add(counts, card_type, type_order, remaining_counts)
 	var removes: Dictionary = decision.get("removes", {})
 	if removes.is_empty():
 		last_joker_id = ""

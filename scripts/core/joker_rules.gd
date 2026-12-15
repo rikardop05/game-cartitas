@@ -1,10 +1,11 @@
 class_name JokerRules
 extends RefCounted
 
-# Shared rules for the Joker card (decision I-4):
-# - Clearing Zone: a Joker completes the first pair in zone order (2 same-type cards + Joker),
-#   and three Jokers form a trio among themselves. A Joker with no pair waits; a pair that
-#   forms later completes with a waiting Joker immediately.
+# Shared rules for the Joker card (decisions I-4 and J-1):
+# - Clearing Zone: a Joker completes the first ELIGIBLE pair in zone order (2 same-type cards +
+#   Joker), where a pair is eligible only when its type cannot close without it (the type's whole
+#   remaining total is 2 mod 3); three Jokers form a trio among themselves. A Joker with no
+#   eligible pair waits; a pair that becomes eligible later completes with it immediately.
 # - Count rule for a Level (board + Support Decks together): every normal type has count
 #   mod 3 in {0, 2}; with P = number of types with mod 3 == 2 and J = Jokers (0..3),
 #   J - P must be 0 or 3 (3 = three Jokers forming a trio among themselves).
@@ -34,15 +35,20 @@ static func counts_valid(normal_counts: Dictionary, joker_count: int) -> bool:
 
 # Decision after one card of `added_type` enters a zone whose counts (including that card)
 # are in `counts`. `type_order` is the zone's insertion order (first occurrences) used to
-# pick the first pair in zone order. Returns {"kind", "type", "joker_used", "removes"}:
-# kind = "" | "trio" | "pair_joker" | "joker_trio".
-static func resolve_after_add(counts: Dictionary, added_type: String, type_order: Array = []) -> Dictionary:
+# pick the first eligible pair in zone order. `remaining_counts` is what is still outside the
+# zone (board + Support Decks + Reserve): J-1, the Joker only completes a pair whose type
+# cannot close without it, i.e. the type's whole remaining total is 2 mod 3. Empty means the
+# outside is unknown, and then any pair is eligible. Returns {"kind", "type", "joker_used",
+# "removes"}: kind = "" | "trio" | "pair_joker" | "joker_trio".
+static func resolve_after_add(counts: Dictionary, added_type: String, type_order: Array = [], remaining_counts: Dictionary = {}) -> Dictionary:
 	var joker_type := CardTypeRegistry.JOKER
 	var joker_count := int(counts.get(joker_type, 0))
 	if added_type == joker_type:
 		for raw_type in _ordered_types(counts, type_order):
 			var pair_type := str(raw_type)
-			if pair_type != joker_type and int(counts.get(pair_type, 0)) == 2 and joker_count >= 1:
+			if pair_type == joker_type or int(counts.get(pair_type, 0)) != 2:
+				continue
+			if _needs_joker(pair_type, counts, remaining_counts):
 				return _pair_joker(pair_type)
 		if joker_count >= 3:
 			return _joker_trio()
@@ -50,14 +56,24 @@ static func resolve_after_add(counts: Dictionary, added_type: String, type_order
 	var count := int(counts.get(added_type, 0))
 	if count >= 3:
 		return _trio(added_type)
-	if count == 2 and joker_count >= 1:
+	if count == 2 and joker_count >= 1 and _needs_joker(added_type, counts, remaining_counts):
 		return _pair_joker(added_type)
 	if joker_count >= 1:
 		for raw_type in _ordered_types(counts, type_order):
 			var pair_type := str(raw_type)
-			if pair_type != joker_type and pair_type != added_type and int(counts.get(pair_type, 0)) == 2:
+			if pair_type == joker_type or pair_type == added_type or int(counts.get(pair_type, 0)) != 2:
+				continue
+			if _needs_joker(pair_type, counts, remaining_counts):
 				return _pair_joker(pair_type)
 	return _no_match()
+
+# J-1: the Joker is only spent on a type that cannot close by itself, i.e. its whole remaining
+# total (zone + outside) is 2 mod 3. A type whose total is a multiple of 3 does not consume it.
+static func _needs_joker(card_type: String, counts: Dictionary, remaining_counts: Dictionary) -> bool:
+	if remaining_counts.is_empty():
+		return true
+	var total := int(counts.get(card_type, 0)) + int(remaining_counts.get(card_type, 0))
+	return total % 3 == 2
 
 static func _ordered_types(counts: Dictionary, type_order: Array) -> Array:
 	var out: Array = []

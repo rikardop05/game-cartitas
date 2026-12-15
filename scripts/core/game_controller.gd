@@ -400,10 +400,15 @@ func _refresh_is_playable() -> bool:
 		reachable[c.type] = int(reachable.get(c.type, 0)) + 1
 	for c in zone.cards:
 		reachable[c.type] = int(reachable.get(c.type, 0)) + 1
+	var jokers := int(reachable.get(CardTypeRegistry.JOKER, 0))
 	for t in reachable:
-		if int(reachable[t]) >= 3:
+		if str(t) == CardTypeRegistry.JOKER:
+			continue
+		var count := int(reachable[t])
+		# J-1 shares the same view: a pair plus a reachable Joker is a move too.
+		if count >= 3 or (count == 2 and jokers >= 1):
 			return true
-	return false
+	return jokers >= 3
 
 func check_victory() -> bool:
 	return board.remaining_count() == 0 \
@@ -577,6 +582,21 @@ func get_legal_actions() -> Array:
 func _would_overflow(_card_type: String) -> bool:
 	return zone.is_full()
 
+# What is still outside the Clearing Zone (board + both Support Decks + Reserve), by type:
+# JokerRules reads it to decide whether a pair really needs the Joker (J-1).
+func _remaining_outside_zone() -> Dictionary:
+	var counts := {}
+	for c in board.cards:
+		if c.location != Card.Location.BOARD or c.is_removed():
+			continue
+		counts[c.type] = int(counts.get(c.type, 0)) + 1
+	for deck in [deck_a, deck_b]:
+		for t in deck.card_types.slice(deck.current_index):
+			counts[str(t)] = int(counts.get(str(t), 0)) + 1
+	for c in reserve:
+		counts[c.type] = int(counts.get(c.type, 0)) + 1
+	return counts
+
 func _reveal_free_veils() -> Array[String]:
 	var revealed: Array[String] = []
 	if _veiled_count <= 0:
@@ -693,7 +713,9 @@ func _apply_lock_progress(match_type: String) -> Dictionary:
 	return {"unlocked_ids": unlocked, "counters": counters}
 
 func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: Card = null, revealed = null) -> MoveResultType:
-	var matched: Array[Card] = zone.resolve_matches(card_type)
+	# J-1 needs to know what is still outside the zone to decide if a pair really needs the Joker.
+	var remaining := _remaining_outside_zone() if card_type == CardTypeRegistry.JOKER or zone.joker_count() > 0 else {}
+	var matched: Array[Card] = zone.resolve_matches(card_type, remaining)
 	# Mark the card-play history entry with whether it closed a trio (invasion rule).
 	if _has_invasion and not action_history.is_empty() and action_history[-1] is Dictionary:
 		var last_action: Dictionary = action_history[-1]
