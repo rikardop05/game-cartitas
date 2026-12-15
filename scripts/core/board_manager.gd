@@ -14,6 +14,9 @@ var cards: Array[Card] = []
 # superset of BoardSpatialRules.blocks(); is_blocked() still applies the shared rule.
 var _by_id: Dictionary = {}
 var _blocking_candidates: Dictionary = {}
+# Inverse of _blocking_candidates: for a card leaving the board, the lower-layer cards it may
+# unblock. Lets recalculate_availability(removed) visit only those instead of scanning the board.
+var _covered_candidates: Dictionary = {}
 var _duplicate_ids := false
 
 func _init(p_cards: Array[Card] = []) -> void:
@@ -23,16 +26,20 @@ func _init(p_cards: Array[Card] = []) -> void:
 func _rebuild_index() -> void:
 	_by_id.clear()
 	_blocking_candidates.clear()
+	_covered_candidates.clear()
 	_duplicate_ids = false
+	var rects: Array[Rect2] = []
 	for i in cards.size():
 		var card: Card = cards[i]
 		if _by_id.has(card.id):
 			_duplicate_ids = true
 		_by_id[card.id] = card
 		_blocking_candidates[card.id] = []
+		_covered_candidates[card.id] = []
+		rects.append(card.get_display_rect())
 	for i in cards.size():
 		var covered: Card = cards[i]
-		var covered_rect := covered.get_display_rect()
+		var covered_rect := rects[i]
 		var candidates: Array = _blocking_candidates[covered.id]
 		for j in cards.size():
 			if i == j:
@@ -40,8 +47,9 @@ func _rebuild_index() -> void:
 			var covering: Card = cards[j]
 			if covering.layer <= covered.layer:
 				continue
-			if covered_rect.intersects(covering.get_display_rect()):
+			if covered_rect.intersects(rects[j]):
 				candidates.append(covering)
+				(_covered_candidates[covering.id] as Array).append(covered)
 
 func get_card(card_id: String) -> Card:
 	if _duplicate_ids:
@@ -110,6 +118,13 @@ func _is_blocked_full_scan(card: Card) -> bool:
 # those candidates - the solver makes thousands of these calls on the big boards.
 func recalculate_availability(removed: Card = null) -> void:
 	if removed != null:
+		if not _duplicate_ids and _covered_candidates.has(removed.id):
+			for uncovered in _covered_candidates[removed.id]:
+				var c: Card = uncovered
+				if c.location != Card.Location.BOARD or c.is_removed() or c.state != Card.State.HIDDEN:
+					continue
+				c.state = Card.State.HIDDEN if is_blocked(c) else Card.State.AVAILABLE
+			return
 		var removed_rect := removed.get_display_rect()
 		for c in cards:
 			if c.location != Card.Location.BOARD or c.is_removed() or c.state != Card.State.HIDDEN:

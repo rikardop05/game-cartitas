@@ -1,13 +1,22 @@
 extends SceneTree
 
-# Hero Card Collection smoke test, driven through the real scenes: the main-menu button shows the
-# "unseen" dot and opens the Collection; the grid has one slot per hero_card Level (5x3 landscape,
-# 3x5 portrait); earned / locked / padlocked / "New" states; tapping an earned card opens it with
-# name + lore and marks it seen (saved); the highlight glow; Back honours Game.collection_return.
+# Hero Card Collection smoke test (F6c), driven through the real scenes:
+# - the main-menu button shows the "unseen" dot and opens the Collection;
+# - 30 Hero Cards are shown in pages of 15 (5x3 landscape / 3x5 portrait), with lateral arrows,
+#   page indicator and keyboard/gamepad-focusable buttons; page 2 only exists with 30 cards;
+# - earned / locked / padlocked / "New" states; tapping an earned card opens it with name + lore
+#   and marks it seen (saved); highlight opens the right page and pulses; Back honours
+#   Game.collection_return; the layout fits the 4 capture resolutions.
 # Saves go to a throwaway user:// file and the real save is verified byte-for-byte at the end.
 
 const STEP_TIMEOUT_MS := 20000
 const THROWAWAY_SAVE := "user://smoke_collection_save.json"
+const VIEWS := [
+	{"tag": "landscape_640x360", "orientation": "landscape", "size": Vector2i(640, 360)},
+	{"tag": "landscape_740x360", "orientation": "landscape", "size": Vector2i(740, 360)},
+	{"tag": "portrait_360x640", "orientation": "portrait", "size": Vector2i(360, 640)},
+	{"tag": "portrait_360x800", "orientation": "portrait", "size": Vector2i(360, 800)},
+]
 
 var _failures: Array[String] = []
 var _save_before: Dictionary
@@ -34,11 +43,18 @@ func _fresh_progress() -> void:
 	_game.progress.grant_hero_card("1", 3, LevelLoader.hero_card_for_level("1"))
 	_game.progress.record_victory("2", 2, [])
 
+func _set_view(view: Dictionary) -> void:
+	_game.settings["orientation"] = view["orientation"]
+	_game.apply_orientation()
+	root.size = view["size"]
+	_game.sync_content_scale()
+	await _frames(4)
+
 func _scenario() -> void:
 	_game.set_locale("pt")
 	_fresh_progress()
 	var total := LevelLoader.hero_cards_by_level().size()
-	_check(total == 15, "15 Levels define a hero_card (got %d)" % total)
+	_check(total == 30, "30 Levels define a hero_card (got %d)" % total)
 
 	# --- main menu button + unseen dot -------------------------------------------------
 	root.size = Vector2i(1280, 720)
@@ -59,11 +75,17 @@ func _scenario() -> void:
 	if screen == null:
 		return
 
-	# --- landscape grid and states ------------------------------------------------------
+	# --- page 1: 15 slots, same 5x3 landscape grid, cards and states --------------------
+	await _set_view(VIEWS[0])
 	var grid := screen.find_child("CollectionGrid", true, false) as GridContainer
-	_check(grid != null and grid.get_child_count() == total, "grid has one slot per card")
+	_check(grid != null and grid.get_child_count() == 15, "page 1 has 15 slots (got %d)" % (grid.get_child_count() if grid != null else -1))
 	_check(grid != null and grid.columns == 5, "landscape grid has 5 columns")
-	_check(_count_text(screen, "CollectionCount") == "1/15", "counter shows 1/15 (got %s)" % _count_text(screen, "CollectionCount"))
+	_check(screen.page_count() == 2, "30 cards make 2 pages")
+	_check(screen.current_page() == 0, "starts on page 1")
+	_check(_count_text(screen, "CollectionCount") == "1/30",
+		"counter shows 1/30 (got %s)" % _count_text(screen, "CollectionCount"))
+	_check(screen.find_child("Slot_l15_finale", true, false) != null, "page 1 ends at l15")
+	_check(screen.find_child("Slot_l16_owl", true, false) == null, "l16 is not on page 1")
 	var l1 := screen.find_child("Slot_l01_cat", true, false) as Control
 	var l2 := screen.find_child("Slot_l02_wolf_ranger", true, false) as Control
 	var l3 := screen.find_child("Slot_l03_boar", true, false) as Control
@@ -90,9 +112,42 @@ func _scenario() -> void:
 	var scroll := screen.find_child("CollectionScroll", true, false) as ScrollContainer
 	_check(scroll != null, "grid lives in a scroll container")
 
+	# --- page navigation (touch buttons + focus) ---------------------------------------
+	var prev := screen.find_child("PagePrevButton", true, false) as Button
+	var next := screen.find_child("PageNextButton", true, false) as Button
+	var indicator := screen.find_child("PageIndicator", true, false) as Label
+	_check(prev != null and prev.visible and prev.disabled, "page 1: previous arrow is disabled")
+	_check(next != null and next.visible and not next.disabled, "page 1: next arrow is enabled")
+	_check(prev != null and prev.focus_mode == Control.FOCUS_NONE, "disabled arrow is skipped by focus")
+	_check(next != null and next.focus_mode == Control.FOCUS_ALL, "next arrow can take focus")
+	_check(indicator != null and indicator.visible and indicator.text == "1/2", "page indicator reads 1/2 (got %s)" % (indicator.text if indicator != null else "missing"))
+	if next != null:
+		next.grab_focus()
+		await _frames(2)
+		next.pressed.emit()
+		await _frames(4)
+	grid = screen.find_child("CollectionGrid", true, false) as GridContainer
+	_check(screen.current_page() == 1, "next opens page 2")
+	_check(grid != null and grid.get_child_count() == 15 and grid.columns == 5, "page 2 has 15 slots in 5 columns")
+	_check(screen.find_child("Slot_l16_owl", true, false) != null, "page 2 starts at l16")
+	_check(screen.find_child("Slot_l30_wolf_knight", true, false) != null, "page 2 ends at l30")
+	_check(screen.find_child("Slot_l01_cat", true, false) == null, "page 1 slots are gone on page 2")
+	prev = screen.find_child("PagePrevButton", true, false) as Button
+	next = screen.find_child("PageNextButton", true, false) as Button
+	indicator = screen.find_child("PageIndicator", true, false) as Label
+	_check(prev != null and prev.visible and not prev.disabled and prev.focus_mode == Control.FOCUS_ALL, "page 2: previous arrow enabled and focusable")
+	_check(next != null and next.visible and next.disabled and next.focus_mode == Control.FOCUS_NONE, "page 2: next arrow disabled")
+	_check(indicator != null and indicator.text == "2/2", "page indicator reads 2/2 (got %s)" % (indicator.text if indicator != null else "missing"))
+	if prev != null:
+		prev.pressed.emit()
+		await _frames(4)
+	_check(screen.current_page() == 0 and screen.find_child("Slot_l01_cat", true, false) != null, "previous returns to page 1")
+
 	# --- enlarge marks seen --------------------------------------------------------------
 	_check(not _game.progress.is_card_seen("l01_cat"), "card starts unseen")
-	l1.pressed.emit()
+	var l1_again := screen.find_child("Slot_l01_cat", true, false) as Control
+	if l1_again != null:
+		l1_again.pressed.emit()
 	await _frames(3)
 	var detail := screen.find_child("CardDetail", true, false) as Control
 	_check(detail != null, "tapping an earned card opens the detail view")
@@ -101,9 +156,11 @@ func _scenario() -> void:
 	_check(detail_name != null and detail_name.text == Localizer.t("hero_card_l01_cat_name") and detail_name.text != "", "detail shows the Hero name")
 	_check(detail_lore != null and detail_lore.text == Localizer.t("hero_card_l01_cat_lore") and detail_lore.text != "", "detail shows the lore")
 	_check(_game.progress.is_card_seen("l01_cat"), "opening the card marks it seen")
-	_check(l1.find_child("NewBadge", true, false) == null, "the New badge disappears once seen")
+	_check(l1_again != null and l1_again.find_child("NewBadge", true, false) == null, "the New badge disappears once seen")
 	_check(_saved_seen("l01_cat"), "seen state was saved")
-	l2.pressed.emit()
+	var l2_again := screen.find_child("Slot_l02_wolf_ranger", true, false) as Control
+	if l2_again != null:
+		l2_again.pressed.emit()
 	await _frames(1)
 	_check(screen.find_child("CardDetail", true, false) == detail, "locked slots do not open a detail view")
 	var close := screen.find_child("DetailClose", true, false) as BaseButton
@@ -112,28 +169,59 @@ func _scenario() -> void:
 	await _frames(3)
 	_check(screen.find_child("CardDetail", true, false) == null, "Close dismisses the detail view")
 
-	# --- portrait ---------------------------------------------------------------------------
-	root.size = Vector2i(720, 1280)
-	await _frames(4)
-	grid = screen.find_child("CollectionGrid", true, false) as GridContainer
-	_check(grid != null and grid.columns == 3 and grid.get_child_count() == total, "portrait grid has 3 columns and all slots")
-	var view: Vector2 = screen.get_viewport_rect().size
-	_check(view.y > view.x, "viewport is portrait")
-	l1 = screen.find_child("Slot_l01_cat", true, false) as Control
-	if l1 != null:
-		_check(l1.custom_minimum_size.x >= 56.0 and l1.custom_minimum_size.x * 3.0 <= view.x, "portrait slots fit the width")
-	root.size = Vector2i(1280, 720)
-	await _frames(4)
+	# --- 4 capture resolutions: grid, arrows and page 2 fit, never overlap --------------
+	for view in VIEWS:
+		var tag := str(view["tag"])
+		await _set_view(view)
+		var vp_rect := Rect2(Vector2.ZERO, screen.get_viewport_rect().size)
+		var landscape := vp_rect.size.x >= vp_rect.size.y
+		var g := screen.find_child("CollectionGrid", true, false) as GridContainer
+		_check(g != null and g.get_child_count() == 15, "%s: 15 slots on the page" % tag)
+		_check(g != null and g.columns == (5 if landscape else 3), "%s: expected column count" % tag)
+		var slots: Array[Control] = []
+		for child in g.get_children():
+			slots.append(child as Control)
+		var page_slot := screen.find_child("Slot_l01_cat", true, false) as Control
+		_check(page_slot != null and page_slot.custom_minimum_size.x >= 56.0, "%s: slot width >= 56" % tag)
+		var p := screen.find_child("PagePrevButton", true, false) as Button
+		var n := screen.find_child("PageNextButton", true, false) as Button
+		var ind := screen.find_child("PageIndicator", true, false) as Control
+		_check(p != null and p.visible and p.size.x >= 44.0 and p.size.y >= 44.0, "%s: previous arrow touch target" % tag)
+		_check(n != null and n.visible and n.size.x >= 44.0 and n.size.y >= 44.0, "%s: next arrow touch target" % tag)
+		for control in [p, n, ind]:
+			if control != null:
+				_check(vp_rect.grow(0.5).encloses(control.get_global_rect()), "%s: page control inside viewport (%s)" % [tag, control.name])
+		if p != null and n != null:
+			for slot in slots:
+				if slot == null:
+					continue
+				var sr := slot.get_global_rect()
+				_check(not sr.intersects(p.get_global_rect()) and not sr.intersects(n.get_global_rect()),
+					"%s: arrows do not cover %s" % [tag, slot.name])
+		# Page 2 also fits at this resolution.
+		screen.go_to_page(1)
+		await _frames(2)
+		var g2 := screen.find_child("CollectionGrid", true, false) as GridContainer
+		_check(g2 != null and g2.get_child_count() == 15, "%s: page 2 has 15 slots" % tag)
+		var l16 := screen.find_child("Slot_l16_owl", true, false) as Control
+		_check(l16 != null and l16.custom_minimum_size.x >= 56.0, "%s: page 2 slot fits" % tag)
+		screen.go_to_page(0)
+		await _frames(2)
 
-	# --- highlight + back to the Level list ---------------------------------------------
-	_game.progress.collection["l01_cat"]["seen"] = false
-	_game.open_collection("l01_cat", "levels")
+	# --- highlight on page 2 ------------------------------------------------------------
+	_game.progress.record_victory("16", 3, [])
+	_game.progress.grant_hero_card("16", 3, LevelLoader.hero_card_for_level("16"))
+	await _set_view(VIEWS[0])
+	_game.open_collection("l16_owl", "levels")
 	screen = await _wait_scene("CollectionScreen", "CollectionGrid")
 	if screen == null:
 		return
-	await _frames(4)
-	var highlighted := screen.find_child("Slot_l01_cat", true, false) as Control
-	_check(highlighted != null and highlighted.find_child("HighlightGlow", true, false) != null, "the requested card is highlighted")
+	await _frames(6)
+	var p2_indicator := screen.find_child("PageIndicator", true, false) as Label
+	_check(screen.current_page() == 1, "highlight opens on page 2")
+	_check(p2_indicator != null and p2_indicator.text == "2/2", "highlight page shows 2/2")
+	var highlighted := screen.find_child("Slot_l16_owl", true, false) as Control
+	_check(highlighted != null and highlighted.find_child("HighlightGlow", true, false) != null, "the requested page-2 card is highlighted")
 	_check(str(_game.collection_highlight) == "", "highlight request is consumed")
 	var back := screen.find_child("BackButton", true, false) as BaseButton
 	_check(back != null, "collection has a Back button")
@@ -141,6 +229,14 @@ func _scenario() -> void:
 		back.pressed.emit()
 	var map = await _wait_scene("LevelSelectMap", "MapViewport")
 	_check(map != null, "Back with collection_return=levels opens the Level list")
+
+	# --- highlight on page 1 after being on page 2 --------------------------------------
+	_game.open_collection("l01_cat", "levels")
+	screen = await _wait_scene("CollectionScreen", "CollectionGrid")
+	if screen != null:
+		await _frames(6)
+		_check(screen.current_page() == 0, "page-1 highlight opens on page 1")
+		_check(screen.find_child("Slot_l01_cat", true, false) != null, "page-1 highlighted slot is present")
 
 	# --- back to the menu ----------------------------------------------------------------
 	_game.open_collection("", "menu")
@@ -156,18 +252,20 @@ func _scenario() -> void:
 	if menu != null:
 		dot = menu.find_child("UnseenBadge", true, false) as Control
 		_check(dot != null and dot.visible, "menu dot is back while a card is unseen again")
-		_game.progress.mark_seen("l01_cat")
+		for card_id in _game.progress.collection.keys():
+			_game.progress.mark_seen(str(card_id))
 		menu._build()
 		await _frames(3)
 		dot = menu.find_child("UnseenBadge", true, false) as Control
 		_check(dot != null and not dot.visible, "menu dot hides when every card has been seen")
 
-	# --- empty collection -----------------------------------------------------------------------
+	# --- empty collection -----------------------------------------------------------------
 	_game.progress = ProgressManager.new()
 	_game.open_collection()
 	screen = await _wait_scene("CollectionScreen", "CollectionGrid")
 	if screen != null:
-		_check(_count_text(screen, "CollectionCount") == "0/15", "fresh save shows 0/15")
+		await _frames(4)
+		_check(_count_text(screen, "CollectionCount") == "0/30", "fresh save shows 0/30 (got %s)" % _count_text(screen, "CollectionCount"))
 		var first := screen.find_child("Slot_l01_cat", true, false) as Control
 		_check(first != null and str(first.get_meta("state")) == "locked", "L1 is reachable but locked on a fresh save")
 

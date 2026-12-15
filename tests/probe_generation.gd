@@ -2,10 +2,10 @@ extends SceneTree
 
 # Load-time + generation-quality probe. Loads every parametric level headless
 # and asserts: no load error, validator passes, solvable, and that total
-# generation stays under the 1.5s budget when possible.
+# generation stays under the 30-Level budget of 8000 ms (spec §8).
 
 const BoardChecks = preload("res://tests/board_checks.gd")
-const LOAD_BUDGET_MS := 4000
+const LOAD_BUDGET_MS := 8000
 
 func _init() -> void:
 	# Profile seeds keep the budget measurement reproducible in CI.

@@ -115,6 +115,7 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 	if not validation["valid"]:
 		return {"error": "difficulty config invalid: %s" % "; ".join(validation["errors"])}
 	var base_attempts := maxi(1, int(level.get("max_generation_attempts", config.max_attempts)))
+	var clearing_capacity := maxi(1, int(level.get("clearing_capacity", 7)))
 	var started := Time.get_ticks_msec()
 	var result: Dictionary = {}
 	for retry_round in 4:
@@ -122,7 +123,7 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 			result = {"ok": false}
 			break
 		config.max_attempts = base_attempts * (retry_round + 1)
-		result = config.generate(board_size, mechanics)
+		result = config.generate(board_size, mechanics, clearing_capacity)
 		if result["ok"]:
 			break
 		push_warning("difficulty %d: round %d failed (%d attempts)" % [difficulty, retry_round + 1, config.max_attempts])
@@ -130,7 +131,7 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 		# W3.6: never an error in front of the player. The same config (types, counts, decks) is laid out
 		# as a plain one-layer board, proven solvable like any other (LevelBoardFallback).
 		push_warning("difficulty %d: generation failed after %d attempts, using the fallback board" % [difficulty, config.max_attempts])
-		result = LevelBoardFallback.generate(config, board_size, mechanics)
+		result = LevelBoardFallback.generate(config, board_size, mechanics, clearing_capacity)
 	if not result["ok"]:
 		push_error("difficulty %d: could not generate a solvable board after %d attempts" % [difficulty, config.max_attempts])
 		return {"error": "could not generate a solvable board for difficulty %d after %d attempts" % [difficulty, config.max_attempts]}

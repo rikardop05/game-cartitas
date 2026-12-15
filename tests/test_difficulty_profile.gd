@@ -71,11 +71,28 @@ func test_resolved_levels_keep_the_support_deck_rule() -> void:
 				Assert.not_equals(str(cards[i]), str(cards[i - 1]),
 					"level %s %s has no two equal cards side by side at %d" % [id, deck_key, i])
 		var board_counts := {}
+		var jokers := 0
 		for c in level["cards"]:
-			board_counts[str(c["type"])] = int(board_counts.get(str(c["type"]), 0)) + 1
-		for t in board_counts:
-			Assert.equals((int(board_counts[t]) + int(counts.get(t, 0))) % 3, 0,
-				"level %s type '%s' resolved board+deck is a multiple of 3" % [id, t])
+			var t := str(c["type"])
+			if t == CardTypeRegistry.JOKER:
+				jokers += 1
+			else:
+				board_counts[t] = int(board_counts.get(t, 0)) + 1
+		if jokers == 0:
+			for t in board_counts:
+				Assert.equals((int(board_counts[t]) + int(counts.get(t, 0))) % 3, 0,
+					"level %s type '%s' resolved board+deck is a multiple of 3" % [id, t])
+		else:
+			# Joker levels replace board cards with Jokers: board + deck obeys the shared JokerRules
+			# count rule (normal types mod 3 in {0, 2}, Jokers balance the pairs).
+			var totals := {}
+			for t in board_counts:
+				totals[t] = int(board_counts[t]) + int(counts.get(t, 0))
+			for t in counts:
+				if not totals.has(t):
+					totals[t] = int(counts[t])
+			Assert.is_true(JokerRules.counts_valid(totals, jokers),
+				"level %s resolved board+deck (%s, %d Joker(s)) obeys the Joker count rule" % [id, str(totals), jokers])
 	LevelLoader.deterministic = false
 
 func test_available_types_separated_from_used_types() -> void:

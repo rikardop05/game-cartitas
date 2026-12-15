@@ -113,13 +113,14 @@ func _run() -> void:
 			view_node.gui_input.emit(click)
 			await _frames(3)
 			_check(scene.find_child("FinalArtView", true, false) == null, tag + ": tap closes")
-			# close by Esc
+			# close by Esc (call the handler like the other Esc smoke tests: Input.parse_input_event
+			# is timing-sensitive under headless empty user data)
 			entry.pressed.emit()
 			await _frames(3)
 			var esc := InputEventAction.new()
 			esc.action = "ui_cancel"
 			esc.pressed = true
-			Input.parse_input_event(esc)
+			scene._unhandled_input(esc)
 			await _frames(4)
 			_check(scene.find_child("FinalArtView", true, false) == null, tag + ": Esc closes")
 			_check(current_scene == scene, tag + ": Esc closed the view only, not the Collection")

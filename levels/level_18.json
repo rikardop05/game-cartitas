@@ -1,0 +1,10 @@
+{
+  "id": "18",
+  "difficulty": 10,
+  "clearing_capacity": 7,
+  "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem"],
+  "time_thresholds": { "three_stars": 235, "two_stars": 410 },
+  "rewards": [{ "type": "hold", "quantity": 1 }],
+  "mechanics": { "veil": { "buried": 0.6, "blind": 2 } },
+  "hero_card": { "id": "l18_frog", "hero": "frog", "art": "card_l18_frog", "bg": "forest" }
+}

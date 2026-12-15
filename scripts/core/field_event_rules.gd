@@ -17,52 +17,72 @@ static func rng_for(seed_value: int, event_number: int, salt: int) -> RandomNumb
 	rng.seed = (int(seed_value) * 1103515245 + int(event_number) * 2654435761 + int(salt)) & 0x7FFFFFFF
 	return rng
 
+static func initial_state() -> Dictionary:
+	return {
+		"effective_card_plays": 0,
+		"gust_events": 0,
+		"invasion_streak": 0,
+		"invasion_events": 0,
+		"play_stack": [],
+	}
+
+# Advances a derived state by one action (history entries append; Undo moves the counters back
+# while occurred gust/invasion events stay monotonic).
+static func advance_state(state: Dictionary, action: Dictionary, gust_every: int, invasion_every: int) -> void:
+	var action_type := str(action.get("type", ""))
+	if CARD_PLAY_TYPES.has(action_type):
+		var effective := int(state.get("effective_card_plays", 0)) + 1
+		state["effective_card_plays"] = effective
+		var stack: Array = state.get("play_stack", [])
+		if not state.has("play_stack"):
+			state["play_stack"] = stack
+		var card_id := str(action.get("card_id", ""))
+		stack.append({"id": card_id, "prior_streak": int(state.get("invasion_streak", 0))})
+		if gust_every > 0 and effective % gust_every == 0:
+			state["gust_events"] = int(state.get("gust_events", 0)) + 1
+		if invasion_every > 0:
+			if bool(action.get("trio", false)):
+				state["invasion_streak"] = 0
+			else:
+				var streak := int(state.get("invasion_streak", 0)) + 1
+				if streak >= invasion_every:
+					state["invasion_events"] = int(state.get("invasion_events", 0)) + 1
+					streak = 0
+				state["invasion_streak"] = streak
+	elif action_type == "USE_UNDO":
+		var effective := int(state.get("effective_card_plays", 0))
+		if effective > 0:
+			state["effective_card_plays"] = effective - 1
+		var stack: Array = state.get("play_stack", [])
+		if invasion_every > 0 and not stack.is_empty():
+			var undone_id := str(action.get("undone_card_id", ""))
+			var match_index := -1
+			for i in range(stack.size() - 1, -1, -1):
+				if undone_id == "" or str(stack[i].get("id", "")) == undone_id:
+					match_index = i
+					break
+			if match_index < 0:
+				match_index = stack.size() - 1
+			var entry: Dictionary = stack[match_index]
+			stack.remove_at(match_index)
+			state["invasion_streak"] = int(entry.get("prior_streak", 0))
+
 # Scans the action history and derives:
 # effective_card_plays (card plays minus Undo), gust_events (monotonic), gust_fired_last,
 # moves_until_gust / gust_next, invasion_events (monotonic), current invasion_streak.
 static func history_state(history: Array, gust_every: int, invasion_every: int) -> Dictionary:
-	var effective := 0
-	var gust_events := 0
+	var state := initial_state()
 	var gust_fired_last := false
-	var invasion_streak := 0
-	var invasion_events := 0
-	var stack: Array = []
 	for raw_action in history:
 		if not (raw_action is Dictionary):
 			continue
 		var action: Dictionary = raw_action
-		var action_type := str(action.get("type", ""))
 		gust_fired_last = false
-		if CARD_PLAY_TYPES.has(action_type):
-			effective += 1
-			var card_id := str(action.get("card_id", ""))
-			stack.append({"id": card_id, "prior_streak": invasion_streak})
-			if gust_every > 0 and effective % gust_every == 0:
-				gust_events += 1
-				gust_fired_last = true
-			if invasion_every > 0:
-				if bool(action.get("trio", false)):
-					invasion_streak = 0
-				else:
-					invasion_streak += 1
-					if invasion_streak >= invasion_every:
-						invasion_events += 1
-						invasion_streak = 0
-		elif action_type == "USE_UNDO":
-			if effective > 0:
-				effective -= 1
-			if invasion_every > 0 and not stack.is_empty():
-				var undone_id := str(action.get("undone_card_id", ""))
-				var match_index := -1
-				for i in range(stack.size() - 1, -1, -1):
-					if undone_id == "" or str(stack[i].get("id", "")) == undone_id:
-						match_index = i
-						break
-				if match_index < 0:
-					match_index = stack.size() - 1
-				var entry: Dictionary = stack[match_index]
-				stack.remove_at(match_index)
-				invasion_streak = int(entry.get("prior_streak", 0))
+		var before_gust := int(state["gust_events"])
+		advance_state(state, action, gust_every, invasion_every)
+		if int(state["gust_events"]) > before_gust:
+			gust_fired_last = true
+	var effective := int(state["effective_card_plays"])
 	var moves_until_gust := 0
 	var gust_next := false
 	if gust_every > 0:
@@ -70,12 +90,12 @@ static func history_state(history: Array, gust_every: int, invasion_every: int) 
 		gust_next = moves_until_gust == 1
 	return {
 		"effective_card_plays": effective,
-		"gust_events": gust_events,
+		"gust_events": int(state["gust_events"]),
 		"gust_fired_last": gust_fired_last,
 		"moves_until_gust": moves_until_gust,
 		"gust_next": gust_next,
-		"invasion_streak": invasion_streak,
-		"invasion_events": invasion_events,
+		"invasion_streak": int(state["invasion_streak"]),
+		"invasion_events": int(state["invasion_events"]),
 	}
 
 # Re-veils up to `count` free, non-veiled cards; never picks a type that already has a free

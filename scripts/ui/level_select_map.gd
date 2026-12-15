@@ -114,6 +114,13 @@ func _show_pending_final_art() -> void:
 
 # Playable campaign Levels: the longest consecutive run of ids starting at 1 among the shipped
 # Level files, capped at LEVEL_COUNT. A gap stops the run; an empty list gives 0.
+# Subtitle under the map title: "Levels 16-30 coming soon" only while the campaign has fewer than
+# LEVEL_COUNT playable Levels; once 16-30 exist the status line disappears.
+static func map_status_text(playable_count: int) -> String:
+	if playable_count >= LEVEL_COUNT:
+		return ""
+	return Localizer.t("map_more_levels")
+
 static func playable_level_count(ids: Array) -> int:
 	var present := {}
 	for id in ids:
@@ -525,9 +532,11 @@ func _layout_header() -> void:
 	title.add_theme_color_override("font_color", UiHelpers.TEXT_PRIMARY)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title_stack.add_child(title)
+	var status_text := map_status_text(_playable_level_count)
 	var status := Label.new()
 	status.name = "MapStatus"
-	status.text = Localizer.t("map_more_levels")
+	status.text = status_text
+	status.visible = not status_text.is_empty()
 	status.clip_text = true
 	status.add_theme_font_size_override("font_size", 9)
 	status.add_theme_color_override("font_color", UiHelpers.TEXT_MUTED)

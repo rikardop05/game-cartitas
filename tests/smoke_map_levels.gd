@@ -40,7 +40,7 @@ func _run() -> void:
 		var with_junk := _ids(1, 15)
 		with_junk.append("not_a_level")
 		_check(map_script.playable_level_count(with_junk) == 15, "non-numeric ids are ignored")
-		_check(map_script.playable_level_count(LevelLoader.load_all_level_ids()) == 15, "shipped Levels 1-15 give 15 playable")
+		_check(map_script.playable_level_count(LevelLoader.load_all_level_ids()) == 30, "shipped Levels 1-30 give 30 playable")
 	if _failures.is_empty():
 		print("SMOKE MAP LEVELS OK")
 		quit(0)

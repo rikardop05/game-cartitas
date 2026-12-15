@@ -140,8 +140,10 @@ func test_clearing_capacity_and_solver() -> void:
 	for id in LevelLoader.load_all_level_ids():
 		var level := LevelLoader.load_level(id)
 		Assert.is_false(level.has("error"), "level %s loads" % id)
-		Assert.equals(int(level.get("clearing_capacity", 0)), 7, "level %s clearing capacity 7" % id)
-		Assert.equals(int(level["generation_metrics"]["clearing_capacity"]), 7, "level %s metrics clearing capacity 7" % id)
+		# Spec §4.3: the smaller Clearing Zone (6) starts at Level 28 (Tempestade block).
+		var expected := 6 if int(id) >= 28 else 7
+		Assert.equals(int(level.get("clearing_capacity", 0)), expected, "level %s clearing capacity %d" % [id, expected])
+		Assert.equals(int(level["generation_metrics"]["clearing_capacity"]), expected, "level %s metrics clearing capacity %d" % [id, expected])
 
 func test_level_validator_rejects_bad_layouts() -> void:
 	var good := LevelLoader.load_level("1")

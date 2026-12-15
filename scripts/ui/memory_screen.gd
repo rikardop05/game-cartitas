@@ -17,8 +17,10 @@ const FLIP_HALF_S := 0.11
 const HEADER_H := 44.0
 const MARGIN := 4.0
 const GRID_GAP := 4.0
-const HERO_LANDSCAPE_W := 68.0
-const PORTRAIT_BAND_H := 84.0
+# Same numbers as level_screen.gd RIM_HINT_PLAQUE_GAP / RIM_HINT_BAND_RESERVE: the landscape bubble
+# band is replicated from the Level screen so the hero's bubble sits in the same corner.
+const RIM_HINT_PLAQUE_GAP := 4.0
+const RIM_HINT_BAND_RESERVE := 90.0
 const PAUSE_DUCK_DB := -8.0
 const PAUSE_CONFIRM_S := 3.0
 const MEMORY_HEROES := [
@@ -483,23 +485,46 @@ func _build_game(layout: Control) -> void:
 	badge_label.add_theme_color_override("font_color", UiHelpers.GOLD)
 	UiHelpers.add_text_shadow(badge_label, 2)
 	badge.add_child(badge_label)
+	# Same geometry source as the Level screen: the hero keeps the exact hero_rect box computed by
+	# LevelLayout for this safe size, and the card grid takes the space left clear of the hero/bubble.
+	var level_layout := LevelLayout.compute(size)
+	var hero_rect: Rect2 = level_layout.get("hero_rect", Rect2())
+	var rects: Dictionary = level_layout.get("rects", {})
+	var instruction_rect: Rect2 = rects.get("instruction_area", Rect2())
 	var grid_area: Rect2
-	var hero_rect: Rect2
-	var stats_rect: Rect2
 	if landscape:
-		stats_rect = Rect2(132.0, 3.0, size.x - 132.0 - 52.0, 38.0)
-		hero_rect = Rect2(MARGIN, HEADER_H + MARGIN, HERO_LANDSCAPE_W, size.y - HEADER_H - MARGIN * 2.0)
+		var stats_rect := Rect2(132.0, 3.0, maxf(1.0, size.x - 132.0 - 52.0), 38.0)
+		var cell_w := maxf(1.0, (stats_rect.size.x - 6.0) * 0.5)
+		_build_stats(layout,
+			Rect2(stats_rect.position, Vector2(cell_w, stats_rect.size.y)),
+			Rect2(stats_rect.position + Vector2(cell_w + 6.0, 0.0), Vector2(cell_w, stats_rect.size.y)),
+			true)
+		# The hero stands at the left (same box as the Level); the grid fills the area to its right.
+		var grid_left := maxf(MARGIN, hero_rect.end.x + GRID_GAP)
 		grid_area = Rect2(
-			MARGIN + HERO_LANDSCAPE_W + GRID_GAP,
+			grid_left,
 			HEADER_H + MARGIN,
-			size.x - (MARGIN + HERO_LANDSCAPE_W + GRID_GAP) - MARGIN,
-			size.y - HEADER_H - MARGIN * 2.0)
+			maxf(1.0, size.x - grid_left - MARGIN),
+			maxf(1.0, size.y - HEADER_H - MARGIN * 2.0))
 	else:
-		var band_top := HEADER_H
-		hero_rect = Rect2(MARGIN, band_top + 2.0, 56.0, PORTRAIT_BAND_H - 4.0)
-		stats_rect = Rect2(MARGIN + 56.0 + GRID_GAP, band_top + 4.0, size.x - (MARGIN + 56.0 + GRID_GAP) - MARGIN, PORTRAIT_BAND_H - 8.0)
-		grid_area = Rect2(MARGIN, band_top + PORTRAIT_BAND_H + GRID_GAP, size.x - MARGIN * 2.0, size.y - band_top - PORTRAIT_BAND_H - GRID_GAP - MARGIN)
-	_build_stats(layout, stats_rect, landscape)
+		# Portrait: the hero keeps the Level's big bottom-left box. The stats flank the table badge in
+		# the header, and the grid uses the free band above the hero and the bubble's instruction area
+		# (the bubble speaks over that bar, exactly as on the Level screen).
+		var score_x := MARGIN + 44.0 + GRID_GAP
+		var score_rect := Rect2(score_x, 3.0, maxf(1.0, badge_x - GRID_GAP - score_x), 38.0)
+		var time_x := badge_x + badge_rect.x + GRID_GAP
+		var time_right := size.x - MARGIN - 44.0 - GRID_GAP
+		var time_rect := Rect2(time_x, 3.0, maxf(1.0, time_right - time_x), 38.0)
+		_build_stats(layout, score_rect, time_rect, false)
+		var grid_top := HEADER_H + MARGIN
+		var blocker_top := minf(hero_rect.position.y,
+			instruction_rect.position.y if instruction_rect.has_area() else hero_rect.position.y)
+		var grid_bottom := blocker_top - GRID_GAP
+		grid_area = Rect2(
+			MARGIN,
+			grid_top,
+			maxf(1.0, size.x - MARGIN * 2.0),
+			maxf(1.0, grid_bottom - grid_top))
 	var usable_w := grid_area.size.x - GRID_GAP * float(cols - 1)
 	var usable_h := grid_area.size.y - GRID_GAP * float(rows - 1)
 	var side := minf(MEMORY_MAX_CARD_PX, minf(usable_w / float(cols), usable_h / float(rows)))
@@ -517,23 +542,20 @@ func _build_game(layout: Control) -> void:
 		var row := i / cols
 		var rect := Rect2(origin.x + float(col) * (side + used_gap), origin.y + float(row) * (side + used_gap), side, side)
 		_create_card_view(layout, i, rect)
-	_build_mascot(layout, hero_rect, landscape)
+	_build_mascot(layout, level_layout, landscape)
 	_update_hud()
 
-func _build_stats(layout: Control, rect: Rect2, landscape: bool) -> void:
-	var row := HBoxContainer.new()
-	row.name = "Stats"
-	row.position = rect.position
-	row.size = rect.size
-	row.add_theme_constant_override("separation", 6)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layout.add_child(row)
-	var score_pair := _make_stat_cell("ScoreCell", Localizer.t("score"), landscape)
-	row.add_child(score_pair[0])
-	_score_value = score_pair[1]
-	var time_pair := _make_stat_cell("TimeCell", Localizer.t("time"), landscape)
-	row.add_child(time_pair[0])
-	_time_value = time_pair[1]
+func _build_stats(layout: Control, score_rect: Rect2, time_rect: Rect2, landscape: bool) -> void:
+	_score_value = _add_stat_cell(layout, "ScoreCell", Localizer.t("score"), score_rect, landscape)
+	_time_value = _add_stat_cell(layout, "TimeCell", Localizer.t("time"), time_rect, landscape)
+
+func _add_stat_cell(layout: Control, node_name: String, title_text: String, rect: Rect2, landscape: bool) -> Label:
+	var pair := _make_stat_cell(node_name, title_text, landscape)
+	var cell: PanelContainer = pair[0]
+	layout.add_child(cell)
+	cell.position = rect.position
+	cell.size = rect.size
+	return pair[1]
 
 func _make_stat_cell(node_name: String, title_text: String, landscape: bool) -> Array:
 	var cell := PanelContainer.new()
@@ -649,39 +671,68 @@ func _face_texture(index: int) -> Texture2D:
 		return painted
 	return CardBackArt.joker_texture()
 
-func _build_mascot(layout: Control, hero_rect: Rect2, landscape: bool) -> void:
+func _build_mascot(layout: Control, level_layout: Dictionary, landscape: bool) -> void:
 	_mascot = null
 	var hero := hero_for_table(current_table)
 	var mascot := Mascot.new()
 	mascot.name = "Mascot"
-	# The Mascot class defaults to the full campaign portrait box; Memory uses a smaller hero.
-	mascot.custom_minimum_size = Vector2.ZERO
 	mascot.character = hero
 	mascot.idle_tips = false
 	mascot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mascot.z_index = 5
-	var base_w := Mascot.BASE_SIZE.x
-	var base_h := Mascot.BASE_SIZE.y
-	var hero_w := minf(hero_rect.size.x, 64.0 if landscape else 54.0)
-	var hero_h := hero_w * base_h / base_w
-	if hero_h > hero_rect.size.y:
-		hero_h = hero_rect.size.y
-		hero_w = hero_h * base_w / base_h
-	var hero_pos := Vector2(
-		hero_rect.position.x + (hero_rect.size.x - hero_w) * 0.5,
-		hero_rect.position.y + (4.0 if landscape else (hero_rect.size.y - hero_h) * 0.5))
-	mascot.position = hero_pos
 	mascot.cover_check = _bubble_covers_cards
 	layout.add_child(mascot)
-	# Size after add_child: the Mascot's _init starts with the full campaign box (96x144).
-	mascot.custom_minimum_size = Vector2.ZERO
-	mascot.size = Vector2(hero_w, hero_h)
-	mascot.position = hero_pos
+	var hero_rect: Rect2 = level_layout.get("hero_rect", Rect2())
+	if landscape:
+		# Same box and anchoring as level_screen._place_mascot (landscape): the whole hero_rect,
+		# top-left anchored, bubble in the top-left band with the instruction bar as fallback.
+		mascot.size = hero_rect.size
+		mascot.global_position = hero_rect.position + _layout_origin(layout)
+		mascot.free_bounds = _landscape_bubble_band(level_layout, layout)
+		mascot.top_left_anchor = true
+		mascot.fallback_bounds = _global_layout_rect(level_layout, "instruction_area", layout)
+		mascot.side_bubble_bounds = Rect2()
+	else:
+		# Same rule as level_screen._place_mascot (portrait): fit BASE_SIZE inside the hero_rect and
+		# stand the feet on the bottom edge of the box; the bubble speaks over the instruction area.
+		mascot.top_left_anchor = false
+		var scale_to_fit := minf(hero_rect.size.x / Mascot.BASE_SIZE.x, hero_rect.size.y / Mascot.BASE_SIZE.y)
+		mascot.size = Mascot.BASE_SIZE * scale_to_fit
+		mascot.global_position = Vector2(hero_rect.position.x, hero_rect.end.y - mascot.size.y) + _layout_origin(layout)
+		mascot.side_bubble_bounds = Rect2()
+		mascot.free_bounds = _global_layout_rect(level_layout, "instruction_area", layout)
 	_mascot = mascot
 	mascot.set_mood(_hero_mood)
 	if not _introduced:
 		_introduced = true
 		mascot.say("intro")
+
+func _layout_origin(layout: Control) -> Vector2:
+	if layout != null:
+		return layout.get_global_rect().position
+	return get_global_rect().position
+
+func _global_layout_rect(level_layout: Dictionary, rect_name: String, layout: Control) -> Rect2:
+	var rects: Dictionary = level_layout.get("rects", {})
+	var r: Rect2 = rects.get(rect_name, Rect2())
+	return Rect2(r.position + _layout_origin(layout), r.size)
+
+# Mirrors level_screen._landscape_bubble_band: top-left corner, right of Back and left of the rim hint.
+func _landscape_bubble_band(level_layout: Dictionary, layout: Control) -> Rect2:
+	var rects: Dictionary = level_layout.get("rects", {})
+	var back: Rect2 = rects.get("back", Rect2())
+	var inner: Rect2 = rects.get("board_inner", Rect2())
+	var plaque: Rect2 = rects.get("plaque", Rect2())
+	if not back.has_area() or not inner.has_area() or not plaque.has_area():
+		return Rect2()
+	var hint_w := RIM_HINT_BAND_RESERVE
+	var left := back.end.x + 4.0
+	var right := plaque.position.x - RIM_HINT_PLAQUE_GAP - hint_w - 4.0
+	var top := 3.0
+	var bottom := maxf(inner.position.y - 2.0, top + 34.0)
+	if right - left < 60.0:
+		return Rect2()
+	return Rect2(Vector2(left, top) + _layout_origin(layout), Vector2(right - left, bottom - top))
 
 func _bubble_covers_cards(area: Rect2) -> bool:
 	for view in _card_views:

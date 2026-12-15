@@ -18,7 +18,7 @@ const DEFAULT_ASPECT := 1.6
 
 # Same result shape as LevelBoardGenerator.generate: {"ok", "cards", "board_width", "board_height",
 # "metrics"}; "ok" is false only if no ordering of the cards could be proven solvable.
-static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, mechanics: LevelMechanics = null) -> Dictionary:
+static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, mechanics: LevelMechanics = null, clearing_capacity: int = LevelBoardGenerator.CLEARING_CAPACITY) -> Dictionary:
 	var types := _type_list(config)
 	var card_size := config.card_size
 	var total := types.size()
@@ -47,7 +47,11 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 			if not bool(applied.get("ok", false)):
 				continue
 			cards = applied["cards"]
-		if not SolvabilityChecker.is_solvable(LevelBoardGenerator.instantiate_level(config, cards, seed_used, mechanics)):
+		var check_level := LevelBoardGenerator.instantiate_level(config, cards, seed_used, mechanics, clearing_capacity)
+		check_level["board_width"] = float(columns) * card_size
+		check_level["board_height"] = float(rows) * card_size
+		check_level["card_size"] = card_size
+		if not SolvabilityChecker.is_solvable(check_level):
 			continue
 		var metrics := config.metrics()
 		metrics["status"] = "ok"

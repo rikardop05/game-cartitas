@@ -3,5 +3,10 @@
     "id": "final_art_1",
     "medals_required": 15,
     "art": "res://assets/ui/rewards/final_art_1.png"
+  },
+  "final_art_2": {
+    "id": "final_art_2",
+    "medals_required": 30,
+    "art": "res://assets/ui/rewards/final_art_2.png"
   }
 }

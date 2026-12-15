@@ -37,6 +37,12 @@ const REFINE_STEPS := 1000
 const REFINE_STEPS_PER_TRY := 200
 const SPAN_ATTEMPTS := 20  # attempts with span steering before the plain growth takes over
 const FRAME_INSET := 4.0  # 2 * the renderer's BOARD_PAD
+# Small process-wide cache of BoardPipeline results: Levels sharing a DifficultyProfile row
+# (and therefore a seed/spec) reuse the same base board instead of regenerating its geometry.
+# Specs are immutable inputs; callers only read cards/metrics. Bounded to keep memory flat.
+const PIPELINE_CACHE_MAX := 64
+static var _pipeline_cache: Dictionary = {}
+static var _pipeline_cache_order: Array = []
 
 # Returns {"cards", "metrics", "ok", "board_width", "board_height"}. Cards are
 # [{id, type, x, y, layer}] on the quarter-card lattice, cropped so the board touches
@@ -44,7 +50,7 @@ const FRAME_INSET := 4.0  # 2 * the renderer's BOARD_PAD
 # {"cards": [], "metrics": {...status "failed"}, "ok": false}.
 # The geometry (grid, layers, ratio) comes from the config, already derived from the Board's
 # envelope (LevelConfig.apply_envelope); board_size only feeds the fit metrics.
-static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, mechanics: LevelMechanics = null) -> Dictionary:
+static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, mechanics: LevelMechanics = null, clearing_capacity: int = CLEARING_CAPACITY) -> Dictionary:
 	var best: Dictionary = {}
 	var best_gap := INF
 	var frame := _fill_frame(config)
@@ -61,7 +67,7 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 		# The first valid board is plain (the card size the grid renders at, a baseline); span steering
 		# follows only while it does not cost card size against that baseline.
 		spec.span = spec.span and span_ok and baseline_card > 0.0 and attempt < SPAN_ATTEMPTS
-		var built := BoardPipeline.generate(spec)
+		var built := _generate_pipeline_cached(spec)
 		if not built.ok:
 			continue
 		var board := _export_board(built.cards, config.card_size)
@@ -77,7 +83,8 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 				continue
 			cards = applied["cards"]
 			board["cards"] = cards
-		if not SolvabilityChecker.is_solvable(instantiate_level(config, cards, seed_used, mechanics)):
+		var needs_post_layout_check := mechanics != null and mechanics.has_invasion()
+		if not needs_post_layout_check and not SolvabilityChecker.is_solvable(instantiate_level(config, cards, seed_used, mechanics, clearing_capacity)):
 			continue
 		var spread_factor := Vector2.ONE
 		var hole := 0.0
@@ -126,6 +133,14 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 				spread_factor = spread_factor.max(Vector2(1.001, 1.001))
 			hole =float(judged["hole"])
 			isolated = int(judged["isolated"])
+		if needs_post_layout_check:
+			# Invasion placement uses the final board bounds, so check after the spread/grid layout.
+			var check_level := instantiate_level(config, cards, seed_used, mechanics, clearing_capacity)
+			check_level["board_width"] = float(board["width"])
+			check_level["board_height"] = float(board["height"])
+			check_level["card_size"] = config.card_size
+			if not SolvabilityChecker.is_solvable(check_level):
+				continue
 		var result := {
 			"cards": cards,
 			"metrics": _metrics(config, built.metrics, board, attempt + 1, seed_used, free_ratio, in_band, board_size),
@@ -176,6 +191,26 @@ static func generate(config: LevelConfig, board_size: Vector2 = Vector2.ZERO, me
 		"metrics": {"status": "failed", "attempts": config.max_attempts, "difficulty": config.difficulty},
 		"ok": false,
 	}
+
+static func _spec_signature(spec: BoardSpec) -> String:
+	return "%d|%.4f|%.4f|%.4f|%d|%.6f|%s|%.6f|%.6f|%.6f|%d|%d|%s|%s|%s|%s" % [
+		spec.card_count, spec.card_size, spec.board_width, spec.board_height, spec.layers,
+		spec.layer_ratio, str(spec.layer_counts), spec.aspect_target, spec.aspect_min,
+		spec.aspect_max, spec.geometry_seed, spec.symbol_seed, str(spec.card_types),
+		str(spec.type_counts), str(spec.dense), str(spec.span),
+	]
+
+static func _generate_pipeline_cached(spec: BoardSpec) -> BoardBuildResult:
+	var key := _spec_signature(spec)
+	if _pipeline_cache.has(key):
+		return _pipeline_cache[key]
+	var built := BoardPipeline.generate(spec)
+	if _pipeline_cache_order.size() >= PIPELINE_CACHE_MAX:
+		var oldest = _pipeline_cache_order.pop_front()
+		_pipeline_cache.erase(oldest)
+	_pipeline_cache[key] = built
+	_pipeline_cache_order.append(key)
+	return built
 
 # Inner area the renderer fits the pile into (container - 2 * BOARD_PAD) for a landscape envelope;
 # Vector2.ZERO = no frame check (portrait or no envelope).
@@ -313,12 +348,12 @@ static func _shuffle_no_adjacent(items: Array, rng: RandomNumberGenerator) -> Ar
 			return out
 	return items.duplicate()
 
-static func instantiate_level(config: LevelConfig, cards: Array, seed_used: int, mechanics: LevelMechanics = null) -> Dictionary:
+static func instantiate_level(config: LevelConfig, cards: Array, seed_used: int, mechanics: LevelMechanics = null, clearing_capacity: int = CLEARING_CAPACITY) -> Dictionary:
 	var decks := split_decks(config.deck_types, seed_used)
 	var level := {
 		"id": "generated",
 		"seed": seed_used,
-		"clearing_capacity": CLEARING_CAPACITY,
+		"clearing_capacity": clearing_capacity,
 		"time_thresholds": {"three_stars": 60, "two_stars": 120},
 		"rewards": [],
 		"cards": cards,

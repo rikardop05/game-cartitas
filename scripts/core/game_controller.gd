@@ -52,6 +52,8 @@ var _invasion_events_done: int = 0
 var _moves_until_gust: int = 0
 var _gust_next: bool = false
 var _invasion_warning_deck: String = ""
+var _field_state: Dictionary = {}
+var _field_processed: int = 0
 
 var _id_counter: int = 0
 
@@ -63,6 +65,18 @@ func _init() -> void:
 
 func get_mechanics() -> LevelMechanics:
 	return _mechanics
+
+# True when the level uses mechanics that change the solvability search. Levels 1-15 (no
+# mechanics) keep the original greedy order byte-for-byte; mechanics levels use the extra
+# Joker/veil heuristics in SolvabilityChecker.
+func has_solver_mechanics() -> bool:
+	return solver_mechanics
+
+var solver_mechanics: bool = false
+# SolvabilityChecker fast path: the solver ignores MoveResult payloads, so reuse one scratch
+# result and skip action-history entries unless gust/invasion need them.
+var solver_fast: bool = false
+var _scratch_result = null
 
 func get_active_order() -> Dictionary:
 	return _orders.active_order() if _has_orders else {}
@@ -91,6 +105,7 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	_orders = HeroOrders.new(_mechanics.orders if _has_orders else [])
 	_has_gust = _mechanics.has_gust()
 	_has_invasion = _mechanics.has_invasion()
+	solver_mechanics = _mechanics.has_joker() or _mechanics.has_veil() or _mechanics.has_locks() or _mechanics.has_gust() or _mechanics.has_invasion()
 	var seed_found := false
 	if level_data.has("seed"):
 		_level_seed = int(level_data["seed"])
@@ -152,6 +167,8 @@ func start_level(level_data: Dictionary, inventory: Dictionary = {}) -> void:
 	stars = 0
 	loss_reason = LossReason.NONE
 	action_history.clear()
+	_field_state = FieldEventRules.initial_state()
+	_field_processed = 0
 	if _has_gust or _has_invasion:
 		_refresh_field_state()
 	else:
@@ -585,12 +602,30 @@ func _refresh_field_state() -> Dictionary:
 		return {}
 	var gust_every := _mechanics.gust_every if _has_gust else 0
 	var invasion_every := _mechanics.invasion_every if _has_invasion else 0
-	var state := FieldEventRules.history_state(action_history, gust_every, invasion_every)
-	_moves_until_gust = int(state.get("moves_until_gust", 0))
-	_gust_next = bool(state.get("gust_next", false))
+	if _field_state.is_empty():
+		_field_state = FieldEventRules.initial_state()
+		_field_processed = 0
+	while _field_processed < action_history.size():
+		var action = action_history[_field_processed]
+		if action is Dictionary:
+			FieldEventRules.advance_state(_field_state, action, gust_every, invasion_every)
+		_field_processed += 1
+	var effective := int(_field_state.get("effective_card_plays", 0))
+	var state := {
+		"effective_card_plays": effective,
+		"gust_events": int(_field_state.get("gust_events", 0)),
+		"invasion_streak": int(_field_state.get("invasion_streak", 0)),
+		"invasion_events": int(_field_state.get("invasion_events", 0)),
+	}
+	if gust_every > 0:
+		_moves_until_gust = gust_every - (effective % gust_every)
+		_gust_next = _moves_until_gust == 1
+	else:
+		_moves_until_gust = 0
+		_gust_next = false
 	if _has_invasion:
 		_invasion_warning_deck = FieldEventRules.invasion_warning_deck(
-			int(state.get("invasion_streak", 0)), invasion_every,
+			int(state["invasion_streak"]), invasion_every,
 			deck_a.remaining_count(), deck_b.remaining_count(), _invasion_events_done + 1)
 	else:
 		_invasion_warning_deck = ""
@@ -671,7 +706,10 @@ func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: C
 	if not (_has_locks or _has_orders or _has_gust or _has_invasion):
 		# Fast path for Levels without F4/F5 mechanics (Levels 1-15): no extra allocations.
 		_check_end()
-		var fast_result := _make_result(true, MoveResult.Reason.OK, false, matched.map(_card_id))
+		var fast_ids: Array = [] if solver_fast else matched.map(_card_id)
+		var fast_result := _make_result(true, MoveResult.Reason.OK, false, fast_ids)
+		if solver_fast:
+			return fast_result
 		fast_result.zone_index = zone_index
 		if revealed != null:
 			for id in revealed:
@@ -717,7 +755,10 @@ func _resolve_and_check(card_type: String, zone_index: int = -1, board_change: C
 					invasion_data = inv
 		_refresh_field_state()
 	_check_end()
-	var result := _make_result(true, MoveResult.Reason.OK, false, matched.map(_card_id))
+	var matched_ids: Array = [] if solver_fast else matched.map(_card_id)
+	var result := _make_result(true, MoveResult.Reason.OK, false, matched_ids)
+	if solver_fast:
+		return result
 	result.zone_index = zone_index
 	if revealed != null:
 		for id in revealed:
@@ -768,6 +809,8 @@ func _get_deck(deck_id: String) -> DeckManager:
 	return null
 
 func _record_action(action: Dictionary) -> void:
+	if solver_fast and not (_has_gust or _has_invasion):
+		return
 	action_history.append(action)
 
 func _unique_id() -> String:
@@ -775,6 +818,15 @@ func _unique_id() -> String:
 	return "deck_%d" % _id_counter
 
 func _make_result(ok: bool, reason: MoveResultType.Reason = MoveResultType.Reason.OK, defeat: bool = false, matched_ids: Array = []) -> MoveResultType:
+	if solver_fast:
+		if _scratch_result == null:
+			_scratch_result = MoveResultType.new(ok, reason, status, defeat)
+		else:
+			_scratch_result.ok = ok
+			_scratch_result.reason = reason
+			_scratch_result.defeat = defeat
+			_scratch_result.status = status
+		return _scratch_result
 	var result := MoveResultType.new(ok, reason, status, defeat)
 	for id in matched_ids:
 		result.matched_ids.append(String(id))

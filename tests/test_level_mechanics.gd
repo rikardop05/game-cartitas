@@ -225,8 +225,9 @@ func test_shipped_levels_1_to_15_still_valid() -> void:
 	var was := LevelLoader.deterministic
 	LevelLoader.deterministic = true
 	var ids: Array = LevelLoader.load_all_level_ids()
-	Assert.equals(ids.size(), 15, "15 shipped Levels")
-	for id in ids:
+	Assert.equals(ids.size(), 30, "30 shipped Levels")
+	for n in range(1, 16):
+		var id := str(n)
 		var level: Dictionary = LevelLoader.load_level(id)
 		Assert.is_false(level.has("error"), "level %s loads" % id)
 		var v: Dictionary = LevelValidator.validate(level)

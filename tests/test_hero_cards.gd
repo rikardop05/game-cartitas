@@ -114,7 +114,7 @@ func test_shipped_levels_have_unique_valid_hero_cards() -> void:
 	var levels := {}
 	for id in LevelLoader.load_all_level_ids():
 		levels[str(id)] = LevelLoader.read_level_file(id)
-	Assert.equals(levels.size(), 15, "15 shipped Levels")
+	Assert.equals(levels.size(), 30, "30 shipped Levels")
 	for id in levels:
 		var errors: Array[String] = []
 		Assert.is_true(levels[id].has("hero_card"), "Level %s has hero_card" % id)

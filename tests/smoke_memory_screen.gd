@@ -6,6 +6,8 @@ extends SceneTree
 #   tables show their best score and unlock the next table;
 # - starts table 1 and table 5 and checks every card is on screen, inside the view rect, does not
 #   overlap another card, is at least 44 px (touch) and at most 120 px;
+# - compares the hero (Mascot) rect of Memory with the real Level screen hero rect in each of the 4
+#   resolutions (same size and anchoring, 2 px tolerance) and checks no card/hero bubble overlaps it;
 # - verifies the grid orientation and the 2 jokers of table 5;
 # - pause opens/freezes the screen clock and Quit returns to the table gallery;
 # - plays a full table 1 by tapping the card buttons until the result panel, checks the new-record
@@ -21,6 +23,7 @@ const VIEWS := [
 
 const MAX_CARD_PX := 120.0
 const MIN_TOUCH_PX := 44.0
+const HERO_TOLERANCE_PX := 2.0
 const SAVE_PATH := "user://smoke_memory_screen_save.json"
 
 var _failures: Array[String] = []
@@ -59,6 +62,39 @@ func _open_memory(view: Dictionary):
 	_check(false, "%s: MemoryScreen did not load" % str(view["tag"]))
 	return null
 
+# Opens a real Level in the same resolution to capture the reference hero rect (the Memory hero must
+# keep the same size and anchoring as the Level screen's Mascot).
+func _open_level(view: Dictionary):
+	_game.settings["orientation"] = view["orientation"]
+	_game.apply_orientation()
+	root.size = view["window"]
+	_game.sync_content_scale()
+	await _frames(3)
+	var old := current_scene
+	var old_id := old.get_instance_id() if old != null else 0
+	_game.start_level("2", false)
+	for i in 600:
+		await process_frame
+		var cs := current_scene
+		if cs == null or cs.get_instance_id() == old_id or cs.name != "LevelScreen" or not cs.is_node_ready():
+			continue
+		if cs.get("controller") == null:
+			continue
+		for k in 60:
+			var mascot := cs.find_child("Mascot", true, false) as Control
+			if mascot != null and mascot.visible and mascot.size.x > 1.0:
+				return cs
+			await process_frame
+		return cs
+	_check(false, "%s: LevelScreen did not load" % str(view["tag"]))
+	return null
+
+func _rect_matches(actual: Rect2, expected: Rect2, tolerance: float) -> bool:
+	return absf(actual.position.x - expected.position.x) <= tolerance \
+		and absf(actual.position.y - expected.position.y) <= tolerance \
+		and absf(actual.size.x - expected.size.x) <= tolerance \
+		and absf(actual.size.y - expected.size.y) <= tolerance
+
 func _find_pair(g: MemoryGame) -> Array[int]:
 	for i in g.card_count():
 		if g.card_state(i) != MemoryGame.CardState.DOWN:
@@ -71,7 +107,7 @@ func _find_pair(g: MemoryGame) -> Array[int]:
 				return [i, j]
 	return []
 
-func _check_board(scene, table: int, tag: String) -> void:
+func _check_board(scene, table: int, tag: String, level_hero_rect: Rect2 = Rect2()) -> void:
 	var g: MemoryGame = scene.get("game")
 	_check(g != null, "%s table %d: game exists" % [tag, table])
 	if g == null:
@@ -114,6 +150,26 @@ func _check_board(scene, table: int, tag: String) -> void:
 				"%s table %d: cards %d and %d do not overlap" % [tag, table, i, j])
 	_check(cols.size() == grid.x, "%s table %d: %d columns (expected %d)" % [tag, table, cols.size(), grid.x])
 	_check(rows.size() == grid.y, "%s table %d: %d rows (expected %d)" % [tag, table, rows.size(), grid.y])
+	var mascot := scene.find_child("Mascot", true, false) as Control
+	_check(mascot != null, "%s table %d: Mascot exists" % [tag, table])
+	if mascot != null:
+		var hero_rect := mascot.get_global_rect()
+		_check(hero_rect.size.x > 1.0 and hero_rect.size.y > 1.0,
+			"%s table %d: hero has a real box (%s)" % [tag, table, str(hero_rect)])
+		if level_hero_rect.size.x > 0.0:
+			_check(_rect_matches(hero_rect, level_hero_rect, HERO_TOLERANCE_PX),
+				"%s table %d: hero rect %s matches Level hero rect %s (tolerance %.0f px)" % [
+					tag, table, str(hero_rect), str(level_hero_rect), HERO_TOLERANCE_PX])
+		for i in rects.size():
+			_check(not rects[i].intersects(hero_rect.grow(-0.5)),
+				"%s table %d: card %d %s does not overlap the hero %s" % [tag, table, i, str(rects[i]), str(hero_rect)])
+		var bubble := Rect2()
+		if mascot.has_method("bubble_global_rect"):
+			bubble = mascot.call("bubble_global_rect")
+		if bubble.has_area():
+			for i in rects.size():
+				_check(not rects[i].intersects(bubble.grow(-0.5)),
+					"%s table %d: card %d %s does not overlap the hero bubble %s" % [tag, table, i, str(rects[i]), str(bubble)])
 
 func _select_table(scene, table: int, tag: String) -> bool:
 	var button := scene.find_child("TableButton%d" % table, true, false) as Button
@@ -181,6 +237,16 @@ func _run() -> void:
 		var tag := str(view["tag"])
 		_remove_save()
 		_game.progress = ProgressManager.new()
+		# Reference hero rect from the real Level screen at this resolution.
+		var level_scene = await _open_level(view)
+		var level_hero_rect := Rect2()
+		if level_scene != null:
+			var level_mascot := level_scene.find_child("Mascot", true, false) as Control
+			_check(level_mascot != null, "%s: Level Mascot exists" % tag)
+			if level_mascot != null:
+				level_hero_rect = level_mascot.get_global_rect()
+			_check(level_hero_rect.size.x > 1.0 and level_hero_rect.size.y > 1.0,
+				"%s: Level hero rect captured (%s)" % [tag, str(level_hero_rect)])
 		var scene = await _open_memory(view)
 		if scene == null:
 			continue
@@ -197,7 +263,7 @@ func _run() -> void:
 				"%s: tapping a locked table opens nothing" % tag)
 		# Table 1.
 		if await _select_table(scene, 1, tag):
-			_check_board(scene, 1, tag)
+			_check_board(scene, 1, tag, level_hero_rect)
 			var mascot: Node = scene.find_child("Mascot", true, false)
 			_check(mascot != null and str(mascot.get("character")) == "cat",
 				"%s: table 1 hero comes from the 14-hero rotation" % tag)
@@ -261,7 +327,7 @@ func _run() -> void:
 		var table5 := scene.find_child("TableButton5", true, false) as Button
 		_check(table5 != null and not bool(table5.get_meta("locked", false)), "%s: table 5 unlocked after 1..4" % tag)
 		if await _select_table(scene, 5, tag):
-			_check_board(scene, 5, tag)
+			_check_board(scene, 5, tag, level_hero_rect)
 			scene.call("back_to_select")
 			await _frames(3)
 			_check(scene.find_child("TableButton1", true, false) != null, "%s: back_to_select returns to the gallery" % tag)

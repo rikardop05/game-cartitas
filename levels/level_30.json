@@ -1,0 +1,17 @@
+{
+  "id": "30",
+  "difficulty": 12,
+  "clearing_capacity": 6,
+  "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem", "gem", "cat_mage", "cat_mage"],
+  "time_thresholds": { "three_stars": 275, "two_stars": 465 },
+  "rewards": [{ "type": "hold", "quantity": 3 }],
+  "mechanics": {
+    "veil": { "blind": 1 },
+    "joker": { "board": 2 },
+    "locks": { "vine": 1 },
+    "orders": [{ "type": "any_hero", "trios": 1, "within": 0 }],
+    "gust": { "every": 12, "veil": 1 },
+    "invasion": { "every": 12 }
+  },
+  "hero_card": { "id": "l30_wolf_knight", "hero": "wolf_knight", "art": "card_l30_wolf_knight", "bg": "kingdom" }
+}

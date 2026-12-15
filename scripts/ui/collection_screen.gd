@@ -46,6 +46,13 @@ const MARGIN := 8.0
 const BACKDROP_COLORS := [
 	Color("#7a5a3a"), Color("#4f6b4a"), Color("#6b4f4a"), Color("#4a5f78"), Color("#6a5a7a"),
 ]
+# 30 Hero Cards are shown in pages of 15 (same 5x3 / 3x5 grid and card size). The second page only
+# exists while Levels 16-30 define Hero Cards. Lateral arrows sit in the side margins so they never
+# shrink or cover the grid, and work with touch, keyboard and gamepad focus.
+const PAGE_SIZE := 15
+const PAGE_ARROW_SIZE := 44.0
+const PAGE_ARROW_RESERVE := 50.0   # arrow (44) + air on each side when pages exist
+const PAGE_EDGE_MARGIN := 4.0
 
 var cards: Array[Dictionary] = [] # [{"level": "1", "id", "hero", "art"}], Level order
 var _slots := {} # card id -> slot Control
@@ -55,12 +62,18 @@ var _counter: Label
 var _detail: Control
 var _highlight_pending := ""
 var _last_layout_size := Vector2.ZERO
+var _page := 0
+var _prev_button: Button
+var _next_button: Button
+var _page_indicator: Label
 
 func _ready() -> void:
 	theme = UiHelpers.warm_theme()
 	cards = _load_cards()
 	_highlight_pending = str(Game.collection_highlight)
 	Game.collection_highlight = ""
+	if _highlight_pending != "":
+		_page = _page_for_card(_highlight_pending)
 	_build_scene()
 	resized.connect(_on_resized)
 	call_deferred("_rebuild_grid")
@@ -150,6 +163,7 @@ func _build_scene() -> void:
 	_grid_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_grid_holder)
 	_build_header()
+	_build_page_controls()
 
 func _header_height() -> float:
 	return 44.0 if _landscape() else 50.0
@@ -171,8 +185,9 @@ func _build_header() -> void:
 	header.add_theme_stylebox_override("panel", style)
 	add_child(header)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 9)
+	row.add_theme_constant_override("separation", 6 if not _landscape() else 9)
 	header.add_child(row)
+	var final_rules := FinalArtReveal.final_art_rules()
 
 	var back := Button.new()
 	back.name = "BackButton"
@@ -212,8 +227,9 @@ func _build_header() -> void:
 	if plaque_texture != null:
 		# Plaque at its native aspect (leaves and gem never stretched); the localized Label sits on top.
 		var plaque_h := _header_height() - 4.0
-		if not _landscape() and not final_art_rule().is_empty():
-			plaque_h -= 10.0   # portrait: room for the final-art thumbnail beside the counter
+		if not _landscape() and not final_rules.is_empty():
+			# Portrait: room for the final-art thumbnails beside the counter.
+			plaque_h -= 14.0 if final_rules.size() > 1 else 10.0
 		var plaque_size := Vector2(plaque_h * TITLE_PLAQUE_SIZE.x / TITLE_PLAQUE_SIZE.y, plaque_h)
 		var holder := Control.new()
 		holder.name = "TitlePlaque"
@@ -243,9 +259,10 @@ func _build_header() -> void:
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(title)
 
-	var final_entry := _make_final_art_entry()
-	if final_entry != null:
-		row.add_child(final_entry)
+	for i in final_rules.size():
+		var final_entry := _make_final_art_entry(i)
+		if final_entry != null:
+			row.add_child(final_entry)
 	_counter = UiHelpers.symbol_label("", 14)
 	_counter.name = "CollectionCount"
 	_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -258,41 +275,48 @@ func _build_header() -> void:
 	_refresh_counter()
 
 # ---- final art ----------------------------------------------------------------------
-# The reward of data/rewards.json ("final_art": id, medals_required, art): a 16:9 entry in the header.
-# Locked: the art darkened with "Medalhas N/15"; unlocked (the medal total reached the threshold, see
-# ProgressManager.final_art_earned; the reveal animation does not have to have played): the thumbnail
-# opens the whole picture full screen (tap / Esc / back / close button to leave). A pending reveal plays
-# when the Collection opens (FinalArtReveal.show_pending).
+# Each reward in data/rewards.json (id, medals_required, art) gets a 16:9 entry in the header:
+# final_art_1 (15 medals) and final_art_2 (30). Locked: the art darkened with "Medalhas N/required";
+# unlocked (medal total reached, see ProgressManager.final_art_earned; the reveal animation does not
+# have to have played): the thumbnail opens the whole picture full screen (tap / Esc / back / close
+# button to leave). A missing art file shows the code placeholder (art 1 darkened + number badge).
+# A pending reveal plays when the Collection opens (FinalArtReveal.show_pending).
 
 const FINAL_ART_THUMB := Vector2(76.0, 42.75)
 
-static func final_art_rule() -> Dictionary:
-	if not FileAccess.file_exists(Game.REWARDS_PATH):
-		return {}
-	var data = JSON.parse_string(FileAccess.get_file_as_string(Game.REWARDS_PATH))
-	if data is Dictionary and (data as Dictionary).get("final_art") is Dictionary:
-		var rule: Dictionary = (data as Dictionary)["final_art"]
-		if str(rule.get("id", "")) != "" and ResourceLoader.exists(str(rule.get("art", ""))):
-			return rule
-	return {}
+static func final_art_rules() -> Array[Dictionary]:
+	return FinalArtReveal.final_art_rules()
 
-func final_art_unlocked() -> bool:
-	var rule := final_art_rule()
+static func final_art_rule() -> Dictionary:
+	var rules := FinalArtReveal.final_art_rules()
+	return rules[0] if not rules.is_empty() else {}
+
+func final_art_unlocked(rule: Dictionary = {}) -> bool:
+	if rule.is_empty():
+		rule = final_art_rule()
 	return not rule.is_empty() and Game.progress.final_art_earned(rule, LevelLoader.hero_cards_by_level().size())
 
-func _make_final_art_entry() -> Control:
-	var rule := final_art_rule()
-	if rule.is_empty():
+func _make_final_art_entry(rule_index: int = 0) -> Control:
+	var rules := FinalArtReveal.final_art_rules()
+	if rule_index < 0 or rule_index >= rules.size():
 		return null
-	var unlocked := final_art_unlocked()
+	var rule: Dictionary = rules[rule_index]
+	var art_id := str(rule.get("id", ""))
+	var unlocked := final_art_unlocked(rule)
 	var required := int(rule.get("medals_required", LevelLoader.hero_cards_by_level().size()))
-	var texture := UiHelpers.hires_texture(str(rule["art"]))
-	var thumb_h := 38.0 if _landscape() else 36.0
+	var placeholder := FinalArtReveal.art_is_placeholder(rule)
+	var texture := FinalArtReveal.art_texture(rule)
+	var compact := rules.size() > 1
+	var thumb_h := (38.0 if _landscape() else 30.0) if compact else (38.0 if _landscape() else 36.0)
 	var thumb := Vector2(thumb_h * float(texture.get_width()) / float(texture.get_height()), thumb_h) if texture != null else FINAL_ART_THUMB
+	var pad := Vector2(4.0, 4.0) if compact else Vector2(6.0, 6.0)
+	var inset := pad * 0.5
 	var btn := Button.new()
-	btn.name = "FinalArtEntry"
+	btn.name = "FinalArtEntry" if rule_index == 0 else "FinalArtEntry%d" % (rule_index + 1)
 	btn.set_meta("state", "unlocked" if unlocked else "locked")
-	btn.custom_minimum_size = thumb + Vector2(6, 6)
+	btn.set_meta("id", art_id)
+	btn.set_meta("placeholder", placeholder)
+	btn.custom_minimum_size = thumb + pad
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	btn.focus_mode = Control.FOCUS_ALL
 	for style_name in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -311,7 +335,7 @@ func _make_final_art_entry() -> Control:
 	var art := TextureRect.new()
 	art.name = "FinalArtThumb"
 	art.texture = texture
-	if unlocked and texture != null:
+	if unlocked and texture != null and not placeholder:
 		# A thumbnail of the whole picture is unreadable at this size: show the centre (the knight with the
 		# banner and the heroes around her) so it is recognised. The full picture opens on tap.
 		var atlas := AtlasTexture.new()
@@ -326,19 +350,23 @@ func _make_final_art_entry() -> Control:
 	art.stretch_mode = TextureRect.STRETCH_SCALE
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.position = Vector2(3, 3)
+	art.position = inset
 	art.size = thumb
+	if placeholder:
+		art.modulate = FinalArtReveal.PLACEHOLDER_TINT
 	btn.add_child(art)
 	if not unlocked:
 		# Locked: a flat dark veil over the picture (the same idea as the locked Hero Cards). Darkening the
 		# texture itself (modulate) showed dither/mosaic noise on the device.
 		var veil := ColorRect.new()
 		veil.name = "FinalArtVeil"
-		veil.color = Color(0.05, 0.04, 0.09, 0.86)
+		veil.color = Color(0.05, 0.04, 0.09, 0.50 if placeholder else 0.86)
 		veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		veil.position = Vector2(3, 3)
+		veil.position = inset
 		veil.size = thumb
 		btn.add_child(veil)
+	if placeholder:
+		_add_final_art_placeholder_badge(btn, thumb, inset, rule, unlocked)
 	if unlocked:
 		btn.tooltip_text = Localizer.t("final_art_name")
 		btn.pressed.connect(_open_final_art.bind(rule))
@@ -361,10 +389,32 @@ func _make_final_art_entry() -> Control:
 		label.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
 		label.add_theme_constant_override("outline_size", 3)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		label.position = Vector2(3, 3)
+		label.position = inset
 		label.size = thumb
 		btn.add_child(label)
 	return btn
+
+func _add_final_art_placeholder_badge(btn: Button, thumb: Vector2, inset: Vector2, rule: Dictionary, unlocked: bool) -> void:
+	var badge := Label.new()
+	badge.name = "FinalArtPlaceholderBadge"
+	badge.text = FinalArtReveal.art_badge_text(rule)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_color_override("font_color", UiHelpers.GOLD)
+	badge.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if unlocked:
+		badge.position = inset
+		badge.size = thumb
+		badge.add_theme_font_size_override("font_size", maxi(12, int(thumb.y * 0.62)))
+		badge.add_theme_constant_override("outline_size", 4)
+	else:
+		var badge_px := clampf(thumb.y * 0.36, 10.0, 14.0)
+		badge.position = Vector2(inset.x + thumb.x - badge_px - 1.0, inset.y)
+		badge.size = Vector2(badge_px, badge_px)
+		badge.add_theme_font_size_override("font_size", int(badge_px * 0.78))
+		badge.add_theme_constant_override("outline_size", 3)
+	btn.add_child(badge)
 
 func _open_final_art(rule: Dictionary) -> void:
 	if _detail != null:
@@ -380,7 +430,8 @@ func _open_final_art(rule: Dictionary) -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
-	var texture := UiHelpers.hires_texture(str(rule["art"]))
+	var placeholder := FinalArtReveal.art_is_placeholder(rule)
+	var texture := FinalArtReveal.art_texture(rule)
 	var aspect := float(texture.get_width()) / float(texture.get_height()) if texture != null else 16.0 / 9.0
 	var margin := 10.0
 	var close_px := 36.0
@@ -395,6 +446,8 @@ func _open_final_art(rule: Dictionary) -> void:
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.position = (view - pic) * 0.5
 	art.size = pic
+	if placeholder:
+		art.modulate = FinalArtReveal.PLACEHOLDER_TINT
 	root.add_child(art)
 	var line := Panel.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -406,6 +459,20 @@ func _open_final_art(rule: Dictionary) -> void:
 	line.position = art.position - Vector2(3, 3)
 	line.size = pic + Vector2(6, 6)
 	root.add_child(line)
+	if placeholder:
+		var badge := Label.new()
+		badge.name = "FinalArtPlaceholderBadge"
+		badge.text = FinalArtReveal.art_badge_text(rule)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", maxi(36, int(pic.y * 0.38)))
+		badge.add_theme_color_override("font_color", UiHelpers.GOLD)
+		badge.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
+		badge.add_theme_constant_override("outline_size", 6)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.position = art.position
+		badge.size = pic
+		root.add_child(badge)
 	root.gui_input.connect(func(event: InputEvent):
 		if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
 			_close_detail())
@@ -418,9 +485,130 @@ func _open_final_art(rule: Dictionary) -> void:
 func _refresh_counter() -> void:
 	if _counter != null:
 		_counter.text = Localizer.t("collection_count") % [earned_count(), cards.size()]
-		# With the final-art entry in the header, its own card carries the progress ("Medalhas 7/15"): a second
-		# N/15 beside it would repeat (locked) or contradict (unlocked) it.
-		_counter.visible = final_art_rule().is_empty()
+		# With the final-art entries in the header, their own cards carry the progress ("Medalhas 7/15",
+		# "Medalhas 7/30"): a second card count beside them would repeat (locked) or contradict (unlocked).
+		_counter.visible = FinalArtReveal.final_art_rules().is_empty()
+
+# ---- pagination ---------------------------------------------------------------------
+
+func page_count() -> int:
+	return maxi(1, ceili(float(cards.size()) / float(PAGE_SIZE)))
+
+func current_page() -> int:
+	return _page
+
+func _page_for_card(card_id: String) -> int:
+	for i in cards.size():
+		if str(cards[i]["id"]) == card_id:
+			return i / PAGE_SIZE
+	return 0
+
+func _page_cards() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var start := _page * PAGE_SIZE
+	var end := mini(start + PAGE_SIZE, cards.size())
+	for i in range(start, end):
+		out.append(cards[i])
+	return out
+
+func go_to_page(page: int) -> void:
+	var target := clampi(page, 0, page_count() - 1)
+	if target == _page:
+		return
+	_page = target
+	_play_click()
+	_rebuild_grid()
+
+func _on_page_arrow(delta: int) -> void:
+	if _detail != null:
+		return
+	go_to_page(_page + delta)
+
+func _build_page_controls() -> void:
+	_prev_button = _make_page_arrow("PagePrevButton", "‹", -1, "collection_prev_page", "Página anterior", "Previous page")
+	_next_button = _make_page_arrow("PageNextButton", "›", 1, "collection_next_page", "Próxima página", "Next page")
+	_page_indicator = Label.new()
+	_page_indicator.name = "PageIndicator"
+	_page_indicator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page_indicator.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_page_indicator.add_theme_font_size_override("font_size", 11)
+	_page_indicator.add_theme_color_override("font_color", UiHelpers.TEXT_MUTED)
+	_page_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_page_indicator)
+	_update_page_controls()
+
+func _make_page_arrow(node_name: String, glyph: String, delta: int, tip_key: String, tip_pt: String, tip_en: String) -> Button:
+	var arrow := Button.new()
+	arrow.name = node_name
+	arrow.text = glyph
+	arrow.tooltip_text = _text_with_fallback(tip_key, tip_pt, tip_en)
+	arrow.custom_minimum_size = Vector2(PAGE_ARROW_SIZE, PAGE_ARROW_SIZE)
+	arrow.size = arrow.custom_minimum_size
+	arrow.focus_mode = Control.FOCUS_ALL
+	arrow.add_theme_font_size_override("font_size", 26)
+	arrow.add_theme_color_override("font_color", Color("#fff0c0"))
+	arrow.add_theme_color_override("font_disabled_color", Color(0.55, 0.52, 0.48, 0.55))
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color("#3b332b", 0.94)
+		plate.border_color = Color("#c79a45", 0.95)
+		plate.set_border_width_all(2)
+		plate.set_corner_radius_all(10)
+		if state == "hover":
+			plate.bg_color = Color("#59452b", 0.96)
+		elif state == "pressed":
+			plate.bg_color = Color("#29241f", 0.96)
+		elif state == "disabled":
+			plate.bg_color = Color("#282a25", 0.78)
+			plate.border_color = Color("#998b6f", 0.55)
+		elif state == "focus":
+			plate.bg_color = Color("#463a2d", 0.98)
+			plate.border_color = Color("#fff0c0")
+		arrow.add_theme_stylebox_override(state, plate)
+	arrow.pressed.connect(_on_page_arrow.bind(delta))
+	arrow.pressed.connect(_play_click)
+	add_child(arrow)
+	return arrow
+
+func _update_page_controls() -> void:
+	var multi := page_count() > 1
+	for control in [_prev_button, _next_button, _page_indicator]:
+		if control != null:
+			control.visible = multi
+	if not multi:
+		return
+	var has_prev := _page > 0
+	var has_next := _page < page_count() - 1
+	_prev_button.disabled = not has_prev
+	_next_button.disabled = not has_next
+	_prev_button.focus_mode = Control.FOCUS_ALL if has_prev else Control.FOCUS_NONE
+	_next_button.focus_mode = Control.FOCUS_ALL if has_next else Control.FOCUS_NONE
+	var key := "collection_page"
+	var text := Localizer.t(key)
+	var fmt := text if text != key else "%d/%d"
+	_page_indicator.text = fmt % [_page + 1, page_count()]
+	_layout_page_controls()
+
+func _layout_page_controls() -> void:
+	if _prev_button == null or _next_button == null or _page_indicator == null:
+		return
+	var view := get_viewport_rect().size
+	var safe := SafeArea.insets(get_viewport())
+	var top := safe.position.y + _header_height()
+	var content_h := view.y - safe.position.y - safe.size.y - _header_height()
+	var y := top + maxf(0.0, (content_h - PAGE_ARROW_SIZE) * 0.5)
+	var left_x := safe.position.x + PAGE_EDGE_MARGIN
+	var right_x := view.x - safe.size.x - PAGE_EDGE_MARGIN - PAGE_ARROW_SIZE
+	_prev_button.position = Vector2(left_x, y)
+	_next_button.position = Vector2(right_x, y)
+	_page_indicator.position = Vector2(right_x, y + PAGE_ARROW_SIZE + 4.0)
+	_page_indicator.size = Vector2(PAGE_ARROW_SIZE, 16.0)
+
+func _text_with_fallback(key: String, pt: String, en: String) -> String:
+	var text := Localizer.t(key)
+	if text != key:
+		return text
+	return pt if Localizer.current == "pt" else en
 
 # ---- grid ---------------------------------------------------------------------------
 
@@ -429,9 +617,10 @@ func _on_resized() -> void:
 		_rebuild_grid()
 
 # Slot size: fit the whole grid on screen when the cards stay at least MIN_SLOT_WIDTH wide
-# (touch target); otherwise keep that width and let the view scroll.
-func slot_size_for(view: Vector2, grid: Vector2i, gap: float) -> Vector2:
-	var avail := Vector2(view.x - MARGIN * 2.0, view.y - _header_height() - MARGIN * 2.0)
+# (touch target); otherwise keep that width and let the view scroll. `reserve_side` keeps the page
+# arrows in their own side columns without covering cards.
+func slot_size_for(view: Vector2, grid: Vector2i, gap: float, reserve_side: float = 0.0) -> Vector2:
+	var avail := Vector2(view.x - MARGIN * 2.0 - reserve_side * 2.0, view.y - _header_height() - MARGIN * 2.0)
 	var by_width := (avail.x - gap * (grid.x - 1)) / float(grid.x)
 	var by_height := ((avail.y - gap * (grid.y - 1)) / float(grid.y)) / CARD_ASPECT
 	var width := minf(by_width, by_height)
@@ -443,6 +632,7 @@ func _rebuild_grid() -> void:
 	if _grid_holder == null:
 		return
 	_last_layout_size = size
+	_page = clampi(_page, 0, page_count() - 1)
 	for child in _grid_holder.get_children():
 		_grid_holder.remove_child(child)
 		child.queue_free()
@@ -451,7 +641,8 @@ func _rebuild_grid() -> void:
 	var grid_size := LANDSCAPE_GRID if landscape else PORTRAIT_GRID
 	var gap := 6.0 if landscape else 8.0
 	var view := get_viewport_rect().size
-	var slot_size := slot_size_for(view, grid_size, gap)
+	var reserve := PAGE_ARROW_RESERVE if page_count() > 1 else 0.0
+	var slot_size := slot_size_for(view, grid_size, gap, reserve)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_top", int(_header_height() + MARGIN))
 	margin.add_theme_constant_override("margin_bottom", int(MARGIN))
@@ -461,14 +652,16 @@ func _rebuild_grid() -> void:
 	var grid := GridContainer.new()
 	grid.name = "CollectionGrid"
 	grid.columns = grid_size.x
+	grid.set_meta("page", _page)
 	grid.add_theme_constant_override("h_separation", int(gap))
 	grid.add_theme_constant_override("v_separation", int(gap))
 	margin.add_child(grid)
-	for card in cards:
+	for card in _page_cards():
 		var slot := _make_slot(card, slot_size)
 		grid.add_child(slot)
 		_slots[str(card["id"])] = slot
 	_refresh_counter()
+	_update_page_controls()
 	if _highlight_pending != "":
 		var target := _highlight_pending
 		_highlight_pending = ""
@@ -830,6 +1023,12 @@ static func _make_card_visual_coded(card: Dictionary, card_size: Vector2, locked
 
 func _highlight(card_id: String) -> void:
 	var slot := _slots.get(card_id) as Control
+	if slot == null or not is_instance_valid(slot):
+		var target_page := _page_for_card(card_id)
+		if target_page != _page:
+			_page = target_page
+			_rebuild_grid()
+			slot = _slots.get(card_id) as Control
 	if slot == null or not is_instance_valid(slot):
 		return
 	_scroll.ensure_control_visible(slot)

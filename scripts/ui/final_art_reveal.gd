@@ -15,6 +15,11 @@ const KIT_DIR := "res://assets/ui/kit/v2/"
 const CONTINUE_ART := {"pt": "Continuar_.png", "en": "Layer 2.png"}
 const PLATE_WIDTH := 170.0
 const MARGIN := 10.0
+const REWARDS_PATH := "res://data/rewards.json"
+# While final_art_2.png is pending (spec §6.6 / F7), its placeholder is the darkened art 1 plus a
+# gold badge with its number.
+const PLACEHOLDER_ART := "res://assets/ui/rewards/final_art_1.png"
+const PLACEHOLDER_TINT := Color(0.55, 0.52, 0.68, 1.0)
 
 var rule: Dictionary = {}
 var finished := false
@@ -49,12 +54,95 @@ static func show_on(host: Control, rule: Dictionary, game: Node) -> FinalArtReve
 	reveal.play()
 	return reveal
 
-## The pending reveal (earned, not shown yet: Game.pending_final_art) over `host`, or null when none.
-## The menu, the map and the Collection call it when they open.
+## All final-art rules of data/rewards.json (final_art_1 at 15 medals, final_art_2 at 30, ...).
+## Supports the legacy single final_art object, the current top-level final_art/final_art_2
+## objects and a list. Pending art files are still returned so their placeholder can be shown.
+static func final_art_rules() -> Array[Dictionary]:
+	if not FileAccess.file_exists(REWARDS_PATH):
+		return []
+	var data = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
+	var out: Array[Dictionary] = []
+	_collect_rules(data, out, {})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ma := int(a.get("medals_required", 0))
+		var mb := int(b.get("medals_required", 0))
+		if ma != mb:
+			return ma < mb
+		return str(a.get("id", "")) < str(b.get("id", "")))
+	return out
+
+static func _collect_rules(data, out: Array[Dictionary], seen: Dictionary) -> void:
+	if data is Array:
+		for item in data:
+			_collect_rules(item, out, seen)
+		return
+	if not (data is Dictionary):
+		return
+	var dict: Dictionary = data
+	if dict.has("id") and dict.has("art") and dict.has("medals_required"):
+		var rule := {
+			"id": str(dict.get("id", "")),
+			"medals_required": int(dict.get("medals_required", 0)),
+			"art": str(dict.get("art", "")),
+		}
+		if rule["id"] != "" and rule["art"] != "" and not seen.has(rule["id"]):
+			seen[rule["id"]] = true
+			out.append(rule)
+		return
+	for key in dict:
+		var value = dict[key]
+		if value is Dictionary or value is Array:
+			_collect_rules(value, out, seen)
+
+static func rule_by_id(art_id: String) -> Dictionary:
+	for rule in final_art_rules():
+		if str(rule.get("id", "")) == art_id:
+			return rule
+	return {}
+
+static func art_is_placeholder(rule: Dictionary) -> bool:
+	var art := str(rule.get("art", ""))
+	return art != "" and not ResourceLoader.exists(art)
+
+# The painted art when it exists, else the fallback art 1 for the code placeholder.
+static func art_texture(rule: Dictionary) -> Texture2D:
+	var art := str(rule.get("art", ""))
+	if art != "" and ResourceLoader.exists(art):
+		return UiHelpers.hires_texture(art)
+	if ResourceLoader.exists(PLACEHOLDER_ART):
+		return UiHelpers.hires_texture(PLACEHOLDER_ART)
+	return null
+
+# Badge number of a placeholder rule ("final_art_2" -> "2").
+static func art_badge_text(rule: Dictionary) -> String:
+	var id := str(rule.get("id", ""))
+	if id.begins_with("final_art_"):
+		var suffix := id.substr("final_art_".length())
+		if suffix != "":
+			return suffix
+	return "2"
+
+# First earned final art whose reveal was not shown yet (lowest medal threshold first).
+static func pending_rule(game: Node) -> Dictionary:
+	if game == null or game.get("tutorial_active") == true:
+		return {}
+	var progress = game.get("progress")
+	if progress == null or not progress.has_method("final_art_ready"):
+		return {}
+	var fallback_total := int(progress.call("medal_count")) if progress.has_method("medal_count") else 0
+	if game.has_method("_medal_total"):
+		fallback_total = maxi(fallback_total, int(game.call("_medal_total")))
+	for rule in final_art_rules():
+		if bool(progress.call("final_art_ready", rule, fallback_total)):
+			return rule
+	return {}
+
+## The pending reveal (earned, not shown yet; checks every rule in data/rewards.json) over `host`,
+## or null when none. The menu, the map and the Collection call it when they open.
 static func show_pending(host: Control, game: Node) -> FinalArtReveal:
 	if host == null or not host.is_inside_tree() or game == null:
 		return null
-	var rule: Dictionary = game.pending_final_art()
+	var rule := pending_rule(game)
 	if rule.is_empty():
 		return null
 	return show_on(host, rule, game)
@@ -91,7 +179,8 @@ func _build(view: Vector2) -> void:
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_shade)
 
-	var texture: Texture2D = UiHelpers.hires_texture(str(rule.get("art", "")))
+	var texture: Texture2D = art_texture(rule)
+	var placeholder := art_is_placeholder(rule)
 	var aspect := 16.0 / 9.0
 	if texture != null and texture.get_height() > 0:
 		aspect = float(texture.get_width()) / float(texture.get_height())
@@ -153,7 +242,22 @@ func _build(view: Vector2) -> void:
 	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.size = pic
+	if placeholder:
+		art.modulate = PLACEHOLDER_TINT
 	_picture.add_child(art)
+	if placeholder:
+		var badge := Label.new()
+		badge.name = "PlaceholderBadge"
+		badge.text = art_badge_text(rule)
+		badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		badge.add_theme_font_size_override("font_size", maxi(28, int(pic.y * 0.42)))
+		badge.add_theme_color_override("font_color", GOLD)
+		badge.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.1, 0.95))
+		badge.add_theme_constant_override("outline_size", 6)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		badge.size = pic
+		_picture.add_child(badge)
 
 	var locale := "pt" if Localizer.current == "pt" else "en"
 	var path := KIT_DIR + str(CONTINUE_ART[locale])

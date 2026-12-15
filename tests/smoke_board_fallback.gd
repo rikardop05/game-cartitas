@@ -43,7 +43,29 @@ func _check_fallback(label: String, normal: Dictionary, fallback: Dictionary) ->
 	for c in fallback["cards"]:
 		layers[int(c["layer"])] = true
 	_check(layers.size() == 1, "%s: one layer, nothing covered" % label)
-	_check(_type_counts(fallback) == _type_counts(normal), "%s: same cards and decks as the normal board" % label)
+	var normal_counts := _type_counts(normal)
+	var fallback_counts := _type_counts(fallback)
+	var normal_jokers := int(normal_counts.get(CardTypeRegistry.JOKER, 0))
+	var fallback_jokers := int(fallback_counts.get(CardTypeRegistry.JOKER, 0))
+	if normal_jokers == 0 and fallback_jokers == 0:
+		_check(fallback_counts == normal_counts, "%s: same cards and decks as the normal board" % label)
+	else:
+		# A Joker level may replace a different type on each seed, so the total multiset is
+		# checked through the shared Joker count rule instead of exact per-type equality.
+		var normal_total := 0
+		for t in normal_counts:
+			normal_total += int(normal_counts[t])
+		var fallback_total := 0
+		for t in fallback_counts:
+			fallback_total += int(fallback_counts[t])
+		_check(fallback_jokers == normal_jokers and fallback_total == normal_total,
+			"%s: same card total and Joker count as the normal board" % label)
+		var normal_totals := normal_counts.duplicate()
+		normal_totals.erase(CardTypeRegistry.JOKER)
+		var fallback_totals := fallback_counts.duplicate()
+		fallback_totals.erase(CardTypeRegistry.JOKER)
+		_check(JokerRules.counts_valid(normal_totals, normal_jokers) and JokerRules.counts_valid(fallback_totals, fallback_jokers),
+			"%s: cards and decks obey the Joker count rule on both boards" % label)
 
 func _wait_scene(scene_name: String, previous_id: int):
 	for i in 900:

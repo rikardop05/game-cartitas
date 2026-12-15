@@ -1,6 +1,7 @@
 extends SceneTree
 
-# Windowed captures of table 5 (portrait + landscape) for visual review, saved in docs/qa/memory/.
+# Windowed captures of tables 5 and 1 (portrait + landscape) for visual review, saved in
+# docs/qa/memory/.
 # Usage: godot --path . --script res://tests/capture_memory.gd [out_dir]
 
 const VIEWS := [
@@ -48,42 +49,43 @@ func _run() -> void:
 		DisplayServer.window_set_size(view["window"])
 		root.size = view["window"]
 		await _frames(4)
-		var scene := (load("res://scenes/memory.tscn") as PackedScene).instantiate()
-		root.add_child(scene)
-		await _frames(5)
-		scene.call("start_table", 5, CAPTURE_SEED)
-		await _frames(3)
-		var g: MemoryGame = scene.get("game")
-		# Show one matched pair, one face-up card and one joker placeholder; the rest stay face down.
-		var pair := _find_pair(g)
-		if pair.size() == 2:
-			var b0 := scene.find_child("Card_%d" % pair[0], true, false) as Button
-			var b1 := scene.find_child("Card_%d" % pair[1], true, false) as Button
-			if b0 != null:
-				b0.pressed.emit()
-			await _frames(1)
-			if b1 != null:
-				b1.pressed.emit()
-			await _frames(2)
-		var joker := _find_joker(g)
-		if joker >= 0:
-			var bj := scene.find_child("Card_%d" % joker, true, false) as Button
-			if bj != null:
-				bj.pressed.emit()
-			await _frames(2)
-		await _frames(30)
-		# A window focus-out in the capture environment can auto-pause the screen; close it for the shot.
-		if bool(scene.get("_paused")):
-			scene.call("_close_pause")
+		for table in [5, 1]:
+			var scene := (load("res://scenes/memory.tscn") as PackedScene).instantiate()
+			root.add_child(scene)
+			await _frames(5)
+			scene.call("start_table", table, CAPTURE_SEED)
 			await _frames(3)
-		var mascot: Node = scene.find_child("Mascot", true, false)
-		if mascot != null and mascot.has_method("hide_bubble"):
-			mascot.call("hide_bubble", true)
-		await _frames(2)
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/memory_table5_%s.png" % [out, str(view["tag"])])
-		scene.queue_free()
-		await process_frame
+			var g: MemoryGame = scene.get("game")
+			# Show one matched pair, one face-up card and (table 5) one joker; the rest stay face down.
+			var pair := _find_pair(g)
+			if pair.size() == 2:
+				var b0 := scene.find_child("Card_%d" % pair[0], true, false) as Button
+				var b1 := scene.find_child("Card_%d" % pair[1], true, false) as Button
+				if b0 != null:
+					b0.pressed.emit()
+				await _frames(1)
+				if b1 != null:
+					b1.pressed.emit()
+				await _frames(2)
+			var joker := _find_joker(g)
+			if joker >= 0:
+				var bj := scene.find_child("Card_%d" % joker, true, false) as Button
+				if bj != null:
+					bj.pressed.emit()
+				await _frames(2)
+			await _frames(30)
+			# A window focus-out in the capture environment can auto-pause the screen; close it for the shot.
+			if bool(scene.get("_paused")):
+				scene.call("_close_pause")
+				await _frames(3)
+			var mascot: Node = scene.find_child("Mascot", true, false)
+			if mascot != null and mascot.has_method("hide_bubble"):
+				mascot.call("hide_bubble", true)
+			await _frames(2)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/memory_table%d_%s.png" % [out, table, str(view["tag"])])
+			scene.queue_free()
+			await process_frame
 	# Map captures showing the dedicated Memory button (portrait + landscape).
 	var saved_progress = game.progress
 	game.progress = ProgressManager.new()

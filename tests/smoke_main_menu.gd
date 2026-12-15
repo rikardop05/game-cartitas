@@ -99,8 +99,8 @@ func _scenario(game) -> void:
 		await _frames(3)
 		_check_menu(menu, locale)
 
-	# Play opens the painted world map. The 30 numbered nodes share the game's unlock rules;
-	# only campaign levels 1-15 can be started, and Endless remains separate over the castle.
+	# Play opens the painted world map. All 30 numbered nodes share the game's unlock rules
+	# (Levels 1-30 are playable campaign nodes now), and Endless remains separate over the castle.
 	_press(menu, "PlayButton")
 	await _frames(3)
 	var map := current_scene
@@ -178,15 +178,12 @@ func _scenario(game) -> void:
 		if level_id == 0:
 			_check(not node.disabled, "first unlocked campaign level can be started")
 			enabled_levels += 1 if not node.disabled else 0
-		elif level_id < 15:
-			_check(node.disabled, "campaign node %d follows ProgressManager locking" % (level_id + 1))
-			locked_campaign += 1 if node.disabled else 0
 		else:
 			_check(node.disabled and map.find_child("LockedLevel%02d" % (level_id + 1), true, false) != null,
-				"future node %d is dimmed/locked as coming soon" % (level_id + 1))
-			locked_future += 1 if node.disabled else 0
-	_check(enabled_levels == 1 and locked_campaign == 14 and locked_future == 15,
-		"fresh map exposes one playable level, 14 locked campaign levels and 15 coming-soon nodes")
+				"campaign node %d follows ProgressManager locking" % (level_id + 1))
+			locked_campaign += 1 if node.disabled else 0
+	_check(enabled_levels == 1 and locked_campaign == 29 and locked_future == 0,
+		"fresh map exposes one playable level and 29 locked campaign levels")
 	var endless := map.find_child("EndlessButton", true, false) as Button
 	_check(endless != null and endless.disabled, "Endless stays locked until the final campaign victory")
 	_check(ResourceLoader.exists("res://assets/ui/hud/stars_2.png"), "two-star HUD art is present for map progress")

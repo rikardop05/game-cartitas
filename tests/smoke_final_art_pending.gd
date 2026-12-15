@@ -44,16 +44,17 @@ func _run() -> void:
 
 # --- A ---------------------------------------------------------------------------------------------
 func _case_migrated_save() -> void:
-	# Shape of a pre-O-7 save: 15 Levels at 3 stars, no medal flag, cards seen, reveal never shown.
+	# Shape of a pre-O-7 save: the first 15 Levels at 3 stars, no medal flag, cards seen, reveal never shown.
 	var levels := {}
 	var collection := {}
 	var by_level := LevelLoader.hero_cards_by_level()
-	for level_id in by_level:
+	var first_ids := _first_hero_card_ids(by_level, 15)
+	for level_id in first_ids:
 		levels[str(level_id)] = {"completed": true, "stars": 3.0}
 		collection[str(by_level[level_id]["id"])] = {"level": str(level_id), "seen": true}
 	var data := {"version": 2, "progress": {
 		"levels": levels, "collection": collection, "final_art_unlocked": [],
-		"tutorial_done": true, "unlocked_level": by_level.size() + 1}, "settings": {}}
+		"tutorial_done": true, "unlocked_level": 16}, "settings": {}}
 	var file := FileAccess.open(SAVE, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
 	file.close()
@@ -124,11 +125,16 @@ func _case_normal_path() -> void:
 	var col = await _goto(COLLECTION)
 	_check(_entry_state(col) == "unlocked", "C: Collection shows the final art unlocked")
 
-# Fresh progress with every medal but the last Level's, then that Level won at 3 stars (complete_level).
-func _win_last_medal_level():
-	var by_level := LevelLoader.hero_cards_by_level()
+func _first_hero_card_ids(by_level: Dictionary, count: int) -> Array:
 	var ids: Array = by_level.keys()
 	ids.sort_custom(func(a, b): return int(a) < int(b))
+	return ids.slice(0, mini(count, ids.size()))
+
+# Fresh progress with the first 15 Hero Card levels' medals but the last one's (Level 15), then that
+# Level won at 3 stars (complete_level): 15 medals unlock final_art_1 (not final_art_2 at 30).
+func _win_last_medal_level():
+	var by_level := LevelLoader.hero_cards_by_level()
+	var ids := _first_hero_card_ids(by_level, 15)
 	var last := str(ids[ids.size() - 1])
 	_game.progress = ProgressManager.new()
 	_game.progress.tutorial_done = true
