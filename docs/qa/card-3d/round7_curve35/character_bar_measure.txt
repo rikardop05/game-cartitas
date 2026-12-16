@@ -1,0 +1,21 @@
+rest_cat_vs_flat max_rgb=255/255 mean_rgb=16.4585/255
+rest_rhino_vs_flat max_rgb=255/255 mean_rgb=16.8825/255
+rest_duck_vs_flat max_rgb=255/255 mean_rgb=14.8601/255
+rest_back_vs_flat max_rgb=255/255 mean_rgb=14.9101/255
+cat rest: gap=0 px, columns=0, max=0 px, PASS=yes
+cat tilt_x+14_y+14: gap=0 px, columns=0, max=0 px, PASS=yes
+cat tilt_x+14_y-14: gap=0 px, columns=0, max=0 px, PASS=yes
+cat tilt_x-14_y+14: gap=0 px, columns=0, max=0 px, PASS=yes
+cat tilt_x-14_y-14: gap=0 px, columns=0, max=0 px, PASS=yes
+rhino rest: gap=0 px, columns=0, max=0 px, PASS=yes
+rhino tilt_x+14_y+14: gap=0 px, columns=0, max=0 px, PASS=yes
+rhino tilt_x+14_y-14: gap=0 px, columns=0, max=0 px, PASS=yes
+rhino tilt_x-14_y+14: gap=0 px, columns=0, max=0 px, PASS=yes
+rhino tilt_x-14_y-14: gap=0 px, columns=0, max=0 px, PASS=yes
+duck rest: gap=0 px, columns=0, max=0 px, PASS=yes
+duck tilt_x+14_y+14: gap=0 px, columns=0, max=0 px, PASS=yes
+duck tilt_x+14_y-14: gap=0 px, columns=0, max=0 px, PASS=yes
+duck tilt_x-14_y+14: gap=0 px, columns=0, max=0 px, PASS=yes
+duck tilt_x-14_y-14: gap=2 px, columns=1, max=2 px, PASS=no
+  gap columns x: 79:2
+OVERALL FAIL

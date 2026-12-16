@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bpn0jyfs1u6ho"
+
+[deps]
+
+files=["res://docs/qa/perf/holo_match/variant_sweep.fov.translation", "res://docs/qa/perf/holo_match/variant_sweep.sway.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation"]
+
+source_file="res://docs/qa/perf/holo_match/variant_sweep.csv"
+dest_files=["res://docs/qa/perf/holo_match/variant_sweep.fov.translation", "res://docs/qa/perf/holo_match/variant_sweep.sway.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation", "res://docs/qa/perf/holo_match/variant_sweep.raw.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bbobq287jvng"
+
+[deps]
+
+files=["res://docs/qa/perf/holo_paper/diff_by_region.strength.translation", "res://docs/qa/perf/holo_paper/diff_by_region.card.translation", "res://docs/qa/perf/holo_paper/diff_by_region.frame.translation", "res://docs/qa/perf/holo_paper/diff_by_region.character.translation", "res://docs/qa/perf/holo_paper/diff_by_region.paper.translation", "res://docs/qa/perf/holo_paper/diff_by_region.frame.translation", "res://docs/qa/perf/holo_paper/diff_by_region.character.translation", "res://docs/qa/perf/holo_paper/diff_by_region.paper.translation", "res://docs/qa/perf/holo_paper/diff_by_region.result.translation"]
+
+source_file="res://docs/qa/perf/holo_paper/diff_by_region.csv"
+dest_files=["res://docs/qa/perf/holo_paper/diff_by_region.strength.translation", "res://docs/qa/perf/holo_paper/diff_by_region.card.translation", "res://docs/qa/perf/holo_paper/diff_by_region.frame.translation", "res://docs/qa/perf/holo_paper/diff_by_region.character.translation", "res://docs/qa/perf/holo_paper/diff_by_region.paper.translation", "res://docs/qa/perf/holo_paper/diff_by_region.frame.translation", "res://docs/qa/perf/holo_paper/diff_by_region.character.translation", "res://docs/qa/perf/holo_paper/diff_by_region.paper.translation", "res://docs/qa/perf/holo_paper/diff_by_region.result.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

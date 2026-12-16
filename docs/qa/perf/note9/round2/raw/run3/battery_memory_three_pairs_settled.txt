@@ -1,0 +1,2 @@
+  level: 90
+  temperature: 338

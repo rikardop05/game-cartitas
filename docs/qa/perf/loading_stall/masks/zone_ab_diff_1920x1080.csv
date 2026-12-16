@@ -1,0 +1,2 @@
+resolution,crop_width,crop_height,mean_rgb_diff_percent,max_rgb_diff_percent,changed_pixels,result
+1920x1080,1860,300,0.000000,0.000000,0,PASS

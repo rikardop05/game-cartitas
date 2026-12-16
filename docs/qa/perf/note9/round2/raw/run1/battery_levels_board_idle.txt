@@ -1,0 +1,2 @@
+  level: 95
+  temperature: 310

@@ -1,0 +1,339 @@
+[MEMFLIP-PERF] PREWARM total_ms=730.09
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.build_materials face= duration_ms=210.174 detail=shader_resources=4 frame_fx+paper_fx+char_back_fx+char_front_fx
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_generate face= duration_ms=4.070 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_generate face= duration_ms=3.705 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face= duration_ms=0.007 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=boar duration_ms=5.912 detail=res://assets/cards/layers/card_boar_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=boar duration_ms=7.936 detail=res://assets/cards/layers/card_boar_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=boar duration_ms=6.954 detail=res://assets/cards/card_boar.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=boar duration_ms=20.860 detail=previous= bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat duration_ms=4.943 detail=res://assets/cards/layers/card_cat_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat duration_ms=6.688 detail=res://assets/cards/layers/card_cat_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat duration_ms=0.009 detail=res://assets/cards/card_cat.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat duration_ms=11.684 detail=previous=boar bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat_mage duration_ms=4.809 detail=res://assets/cards/layers/card_cat_mage_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat_mage duration_ms=7.798 detail=res://assets/cards/layers/card_cat_mage_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat_mage duration_ms=0.014 detail=res://assets/cards/card_cat_mage.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat_mage duration_ms=12.671 detail=previous=cat bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=duck duration_ms=4.836 detail=res://assets/cards/layers/card_duck_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=duck duration_ms=8.686 detail=res://assets/cards/layers/card_duck_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=duck duration_ms=0.015 detail=res://assets/cards/card_duck.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=duck duration_ms=13.596 detail=previous=cat_mage bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=frog duration_ms=4.873 detail=res://assets/cards/layers/card_frog_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=frog duration_ms=8.184 detail=res://assets/cards/layers/card_frog_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=frog duration_ms=0.011 detail=res://assets/cards/card_frog.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=frog duration_ms=13.110 detail=previous=duck bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=gem duration_ms=4.885 detail=res://assets/cards/layers/card_gem_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=gem duration_ms=6.755 detail=res://assets/cards/layers/card_gem_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=gem duration_ms=0.011 detail=res://assets/cards/card_gem.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=gem duration_ms=11.690 detail=previous=frog bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=heart duration_ms=5.799 detail=res://assets/cards/layers/card_heart_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=heart duration_ms=8.048 detail=res://assets/cards/layers/card_heart_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=heart duration_ms=0.010 detail=res://assets/cards/card_heart.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=heart duration_ms=13.898 detail=previous=gem bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=joker duration_ms=7.456 detail=res://assets/cards/layers/card_joker_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=joker duration_ms=7.212 detail=res://assets/cards/layers/card_joker_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=joker duration_ms=0.010 detail=res://assets/cards/card_joker.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=joker duration_ms=14.720 detail=previous=heart bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=leaf duration_ms=4.976 detail=res://assets/cards/layers/card_leaf_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=leaf duration_ms=6.987 detail=res://assets/cards/layers/card_leaf_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=leaf duration_ms=0.011 detail=res://assets/cards/card_leaf.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=leaf duration_ms=12.017 detail=previous=joker bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=mouse duration_ms=5.287 detail=res://assets/cards/layers/card_mouse_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=mouse duration_ms=7.575 detail=res://assets/cards/layers/card_mouse_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=mouse duration_ms=0.009 detail=res://assets/cards/card_mouse.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=mouse duration_ms=12.916 detail=previous=leaf bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=owl duration_ms=5.036 detail=res://assets/cards/layers/card_owl_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=owl duration_ms=8.343 detail=res://assets/cards/layers/card_owl_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=owl duration_ms=0.010 detail=res://assets/cards/card_owl.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=owl duration_ms=13.436 detail=previous=mouse bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=rhino duration_ms=6.190 detail=res://assets/cards/layers/card_rhino_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=rhino duration_ms=8.298 detail=res://assets/cards/layers/card_rhino_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=rhino duration_ms=0.018 detail=res://assets/cards/card_rhino.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=rhino duration_ms=14.592 detail=previous=owl bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=sacer duration_ms=5.412 detail=res://assets/cards/layers/card_sacer_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=sacer duration_ms=9.404 detail=res://assets/cards/layers/card_sacer_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=sacer duration_ms=0.012 detail=res://assets/cards/card_sacer.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=sacer duration_ms=14.878 detail=previous=rhino bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=whale duration_ms=5.659 detail=res://assets/cards/layers/card_whale_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=whale duration_ms=8.102 detail=res://assets/cards/layers/card_whale_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=whale duration_ms=0.016 detail=res://assets/cards/card_whale.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=whale duration_ms=13.843 detail=previous=sacer bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=wolf duration_ms=5.801 detail=res://assets/cards/layers/card_wolf_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=wolf duration_ms=8.067 detail=res://assets/cards/layers/card_wolf_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=wolf duration_ms=0.012 detail=res://assets/cards/card_wolf.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=wolf duration_ms=13.934 detail=previous=whale bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=back duration_ms=8.240 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=back duration_ms=4.084 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=back duration_ms=0.018 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=back duration_ms=12.436 detail=previous=wolf bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.build_materials face= duration_ms=0.282 detail=shader_resources=4 frame_fx+paper_fx+char_back_fx+char_front_fx
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.098 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.049 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face= duration_ms=0.006 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat duration_ms=0.019 detail=res://assets/cards/layers/card_cat_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat duration_ms=0.010 detail=res://assets/cards/layers/card_cat_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat duration_ms=0.010 detail=res://assets/cards/card_cat.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat duration_ms=0.083 detail=previous= bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.build_materials face= duration_ms=0.260 detail=shader_resources=4 frame_fx+paper_fx+char_back_fx+char_front_fx
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.075 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.038 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face= duration_ms=0.004 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat duration_ms=0.018 detail=res://assets/cards/layers/card_cat_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat duration_ms=0.008 detail=res://assets/cards/layers/card_cat_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat duration_ms=0.007 detail=res://assets/cards/card_cat.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat duration_ms=0.056 detail=previous= bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat duration_ms=0.032 detail=res://assets/cards/layers/card_cat_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat duration_ms=0.009 detail=res://assets/cards/layers/card_cat_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat duration_ms=0.007 detail=res://assets/cards/card_cat.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat duration_ms=0.089 detail=previous=cat bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_generate face=cat duration_ms=4.079 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_generate face=cat duration_ms=3.960 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face=cat duration_ms=0.013 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_generate face=cat duration_ms=4.074 detail=angle=12.00 hinge=0.028
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_generate face=cat duration_ms=5.947 detail=angle=12.00 hinge=0.028
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face=cat duration_ms=0.015 detail=angle=12.00 hinge=0.028 rotation=(0.0, 0.001745, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face=cat duration_ms=0.078 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face=cat duration_ms=0.051 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face=cat duration_ms=0.006 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=CardRender3D.prewarm_hinge_geometries face=cat size=(256, 256) duration_ms=18.597 detail=
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.build_materials face= duration_ms=0.150 detail=shader_resources=4 frame_fx+paper_fx+char_back_fx+char_front_fx
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.048 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.033 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face= duration_ms=0.004 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat duration_ms=0.011 detail=res://assets/cards/layers/card_cat_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat duration_ms=0.007 detail=res://assets/cards/layers/card_cat_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat duration_ms=0.005 detail=res://assets/cards/card_cat.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat duration_ms=0.042 detail=previous= bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.build_materials face= duration_ms=0.176 detail=shader_resources=4 frame_fx+paper_fx+char_back_fx+char_front_fx
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.053 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_cache_hit face= duration_ms=0.035 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.mesh_assign face= duration_ms=0.004 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_bg_texture face=cat duration_ms=0.011 detail=res://assets/cards/layers/card_cat_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_char_texture face=cat duration_ms=0.007 detail=res://assets/cards/layers/card_cat_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.load_flat_texture face=cat duration_ms=0.006 detail=res://assets/cards/card_cat.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] PREWARM_EVENT stage=Card3D.set_face_total face=cat duration_ms=0.043 detail=previous= bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+SETUP window=(2960, 1440) oversample=4.00 variant=baseline pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2 always=0
+FLIP_FRAME flip=1 face=leaf frame=44 frame_ms=75.50 process_ms=5.69 draws=54 always=0
+FLIP_FRAME flip=1 face=leaf frame=46 frame_ms=22.01 process_ms=5.69 draws=51 always=0
+FLIP_FRAME flip=1 face=leaf frame=47 frame_ms=22.14 process_ms=5.69 draws=51 always=0
+FLIP_FRAME flip=1 face=leaf frame=50 frame_ms=28.97 process_ms=5.69 draws=51 always=0
+FLIP_FRAME flip=1 face=leaf frame=57 frame_ms=25.66 process_ms=4.19 draws=47 always=0
+[MEMFLIP-PERF] PEAK_FRAME flip=1 face=leaf frame=44 start_usec=5823499 end_usec=5899003 frame_ms=75.50 process_ms=5.69 draws=54 always=0
+[MEMFLIP-PERF] PEAK_PROCESS flip=1 frame=0 process_ms=5.69 frame_ms=14.48 draws=76 always=2
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.game_flip face=leaf start_usec=5073935 duration_ms=0.016 detail=index=3 event=first
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.get_flat_texture face=leaf start_usec=5073970 duration_ms=0.015 detail=show=true size=(512.0, 512.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.release_previous_live face=leaf start_usec=5073987 duration_ms=0.005 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.bucket_size face=back start_usec=5074006 duration_ms=0.010 detail=input=(234, 234) bucket=(512, 512)
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.pool_scan face=back start_usec=5074017 duration_ms=0.003 detail=pool=4
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.reset_fx face=back start_usec=5074022 duration_ms=0.031 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.set_forward_tilt face=back start_usec=5074055 duration_ms=0.006 detail=degrees=12.00
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.load_bg_texture face=back start_usec=5074065 duration_ms=0.017 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.load_char_texture face=back start_usec=5074083 duration_ms=0.007 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.load_flat_texture face=back start_usec=5074099 duration_ms=0.007 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.set_face_total face=back start_usec=5074065 duration_ms=0.076 detail=previous=sacer bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.set_face face=back start_usec=5074062 duration_ms=0.080 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.enable_update_always face=back start_usec=5074143 duration_ms=0.004 detail=size=(512, 512)
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.acquire_live_call face=back start_usec=5074005 duration_ms=0.149 detail=px=(234, 234) live=true total_ms=0.152
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.set_shown_face_total face=leaf start_usec=5073967 duration_ms=0.194 detail=animated=true live=true
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.sync_cards face=leaf start_usec=5073955 duration_ms=0.275 detail=event=first
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.game_flip face=leaf start_usec=5090333 duration_ms=0.034 detail=index=17 event=match
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.get_flat_texture face=leaf start_usec=5090415 duration_ms=0.018 detail=show=true size=(512.0, 512.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.release_previous_live face=leaf start_usec=5090435 duration_ms=0.004 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.bucket_size face=back start_usec=5090453 duration_ms=0.012 detail=input=(234, 234) bucket=(512, 512)
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.pool_scan face=back start_usec=5090466 duration_ms=0.005 detail=pool=4
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.reset_fx face=back start_usec=5090473 duration_ms=0.031 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.set_forward_tilt face=back start_usec=5090505 duration_ms=0.010 detail=degrees=12.00
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.load_bg_texture face=back start_usec=5090519 duration_ms=0.015 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.load_char_texture face=back start_usec=5090535 duration_ms=0.008 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.load_flat_texture face=back start_usec=5090550 duration_ms=0.006 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=Card3D.set_face_total face=back start_usec=5090518 duration_ms=0.071 detail=previous=sacer bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.set_face face=back start_usec=5090516 duration_ms=0.075 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=CardRender3D.enable_update_always face=back start_usec=5090592 duration_ms=0.004 detail=size=(512, 512)
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.acquire_live_call face=back start_usec=5090452 duration_ms=0.150 detail=px=(234, 234) live=true total_ms=0.153
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.set_shown_face_total face=leaf start_usec=5090412 duration_ms=0.197 detail=animated=true live=true
+[MEMFLIP-PERF] EVENT flip=1 frame=pre_sample stage=MemoryScreen.sync_cards face=leaf start_usec=5090370 duration_ms=0.293 detail=event=match
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.load_bg_texture face=leaf start_usec=5175155 duration_ms=0.021 detail=res://assets/cards/layers/card_leaf_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.load_char_texture face=leaf start_usec=5175178 duration_ms=0.008 detail=res://assets/cards/layers/card_leaf_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.load_flat_texture face=leaf start_usec=5175194 duration_ms=0.007 detail=res://assets/cards/card_leaf.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.mesh_cache_hit face=leaf start_usec=5175212 duration_ms=0.098 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.mesh_cache_hit face=leaf start_usec=5175331 duration_ms=0.041 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.mesh_assign face=leaf start_usec=5175379 duration_ms=0.006 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.set_face_total face=leaf start_usec=5175155 duration_ms=0.239 detail=previous=back bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=5 stage=Card3D.flip_face_swap face=leaf start_usec=5175154 duration_ms=0.243 detail=previous=back next=leaf
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.load_bg_texture face=leaf start_usec=5191173 duration_ms=0.024 detail=res://assets/cards/layers/card_leaf_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.load_char_texture face=leaf start_usec=5191199 duration_ms=0.010 detail=res://assets/cards/layers/card_leaf_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.load_flat_texture face=leaf start_usec=5191218 duration_ms=0.007 detail=res://assets/cards/card_leaf.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.mesh_cache_hit face=leaf start_usec=5191236 duration_ms=0.089 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.mesh_cache_hit face=leaf start_usec=5191346 duration_ms=0.041 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.mesh_assign face=leaf start_usec=5191395 duration_ms=0.006 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.set_face_total face=leaf start_usec=5191173 duration_ms=0.237 detail=previous=back bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=1 frame=6 stage=Card3D.flip_face_swap face=leaf start_usec=5191171 duration_ms=0.244 detail=previous=back next=leaf
+[MEMFLIP-PERF] EVENT flip=1 frame=11 stage=Card3D.mesh_cache_hit face=leaf start_usec=5274034 duration_ms=0.077 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=1 frame=11 stage=Card3D.mesh_cache_hit face=leaf start_usec=5274133 duration_ms=0.039 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=1 frame=11 stage=Card3D.mesh_assign face=leaf start_usec=5274180 duration_ms=0.005 detail=angle=12.00 hinge=0.029 rotation=(0.0, 0.001779, 0.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=Card3D.mesh_cache_hit face=leaf start_usec=5290449 duration_ms=0.074 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=Card3D.mesh_cache_hit face=leaf start_usec=5290543 duration_ms=0.038 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=Card3D.mesh_assign face=leaf start_usec=5290589 duration_ms=0.004 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=0 stage=MemoryScreen.live_flip_completed face=leaf start_usec=5074172 duration_ms=216.431 detail=elapsed_ms=216.43
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=MemoryScreen.final_texture_assign face=leaf start_usec=5290614 duration_ms=0.001 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=MemoryScreen.release_live_call face= start_usec=5290617 duration_ms=0.027 detail=had_live=true
+[MEMFLIP-PERF] EVENT flip=1 frame=0 stage=MemoryScreen.run_live_flip_total face=leaf start_usec=5074162 duration_ms=216.484 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=Card3D.mesh_cache_hit face=leaf start_usec=5290658 duration_ms=0.035 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=Card3D.mesh_cache_hit face=leaf start_usec=5290702 duration_ms=0.028 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=1 frame=12 stage=Card3D.mesh_assign face=leaf start_usec=5290737 duration_ms=0.004 detail=angle=12.00 hinge=0.029 rotation=(0.0, 0.001779, 0.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=13 stage=Card3D.mesh_cache_hit face=leaf start_usec=5307263 duration_ms=0.094 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=1 frame=13 stage=Card3D.mesh_cache_hit face=leaf start_usec=5307382 duration_ms=0.046 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=1 frame=13 stage=Card3D.mesh_assign face=leaf start_usec=5307440 duration_ms=0.005 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] EVENT flip=1 frame=0 stage=MemoryScreen.live_flip_completed face=leaf start_usec=5090619 duration_ms=216.836 detail=elapsed_ms=216.83
+[MEMFLIP-PERF] EVENT flip=1 frame=13 stage=MemoryScreen.final_texture_assign face=leaf start_usec=5307465 duration_ms=0.001 detail=
+[MEMFLIP-PERF] EVENT flip=1 frame=13 stage=MemoryScreen.release_live_call face= start_usec=5307468 duration_ms=0.032 detail=had_live=true
+[MEMFLIP-PERF] EVENT flip=1 frame=0 stage=MemoryScreen.run_live_flip_total face=leaf start_usec=5090611 duration_ms=216.891 detail=
+[MEMFLIP-PERF] PEAK_FRAME has no instrumented synchronous event; inspect viewport/GPU work and frame submission
+FLIP flip=1 face=leaf pair=[3, 17] frames=88 window_s=1.500 avg_fps=58.3 max_frame_ms=75.50 max_process_ms=5.69 avg_process_ms=5.06 max_draws=76 views_always_max=2 tap1_sync_ms=0.34 tap2_sync_ms=2.18 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+[MEMFLIP-PERF] PEAK_FRAME flip=2 face=frog frame=35 start_usec=8003076 end_usec=8022674 frame_ms=19.60 process_ms=4.84 draws=58 always=0
+[MEMFLIP-PERF] PEAK_PROCESS flip=2 frame=35 process_ms=4.84 frame_ms=19.60 draws=58 always=0
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.game_flip face=frog start_usec=7404165 duration_ms=0.018 detail=index=4 event=first
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.get_flat_texture face=frog start_usec=7404204 duration_ms=0.018 detail=show=true size=(512.0, 512.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.release_previous_live face=frog start_usec=7404224 duration_ms=0.004 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.bucket_size face=back start_usec=7404243 duration_ms=0.013 detail=input=(234, 234) bucket=(512, 512)
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.pool_scan face=back start_usec=7404257 duration_ms=0.005 detail=pool=4
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.reset_fx face=back start_usec=7404264 duration_ms=0.062 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.set_forward_tilt face=back start_usec=7404328 duration_ms=0.011 detail=degrees=12.00
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.load_bg_texture face=back start_usec=7404343 duration_ms=0.019 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.load_char_texture face=back start_usec=7404363 duration_ms=0.008 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.load_flat_texture face=back start_usec=7404380 duration_ms=0.007 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.set_face_total face=back start_usec=7404343 duration_ms=0.079 detail=previous=leaf bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.set_face face=back start_usec=7404340 duration_ms=0.084 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.enable_update_always face=back start_usec=7404425 duration_ms=0.004 detail=size=(512, 512)
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.acquire_live_call face=back start_usec=7404242 duration_ms=0.194 detail=px=(234, 234) live=true total_ms=0.198
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.set_shown_face_total face=frog start_usec=7404202 duration_ms=0.241 detail=animated=true live=true
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.sync_cards face=frog start_usec=7404188 duration_ms=0.326 detail=event=first
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.game_flip face=frog start_usec=7420005 duration_ms=0.036 detail=index=14 event=match
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.get_flat_texture face=frog start_usec=7420084 duration_ms=0.018 detail=show=true size=(512.0, 512.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.release_previous_live face=frog start_usec=7420104 duration_ms=0.005 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.bucket_size face=back start_usec=7420122 duration_ms=0.012 detail=input=(234, 234) bucket=(512, 512)
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.pool_scan face=back start_usec=7420135 duration_ms=0.005 detail=pool=4
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.reset_fx face=back start_usec=7420142 duration_ms=0.030 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.set_forward_tilt face=back start_usec=7420173 duration_ms=0.010 detail=degrees=12.00
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.load_bg_texture face=back start_usec=7420187 duration_ms=0.017 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.load_char_texture face=back start_usec=7420205 duration_ms=0.007 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.load_flat_texture face=back start_usec=7420220 duration_ms=0.006 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=Card3D.set_face_total face=back start_usec=7420187 duration_ms=0.073 detail=previous=leaf bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.set_face face=back start_usec=7420184 duration_ms=0.078 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=CardRender3D.enable_update_always face=back start_usec=7420263 duration_ms=0.005 detail=size=(512, 512)
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.acquire_live_call face=back start_usec=7420121 duration_ms=0.154 detail=px=(234, 234) live=true total_ms=0.156
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.set_shown_face_total face=frog start_usec=7420082 duration_ms=0.200 detail=animated=true live=true
+[MEMFLIP-PERF] EVENT flip=2 frame=pre_sample stage=MemoryScreen.sync_cards face=frog start_usec=7420044 duration_ms=0.334 detail=event=match
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.load_bg_texture face=frog start_usec=7504079 duration_ms=0.020 detail=res://assets/cards/layers/card_frog_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.load_char_texture face=frog start_usec=7504101 duration_ms=0.008 detail=res://assets/cards/layers/card_frog_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.load_flat_texture face=frog start_usec=7504117 duration_ms=0.006 detail=res://assets/cards/card_frog.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.mesh_cache_hit face=frog start_usec=7504138 duration_ms=0.081 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.mesh_cache_hit face=frog start_usec=7504239 duration_ms=0.046 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.mesh_assign face=frog start_usec=7504295 duration_ms=0.006 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.set_face_total face=frog start_usec=7504078 duration_ms=0.235 detail=previous=back bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=5 stage=Card3D.flip_face_swap face=frog start_usec=7504077 duration_ms=0.240 detail=previous=back next=frog
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.load_bg_texture face=frog start_usec=7521155 duration_ms=0.020 detail=res://assets/cards/layers/card_frog_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.load_char_texture face=frog start_usec=7521177 duration_ms=0.008 detail=res://assets/cards/layers/card_frog_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.load_flat_texture face=frog start_usec=7521194 duration_ms=0.007 detail=res://assets/cards/card_frog.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.mesh_cache_hit face=frog start_usec=7521211 duration_ms=0.064 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.mesh_cache_hit face=frog start_usec=7521291 duration_ms=0.038 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.mesh_assign face=frog start_usec=7521337 duration_ms=0.005 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.set_face_total face=frog start_usec=7521154 duration_ms=0.198 detail=previous=back bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=2 frame=6 stage=Card3D.flip_face_swap face=frog start_usec=7521153 duration_ms=0.202 detail=previous=back next=frog
+[MEMFLIP-PERF] EVENT flip=2 frame=11 stage=Card3D.mesh_cache_hit face=frog start_usec=7603885 duration_ms=0.074 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=2 frame=11 stage=Card3D.mesh_cache_hit face=frog start_usec=7603980 duration_ms=0.036 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=2 frame=11 stage=Card3D.mesh_assign face=frog start_usec=7604023 duration_ms=0.006 detail=angle=12.00 hinge=0.029 rotation=(0.0, 0.001779, 0.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=Card3D.mesh_cache_hit face=frog start_usec=7620025 duration_ms=0.074 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=Card3D.mesh_cache_hit face=frog start_usec=7620121 duration_ms=0.039 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=Card3D.mesh_assign face=frog start_usec=7620168 duration_ms=0.005 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=0 stage=MemoryScreen.live_flip_completed face=frog start_usec=7404455 duration_ms=215.733 detail=elapsed_ms=215.73
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=MemoryScreen.final_texture_assign face=frog start_usec=7620201 duration_ms=0.001 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=MemoryScreen.release_live_call face= start_usec=7620204 duration_ms=0.032 detail=had_live=true
+[MEMFLIP-PERF] EVENT flip=2 frame=0 stage=MemoryScreen.run_live_flip_total face=frog start_usec=7404445 duration_ms=215.793 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=Card3D.mesh_cache_hit face=frog start_usec=7620254 duration_ms=0.040 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=Card3D.mesh_cache_hit face=frog start_usec=7620305 duration_ms=0.032 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=2 frame=12 stage=Card3D.mesh_assign face=frog start_usec=7620345 duration_ms=0.005 detail=angle=12.00 hinge=0.029 rotation=(0.0, 0.001779, 0.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=13 stage=Card3D.mesh_cache_hit face=frog start_usec=7636503 duration_ms=0.070 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=2 frame=13 stage=Card3D.mesh_cache_hit face=frog start_usec=7636594 duration_ms=0.037 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=2 frame=13 stage=Card3D.mesh_assign face=frog start_usec=7636640 duration_ms=0.004 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] EVENT flip=2 frame=0 stage=MemoryScreen.live_flip_completed face=frog start_usec=7420293 duration_ms=216.362 detail=elapsed_ms=216.36
+[MEMFLIP-PERF] EVENT flip=2 frame=13 stage=MemoryScreen.final_texture_assign face=frog start_usec=7636664 duration_ms=0.001 detail=
+[MEMFLIP-PERF] EVENT flip=2 frame=13 stage=MemoryScreen.release_live_call face= start_usec=7636667 duration_ms=0.027 detail=had_live=true
+[MEMFLIP-PERF] EVENT flip=2 frame=0 stage=MemoryScreen.run_live_flip_total face=frog start_usec=7420284 duration_ms=216.412 detail=
+[MEMFLIP-PERF] PEAK_FRAME has no instrumented synchronous event; inspect viewport/GPU work and frame submission
+FLIP flip=2 face=frog pair=[4, 14] frames=91 window_s=1.500 avg_fps=60.1 max_frame_ms=19.60 max_process_ms=4.84 avg_process_ms=4.56 max_draws=78 views_always_max=2 tap1_sync_ms=0.39 tap2_sync_ms=2.44 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIP_FRAME flip=3 face=duck frame=39 frame_ms=62.36 process_ms=2.68 draws=65 always=0
+FLIP_FRAME flip=3 face=duck frame=76 frame_ms=31.85 process_ms=1.77 draws=58 always=0
+[MEMFLIP-PERF] PEAK_FRAME flip=3 face=duck frame=39 start_usec=10401848 end_usec=10464204 frame_ms=62.36 process_ms=2.68 draws=65 always=0
+[MEMFLIP-PERF] PEAK_PROCESS flip=3 frame=0 process_ms=3.91 frame_ms=15.48 draws=83 always=2
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.game_flip face=duck start_usec=9735273 duration_ms=0.020 detail=index=5 event=first
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.get_flat_texture face=duck start_usec=9735315 duration_ms=0.020 detail=show=true size=(512.0, 512.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.release_previous_live face=duck start_usec=9735337 duration_ms=0.005 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.bucket_size face=back start_usec=9735356 duration_ms=0.013 detail=input=(234, 234) bucket=(512, 512)
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.pool_scan face=back start_usec=9735370 duration_ms=0.005 detail=pool=4
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.reset_fx face=back start_usec=9735377 duration_ms=0.030 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.set_forward_tilt face=back start_usec=9735409 duration_ms=0.009 detail=degrees=12.00
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.load_bg_texture face=back start_usec=9735422 duration_ms=0.017 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.load_char_texture face=back start_usec=9735440 duration_ms=0.007 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.load_flat_texture face=back start_usec=9735456 duration_ms=0.006 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.set_face_total face=back start_usec=9735421 duration_ms=0.078 detail=previous=frog bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.set_face face=back start_usec=9735419 duration_ms=0.082 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.enable_update_always face=back start_usec=9735502 duration_ms=0.005 detail=size=(512, 512)
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.acquire_live_call face=back start_usec=9735355 duration_ms=0.159 detail=px=(234, 234) live=true total_ms=0.161
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.set_shown_face_total face=duck start_usec=9735313 duration_ms=0.209 detail=animated=true live=true
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.sync_cards face=duck start_usec=9735297 duration_ms=0.295 detail=event=first
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.game_flip face=duck start_usec=9751942 duration_ms=0.035 detail=index=25 event=match
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.get_flat_texture face=duck start_usec=9752039 duration_ms=0.019 detail=show=true size=(512.0, 512.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.release_previous_live face=duck start_usec=9752061 duration_ms=0.005 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.bucket_size face=back start_usec=9752081 duration_ms=0.014 detail=input=(234, 234) bucket=(512, 512)
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.pool_scan face=back start_usec=9752097 duration_ms=0.005 detail=pool=4
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.reset_fx face=back start_usec=9752104 duration_ms=0.032 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.set_forward_tilt face=back start_usec=9752137 duration_ms=0.012 detail=degrees=12.00
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.load_bg_texture face=back start_usec=9752152 duration_ms=0.018 detail=res://assets/cards/layers/card_back_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.load_char_texture face=back start_usec=9752171 duration_ms=0.009 detail=res://assets/cards/layers/card_back_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.load_flat_texture face=back start_usec=9752187 duration_ms=0.008 detail=res://assets/cards/card_back.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=Card3D.set_face_total face=back start_usec=9752152 duration_ms=0.080 detail=previous=frog bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.set_face face=back start_usec=9752149 duration_ms=0.084 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=CardRender3D.enable_update_always face=back start_usec=9752235 duration_ms=0.005 detail=size=(512, 512)
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.acquire_live_call face=back start_usec=9752080 duration_ms=0.167 detail=px=(234, 234) live=true total_ms=0.169
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.set_shown_face_total face=duck start_usec=9752036 duration_ms=0.220 detail=animated=true live=true
+[MEMFLIP-PERF] EVENT flip=3 frame=pre_sample stage=MemoryScreen.sync_cards face=duck start_usec=9751981 duration_ms=0.326 detail=event=match
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.load_bg_texture face=duck start_usec=9835456 duration_ms=0.021 detail=res://assets/cards/layers/card_duck_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.load_char_texture face=duck start_usec=9835479 duration_ms=0.008 detail=res://assets/cards/layers/card_duck_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.load_flat_texture face=duck start_usec=9835495 duration_ms=0.007 detail=res://assets/cards/card_duck.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.mesh_cache_hit face=duck start_usec=9835513 duration_ms=0.067 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.mesh_cache_hit face=duck start_usec=9835598 duration_ms=0.037 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.mesh_assign face=duck start_usec=9835643 duration_ms=0.006 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.set_face_total face=duck start_usec=9835455 duration_ms=0.202 detail=previous=back bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=5 stage=Card3D.flip_face_swap face=duck start_usec=9835454 duration_ms=0.206 detail=previous=back next=duck
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.load_bg_texture face=duck start_usec=9852112 duration_ms=0.018 detail=res://assets/cards/layers/card_duck_bg.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.load_char_texture face=duck start_usec=9852132 duration_ms=0.008 detail=res://assets/cards/layers/card_duck_char.png=CompressedTexture2D:512x512
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.load_flat_texture face=duck start_usec=9852148 duration_ms=0.006 detail=res://assets/cards/card_duck.png=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.mesh_cache_hit face=duck start_usec=9852163 duration_ms=0.062 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.mesh_cache_hit face=duck start_usec=9852242 duration_ms=0.035 detail=angle=12.00 hinge=1.000
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.mesh_assign face=duck start_usec=9852284 duration_ms=0.005 detail=angle=12.00 hinge=1.000 rotation=(0.0, 1.570796, 0.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.set_face_total face=duck start_usec=9852112 duration_ms=0.186 detail=previous=back bg=bg=CompressedTexture2D:512x512 char=char=CompressedTexture2D:512x512 flat=flat=CompressedTexture2D:384x384
+[MEMFLIP-PERF] EVENT flip=3 frame=6 stage=Card3D.flip_face_swap face=duck start_usec=9852111 duration_ms=0.189 detail=previous=back next=duck
+[MEMFLIP-PERF] EVENT flip=3 frame=11 stage=Card3D.mesh_cache_hit face=duck start_usec=9935828 duration_ms=0.072 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=3 frame=11 stage=Card3D.mesh_cache_hit face=duck start_usec=9935920 duration_ms=0.038 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=3 frame=11 stage=Card3D.mesh_assign face=duck start_usec=9935965 duration_ms=0.006 detail=angle=12.00 hinge=0.029 rotation=(0.0, 0.001786, 0.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=Card3D.mesh_cache_hit face=duck start_usec=9953302 duration_ms=0.064 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=Card3D.mesh_cache_hit face=duck start_usec=9953385 duration_ms=0.036 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=Card3D.mesh_assign face=duck start_usec=9953428 duration_ms=0.005 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=0 stage=MemoryScreen.live_flip_completed face=duck start_usec=9735534 duration_ms=217.909 detail=elapsed_ms=217.91
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=MemoryScreen.final_texture_assign face=duck start_usec=9953454 duration_ms=0.001 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=MemoryScreen.release_live_call face= start_usec=9953457 duration_ms=0.025 detail=had_live=true
+[MEMFLIP-PERF] EVENT flip=3 frame=0 stage=MemoryScreen.run_live_flip_total face=duck start_usec=9735524 duration_ms=217.960 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=Card3D.mesh_cache_hit face=duck start_usec=9953496 duration_ms=0.036 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=Card3D.mesh_cache_hit face=duck start_usec=9953540 duration_ms=0.030 detail=angle=12.00 hinge=0.029
+[MEMFLIP-PERF] EVENT flip=3 frame=12 stage=Card3D.mesh_assign face=duck start_usec=9953577 duration_ms=0.005 detail=angle=12.00 hinge=0.029 rotation=(0.0, 0.001786, 0.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=13 stage=Card3D.mesh_cache_hit face=duck start_usec=9969157 duration_ms=0.069 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=3 frame=13 stage=Card3D.mesh_cache_hit face=duck start_usec=9969245 duration_ms=0.037 detail=angle=12.00 hinge=0.000
+[MEMFLIP-PERF] EVENT flip=3 frame=13 stage=Card3D.mesh_assign face=duck start_usec=9969291 duration_ms=0.004 detail=angle=12.00 hinge=0.000 rotation=(0.0, 0.0, 0.0)
+[MEMFLIP-PERF] EVENT flip=3 frame=0 stage=MemoryScreen.live_flip_completed face=duck start_usec=9752266 duration_ms=217.039 detail=elapsed_ms=217.04
+[MEMFLIP-PERF] EVENT flip=3 frame=13 stage=MemoryScreen.final_texture_assign face=duck start_usec=9969314 duration_ms=0.001 detail=
+[MEMFLIP-PERF] EVENT flip=3 frame=13 stage=MemoryScreen.release_live_call face= start_usec=9969317 duration_ms=0.027 detail=had_live=true
+[MEMFLIP-PERF] EVENT flip=3 frame=0 stage=MemoryScreen.run_live_flip_total face=duck start_usec=9752258 duration_ms=217.088 detail=
+[MEMFLIP-PERF] PEAK_FRAME has no instrumented synchronous event; inspect viewport/GPU work and frame submission
+FLIP flip=3 face=duck pair=[5, 25] frames=89 window_s=1.500 avg_fps=59.3 max_frame_ms=62.36 max_process_ms=3.91 avg_process_ms=2.74 max_draws=83 views_always_max=2 tap1_sync_ms=0.36 tap2_sync_ms=1.12 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2

@@ -1,0 +1,9 @@
+BOARD level=8 cards=84 window=(1920, 1080) pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIGHT index=1 card=c16 face=duck frames=52 window_s=0.850 sync_ms=5.11 max_frame_ms=16.70 max_process_ms=7.86 avg_process_ms=7.08 max_draws=191 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIGHT index=2 card=c19 face=heart frames=52 window_s=0.850 sync_ms=2.64 max_frame_ms=16.81 max_process_ms=7.86 avg_process_ms=6.06 max_draws=198 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIGHT index=3 card=c21 face=cat frames=52 window_s=0.850 sync_ms=2.63 max_frame_ms=16.70 max_process_ms=5.12 avg_process_ms=5.07 max_draws=199 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIGHT index=4 card=c35 face=whale frames=52 window_s=0.850 sync_ms=2.49 max_frame_ms=16.72 max_process_ms=3.93 avg_process_ms=2.98 max_draws=190 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WHALE_MATCH index=4 card=c35 frame_ms=16.72 process_ms=3.93 sync_ms=2.49
+FLIGHT index=5 card=c45 face=owl frames=52 window_s=0.850 sync_ms=2.61 max_frame_ms=16.71 max_process_ms=4.58 avg_process_ms=4.03 max_draws=200 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIGHT index=6 card=c36 face=wolf frames=52 window_s=0.850 sync_ms=2.46 max_frame_ms=18.55 max_process_ms=4.58 avg_process_ms=4.58 max_draws=201 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIGHT index=7 card=c46 face=leaf frames=52 window_s=0.850 sync_ms=2.38 max_frame_ms=16.71 max_process_ms=18.51 avg_process_ms=18.51 max_draws=190 always_max=0 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2

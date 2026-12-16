@@ -1,0 +1,2 @@
+assets/cards/layers/card_<face>_bg.png continua sendo a textura do papel e preserva a pintura do fundo.
+A sombra do personagem continua assada nessa textura; o overlay independente da moldura so acrescenta a faixa suave junto a borda.

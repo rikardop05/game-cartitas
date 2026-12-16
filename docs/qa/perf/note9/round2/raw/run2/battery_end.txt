@@ -1,0 +1,5 @@
+  AC powered: false
+  USB powered: false
+  Wireless powered: false
+  level: 92
+  temperature: 329

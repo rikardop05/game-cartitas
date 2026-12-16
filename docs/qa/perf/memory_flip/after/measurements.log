@@ -1,0 +1,4 @@
+SETUP window=(1920, 1080) variant=baseline pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2 always=0
+FLIP flip=1 face=leaf pair=[3, 17] frames=91 window_s=1.500 avg_fps=60.1 max_frame_ms=17.02 max_process_ms=16.97 avg_process_ms=13.96 max_draws=72 views_always_max=2 tap1_sync_ms=0.27 tap2_sync_ms=2.24 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIP flip=2 face=frog pair=[4, 14] frames=91 window_s=1.500 avg_fps=60.1 max_frame_ms=16.83 max_process_ms=15.72 avg_process_ms=6.39 max_draws=74 views_always_max=2 tap1_sync_ms=0.32 tap2_sync_ms=1.97 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIP flip=3 face=duck pair=[5, 25] frames=91 window_s=1.500 avg_fps=60.0 max_frame_ms=16.83 max_process_ms=15.39 avg_process_ms=9.16 max_draws=81 views_always_max=2 tap1_sync_ms=0.29 tap2_sync_ms=0.94 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2

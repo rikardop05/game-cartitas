@@ -1,0 +1,52 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 641985962 Realtime: 1448886820
+
+** MEMINFO in pid 18966 [com.cartitas.clawandcrown] **
+                   Pss  Private  Private  SwapPss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------
+  Native Heap   154026   153992       12      114   180812   169093    11718
+  Dalvik Heap     2560     1816      656       11     8292     2148     6144
+ Dalvik Other     1120     1112        8        0                           
+        Stack       68       68        0        0                           
+       Ashmem        8        0        0        0                           
+      Gfx dev   116212   116212        0        0                           
+    Other dev       15        0       12        0                           
+     .so mmap    60208     1860    56992        5                           
+    .jar mmap     4401        0     2684        0                           
+    .apk mmap      443        0       60        0                           
+    .dex mmap     6052     6052        0        0                           
+    .oat mmap      127        0       52        0                           
+    .art mmap     7502     6724      488       14                           
+   Other mmap      200       68        0        0                           
+   EGL mtrack    85580    85580        0        0                           
+    GL mtrack      576      576        0        0                           
+      Unknown     3172     3132       12        1                           
+        TOTAL   442415   377192    60976      145   189104   171241    17862
+ 
+ App Summary
+                       Pss(KB)
+                        ------
+           Java Heap:     9028
+         Native Heap:   153992
+                Code:    67700
+               Stack:       68
+            Graphics:   202368
+       Private Other:     5012
+              System:     4247
+ 
+               TOTAL:   442415       TOTAL SWAP PSS:      145
+ 
+ Objects
+               Views:        8         ViewRootImpl:        1
+         AppContexts:        7           Activities:        1
+              Assets:       12        AssetManagers:        0
+       Local Binders:       12        Proxy Binders:       44
+       Parcel memory:        7         Parcel count:       26
+    Death Recipients:        0      OpenSSL Sockets:        0
+            WebViews:        0
+ 
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0
+ 

@@ -1,0 +1,20 @@
+rest_projection_cat max_rgb=3/255 mean_rgb=0.0098/255 pixels_gt10=0 max_alpha=1/255 PASS=yes
+rest_projection_rhino max_rgb=3/255 mean_rgb=0.0177/255 pixels_gt10=0 max_alpha=1/255 PASS=yes
+rest_projection_duck max_rgb=3/255 mean_rgb=0.0101/255 pixels_gt10=0 max_alpha=2/255 PASS=no
+rest_projection_back max_rgb=3/255 mean_rgb=0.0026/255 pixels_gt10=0 max_alpha=1/255 PASS=yes
+cat rest: gap=0 px, contact_columns=218, gap_columns=0, max=0 px, PASS=yes
+cat tilt_x+14_y+14: gap=0 px, contact_columns=287, gap_columns=0, max=0 px, PASS=yes
+cat tilt_x+14_y-14: gap=0 px, contact_columns=286, gap_columns=0, max=0 px, PASS=yes
+cat tilt_x-14_y+14: gap=0 px, contact_columns=2, gap_columns=0, max=0 px, PASS=yes
+cat tilt_x-14_y-14: gap=0 px, contact_columns=2, gap_columns=0, max=0 px, PASS=yes
+rhino rest: gap=0 px, contact_columns=288, gap_columns=0, max=0 px, PASS=yes
+rhino tilt_x+14_y+14: gap=0 px, contact_columns=281, gap_columns=0, max=0 px, PASS=yes
+rhino tilt_x+14_y-14: gap=0 px, contact_columns=288, gap_columns=0, max=0 px, PASS=yes
+rhino tilt_x-14_y+14: gap=0 px, contact_columns=239, gap_columns=0, max=0 px, PASS=yes
+rhino tilt_x-14_y-14: gap=0 px, contact_columns=222, gap_columns=0, max=0 px, PASS=yes
+duck rest: gap=0 px, contact_columns=280, gap_columns=0, max=0 px, PASS=yes
+duck tilt_x+14_y+14: gap=0 px, contact_columns=281, gap_columns=0, max=0 px, PASS=yes
+duck tilt_x+14_y-14: gap=0 px, contact_columns=279, gap_columns=0, max=0 px, PASS=yes
+duck tilt_x-14_y+14: gap=0 px, contact_columns=58, gap_columns=0, max=0 px, PASS=yes
+duck tilt_x-14_y-14: gap=0 px, contact_columns=78, gap_columns=0, max=0 px, PASS=yes
+OVERALL FAIL

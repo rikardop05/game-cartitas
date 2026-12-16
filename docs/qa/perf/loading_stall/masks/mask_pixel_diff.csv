@@ -1,0 +1,17 @@
+face,width,height,different_pixels,max_channel_delta,result
+boar,512,512,0,0,PASS
+cat,512,512,0,0,PASS
+cat_mage,512,512,0,0,PASS
+duck,512,512,0,0,PASS
+frog,512,512,0,0,PASS
+gem,512,512,0,0,PASS
+heart,512,512,0,0,PASS
+joker,512,512,0,0,PASS
+leaf,512,512,0,0,PASS
+mouse,512,512,0,0,PASS
+owl,512,512,0,0,PASS
+rhino,512,512,0,0,PASS
+sacer,512,512,0,0,PASS
+whale,512,512,0,0,PASS
+wolf,512,512,0,0,PASS
+back,512,512,0,0,PASS

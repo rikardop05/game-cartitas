@@ -1,0 +1,2 @@
+  level: 93
+  temperature: 324

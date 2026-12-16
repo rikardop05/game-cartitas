@@ -1,0 +1,4 @@
+SETUP window=(1920, 1080) oversample=3.00 variant=baseline pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2 always=0
+SHOT E:/Cartitas/docs/qa/perf/memory_flip/round2/before/1920x1080/capture/flip_start.png size=1920x1080
+SHOT E:/Cartitas/docs/qa/perf/memory_flip/round2/before/1920x1080/capture/flip_mid.png size=1920x1080
+SHOT E:/Cartitas/docs/qa/perf/memory_flip/round2/before/1920x1080/capture/flip_end.png size=1920x1080

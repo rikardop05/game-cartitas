@@ -1,0 +1,11 @@
+[MEMFLIP-PERF] PREWARM total_ms=642.83
+SETUP window=(1920, 1080) oversample=3.00 variant=baseline pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2 always=0
+[MEMFLIP-PERF] PEAK_FRAME flip=1 face=leaf frame=45 start_usec=5600475 end_usec=5618221 frame_ms=17.75 process_ms=4.18 draws=50 always=0
+[MEMFLIP-PERF] PEAK_PROCESS flip=1 frame=0 process_ms=8.90 frame_ms=14.42 draws=72 always=2
+FLIP flip=1 face=leaf pair=[3, 17] frames=91 window_s=1.500 avg_fps=60.1 max_frame_ms=17.75 max_process_ms=8.90 avg_process_ms=4.01 max_draws=72 views_always_max=2 tap1_sync_ms=0.28 tap2_sync_ms=2.21 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+[MEMFLIP-PERF] PEAK_FRAME flip=2 face=frog frame=76 start_usec=8450353 end_usec=8467045 frame_ms=16.69 process_ms=4.15 draws=49 always=0
+[MEMFLIP-PERF] PEAK_PROCESS flip=2 frame=49 process_ms=4.15 frame_ms=16.66 draws=53 always=0
+FLIP flip=2 face=frog pair=[4, 14] frames=91 window_s=1.500 avg_fps=60.1 max_frame_ms=16.69 max_process_ms=4.15 avg_process_ms=2.67 max_draws=74 views_always_max=2 tap1_sync_ms=0.29 tap2_sync_ms=2.07 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+[MEMFLIP-PERF] PEAK_FRAME flip=3 face=duck frame=3 start_usec=9566991 end_usec=9583854 frame_ms=16.86 process_ms=2.04 draws=81 always=2
+[MEMFLIP-PERF] PEAK_PROCESS flip=3 frame=89 process_ms=5.03 frame_ms=16.66 draws=56 always=0
+FLIP flip=3 face=duck pair=[5, 25] frames=91 window_s=1.500 avg_fps=60.0 max_frame_ms=16.86 max_process_ms=5.03 avg_process_ms=2.42 max_draws=81 views_always_max=2 tap1_sync_ms=0.30 tap2_sync_ms=0.96 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2

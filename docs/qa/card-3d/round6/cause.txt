@@ -1,0 +1,3 @@
+A sombra original vinha do shadow map em tempo real e do mesh FrameShadow; no gl_compatibility as bordas ficavam duras e serrilhadas durante o tilt.
+O papel agora recebe o alfa da moldura com mip level 5, formando um gradiente suave de aproximadamente 40–70 px na escala da arte.
+A máscara desloca com o tilt pela profundidade de 0,2659 m; shadow maps estão desligados e o fundo com a sombra assada do personagem permanece inalterado.

@@ -1,0 +1,18 @@
+levels_board_idle | fps_avg=60.3 fps_min=59.1 process_ms_avg=32.55 process_ms_max=86.14 draw_calls_avg=180.9 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+ACTION card=c16 type=duck sync_ms=5.40 viewports_created=0
+ACTION card=c19 type=heart sync_ms=2.98 viewports_created=0
+ACTION card=c21 type=cat sync_ms=3.16 viewports_created=0
+levels_zone_3_settled | fps_avg=60.0 fps_min=59.2 process_ms_avg=4.13 process_ms_max=5.78 draw_calls_avg=182.9 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+ACTION card=c35 type=whale sync_ms=4.10 viewports_created=0
+ACTION card=c45 type=owl sync_ms=3.18 viewports_created=0
+ACTION card=c36 type=wolf sync_ms=3.57 viewports_created=0
+levels_zone_6_settled | fps_avg=60.0 fps_min=59.5 process_ms_avg=9.51 process_ms_max=21.86 draw_calls_avg=174.9 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+repeat_render calls=10 avg_sync_ms=2.08 max_sync_ms=2.54 live_views_reacquired=0
+SHOT docs/qa/perf/after/zone_after_1920x1080.png 1920x1080 error=0
+ACTION card=c46 type=leaf sync_ms=3.37 viewports_created=0
+levels_select_and_flight | fps_avg=61.0 fps_min=58.8 process_ms_avg=272.20 process_ms_max=744.19 draw_calls_avg=178.9 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=5.71
+memory_table_idle | fps_avg=60.0 fps_min=59.4 process_ms_avg=2.84 process_ms_max=5.76 draw_calls_avg=15.0 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+memory_three_pairs_settled | fps_avg=60.0 fps_min=59.5 process_ms_avg=17.41 process_ms_max=40.74 draw_calls_avg=37.0 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=2 new_views=0 resize_events=0 action_sync_ms=0.00
+memory_pair_flip | fps_avg=60.1 fps_min=30.1 process_ms_avg=22.47 process_ms_max=33.22 draw_calls_avg=49.2 viewports_always_avg=0.33 max=2 live_in_use_max=2 pool=4 acquire_updates=2 new_views=0 resize_events=0 action_sync_ms=0.00
+SHOT docs/qa/perf/after/memory_reference_1920x1080.png 1920x1080 error=0
+TOTAL new_viewports=0 resizes=0

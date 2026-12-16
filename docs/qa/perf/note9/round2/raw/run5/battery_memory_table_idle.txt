@@ -1,0 +1,2 @@
+  level: 85
+  temperature: 335

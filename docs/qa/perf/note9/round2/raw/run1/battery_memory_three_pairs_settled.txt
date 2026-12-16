@@ -1,0 +1,2 @@
+  level: 94
+  temperature: 316

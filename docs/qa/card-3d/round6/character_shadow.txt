@@ -1,0 +1,2 @@
+`assets/cards/layers/card_cat_bg.png` permaneceu inalterado e continua sendo a textura do papel em `set_face`.
+A sombra do personagem segue assada nessa textura; o novo overlay é independente e não substitui nem remove essa pintura.

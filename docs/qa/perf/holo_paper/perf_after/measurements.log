@@ -1,0 +1,13 @@
+levels_board_idle | fps_avg=60.6 fps_min=55.9 process_ms_avg=24.32 process_ms_max=68.03 draw_calls_avg=178.0 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+ACTION card=c16 type=duck sync_ms=5.49 viewports_created=0
+ACTION card=c19 type=heart sync_ms=2.72 viewports_created=0
+ACTION card=c21 type=cat sync_ms=4.41 viewports_created=0
+levels_zone_3_settled | fps_avg=60.0 fps_min=58.9 process_ms_avg=14.13 process_ms_max=67.84 draw_calls_avg=183.1 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+ACTION card=c35 type=whale sync_ms=2.83 viewports_created=0
+ACTION card=c45 type=owl sync_ms=2.74 viewports_created=0
+ACTION card=c36 type=wolf sync_ms=2.41 viewports_created=0
+levels_select_and_flight | fps_avg=60.0 fps_min=49.1 process_ms_avg=12.75 process_ms_max=20.33 draw_calls_avg=186.4 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=2.82
+levels_zone_6_settled | fps_avg=60.0 fps_min=58.6 process_ms_avg=3.26 process_ms_max=3.95 draw_calls_avg=174.2 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+repeat_render calls=10 avg_sync_ms=1.98 max_sync_ms=3.13 live_views_reacquired=0
+SHOT docs/qa/perf/holo_paper/perf_after/zone_after_1920x1080.png 1920x1080 error=0
+TOTAL new_viewports=0 resizes=0

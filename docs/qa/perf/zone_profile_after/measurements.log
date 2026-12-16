@@ -1,0 +1,14 @@
+levels_board_idle | fps_avg=60.6 fps_min=59.2 process_ms_avg=34.92 process_ms_max=92.42 draw_calls_avg=178.0 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+ACTION card=c16 type=duck sync_ms=6.05 viewports_created=0
+ACTION card=c19 type=heart sync_ms=3.39 viewports_created=0
+ACTION card=c21 type=cat sync_ms=3.20 viewports_created=0
+levels_zone_3_settled | fps_avg=60.0 fps_min=59.3 process_ms_avg=18.42 process_ms_max=91.98 draw_calls_avg=183.0 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+ACTION card=c35 type=whale sync_ms=3.65 viewports_created=0
+ACTION card=c45 type=owl sync_ms=3.60 viewports_created=0
+ACTION card=c36 type=wolf sync_ms=3.07 viewports_created=0
+levels_zone_6_settled | fps_avg=60.0 fps_min=58.3 process_ms_avg=12.97 process_ms_max=20.99 draw_calls_avg=174.9 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=0.00
+repeat_render calls=10 avg_sync_ms=2.00 max_sync_ms=2.68 live_views_reacquired=0
+SHOT docs/qa/perf/zone_profile_after/zone_before_1920x1080.png 1920x1080 error=0
+ACTION card=c46 type=leaf sync_ms=3.26 viewports_created=0
+levels_select_and_flight | fps_avg=61.1 fps_min=59.8 process_ms_avg=459.92 process_ms_max=702.57 draw_calls_avg=178.9 viewports_always_avg=0.00 max=0 live_in_use_max=0 pool=4 acquire_updates=0 new_views=0 resize_events=0 action_sync_ms=4.24
+TOTAL new_viewports=0 resizes=0

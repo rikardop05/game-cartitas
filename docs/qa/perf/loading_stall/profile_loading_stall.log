@@ -1,0 +1,44 @@
+PROFILE window=(2560, 1440) oversample=4.0 renderer=NVIDIA GeForce RTX 5070 method=gl_compatibility
+SCENE level -> LoadingScreen
+SCENE level -> LevelScreen
+PROFILE level target=res://scenes/level.tscn frames=182 elapsed_ms=14639 fps_avg=12.4 frame_ms_p95=548.9 frame_ms_max=3672.3 stalls_over_50ms=18 stall_total_ms=13178 load_s=1.23 prewarm_s=13.15
+ANIM level frame_changes=34 expected=146 ratio=0.23 longest_still_ms=4767 during=prewarm_wait
+STAGE level card_prewarm_wait  frames= 14 total_ms=   7778 max_ms=  612.8 stalls= 14 stall_ms=   7778
+STAGE level prewarm_wait       frames=  1 total_ms=   3672 max_ms= 3672.3 stalls=  1 stall_ms=   3672
+STAGE level prewarm_add_child  frames=  1 total_ms=   1095 max_ms= 1094.7 stalls=  1 stall_ms=   1095
+STAGE level card_pool          frames=  5 total_ms=    649 max_ms=  564.4 stalls=  1 stall_ms=    564
+STAGE level ready_begin        frames=  1 total_ms=     68 max_ms=   68.2 stalls=  1 stall_ms=     68
+STAGE level threaded_wait      frames=148 total_ms=   1233 max_ms=   11.5 stalls=  0 stall_ms=      0
+STAGE level fade               frames= 12 total_ms=    135 max_ms=   43.7 stalls=  0 stall_ms=      0
+STALL level t=     68ms dt=   68.2ms process=  67.9ms frame_index=0 marks=["ready_end", "deferred_wait"]
+STALL level t=   2396ms dt= 1094.7ms process=  11.5ms frame_index=1 marks=["prewarm_wait"]
+STALL level t=   6068ms dt= 3672.3ms process=3672.2ms frame_index=2 marks=["prewarm_wait_done", "card_prewarm_start", "card_prewarm_wait"]
+STALL level t=   6644ms dt=  575.8ms process= 575.7ms frame_index=3 marks=[]
+STALL level t=   7193ms dt=  548.9ms process= 548.7ms frame_index=4 marks=[]
+STALL level t=   7745ms dt=  552.0ms process= 548.7ms frame_index=5 marks=[]
+STALL level t=   8288ms dt=  542.9ms process= 551.8ms frame_index=0 marks=[]
+STALL level t=   8830ms dt=  542.4ms process= 551.8ms frame_index=1 marks=[]
+STALL level t=   9362ms dt=  531.7ms process= 542.2ms frame_index=2 marks=[]
+STALL level t=   9910ms dt=  548.2ms process= 548.0ms frame_index=3 marks=[]
+STALL level t=  10464ms dt=  554.2ms process= 548.0ms frame_index=4 marks=[]
+STALL level t=  11077ms dt=  612.8ms process= 612.7ms frame_index=5 marks=[]
+STALL level t=  11620ms dt=  543.3ms process= 612.7ms frame_index=0 marks=[]
+STALL level t=  12168ms dt=  547.4ms process= 547.3ms frame_index=1 marks=[]
+STALL level t=  12716ms dt=  548.2ms process= 547.3ms frame_index=2 marks=[]
+STALL level t=  13282ms dt=  566.0ms process= 565.9ms frame_index=3 marks=[]
+STALL level t=  13847ms dt=  564.6ms process= 565.9ms frame_index=4 marks=[]
+STALL level t=  14411ms dt=  564.4ms process= 564.5ms frame_index=5 marks=[]
+TIMELINE level ready_begin@-0 ready_end@39 deferred_wait@65 load_begin@68 threaded_request@68 threaded_wait@68 threaded_get@1301 prewarm_scene@1301 prewarm_instantiate@1301 prewarm_add_child@1301 prewarm_wait@2378 prewarm_wait_done@5481 card_prewarm_start@5481 card_prewarm_wait@5508 card_pool@13847 handover@14455 deal_wait@14481 fade@14481 done@14631
+SCENE menu -> LoadingScreen
+SCENE menu -> MainMenu
+PROFILE menu target=res://scenes/main.tscn frames=28 elapsed_ms=543 fps_avg=51.5 frame_ms_p95=62.6 frame_ms_max=241.6 stalls_over_50ms=2 stall_total_ms=304 load_s=0.20 prewarm_s=0.22
+ANIM menu frame_changes=4 expected=5 ratio=0.74 longest_still_ms=314 during=handover
+STAGE menu prewarm_add_child  frames=  1 total_ms=    242 max_ms=  241.6 stalls=  1 stall_ms=    242
+STAGE menu scene_change       frames=  1 total_ms=     63 max_ms=   62.6 stalls=  1 stall_ms=     63
+STAGE menu threaded_wait      frames= 24 total_ms=    200 max_ms=    9.0 stalls=  0 stall_ms=      0
+STAGE menu handover           frames=  1 total_ms=     23 max_ms=   22.7 stalls=  0 stall_ms=      0
+STAGE menu fade               frames=  1 total_ms=      8 max_ms=    8.3 stalls=  0 stall_ms=      0
+STALL menu t=     63ms dt=   62.6ms process=  11.0ms frame_index=0 marks=["ready_begin", "ready_end", "deferred_wait"]
+STALL menu t=    504ms dt=  241.6ms process=  11.0ms frame_index=2 marks=["prewarm_wait", "prewarm_wait_done", "card_prewarm_start", "card_prewarm_wait", "card_pool", "handover"]
+TIMELINE menu ready_begin@3 ready_end@37 deferred_wait@60 load_begin@62 threaded_request@62 threaded_wait@62 threaded_get@262 prewarm_scene@262 prewarm_instantiate@262 prewarm_add_child@262 prewarm_wait@486 prewarm_wait_done@486 card_prewarm_start@486 card_prewarm_wait@486 card_pool@486 handover@486 fade@504 done@535
+PROFILE DONE
