@@ -110,6 +110,8 @@ var _expression_path := ""
 var _expression_bounds := Rect2i()
 var _rig: Node2D
 var _rig_active := false
+var _rig_scene: PackedScene
+var _rig_anim: AnimationPlayer
 var _bubble_root: Control
 var _bubble: SpeechBubble
 var _bubble_label: Label
@@ -144,6 +146,14 @@ func _init() -> void:
 
 func _ready() -> void:
 	_build_bubble()
+	# The rig scene is loaded once here, never inside a mood change: load() + instantiate() on
+	# the way back to IDLE cost a ~65 ms frame (the skeleton setup also prints its Bone2D
+	# warnings there). It is created up front only for the hero that uses it, so the one-time
+	# cost lands on the level load.
+	if ResourceLoader.exists(RIG_SCENE):
+		_rig_scene = load(RIG_SCENE)
+	if character == RIG_CHARACTER:
+		_sync_rig()
 	resized.connect(_place_rig)
 	# A window resize changes the stretch (physical scale) without resizing the Mascot.
 	get_viewport().size_changed.connect(queue_redraw)
@@ -487,30 +497,34 @@ func _rig_wanted() -> bool:
 	return character == RIG_CHARACTER and mood == Mood.IDLE
 
 func _sync_rig() -> void:
-	var want := _rig_wanted() and _base_frame_id != "" and ResourceLoader.exists(RIG_SCENE)
+	var want := _rig_wanted() and _base_frame_id != "" and _rig_scene != null
 	if not want:
-		if _rig != null:
+		if _rig != null and _rig_active:
+			# Hidden and stopped, never freed: a fresh instance on the next IDLE meant a full
+			# skeleton rebuild (and its warnings) inside a gameplay frame.
 			_rig.visible = false
-			_rig.queue_free()
-			_rig = null
+			if _rig_anim != null:
+				_rig_anim.stop()
 		_rig_active = false
 		queue_redraw()
 		return
 	if _rig == null:
-		var scene := load(RIG_SCENE) as PackedScene
-		if scene == null:
-			_rig_active = false
-			return
-		var node := scene.instantiate()
+		var node := _rig_scene.instantiate()
 		_rig = node as Node2D
 		if _rig == null:
 			node.queue_free()
 			_rig_active = false
 			return
 		_rig.name = "IdleRig"
+		_rig_anim = _rig.find_child("AnimationPlayer", true, false) as AnimationPlayer
 		add_child(_rig)
 	_rig.visible = true
 	_rig.self_modulate = self_modulate
+	if _rig_anim != null:
+		# A fresh instance always started its idle at time 0: re-shown, it starts over, so the
+		# animation timing is exactly the old one.
+		_rig_anim.stop()
+		_rig_anim.play()
 	_rig_active = true
 	_place_rig()
 	queue_redraw()

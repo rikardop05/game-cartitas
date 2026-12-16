@@ -1,5 +1,10 @@
 # Changelog — Cartitas Infinity
 
+## Duas músicas novas na rotação de gameplay — 2026-12
+
+- **Rotação:** `AudioManager.GAMEPLAY_TRACKS` ganhou **Sweet Tavern** (2m17s) e **The Goblin's Garden** (4m28s), Ogg 48 kHz normalizadas a -19,5 LUFS como as demais, `loop=false` no import. O shuffle-bag persistido e o crossfade continuam iguais; agora são 8 faixas.
+- **Testes:** `tests/test_audio.gd` atualizado para as 8 faixas (lista de arquivos e contagem). `tests/smoke_music_rotation.gd` não mudou: todos os números dele derivam de `GAMEPLAY_TRACKS.size()`.
+
 ## Board preenche a moldura: teto de carta + espalhar — 2026-12
 
 - **Regra:** o Board cobre 100% da moldura (largura e altura) em paisagem e retrato. A carta tem teto por orientação (`BoardEnvelope.card_cap()`: 60 px paisagem, 50 px retrato, coerente com a carta da Clearing Zone); Levels cheios mantêm a maior carta possível, Levels com poucas cartas chegam ao teto e **espalham** grupos/pilhas pela moldura (`BoardSpread`), sem mudar nenhuma relação de bloqueio/apoio, solvabilidade, `free_ratio` nem cartas/tipos/objetivos. Sem condicional por Level.

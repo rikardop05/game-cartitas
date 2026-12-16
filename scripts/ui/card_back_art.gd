@@ -14,7 +14,21 @@ const FALLBACK_SIZE := 256
 static var _back_fallback: Texture2D = null
 static var _joker_fallback: Texture2D = null
 
+# The 3D render of the back/joker (CardRender3D autoload) when it is available; the painted PNG
+# stays the fallback while it renders and in headless tests. Looked up at call time, never named
+# directly, so this script still compiles in the headless runner.
+static func _render_3d() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return null
+	return tree.root.get_node_or_null("CardRender3D")
+
 static func back_texture() -> Texture2D:
+	var renderer := _render_3d()
+	if renderer != null:
+		var rendered = renderer.call("static_texture", "back")
+		if rendered is Texture2D and rendered != null:
+			return rendered
 	if ResourceLoader.exists(BACK_PATH):
 		var painted := UiHelpers.hires_texture(BACK_PATH)
 		if painted != null:
@@ -24,6 +38,11 @@ static func back_texture() -> Texture2D:
 	return _back_fallback
 
 static func joker_texture() -> Texture2D:
+	var renderer := _render_3d()
+	if renderer != null:
+		var rendered = renderer.call("static_texture", "joker")
+		if rendered is Texture2D and rendered != null:
+			return rendered
 	if ResourceLoader.exists(JOKER_PATH):
 		var painted := UiHelpers.hires_texture(JOKER_PATH)
 		if painted != null:

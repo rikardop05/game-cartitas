@@ -129,6 +129,9 @@ func _files_under(dir_path: String, extension: String) -> Array:
 # kept explicit so a NEW one fails the test instead of slipping in. Pixel art, flipbook atlases
 # and full-screen paintings stay here on purpose.
 const NO_MIPMAP_ALLOWED := [
+	# Card3D reads this alpha image on the CPU to bake a 512 px feathered mask; only the generated
+	# mask reaches the paper shader, which samples that output with filter_linear and no mipmaps.
+	"res://assets/cards/3d/moldura_3d.png",
 	# Full-screen backgrounds: stretched to the screen, never minified.
 	"res://assets/ui/background.png",
 	"res://assets/ui/background_autumn.png",
@@ -167,9 +170,6 @@ const NO_MIPMAP_ALLOWED := [
 	"res://assets/ui/loading/loading_sheet2.png",
 	# Pixel-art kit bits (small icons).
 	"res://assets/ui/kit/icon_accept.png",
-	"res://assets/ui/kit/icon_close_green.png",
-	"res://assets/ui/kit/icon_minus.png",
-	"res://assets/ui/kit/icon_plus.png",
 	"res://assets/ui/kit/slot_48.png",
 	# The world map is drawn full-bleed and the final art is a full-screen showcase.
 	"res://assets/ui/map/world_map_tall.png",

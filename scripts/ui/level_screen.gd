@@ -101,6 +101,8 @@ const V2_BOARD_FRAME_ART := V2_KIT_DIR + "panel_board_frame.png"
 const BOARD_FRAME_HQ_ART := V2_KIT_DIR + "board_frame_hq.png"
 ## Portrait header icons are drawn this far inside their 44 px touch areas (44 - 2*11 = 22 px, ~6% of the width).
 const PORTRAIT_HEADER_ICON_INSET := 11.0
+## The speaker art moves this far towards Pause inside its untouched 44 px touch box (landscape).
+const SOUND_ICON_LEFT_NUDGE := 8.0
 const V2_ZONE_BAR_ART := V2_KIT_DIR + "bar_zone.png"
 const V2_DECK_TABLE_ART := V2_KIT_DIR + "card_available_frame.png"
 const V2_GEAR_ART := V2_KIT_DIR + "Config_Icon.png"
@@ -209,6 +211,7 @@ const REFRESH_LAND_SECONDS := 0.18
 const REFRESH_LAND_STAGGER := 0.003
 const POWER_LIFT_SECONDS := 0.13
 const POWER_FLIGHT_SECONDS := 0.26
+const POWER_FLIP_HALF_SECONDS := 0.045
 const POWER_LAND_SECONDS := 0.16
 # After the squash the zone ghost holds this long (glow behind it) before the real card shows.
 const IMPACT_HOLD_SECONDS := 0.2
@@ -282,11 +285,15 @@ const JUICE_MAX_TILT_DEG := 14.0      # tilt at the card edge
 const JUICE_HOVER_SCALE := 1.06
 const JUICE_SHINE := 1.0              # 0 = off
 const JUICE_FOV := 50.0
+const ZONE_JUICE_FOV := 10.0          # best measured 2D match to a 4-degree live 3D sway
 const JUICE_POP_SECONDS := 0.14
 const JUICE_RETURN_SECONDS := 0.30
 const JUICE_SHADOW_SHIFT := 2.5       # px the shadow slides opposite to the tilt
 const ZONE_SWAY_DEG := 4.0            # idle wobble amplitude
-const ZONE_HOLO := 0.6                # foil strength, 0 = off
+const ZONE_SWAY_SPEED := 1.4          # matcher of card_juice.gdshader's sway_speed default
+const ZONE_HOLO := 0.0                # 2D Zone foil disabled to match the approved 3D appearance
+const ZONE_PAPER_HOLO_STRENGTH := 1.0  # foil strength on paper only
+const ZONE_PAPER_HOLO_BAND_SPEED := 0.45
 # Shine/foil at 30% on the card's art window and 100% on the metal frame (frame in front,
 # character recessed); tweak here. The rect is the baked frame's inner edge in card UV (0..1),
 # measured on assets/cards/card_*.png (~957px: left 17.5%, top 18.5%, right 82.5%, bottom 81.5%).
@@ -542,7 +549,12 @@ func _ready() -> void:
 	elif str(level.get("mode", "")) == "tutorial":
 		stock = (level.get("power_stock", {}) as Dictionary).duplicate()
 	controller.start_level(level, stock)
-	_prewarm_level_shadows()
+	# Only the loading screen's prewarm instance spreads the shadow warm-up over frames (it waits
+	# for prewarm_complete): the real level must finish mounting synchronously in this frame.
+	if prewarm_only:
+		await _prewarm_level_shadows(true)
+	else:
+		_prewarm_level_shadows(false)
 	var layout_node := get_node_or_null("Layout") as Control
 	if layout_node != null:
 		_build_order_plate(layout_node)
@@ -819,8 +831,14 @@ func _prewarm_layout_frames() -> void:
 	UiHelpers.trimmed_nine_patch(
 		powers_texture, _rect("powers").size, powers_margins)
 
-func _prewarm_level_shadows() -> void:
-	# Card PNG decoding and alpha blurs are paid during level load, never on the first tap.
+# The three shadow strengths the screens draw: Board (1.5), Reserve (2.4) and Clearing Zone (3.4).
+const SHADOW_PREWARM_VARIANTS := [[1.5, 0.30], [2.4, 0.42], [3.4, 0.62]]
+
+func _prewarm_level_shadows(spread: bool = false) -> void:
+	# Card PNG decoding and every alpha blur used by the Board, Reserve and Clearing Zone are paid
+	# during level load, never on the first tap/landing. In the loading path (spread) it yields
+	# between shadows so the animation keeps running: one frame spends at most ~12 ms there.
+	var frame_start := Time.get_ticks_usec()
 	var card_types: Dictionary = {}
 	for card in controller.board.cards:
 		if card.source == Card.Source.BOARD:
@@ -833,8 +851,11 @@ func _prewarm_level_shadows() -> void:
 		var texture := UiHelpers.card_texture(str(card_type))
 		if texture == null:
 			continue
-		UiHelpers.shadow_texture(texture, 1.5, 0.30)
-		UiHelpers.shadow_texture(texture, 2.4, 0.42)
+		for variant in SHADOW_PREWARM_VARIANTS:
+			UiHelpers.shadow_texture(texture, float(variant[0]), float(variant[1]))
+			if spread and Time.get_ticks_usec() - frame_start > 12000 and is_inside_tree():
+				await get_tree().process_frame
+				frame_start = Time.get_ticks_usec()
 
 # Campaign Levels 1-3 use the meadow, later ones (and Endless) the autumn town.
 func _background_level() -> int:
@@ -1892,6 +1913,13 @@ func _build_hud(parent: Control) -> void:
 	var sound := _make_icon_button("SoundButton", _sound_texture(), _rect("sound"), true, header_inset if header_inset > 0.0 else 2.0)
 	_sound_icon = sound.get_node("Icon") as TextureRect
 	_sound_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	# Landscape reference: the speaker is pulled slightly towards Pause, closing the visual gap
+	# between the two icons; the 44 px touch area itself does not move. Portrait keeps its layout.
+	if _is_landscape:
+		for child_name in ["Shadow", "Icon"]:
+			var child := sound.get_node_or_null(child_name) as Control
+			if child != null:
+				child.position.x -= SOUND_ICON_LEFT_NUDGE
 	sound.pressed.connect(_on_sound_toggle)
 	hud.add_child(sound)
 
@@ -1917,11 +1945,10 @@ func _make_logo() -> Control:
 	_place(logo, _rect("logo"))
 	return logo
 
-# The painted note icon is 1024 px square: it is shrunk once to HUD size and cached. The muted
-# face is the same picture baked darker at build time, so it reads as off at a glance.
+# The same octagonal gold speaker the Options use (music_on / music_off), so the Level and the
+# Settings show one face for sound.
 func _sound_texture() -> Texture2D:
-	var icon_name := "icon_sound_on" if Game.sound_enabled() else "icon_sound_off"
-	return UiHelpers.hires_texture(UiHelpers.KIT_DIR + icon_name + ".png")
+	return UiHelpers.hires_texture(SettingsUi.MUSIC_ON_ART if Game.sound_enabled() else SettingsUi.MUSIC_OFF_ART)
 
 func _on_sound_toggle() -> void:
 	Game.set_sound(not Game.sound_enabled())
@@ -2055,14 +2082,14 @@ const INFO_STRIP_TEXT_NUDGE := 0.5  # the line box paints its ink above centre: 
 var _star_hint: HBoxContainer
 var _star_hint_count: Label
 var _star_hint_time: Label
-var _star_hint_strip: NinePatchRect
+var _star_hint_strip: Control
 var _progress_hint: HBoxContainer
 var _progress_cards: Label
 var _progress_cards_icon: TextureRect
 var _progress_count_label: Label
 var _progress_slots_icon: Control
 var _progress_free_label: Label
-var _progress_hint_strip: NinePatchRect
+var _progress_hint_strip: Control
 var _rim_hint_signature := ""
 
 func _rim_band() -> Rect2:
@@ -2091,9 +2118,9 @@ func _build_rim_hints(hud: Control) -> void:
 	var right_x := plaque.end.x + RIM_HINT_PLAQUE_GAP
 	var right := Rect2(right_x, band.position.y, maxf(0.0, band.end.x - corner - right_x), band.size.y)
 	if _endless == null and left.size.x > 0.0:
-		_star_hint_strip = UiHelpers.framed_plate(hud, INFO_STRIP_ART, Rect2(0.0, 0.0, 100.0, 12.0), INFO_STRIP_FRAME)
-		_star_hint_strip.name = "StarTimeStrip"
+		_star_hint_strip = _make_rim_strip("StarTimeStrip")
 		_star_hint_strip.visible = false
+		hud.add_child(_star_hint_strip)
 		_star_hint = _rim_box("StarTimeHint", left, BoxContainer.ALIGNMENT_CENTER)
 		_star_hint.set_meta("rim_original_rect", left)
 		_star_hint_count = _rim_label("StarTimeCount")
@@ -2107,9 +2134,9 @@ func _build_rim_hints(hud: Control) -> void:
 		_star_hint.add_child(_star_hint_time)
 		hud.add_child(_star_hint)
 	if right.size.x > 0.0:
-		_progress_hint_strip = UiHelpers.framed_plate(hud, INFO_STRIP_ART, Rect2(0.0, 0.0, 100.0, 12.0), INFO_STRIP_FRAME)
-		_progress_hint_strip.name = "LevelProgressStrip"
+		_progress_hint_strip = _make_rim_strip("LevelProgressStrip")
 		_progress_hint_strip.visible = false
+		hud.add_child(_progress_hint_strip)
 		_progress_hint = _rim_box("LevelProgressHint", right, BoxContainer.ALIGNMENT_BEGIN)
 		_progress_hint.set_meta("rim_original_rect", right)
 		_progress_cards = _rim_label("LevelProgressText")
@@ -2250,14 +2277,14 @@ func _update_rim_hints() -> void:
 # and 2 px of air, twice as tall as the text so it wraps it, centred on the rim band. The row is
 # then re-seated inside the painted frame (not the band), so every glyph and icon keeps its
 # clearance whatever the string length or the screen scale.
-func _layout_rim_strip(strip: NinePatchRect, box: HBoxContainer) -> void:
+func _layout_rim_strip(strip: Control, box: HBoxContainer) -> void:
 	if strip == null or not is_instance_valid(strip):
 		return
 	if box == null or not is_instance_valid(box):
 		strip.visible = false
 		return
 	strip.visible = box.visible
-	if not box.visible or strip.texture == null:
+	if not box.visible:
 		return
 	var content_w := 0.0
 	var text_h := 0.0
@@ -2292,7 +2319,7 @@ func _layout_rim_strip(strip: NinePatchRect, box: HBoxContainer) -> void:
 		x = original_rect.position.x + (original_rect.size.x - wanted.x) * 0.5
 	# The band is taller than the rim inset, so it laps the painted frame: keep it on screen.
 	var y := maxf(original_rect.position.y, original_rect.position.y + (original_rect.size.y - wanted.y) * 0.5)
-	UiHelpers.fit_framed_plate(strip, Rect2(x, y, wanted.x, wanted.y), INFO_STRIP_FRAME)
+	_layout_rim_strip_pieces(strip, Rect2(x, y, wanted.x, wanted.y))
 	var inner := Rect2(
 		Vector2(x + frame.position.x, y + frame.position.y),
 		Vector2(maxf(0.0, wanted.x - frame.position.x - frame.size.x),
@@ -2301,8 +2328,8 @@ func _layout_rim_strip(strip: NinePatchRect, box: HBoxContainer) -> void:
 	box.size = Vector2(inner.size.x, maxf(1.0, inner.size.y - INFO_STRIP_TEXT_NUDGE))
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 
-# Painted frame of the strip, in node pixels, exactly as fit_framed_plate bakes it: the 768x83
-# art is resized to the strip height first, then the measured fractions become 9-slice margins.
+# Painted frame of the strip, in node pixels: the 768x83 art drawn at the strip height keeps its
+# own proportion, so the measured fractions become exact margins.
 func _rim_strip_frame(height: float) -> Rect2:
 	var baked_h := maxi(1, roundi(height))
 	var baked_w := maxi(1, roundi(INFO_STRIP_ART_SIZE.x * float(baked_h) / INFO_STRIP_ART_SIZE.y))
@@ -2311,6 +2338,62 @@ func _rim_strip_frame(height: float) -> Rect2:
 		roundi(INFO_STRIP_FRAME.position.y * float(baked_h)),
 		roundi(INFO_STRIP_FRAME.size.x * float(baked_w)),
 		roundi(INFO_STRIP_FRAME.size.y * float(baked_h)))
+
+# The strip draws the original stone band at ONE texel density: both painted ends keep their
+# source width and the middle is a 1:1 crop of the band's centre (never stretched). The old
+# 9-slice squeezed ~690 source px into ~50 design px, which is what blurred the middle.
+func _make_rim_strip(node_name: String) -> Control:
+	var strip := Control.new()
+	strip.name = node_name
+	strip.set_meta("plate_source", INFO_STRIP_ART)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for piece_name in ["CapLeft", "Middle", "CapRight"]:
+		var piece := TextureRect.new()
+		piece.name = piece_name
+		piece.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		piece.stretch_mode = TextureRect.STRETCH_SCALE
+		piece.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		strip.add_child(piece)
+	return strip
+
+func _layout_rim_strip_pieces(strip: Control, rect: Rect2) -> void:
+	var source := UiHelpers.hires_texture(INFO_STRIP_ART)
+	if source == null:
+		return
+	strip.position = rect.position
+	strip.size = rect.size
+	var scale := rect.size.y / INFO_STRIP_ART_SIZE.y
+	var left_src := INFO_STRIP_FRAME.position.x * INFO_STRIP_ART_SIZE.x
+	var right_src := INFO_STRIP_FRAME.size.x * INFO_STRIP_ART_SIZE.x
+	var left_w := left_src * scale
+	var right_w := right_src * scale
+	var middle_w := maxf(0.0, rect.size.x - left_w - right_w)
+	var middle_src_w := minf(middle_w / maxf(0.0001, scale),
+		INFO_STRIP_ART_SIZE.x - left_src - right_src)
+	var middle_src_x := (INFO_STRIP_ART_SIZE.x - middle_src_w) * 0.5
+	_set_strip_piece(strip.get_node_or_null("CapLeft") as TextureRect, source,
+		Rect2(0.0, 0.0, left_src, INFO_STRIP_ART_SIZE.y),
+		Rect2(Vector2.ZERO, Vector2(left_w, rect.size.y)))
+	_set_strip_piece(strip.get_node_or_null("Middle") as TextureRect, source,
+		Rect2(middle_src_x, 0.0, middle_src_w, INFO_STRIP_ART_SIZE.y),
+		Rect2(Vector2(left_w, 0.0), Vector2(middle_w, rect.size.y)))
+	_set_strip_piece(strip.get_node_or_null("CapRight") as TextureRect, source,
+		Rect2(INFO_STRIP_ART_SIZE.x - right_src, 0.0, right_src, INFO_STRIP_ART_SIZE.y),
+		Rect2(Vector2(rect.size.x - right_w, 0.0), Vector2(right_w, rect.size.y)))
+
+func _set_strip_piece(piece: TextureRect, source: Texture2D, region: Rect2, rect: Rect2) -> void:
+	if piece == null:
+		return
+	var atlas := piece.texture as AtlasTexture
+	if atlas == null or atlas.atlas != source:
+		atlas = AtlasTexture.new()
+		atlas.atlas = source
+		atlas.filter_clip = true
+		piece.texture = atlas
+	atlas.region = region
+	piece.position = rect.position
+	piece.size = rect.size
 
 # Shrinks the box's labels (down to RIM_HINT_MIN_FONT) until the row fits inside the painted
 # frame of its rim segment, keeping INFO_STRIP_PAD on each side.
@@ -3037,8 +3120,84 @@ var _juice_face: Control
 var _juice_art: Control
 var _juice_mat: ShaderMaterial
 var _juice_tween: Tween
+var _juice_live                  # CardLiveView of the hovered card (3D renderer only)
+var _juice_n := Vector2.ZERO     # last pointer offset, -1..1, for the 3D tilt return
 var _gyro_card_material: ShaderMaterial
 var _gyro_card_size := Vector2.ZERO
+# Real 3D cards (CardRender3D autoload): live views attached to card art, one owner at a time,
+# plus the shared per-face views the gyroscope tilts. Empty when the renderer is not loaded and
+# every effect then runs on card_juice.gdshader exactly as before.
+var _live_views: Dictionary = {}      # TextureRect instance id -> {view, texture, owner, render}
+var _gyro_lives: Dictionary = {}      # face -> shared CardLiveView
+var _gyro_live_px: Dictionary = {}    # face -> Vector2i the shared view was made for
+var _card_render_cache: Node
+
+# ---------------------------------------------------------------- real 3D cards
+# CardRender3D renders the card as the actual 3D model. It is optional: headless runs and any
+# project without the autoload keep the 2D card_juice.gdshader path untouched.
+func _card_render_3d() -> Node:
+	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+		return null
+	if _card_render_cache == null or not is_instance_valid(_card_render_cache):
+		_card_render_cache = CardRender3D
+	if _card_render_cache == null or not _card_render_cache.has_method("acquire_live"):
+		return null
+	return _card_render_cache
+
+func _face_kind(type: String, veiled: bool) -> String:
+	if veiled:
+		return "back"
+	return "joker" if type == CardTypeRegistry.JOKER else type
+
+func _live_px(art: TextureRect) -> Vector2i:
+	return Vector2i(maxi(64, int(round(art.size.x))), maxi(64, int(round(art.size.y))))
+
+# Attaches a live 3D view to a card art (owner: hover, zone or flip) and shows its texture.
+# Returns null when the 3D renderer is not available, so the caller keeps the shader path.
+func _live_attach(art: TextureRect, owner: String) -> Variant:
+	var render := _card_render_3d()
+	if render == null or art == null or not is_instance_valid(art):
+		return null
+	var face := str(art.get_meta("face_kind", ""))
+	if face == "":
+		return null
+	var key := art.get_instance_id()
+	if _live_views.has(key):
+		var current: Dictionary = _live_views[key]
+		if current["owner"] == owner and is_instance_valid(current["view"]):
+			return current["view"]
+		_live_detach(art)
+	var view = render.call("acquire_live", face, _live_px(art))
+	if view == null:
+		return null
+	_live_views[key] = {"view": view, "texture": art.texture, "owner": owner, "render": render}
+	art.texture = view.texture
+	art.material = null
+	var detach := _live_detach.bind(art)
+	if not art.tree_exiting.is_connected(detach):
+		art.tree_exiting.connect(detach, CONNECT_ONE_SHOT)
+	return view
+
+# Releases the live view and puts the art texture back (skipped when the art is already gone).
+func _live_detach(art: TextureRect) -> void:
+	if art == null or not is_instance_valid(art):
+		return
+	var key := art.get_instance_id()
+	if not _live_views.has(key):
+		return
+	var entry: Dictionary = _live_views[key]
+	_live_views.erase(key)
+	var render: Node = entry["render"]
+	if is_instance_valid(render) and is_instance_valid(entry["view"]):
+		render.call("release_live", entry["view"])
+	if is_instance_valid(art):
+		art.texture = entry["texture"]
+
+func _live_owner(art: TextureRect) -> String:
+	if art == null or not is_instance_valid(art):
+		return ""
+	var entry: Dictionary = _live_views.get(art.get_instance_id(), {})
+	return str(entry.get("owner", ""))
 
 func _hook_juice(btn: Button) -> void:
 	btn.gui_input.connect(_on_juice_input.bind(btn))
@@ -3078,7 +3237,7 @@ func _juice_follow(btn: Button, local_pos: Vector2) -> void:
 	var art := _juice_art_of(face)
 	if art == null:
 		return   # placeholder/empty slot: nothing to tilt
-	if _juice_button != btn or _juice_face != face or not is_instance_valid(_juice_mat):
+	if _juice_button != btn or _juice_face != face or (_juice_live == null and not is_instance_valid(_juice_mat)):
 		_juice_begin(btn, face, art)
 	if _juice_tween != null and _juice_tween.is_valid():
 		_juice_tween.kill()
@@ -3088,12 +3247,38 @@ func _juice_follow(btn: Button, local_pos: Vector2) -> void:
 		area = btn.get_meta("face_rect")
 	var n := ((local_pos - area.position) / area.size - Vector2(0.5, 0.5)) * 2.0
 	n = n.clamp(Vector2(-1.0, -1.0), Vector2(1.0, 1.0))
-	_juice_mat.set_shader_parameter("y_rot", n.x * JUICE_MAX_TILT_DEG)
-	_juice_mat.set_shader_parameter("x_rot", -n.y * JUICE_MAX_TILT_DEG)
+	_juice_n = n
+	if _juice_live != null:
+		_juice_apply_live_tilt(1.0)
+	else:
+		_juice_mat.set_shader_parameter("y_rot", n.x * JUICE_MAX_TILT_DEG)
+		_juice_mat.set_shader_parameter("x_rot", -n.y * JUICE_MAX_TILT_DEG)
 	_juice_set_shadow(face, -n * JUICE_SHADOW_SHIFT)
+
+# The real 3D card tilts like the shader did (same JUICE_MAX_TILT_DEG): x follows the vertical
+# pointer, y the horizontal, and the shine follows the pointer offset. `weight` fades it to 0.
+func _juice_apply_live_tilt(weight: float) -> void:
+	if _juice_live == null or not is_instance_valid(_juice_live):
+		return
+	var n := _juice_n * weight
+	_juice_live.set_tilt(-n.y * JUICE_MAX_TILT_DEG, n.x * JUICE_MAX_TILT_DEG)
+	_juice_live.set_shine(JUICE_SHINE * minf(1.0, n.length()))
 
 func _juice_begin(btn: Button, face: Control, art: TextureRect) -> void:
 	_juice_end_now()
+	var live: Variant = _live_attach(art, "hover")
+	if live != null:
+		art.use_parent_material = false
+		_juice_button = btn
+		_juice_face = face
+		_juice_art = art
+		_juice_live = live
+		_juice_n = Vector2.ZERO
+		face.pivot_offset = face.size * 0.5
+		var pop_3d := create_tween()
+		pop_3d.tween_property(face, "scale", Vector2(JUICE_HOVER_SCALE, JUICE_HOVER_SCALE), JUICE_POP_SECONDS) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		return
 	var mat := ShaderMaterial.new()
 	mat.shader = JUICE_SHADER
 	mat.set_shader_parameter("rect_size", art.size)
@@ -3114,14 +3299,19 @@ func _juice_begin(btn: Button, face: Control, art: TextureRect) -> void:
 		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _juice_release(btn: Button) -> void:
-	if _juice_button != btn or not is_instance_valid(_juice_mat):
+	if _juice_button != btn:
+		return
+	if _juice_live == null and not is_instance_valid(_juice_mat):
 		return
 	if _juice_tween != null and _juice_tween.is_valid():
 		_juice_tween.kill()
 	var tween := create_tween().set_parallel(true).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 	_juice_tween = tween
-	tween.tween_property(_juice_mat, "shader_parameter/x_rot", 0.0, JUICE_RETURN_SECONDS)
-	tween.tween_property(_juice_mat, "shader_parameter/y_rot", 0.0, JUICE_RETURN_SECONDS)
+	if _juice_live != null:
+		tween.tween_method(_juice_apply_live_tilt, 1.0, 0.0, JUICE_RETURN_SECONDS)
+	else:
+		tween.tween_property(_juice_mat, "shader_parameter/x_rot", 0.0, JUICE_RETURN_SECONDS)
+		tween.tween_property(_juice_mat, "shader_parameter/y_rot", 0.0, JUICE_RETURN_SECONDS)
 	if is_instance_valid(_juice_face):
 		tween.tween_property(_juice_face, "scale", Vector2.ONE, JUICE_RETURN_SECONDS)
 		_juice_set_shadow(_juice_face, Vector2.ZERO)
@@ -3132,6 +3322,10 @@ func _juice_end_now() -> void:
 	if _juice_tween != null and _juice_tween.is_valid():
 		_juice_tween.kill()
 	_juice_tween = null
+	if _juice_live != null:
+		if is_instance_valid(_juice_art):
+			_live_detach(_juice_art as TextureRect)
+		_juice_live = null
 	if is_instance_valid(_juice_art):
 		_juice_art.material = null
 		if is_instance_valid(_juice_face) and _juice_face.material == _gyro_card_material and _gyro_cards_enabled():
@@ -3143,6 +3337,7 @@ func _juice_end_now() -> void:
 	_juice_face = null
 	_juice_art = null
 	_juice_mat = null
+	_juice_n = Vector2.ZERO
 
 func _juice_set_shadow(face: Control, shift: Vector2) -> void:
 	var shadow := face.get_node_or_null("CardShadow") as Control
@@ -3168,10 +3363,35 @@ func _ensure_gyro_card_material(card_size: Vector2) -> ShaderMaterial:
 		_gyro_card_material.set_shader_parameter("rect_size", card_size)
 	return _gyro_card_material
 
+# One shared live viewport per face for the gyroscope: every board card of that face tilts
+# together (CardRender3D owns them, so there is nothing to release). Unlike acquire_live,
+# shared_live takes the viewport size directly, so the card's LOGICAL size is scaled to
+# PHYSICAL pixels here (stretch canvas_items) before asking for it.
+func _gyro_shared_live(face: String, card_size: Vector2) -> Variant:
+	var render := _card_render_3d()
+	if render == null or face == "":
+		return null
+	var ui_scale := UiHelpers.ui_oversample()
+	var px := Vector2i(maxi(64, int(card_size.x * ui_scale)), maxi(64, int(card_size.y * ui_scale)))
+	if _gyro_lives.has(face) and is_instance_valid(_gyro_lives[face]) \
+			and _gyro_live_px.get(face, Vector2i.ZERO) == px:
+		return _gyro_lives[face]
+	var view = render.call("shared_live", face, px)
+	if view == null:
+		return null
+	_gyro_lives[face] = view
+	_gyro_live_px[face] = px
+	return view
+
 func _update_gyro_card_material() -> void:
+	var tilt := DeviceTiltService.tilt() if _gyro_cards_enabled() else Vector2.ZERO
+	for face in _gyro_lives:
+		var view = _gyro_lives[face]
+		if is_instance_valid(view):
+			view.set_tilt(-tilt.y * JUICE_MAX_TILT_DEG, tilt.x * JUICE_MAX_TILT_DEG)
+			view.set_shine(JUICE_SHINE * tilt.length())
 	if _gyro_card_material == null:
 		return
-	var tilt := DeviceTiltService.tilt() if _gyro_cards_enabled() else Vector2.ZERO
 	_gyro_card_material.set_shader_parameter("y_rot", tilt.x * JUICE_MAX_TILT_DEG)
 	_gyro_card_material.set_shader_parameter("x_rot", -tilt.y * JUICE_MAX_TILT_DEG)
 	_gyro_card_material.set_shader_parameter("shine_strength", JUICE_SHINE * tilt.length())
@@ -3184,18 +3404,35 @@ func _on_device_tilt_availability_changed(_available: bool) -> void:
 	else:
 		render()
 
-# Clearing Zone cards: each owns a small material with idle sway + holographic foil.
+# Clearing Zone cards retain the cached 3D rest render and use this canvas shader for sway and
+# paper-only foil, with a prebuilt per-face alpha mask. No live viewport is kept for the effect.
+# A live 3D viewport per settled slot was unnecessary: the shader preserves the approved base art
+# and animates only the visible card texture without keeping another World3D rendering every frame.
 func _apply_zone_juice(node: Control, card_id: String) -> void:
 	var art := _juice_art_of(node)
 	if art == null:
 		return
+	# Live SubViewport textures have no mip chain. Keep the cached static render on the same
+	# linear sampler so switching between the two paths does not soften or sharpen the Zone card.
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var phase := float(card_id.hash() % 628) / 100.0
+	var paper_mask: Texture2D
+	var render := _card_render_3d()
+	var face := str(art.get_meta("face_kind", ""))
+	if render != null and face != "" and render.has_method("paper_mask_texture"):
+		paper_mask = render.call("paper_mask_texture", face) as Texture2D
 	var mat := ShaderMaterial.new()
 	mat.shader = JUICE_SHADER
 	mat.set_shader_parameter("rect_size", art.size)
-	mat.set_shader_parameter("fov", JUICE_FOV)
+	mat.set_shader_parameter("fov", ZONE_JUICE_FOV)
 	mat.set_shader_parameter("sway_amount", ZONE_SWAY_DEG)
 	mat.set_shader_parameter("holo_strength", ZONE_HOLO)
-	mat.set_shader_parameter("sway_phase", float(card_id.hash() % 628) / 100.0)
+	mat.set_shader_parameter("paper_holo_strength", ZONE_PAPER_HOLO_STRENGTH if paper_mask != null else 0.0)
+	mat.set_shader_parameter("paper_holo_band_speed", ZONE_PAPER_HOLO_BAND_SPEED)
+	if paper_mask != null:
+		mat.set_shader_parameter("paper_mask_tex", paper_mask)
+	mat.set_shader_parameter("sway_phase", phase)
+	mat.set_shader_parameter("sway_axis_sign", Vector2.ONE)
 	mat.set_shader_parameter("inner_rect", Vector4(JUICE_INNER_RECT.position.x, JUICE_INNER_RECT.position.y, JUICE_INNER_RECT.end.x, JUICE_INNER_RECT.end.y))
 	mat.set_shader_parameter("inner_strength", JUICE_INNER_STRENGTH)
 	mat.set_shader_parameter("inner_feather", JUICE_INNER_FEATHER)
@@ -3203,10 +3440,11 @@ func _apply_zone_juice(node: Control, card_id: String) -> void:
 
 func _sync_zone_juice(node: Control, card_size: Vector2) -> void:
 	var art := _juice_art_of(node)
-	if art == null or art.material == null:
+	if art == null:
 		return
 	if art.size != card_size:
 		art.size = card_size
+	if art.material is ShaderMaterial:
 		(art.material as ShaderMaterial).set_shader_parameter("rect_size", card_size)
 
 func _clear(c: Node) -> void:
@@ -3279,10 +3517,11 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 		face.custom_minimum_size = card_size
 	var has_art := bool(button.get_meta("veiled", false)) or _card_type_has_art(str(button.get_meta("card_type", "")))
 	var use_gyro := depth == 0 and _gyro_cards_enabled()
+	var render_3d := _card_render_3d() != null
 	var material: Material
 	if depth > 0:
 		material = _dim_material(depth, has_art)
-	elif use_gyro:
+	elif use_gyro and not render_3d:
 		material = _ensure_gyro_card_material(card_size)
 	else:
 		material = null
@@ -3297,11 +3536,30 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 				child_control.custom_minimum_size = card_size
 			if child.name != "CardShadow":
 				var is_hovered_art := button == _juice_button and child_control == _juice_art
-				var use_parent := depth > 0 or (use_gyro and not is_hovered_art)
+				if child_control is TextureRect:
+					_sync_board_art_texture(child_control as TextureRect, button, card_size, depth, use_gyro, render_3d)
+				var use_parent := depth > 0 or (use_gyro and not render_3d and not is_hovered_art)
 				if child_control.use_parent_material != use_parent:
 					child_control.use_parent_material = use_parent
 				if child_control == _juice_art and not is_hovered_art:
 					child_control.material = null
+
+# In 3D mode an available board card shows the shared live view of its face while the gyroscope
+# is on (one viewport per face, all cards of that face tilt together); otherwise the static
+# texture. Art owned by hover/zone/flip is left alone.
+func _sync_board_art_texture(art: TextureRect, button: Button, card_size: Vector2, depth: int, use_gyro: bool, render_3d: bool) -> void:
+	if _live_owner(art) != "":
+		return
+	var shared = null
+	if render_3d and use_gyro and depth == 0 and not bool(button.get_meta("veiled", false)):
+		shared = _gyro_shared_live(str(art.get_meta("face_kind", "")), card_size)
+	if shared != null:
+		art.texture = shared.texture
+		art.set_meta("gyro_live", true)
+	elif bool(art.get_meta("gyro_live", false)):
+		var type := str(button.get_meta("card_type", ""))
+		art.texture = CardBackArt.back_texture() if bool(button.get_meta("veiled", false)) else _card_texture_for_type(type)
+		art.set_meta("gyro_live", false)
 
 func _set_card_button_face(button: Button, card_type: String, card_size: Vector2, shadow: bool, veiled: bool = false) -> void:
 	button.set_meta("card_type", card_type)
@@ -3834,7 +4092,7 @@ func _make_card_art(type: String, card_size: Vector2, veiled: bool = false) -> C
 		art.size = card_size
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art.set_meta("veiled", veiled)
-		art.set_meta("face_kind", "back" if veiled else ("joker" if type == CardTypeRegistry.JOKER else type))
+		art.set_meta("face_kind", _face_kind(type, veiled))
 		return art
 	return _make_card_placeholder(type, card_size)
 
@@ -4823,6 +5081,9 @@ func _start_board_reveal_flip(card_id: String) -> void:
 	if not is_instance_valid(node):
 		_reveal_flip_pending.erase(card_id)
 		return
+	var card: Card = controller.board.get_card(card_id) if controller != null else null
+	if card != null and _start_board_flip_live(node, _face_kind(card.type, false), _swap_board_reveal_face.bind(card_id)):
+		return
 	if node.has_meta("reveal_tween"):
 		var previous = node.get_meta("reveal_tween")
 		if previous is Tween and (previous as Tween).is_valid():
@@ -4871,6 +5132,8 @@ func _start_board_veil_flip(card_id: String) -> void:
 	if not is_instance_valid(node):
 		_veil_flip_pending.erase(card_id)
 		return
+	if _start_board_flip_live(node, "back", _swap_board_veil_face.bind(card_id)):
+		return
 	if node.has_meta("veil_tween"):
 		var previous = node.get_meta("veil_tween")
 		if previous is Tween and (previous as Tween).is_valid():
@@ -4892,6 +5155,30 @@ func _swap_board_veil_face(card_id: String) -> void:
 	if card == null or card.is_removed() or card.location != Card.Location.BOARD:
 		return
 	render()
+
+# Real 3D turn for a board reveal/veil: the card rotates in Y and its face swaps at 90 degrees
+# inside the live view; `swap` rebuilds the node afterwards (same REVEAL_FLIP_* times as the
+# scale:x tween it replaces). False when the 3D renderer is not available.
+func _start_board_flip_live(node: Button, target_face: String, swap: Callable) -> bool:
+	if _card_render_3d() == null or node.get_child_count() == 0:
+		return false
+	var art := _juice_art_of(node.get_child(0) as Control)
+	if art == null:
+		return false
+	var view: Variant = _live_attach(art, "flip")
+	if view == null:
+		return false
+	var done: Signal = view.flip_to(target_face, REVEAL_FLIP_IN_SECONDS + REVEAL_FLIP_OUT_SECONDS)
+	if done.is_null():
+		_live_detach(art)
+		return false
+	done.connect(_on_live_flip_done.bind(art, swap), CONNECT_ONE_SHOT)
+	return true
+
+func _on_live_flip_done(art: TextureRect, swap: Callable) -> void:
+	_live_detach(art)
+	if swap.is_valid():
+		swap.call()
 
 # Where a card of `card_type` goes: right after the last card of its kind, else at the end.
 func _zone_insertion_index(types: Array, card_type: String) -> int:
@@ -5204,6 +5491,32 @@ func _set_power_flight_progress(progress: float, state: Dictionary) -> void:
 	ghost.rotation = lerpf(float(state["start_rotation"]), float(state["end_rotation"]), progress)
 
 func _flip_power_ghost(state: Dictionary) -> void:
+	if _start_power_ghost_flip_live(state):
+		return
+	_swap_power_ghost_face(state)
+
+# Real 3D turn on the flying ghost (the same 0.045 + 0.045 of the scale:x squash it replaces):
+# the face is rebuilt when the turn ends.
+func _start_power_ghost_flip_live(state: Dictionary) -> bool:
+	var flight: Dictionary = state["flight"]
+	var old_face: Control = state["face"]
+	if _card_render_3d() == null or old_face == null or not is_instance_valid(old_face):
+		return false
+	var art := _juice_art_of(old_face)
+	if art == null:
+		return false
+	var view: Variant = _live_attach(art, "flip")
+	if view == null:
+		return false
+	var target := _face_kind(str(flight["new_type"]), bool(flight.get("new_veiled", false)))
+	var done: Signal = view.flip_to(target, POWER_FLIP_HALF_SECONDS * 2.0)
+	if done.is_null():
+		_live_detach(art)
+		return false
+	done.connect(_on_live_flip_done.bind(art, _swap_power_ghost_face.bind(state)), CONNECT_ONE_SHOT)
+	return true
+
+func _swap_power_ghost_face(state: Dictionary) -> void:
 	var flight: Dictionary = state["flight"]
 	var ghost: Node2D = state["node"]
 	var old_face: Control = state["face"]
@@ -5253,9 +5566,13 @@ func _animate_power_flights(flights: Array, refresh: bool) -> void:
 		route.tween_method(_set_power_flight_progress.bind(state), 0.0, 1.0, flight_seconds).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 		var flip := ghost.create_tween()
 		flip.tween_interval(flight_seconds * 0.43)
-		flip.tween_property(ghost, "scale:x", 0.18, 0.045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		flip.tween_callback(_flip_power_ghost.bind(state))
-		flip.tween_property(ghost, "scale:x", 1.28, 0.045).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if _card_render_3d() != null:
+			# The live view turns the card in 3D; no scale:x squash on top of it.
+			flip.tween_callback(_flip_power_ghost.bind(state))
+		else:
+			flip.tween_property(ghost, "scale:x", 0.18, POWER_FLIP_HALF_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			flip.tween_callback(_flip_power_ghost.bind(state))
+			flip.tween_property(ghost, "scale:x", 1.28, POWER_FLIP_HALF_SECONDS).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	await get_tree().create_timer(flight_seconds).timeout
 	if not is_inside_tree():
 		return
@@ -6426,10 +6743,18 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 
 	var hole := Rect2(board_rect.size * VICTORY_HOLE.position, board_rect.size * VICTORY_HOLE.size)
 
-	# Title straddling the board's top laurel.
+	# Title straddling the board's top laurel. The plaque PNG has far more transparent margin on
+	# its left than on its right (the shield and banners sit right of the image centre), so
+	# centring the raw rect pushed the visible plaque right of the stars/buttons axis. Landscape
+	# centres the visible ink instead; portrait keeps its old placement untouched.
+	var title_x := (board_w - title_w) * 0.5
+	if _is_landscape and title_texture != null:
+		var ink := _fx_optical_rect(title_texture)
+		var ink_center := (ink.position.x + ink.size.x * 0.5) / maxf(1.0, title_texture.get_width())
+		title_x = board_w * 0.5 - title_w * ink_center
 	if title_texture != null:
 		var title := _make_art("VictoryTitle", title_texture,
-			Rect2(clampf((board_w - title_w) * 0.5, 3.0 - board_x, screen.x - 3.0 - title_w - board_x),
+			Rect2(clampf(title_x, 3.0 - board_x, screen.x - 3.0 - title_w - board_x),
 				VICTORY_TITLE_BOTTOM * board_h - title_h, title_w, title_h))
 		title.set_meta("source_path", title_path)
 		title.set_meta("locale", locale)

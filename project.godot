@@ -24,6 +24,8 @@ config/windows_native_icon="res://icon.ico"
 DeviceTiltService="*res://scripts/core/device_tilt.gd"
 Game="*res://scripts/game.gd"
 Audio="*res://scripts/core/audio_manager.gd"
+CardRender3D="*res://scripts/ui/cards/card_render_3d.gd"
+PerfProbe="*res://scripts/debug/perf_probe.gd"
 
 [display]
 

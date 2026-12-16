@@ -26,6 +26,13 @@ uniform float holo_strength = 0.0;
 uniform float sway_amount = 0.0;   // degrees
 uniform float sway_phase = 0.0;
 uniform float sway_speed = 1.4;
+uniform vec2 sway_axis_sign = vec2(1.0, 1.0);
+// Optional paper-only foil used by settled Clearing Zone cards; other card-juice users leave it off.
+uniform sampler2D paper_mask_tex : hint_default_black, filter_linear;
+uniform float paper_holo_strength : hint_range(0.0, 2.0) = 0.0;
+uniform float paper_holo_band_speed : hint_range(0.0, 2.0) = 0.45;
+// Negative uses Godot TIME. A nonnegative value freezes the effect for deterministic A/B captures.
+uniform float effect_time_override = -1.0;
 
 // Inner-window mask: the shine and the foil are full strength on the studded metal frame and
 // only `inner_strength` on the art window (parchment + character), so the frame reads as being
@@ -42,9 +49,10 @@ varying vec2 tilt;
 varying vec4 vcol;
 
 void vertex() {
-	float t_time = TIME * sway_speed + sway_phase;
-	float xr = x_rot + sway_amount * 0.7 * sin(t_time * 0.83 + sway_phase * 1.7);
-	float yr = y_rot + sway_amount * sin(t_time);
+	float effect_time = effect_time_override >= 0.0 ? effect_time_override : TIME;
+	float t_time = effect_time * sway_speed + sway_phase;
+	float xr = x_rot + sway_amount * 0.7 * sin(t_time * 0.83 + sway_phase * 1.7) * sway_axis_sign.x;
+	float yr = y_rot + sway_amount * sin(t_time) * sway_axis_sign.y;
 	float sin_b = sin(yr / 180.0 * PI);
 	float cos_b = cos(yr / 180.0 * PI);
 	float sin_c = sin(xr / 180.0 * PI);
@@ -94,6 +102,7 @@ void fragment() {
 		* smoothstep(inner_rect.y, inner_rect.y + inner_feather, w.y)
 		* (1.0 - smoothstep(inner_rect.w - inner_feather, inner_rect.w, w.y));
 	float fx_scale = mix(1.0, inner_strength, win);
+	float effect_time = effect_time_override >= 0.0 ? effect_time_override : TIME;
 	if (shine_strength > 0.0) {
 		// A soft diagonal sweep whose position follows the tilt.
 		float axis = dot(c, normalize(vec2(1.0, -0.7)));
@@ -102,10 +111,16 @@ void fragment() {
 		COLOR.rgb += shine_strength * band * 0.5 * COLOR.a * fx_scale * vec3(1.0, 0.96, 0.86);
 	}
 	if (holo_strength > 0.0) {
-		float h = fract((c.x * 0.9 + c.y * 1.1) * 1.3 + TIME * 0.12 + tilt.x * 0.6 + sway_phase * 0.1);
+		float h = fract((c.x * 0.9 + c.y * 1.1) * 1.3 + effect_time * 0.12 + tilt.x * 0.6 + sway_phase * 0.1);
 		vec3 foil = rainbow(h);
-		float bands = 0.5 + 0.5 * sin((c.x - c.y) * 7.0 + TIME * 0.9 + sway_phase);
-		float lum = 0.55 + 0.45 * grey;
-		COLOR.rgb += foil * holo_strength * (0.25 + 0.75 * bands) * 0.32 * lum * COLOR.a * fx_scale;
+		float bands = 0.5 + 0.5 * sin((c.x - c.y) * 7.0 + effect_time * 0.9 + sway_phase);
+		COLOR.rgb += foil * holo_strength * (0.25 + 0.75 * bands) * 0.32 * fx_scale;
+	}
+	if (paper_holo_strength > 0.0) {
+		float paper_mask = texture(paper_mask_tex, uv + 0.5).a;
+		float h = fract((c.x * 0.9 + c.y * 1.1) * 1.3 + effect_time * 0.12 + tilt.x * 0.6 + sway_phase * 0.1);
+		vec3 foil = rainbow(h);
+		float bands = 0.5 + 0.5 * sin((c.x - c.y) * 7.0 + effect_time * paper_holo_band_speed + sway_phase);
+		COLOR.rgb += foil * paper_holo_strength * (0.25 + 0.75 * bands) * 0.32 * paper_mask;
 	}
 }

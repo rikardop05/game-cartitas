@@ -15,6 +15,8 @@ const CARD_MIN_TOUCH_PX := 44.0
 const PENDING_FLIP_S := 0.8
 const PEEK_S := 1.0
 const FLIP_HALF_S := 0.11
+# Full 3D flip time (CardRender3D.flip_to): the same half-turn the 2D scale flip took.
+const FLIP_LIVE_S := FLIP_HALF_S * 2.0
 const HEADER_H := 44.0
 const MARGIN := 4.0
 const GRID_GAP := 4.0
@@ -259,6 +261,8 @@ func _build_scene() -> void:
 		child.queue_free()
 	_layout = null
 	_layout_size = Vector2.ZERO
+	for view in _card_views:
+		_release_live(view)
 	_card_views.clear()
 	_table_buttons.clear()
 	_score_value = null
@@ -885,16 +889,78 @@ func _set_shown_face(view: Dictionary, show_face: bool, animate: bool) -> void:
 	var old_tween: Tween = view.get("tween")
 	if old_tween != null and old_tween.is_valid():
 		old_tween.kill()
+	_release_live(view)
 	if not animate or not is_inside_tree():
 		visual.scale = Vector2.ONE
 		face.texture = new_texture
 		return
 	visual.scale = Vector2.ONE
+	# Prefer the real 3D flip (CardRender3D.flip_to): the live view turns the card in Y and swaps
+	# the face at 90 degrees. The 2D scale flip stays as the fallback (headless, or no renderer).
+	var target_face := _face_name(index) if show_face else "back"
+	var from_face := "back" if show_face else _face_name(index)
+	var live = _acquire_live_flip(view, from_face)
+	if live != null:
+		_run_live_flip(view, live, target_face, new_texture)
+		return
 	var tween := visual.create_tween()
 	tween.tween_property(visual, "scale:x", 0.02, FLIP_HALF_S).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func(): face.texture = new_texture)
 	tween.tween_property(visual, "scale:x", 1.0, FLIP_HALF_S).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	view["tween"] = tween
+
+# The face name used by the 3D card (the spec's face list: type names plus back and joker).
+func _face_name(index: int) -> String:
+	if game == null:
+		return "back"
+	return game.card_type(index)
+
+# A live CardRender3D view for this flip, or null when the renderer (or a free view) is not
+# available: the caller then keeps the 2D flip. Duck-typed on purpose: the autoload is optional
+# in headless runs and older builds, and the Memory screen must still work without it.
+func _acquire_live_flip(view: Dictionary, from_face: String) -> Variant:
+	var renderer := CardRender3D
+	if renderer == null or not renderer.has_method("acquire_live"):
+		return null
+	# Headless (tests) has no renderer: keep the 2D flip, like the static PNG fallback.
+	if renderer.has_method("can_render") and not bool(renderer.call("can_render")):
+		return null
+	var button: Button = view["button"]
+	if button == null or not is_instance_valid(button):
+		return null
+	var scale := get_viewport().get_final_transform().get_scale()
+	var px := Vector2i(roundi(button.size.x * scale.x), roundi(button.size.y * scale.y))
+	var live = renderer.call("acquire_live", from_face, px)
+	if live == null or not live.has_method("flip_to") or live.get("texture") == null or live.get("card") == null:
+		if live != null and renderer.has_method("release_live"):
+			renderer.call("release_live", live)
+		return null
+	return live
+
+func _run_live_flip(view: Dictionary, live, target_face: String, final_texture: Texture2D) -> void:
+	var face: TextureRect = view["face"]
+	var generation := int(view.get("flip_gen", 0)) + 1
+	view["flip_gen"] = generation
+	view["live"] = live
+	face.texture = live.get("texture")
+	await live.call("flip_to", target_face, FLIP_LIVE_S)
+	# A newer flip (or a table rebuild) superseded this one: it owns the texture and the view.
+	if int(view.get("flip_gen", 0)) != generation or not is_inside_tree():
+		return
+	face.texture = final_texture
+	_release_live(view)
+
+func _release_live(view: Dictionary) -> void:
+	if view == null:
+		return
+	view["flip_gen"] = int(view.get("flip_gen", 0)) + 1
+	var live = view.get("live")
+	view.erase("live")
+	if live == null:
+		return
+	var renderer := CardRender3D
+	if renderer != null and renderer.has_method("release_live"):
+		renderer.call("release_live", live)
 
 func _peek_active() -> bool:
 	return _peek_left > 0.0

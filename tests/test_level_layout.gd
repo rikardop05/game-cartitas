@@ -121,9 +121,21 @@ func test_landscape_hand_tuned_hud_and_deck_tables() -> void:
 		Assert.is_true(deck_a.size.is_equal_approx(Vector2(71.0, 71.0)) and
 			deck_a.position.is_equal_approx(Vector2(8.0, expected_y) + LevelLayout.LANDSCAPE_DECK_A_TABLE_OFFSET),
 			"%s positions the left 71x71 table at its tuned offsets" % str(size))
+		var powers: Rect2 = rects["powers"]
+		var zone: Rect2 = rects["zone"]
+		# The right table now hugs the Board together with the powers column (same left edge and
+		# the same small gap), instead of sitting on the screen's right edge.
 		Assert.is_true(deck_b.size.is_equal_approx(Vector2(71.0, 71.0)) and
-			deck_b.position.is_equal_approx(Vector2(size.x - 66.0, expected_y) + LevelLayout.LANDSCAPE_DECK_B_TABLE_OFFSET),
-			"%s positions the right 71x71 table at its tuned offsets" % str(size))
+			is_equal_approx(deck_b.position.x, powers.position.x) and
+			is_equal_approx(deck_b.position.y, expected_y + LevelLayout.LANDSCAPE_DECK_B_TABLE_OFFSET.y),
+			"%s aligns the right 71x71 table with the powers column" % str(size))
+		Assert.is_true(is_equal_approx(powers.position.x, board.end.x + LevelLayout.LANDSCAPE_POWERS_GAP) and
+			is_equal_approx(deck_b.position.x, board.end.x + LevelLayout.LANDSCAPE_POWERS_GAP),
+			"%s: powers and deck B keep the same gap from the Board" % str(size))
+		Assert.is_true(deck_b.end.x <= size.x - 8.0 and powers.end.x <= size.x - 8.0,
+			"%s: the right column stays inside the screen" % str(size))
+		Assert.is_false(deck_b.intersects(board) or deck_b.intersects(powers) or deck_b.intersects(zone),
+			"%s: deck B does not overlap the Board, powers or Zone" % str(size))
 	Assert.is_false(LevelLayout.compute(Vector2(360, 640)).has("board_shade_target"),
 		"portrait keeps its previous shade layout")
 
