@@ -13,6 +13,8 @@ const TRACKS := [
 	"res://assets/audio/music/honor_and_glory.ogg",
 	"res://assets/audio/music/welcome_my_friends.ogg",
 	"res://assets/audio/music/the_great_journey.ogg",
+	"res://assets/audio/music/sweet_tavern.ogg",
+	"res://assets/audio/music/the_goblins_garden.ogg",
 ]
 
 func test_tracks_exist_on_disk() -> void:
@@ -137,8 +139,8 @@ func _peak_db(wav: AudioStreamWAV) -> float:
 
 # --- Campaign/Endless music rotation -------------------------------------------------------
 
-func test_gameplay_rotation_has_six_distinct_tracks() -> void:
-	Assert.equals(AudioManager.GAMEPLAY_TRACKS.size(), 6, "the rotation has six tracks")
+func test_gameplay_rotation_has_eight_distinct_tracks() -> void:
+	Assert.equals(AudioManager.GAMEPLAY_TRACKS.size(), 8, "the rotation has eight tracks")
 	Assert.is_false(AudioManager.GAMEPLAY_TRACKS.has(AudioManager.MENU_TRACK), "Beyond the Walls stays menu-only")
 	var seen := {}
 	for path in AudioManager.GAMEPLAY_TRACKS:
@@ -148,13 +150,13 @@ func test_gameplay_rotation_has_six_distinct_tracks() -> void:
 
 func test_shuffle_bag_uses_every_track_once_before_refill_and_no_boundary_repeat() -> void:
 	var bag := AudioManager.build_shuffle_bag(AudioManager.GAMEPLAY_TRACKS, 77123)
-	Assert.equals(bag.size(), AudioManager.GAMEPLAY_TRACKS.size(), "first shuffle bag contains six tracks")
+	Assert.equals(bag.size(), AudioManager.GAMEPLAY_TRACKS.size(), "first shuffle bag contains eight tracks")
 	var seen := {}
 	for path in bag:
 		Assert.is_true(AudioManager.GAMEPLAY_TRACKS.has(path), "%s belongs to the gameplay set" % path)
 		Assert.is_false(seen.has(path), "%s appears only once in a bag" % path)
 		seen[path] = true
-	Assert.equals(seen.size(), AudioManager.GAMEPLAY_TRACKS.size(), "all six tracks play before the bag refills")
+	Assert.equals(seen.size(), AudioManager.GAMEPLAY_TRACKS.size(), "all eight tracks play before the bag refills")
 	var next_bag := AudioManager.build_shuffle_bag(AudioManager.GAMEPLAY_TRACKS, 9917, bag.back())
 	Assert.not_equals(next_bag.front(), bag.back(), "a refill never starts with the previous bag's last track")
 	Assert.equals(next_bag.size(), AudioManager.GAMEPLAY_TRACKS.size(), "refill still contains every gameplay track")

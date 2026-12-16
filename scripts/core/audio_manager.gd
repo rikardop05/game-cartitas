@@ -2,7 +2,7 @@ class_name AudioManager
 extends Node
 
 # Owns the background music and the audio buses. The menu plays Beyond the Walls on a loop;
-# gameplay uses a persisted shuffle-bag of six one-shot tracks. Music belongs to this autoload,
+# gameplay uses a persisted shuffle-bag of eight one-shot tracks. Music belongs to this autoload,
 # not the current Level scene, so finishing, retrying or changing Levels never restarts it.
 #
 # The volume/mute the player already controls (Game.volume / Game.sound_enabled) is applied to
@@ -31,6 +31,8 @@ const GAMEPLAY_TRACKS: Array[String] = [
 	"res://assets/audio/music/honor_and_glory.ogg",
 	"res://assets/audio/music/welcome_my_friends.ogg",
 	"res://assets/audio/music/the_great_journey.ogg",
+	"res://assets/audio/music/sweet_tavern.ogg",
+	"res://assets/audio/music/the_goblins_garden.ogg",
 ]
 # Legacy compatibility index retained alongside the new persisted bag/last-track state.
 const ROTATION_SETTING := "music_rotation"
