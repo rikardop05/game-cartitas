@@ -111,3 +111,40 @@ bateria completa ate o Orquestrador aprovar.
 4. Verso: emblema e flores-de-lis do verso original, veludo novo gerado no ComfyUI e recolorido com a
    paleta do original, halo dourado seguindo o contorno do emblema.
 5. Primeira tentativa (camadas 2D) guardada em `art_src/3d/split/patch_2d/` e revertida.
+
+## Decisoes aprovadas pelo usuario (2026-12-15 e 2026-12-16)
+
+1. Moldura com `frame_lit` x 0,96 e especular so quando a carta inclina; sombra de papel suave.
+2. Personagem inclinado 12 graus para frente, com o pivo na face interna da barra inferior, sem
+   fresta entre o personagem e a moldura.
+3. Clearing Zone sem viewport vivo: textura estatica 3D com o shader 2D `card_juice` (balanco e
+   holo so no papel, intensidade 1,0). Viewports vivos ficam para hover, virada e revelacao.
+4. Mascaras de papel bakeadas offline (`tools/bake_paper_masks.gd` -> `assets/cards/3d/paper_mask`),
+   identicas ao calculo em runtime, que fica como fallback. Rodar o bake de novo quando a arte de
+   uma carta mudar.
+5. `art_src/` fora do git e do export (`.gdignore` e `exclude_filter`); `moldura_3d.png` vive em
+   `assets/cards/3d/`.
+6. Sombras das cartas: blur por janela deslizante, preparadas sobre as texturas 3D (faces antes do
+   prewarm do LevelScreen), espalhadas por frames so no caminho da tela de loading; cache de 72.
+7. Malhas da inclinacao do personagem compartilhadas entre as cartas (cache estavel em ~1,4 MB).
+
+Numeros e relatorios: `docs/qa/perf/README.md` e `docs/qa/perf/note9/round3/README.md`.
+
+## Correcoes pendentes (proxima rodada, contexto limpo)
+
+Medidas no Note9 na rodada 3 (commit 1ce6c20). Tambem estao em Para fazer no Trello.
+
+1. **Loading do nivel no Note9: 8,5 s**, cerca de 5 s a 6,7 fps e uma travada de 1,5 s. Cada sombra
+   custa uns 150 ms no celular (37 ms no PC) e `_prewarm_level_shadows` so confere o orcamento de
+   12 ms depois de cada sombra. Proposta: bakear as sombras offline como as mascaras (dependem so da
+   arte da face) ou gerar o blur na GPU. Ainda sobra no PC uma travada de ~0,57 s na montagem do
+   LevelScreen.
+2. **Regressao de memoria no Note9:** PSS 415 -> 466 MB nos Niveis e Graphics 183 -> 237 MB, todo o
+   aumento em memoria de GPU (TEXTURE_MEM do Godot igual). Suspeita: render target ou textura de
+   bake/prewarm que fica viva depois de usada.
+3. **6a selecao ainda em 66 a 78 ms no Note9.** A correcao das sombras resolveu o pico no PC, mas nao
+   no aparelho; investigar no proprio Note9 (frames reais e etapas do `_on_card`).
+4. **Frame cinza vazio de ~450 ms ao entrar na Memoria** (a Memoria nao usa a tela de loading).
+5. Virada da Memoria no Note9 ainda com pico de 73 ms (era 168): aceitavel, revisitar se sobrar tempo.
+6. Opcionais: compressao VRAM para `world_map_tall` e `final_art_2` (~12,5 e 11,1 MB sem
+   compressao); APK 67 MB maior que em 12-14; holo ou brilho na moldura 3D so se o usuario quiser.
