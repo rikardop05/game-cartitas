@@ -1,0 +1,195 @@
+--------- beginning of system
+--------- beginning of main
+dmesg: klogctl: Permission denied
+663008.457   793  7206 I godot   : Godot Engine v4.7.stable.official.5b4e0cb0f - https://godotengine.org
+663008.548   793  7206 I godot   : OpenGL API OpenGL ES 3.2 V@415.0 (GIT@fdd61e0, I20154638fb, 1602078382) (Date:10/07/20) - Compatibility - Using Device: Qualcomm - Adreno (TM) 630
+663008.557   793  7206 I godot   : 
+663017.108   793  7206 I godot   : PERF_READY window=(1440, 2960) screen=(1440, 2960) renderer=true pool=4 device=SM-N9600
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Hair 4. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Ear 2. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Ear 4. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.824   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.824   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.824   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.824   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.824   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.824   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.824   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.824   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.824   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D2. Cannot calculate bone length or angle reliably.
+663022.824   793  7206 E godot   : Using transform rotation for bone angle.
+663022.824   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.825   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.825   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.825   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.825   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.825   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.825   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.825   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.825   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.825   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.825   793  7206 E godot   : Using transform rotation for bone angle.
+663022.825   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.825   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.825   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.825   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.825   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.825   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.825   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.825   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.825   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.825   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.825   793  7206 E godot   : Using transform rotation for bone angle.
+663022.825   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.825   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.825   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.825   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.825   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.825   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.825   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.825   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.825   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.825   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.825   793  7206 E godot   : Using transform rotation for bone angle.
+663022.825   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.825   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.825   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.825   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.825   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.825   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.825   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.825   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.825   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663022.825   793  7206 E godot   : WARNING: No Bone2D children of node Bone2D. Cannot calculate bone length or angle reliably.
+663022.825   793  7206 E godot   : Using transform rotation for bone angle.
+663022.825   793  7206 E godot   :    at: calculate_length_and_rotation (scene/2d/skeleton_2d.cpp:451)
+663022.825   793  7206 E godot   :    GDScript backtrace (most recent call first):
+663022.825   793  7206 E godot   :        [0] _sync_rig (res://scripts/ui/mascot.gd:520)
+663022.825   793  7206 E godot   :        [1] _ready (res://scripts/ui/mascot.gd:156)
+663022.825   793  7206 E godot   :        [2] _build_mascot (res://scripts/ui/level_screen.gd:893)
+663022.825   793  7206 E godot   :        [3] _build_ui (res://scripts/ui/level_screen.gd:804)
+663022.825   793  7206 E godot   :        [4] _ready (res://scripts/ui/level_screen.gd:510)
+663022.825   793  7206 E godot   :        [5] _prewarm_scene (res://scripts/ui/loading_screen.gd:433)
+663022.825   793  7206 E godot   :        [6] _load_target (res://scripts/ui/loading_screen.gd:381)
+663029.578   793  7206 I godot   : PERF_BOARD level=8 cards=84 window=(2960, 1440)
+663032.574   793  7206 I godot   : PERF_BEGIN levels_board_idle
+663042.593   793  7206 I godot   : PERF levels_board_idle | frames=595 fps_avg=59.4 fps_min=15.3 fps_1pct_low=30.4 frame_ms_avg=16.84 frame_ms_p95=22.09 frame_ms_max=65.20 process_ms_avg=22.63 draw_calls_avg=188.0 views_always_avg=0.00 max=0 pool=4 tex_mib=193.3 video_mib=207.0 buffer_mib=13.7 static_mib=106.9 window=(2960, 1440) reloads=0
+663042.594   793  7206 I godot   : PERF_END levels_board_idle
+663042.594   793  7206 I godot   : PERF_HOLD levels_board_idle seconds=5
+663047.626   793  7206 I godot   : PERF_SHOT board_landscape seconds=4
+663052.510   793  7206 I godot   : PERF_ACTION card=c7 type=wolf sync_ms=19.13 window_frames=53 worst_ms=28.08 views_always_max=0 pool=4
+663053.397   793  7206 I godot   : PERF_ACTION card=c20 type=boar sync_ms=19.86 window_frames=53 worst_ms=20.45 views_always_max=0 pool=4
+663054.274   793  7206 I godot   : PERF_ACTION card=c36 type=heart sync_ms=12.35 window_frames=51 worst_ms=28.50 views_always_max=0 pool=4
+663057.256   793  7206 I godot   : PERF_BEGIN levels_zone_3_settled
+663067.261   793  7206 I godot   : PERF levels_zone_3_settled | frames=589 fps_avg=58.9 fps_min=21.3 fps_1pct_low=27.2 frame_ms_avg=16.98 frame_ms_p95=22.82 frame_ms_max=46.89 process_ms_avg=27.85 draw_calls_avg=190.2 views_always_avg=0.00 max=0 pool=4 tex_mib=193.3 video_mib=207.0 buffer_mib=13.7 static_mib=107.1 window=(2960, 1440) reloads=0
+663067.262   793  7206 I godot   : PERF_END levels_zone_3_settled
+663067.262   793  7206 I godot   : PERF_HOLD levels_zone_3_settled seconds=5
+663073.123   793  7206 I godot   : PERF_ACTION card=c42 type=cat sync_ms=18.54 window_frames=52 worst_ms=21.78 views_always_max=0 pool=4
+663074.000   793  7206 I godot   : PERF_ACTION card=c23 type=owl sync_ms=19.10 window_frames=52 worst_ms=24.46 views_always_max=0 pool=4
+663074.881   793  7206 I godot   : PERF_ACTION card=c43 type=whale sync_ms=20.02 window_frames=49 worst_ms=65.59 views_always_max=0 pool=4
+663077.878   793  7206 I godot   : PERF_BEGIN levels_zone_6_settled
+663087.892   793  7206 I godot   : PERF levels_zone_6_settled | frames=596 fps_avg=59.5 fps_min=28.5 fps_1pct_low=32.0 frame_ms_avg=16.80 frame_ms_p95=22.50 frame_ms_max=35.11 process_ms_avg=25.19 draw_calls_avg=191.1 views_always_avg=0.00 max=0 pool=4 tex_mib=195.9 video_mib=209.6 buffer_mib=13.7 static_mib=107.1 window=(2960, 1440) reloads=0
+663087.893   793  7206 I godot   : PERF_END levels_zone_6_settled
+663087.893   793  7206 I godot   : PERF_HOLD levels_zone_6_settled seconds=5
+663092.933   793  7206 I godot   : PERF_SHOT zone6_landscape seconds=4
+663097.800   793  7206 I godot   : PERF_ACTION card=c55 type=gem sync_ms=11.33 window_frames=51 worst_ms=25.29 views_always_max=0 pool=4
+663097.801   793  7206 I godot   : PERF levels_select_and_flight | frames=361 fps_avg=60.0 fps_min=15.2 fps_1pct_low=26.7 frame_ms_avg=16.67 frame_ms_p95=21.53 frame_ms_max=65.59 process_ms_avg=27.00 draw_calls_avg=198.2 views_always_avg=0.00 max=0 pool=4 tex_mib=195.9 video_mib=209.6 buffer_mib=13.7 static_mib=107.1 window=(2960, 1440) reloads=0 flights=7
+663103.086   793  7206 I godot   : PERF_BEGIN memory_table_idle
+663113.094   793  7206 I godot   : PERF memory_table_idle | frames=600 fps_avg=60.0 fps_min=40.0 fps_1pct_low=44.1 frame_ms_avg=16.68 frame_ms_p95=20.16 frame_ms_max=25.00 process_ms_avg=19.46 draw_calls_avg=23.0 views_always_avg=0.00 max=0 pool=4 tex_mib=186.3 video_mib=200.0 buffer_mib=13.6 static_mib=108.9 window=(2960, 1440) reloads=0
+663113.096   793  7206 I godot   : PERF_END memory_table_idle
+663113.096   793  7206 I godot   : PERF_HOLD memory_table_idle seconds=5
+663118.148   793  7206 I godot   : PERF_SHOT memory_landscape seconds=4
+663126.761   793  7206 I godot   : PERF_BEGIN memory_three_pairs_settled
+663136.778   793  7206 I godot   : PERF memory_three_pairs_settled | frames=601 fps_avg=60.0 fps_min=29.7 fps_1pct_low=38.5 frame_ms_avg=16.66 frame_ms_p95=20.47 frame_ms_max=33.62 process_ms_avg=20.70 draw_calls_avg=44.0 views_always_avg=0.00 max=0 pool=4 tex_mib=202.9 video_mib=218.9 buffer_mib=16.0 static_mib=110.7 window=(2960, 1440) reloads=0
+663136.779   793  7206 I godot   : PERF_END memory_three_pairs_settled
+663136.780   793  7206 I godot   : PERF_HOLD memory_three_pairs_settled seconds=5
+663148.735   793  7206 I godot   : PERF memory_pair_flip | frames=256 fps_avg=56.6 fps_min=13.2 fps_1pct_low=13.4 frame_ms_avg=17.68 frame_ms_p95=20.80 frame_ms_max=75.95 process_ms_avg=53.60 draw_calls_avg=64.1 views_always_avg=0.70 max=2 pool=4 tex_mib=213.2 video_mib=229.8 buffer_mib=16.6 static_mib=110.8 window=(2960, 1440) reloads=0
+663148.846   793  7206 I godot   : PERF_DONE

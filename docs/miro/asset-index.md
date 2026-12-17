@@ -1,31 +1,55 @@
 # Indice de assets - Claw & Crown
 
-Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-manifest.json.
+Gerado em 2026-12-16 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-manifest.json.
 
 | Secao | Itens | Imagens | Tamanho |
 | --- | ---: | ---: | ---: |
 | Links e Builds | 0 | 0 | 0.00 MiB |
-| Cartas | 53 | 51 | 159.10 MiB |
+| Cartas | 71 | 69 | 172.66 MiB |
 | Herois | 86 | 83 | 200.58 MiB |
 | Cenarios | 43 | 43 | 246.33 MiB |
 | UI e HUD | 148 | 148 | 118.35 MiB |
 | FX e Ambiente | 37 | 26 | 11.05 MiB |
-| Fontes e Audio | 36 | 0 | 16.10 MiB |
-| **Total** | **403** | **351** | **751.51 MiB** |
+| Fontes e Audio | 38 | 0 | 21.12 MiB |
+| Indice | 0 | 0 | 0.00 MiB |
+| **Total** | **423** | **369** | **770.09 MiB** |
+
+## Links e Builds
+
+| Caminho res:// | Categoria | Dimensoes | Tamanho | Status | Data |
+| --- | --- | --- | ---: | --- | --- |
 
 ## Cartas
 
 | Caminho res:// | Categoria | Dimensoes | Tamanho | Status | Data |
 | --- | --- | --- | ---: | --- | --- |
-| res://assets/cards/3d/card_3d.glb | Moldura 3D - modelo | 15544 tris | 568.9 KiB | novo | 2026-12-15 |
 | res://assets/cards/3d/card_3d_info.json | Moldura 3D - metadado | - | 0.4 KiB | novo | 2026-12-15 |
+| res://assets/cards/3d/card_3d.glb | Moldura 3D - modelo | 15544 tris | 568.9 KiB | novo | 2026-12-15 |
 | res://assets/cards/3d/frame_albedo.png | Moldura 3D - textura | 2048x2048 | 3230.5 KiB | novo | 2026-12-15 |
+| res://assets/cards/3d/frame_lit.png | Moldura 3D - textura | 2048x2048 | 2445.4 KiB | em uso | 2026-12-15 |
 | res://assets/cards/3d/frame_normal.png | Moldura 3D - textura | 2048x2048 | 3709.6 KiB | novo | 2026-12-15 |
 | res://assets/cards/3d/frame_orm.png | Moldura 3D - textura | 2048x2048 | 370.1 KiB | novo | 2026-12-15 |
+| res://assets/cards/3d/moldura_3d.png | Moldura 3D - textura | 1914x1914 | 2431.5 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_back_mask.png | Carta - mascara de papel | 512x512 | 13.0 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_boar_mask.png | Carta - mascara de papel | 512x512 | 6.7 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_cat_mage_mask.png | Carta - mascara de papel | 512x512 | 15.4 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_cat_mask.png | Carta - mascara de papel | 512x512 | 9.4 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_duck_mask.png | Carta - mascara de papel | 512x512 | 9.9 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_frog_mask.png | Carta - mascara de papel | 512x512 | 8.6 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_gem_mask.png | Carta - mascara de papel | 512x512 | 12.4 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_heart_mask.png | Carta - mascara de papel | 512x512 | 11.1 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_joker_mask.png | Carta - mascara de papel | 512x512 | 13.4 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_leaf_mask.png | Carta - mascara de papel | 512x512 | 13.8 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_mouse_mask.png | Carta - mascara de papel | 512x512 | 6.5 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_owl_mask.png | Carta - mascara de papel | 512x512 | 7.9 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_rhino_mask.png | Carta - mascara de papel | 512x512 | 6.9 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_sacer_mask.png | Carta - mascara de papel | 512x512 | 13.2 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_whale_mask.png | Carta - mascara de papel | 512x512 | 8.3 KiB | em uso | 2026-12-16 |
+| res://assets/cards/3d/paper_mask/card_wolf_mask.png | Carta - mascara de papel | 512x512 | 9.1 KiB | em uso | 2026-12-16 |
 | res://assets/cards/card_back.png | Carta - verso | 1914x1914 | 4521.9 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_boar.png | Carta - face | 1914x1914 | 4363.0 KiB | em uso | 2026-12-15 |
-| res://assets/cards/card_cat.png | Carta - face | 1914x1914 | 4018.7 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_cat_mage.png | Carta - face | 1914x1914 | 4181.6 KiB | em uso | 2026-12-15 |
+| res://assets/cards/card_cat.png | Carta - face | 1914x1914 | 4018.7 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_duck.png | Carta - face | 1914x1914 | 3810.5 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_frog.png | Carta - face | 1914x1914 | 4202.2 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_gem.png | Carta - face | 1914x1914 | 4192.5 KiB | em uso | 2026-12-15 |
@@ -38,37 +62,37 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/cards/card_sacer.png | Carta - face | 1914x1914 | 4640.0 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_whale.png | Carta - face | 1914x1914 | 4013.8 KiB | em uso | 2026-12-15 |
 | res://assets/cards/card_wolf.png | Carta - face | 1914x1914 | 4313.0 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_back_bg.png | Carta - camada fundo | 1914x1914 | 2555.3 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_back_bg.png | Carta - camada fundo | 1914x1914 | 3605.9 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_back_char.png | Carta - camada personagem | 1914x1914 | 755.5 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_boar_bg.png | Carta - camada fundo | 1914x1914 | 1255.6 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_boar_bg.png | Carta - camada fundo | 1914x1914 | 1764.8 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_boar_char.png | Carta - camada personagem | 1914x1914 | 4509.0 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_cat_bg.png | Carta - camada fundo | 1914x1914 | 1307.2 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_cat_bg.png | Carta - camada fundo | 1914x1914 | 1814.4 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_cat_char.png | Carta - camada personagem | 1914x1914 | 4182.8 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_cat_mage_bg.png | Carta - camada fundo | 1914x1914 | 1405.7 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_cat_mage_bg.png | Carta - camada fundo | 1914x1914 | 1929.9 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_cat_mage_char.png | Carta - camada personagem | 1914x1914 | 4285.3 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_duck_bg.png | Carta - camada fundo | 1914x1914 | 1326.7 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_duck_bg.png | Carta - camada fundo | 1914x1914 | 1830.7 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_duck_char.png | Carta - camada personagem | 1914x1914 | 4000.7 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_frog_bg.png | Carta - camada fundo | 1914x1914 | 1285.0 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_frog_bg.png | Carta - camada fundo | 1914x1914 | 1834.6 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_frog_char.png | Carta - camada personagem | 1914x1914 | 4387.8 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_gem_bg.png | Carta - camada fundo | 1914x1914 | 1383.8 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_gem_bg.png | Carta - camada fundo | 1914x1914 | 1876.4 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_gem_char.png | Carta - camada personagem | 1914x1914 | 4361.0 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_heart_bg.png | Carta - camada fundo | 1914x1914 | 1357.5 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_heart_bg.png | Carta - camada fundo | 1914x1914 | 1882.4 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_heart_char.png | Carta - camada personagem | 1914x1914 | 4271.9 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_joker_bg.png | Carta - camada fundo | 1914x1914 | 1407.9 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_joker_bg.png | Carta - camada fundo | 1914x1914 | 1938.4 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_joker_char.png | Carta - camada personagem | 1914x1914 | 4538.2 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_leaf_bg.png | Carta - camada fundo | 1914x1914 | 1367.3 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_leaf_bg.png | Carta - camada fundo | 1914x1914 | 1874.1 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_leaf_char.png | Carta - camada personagem | 1914x1914 | 4445.5 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_mouse_bg.png | Carta - camada fundo | 1914x1914 | 1267.5 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_mouse_bg.png | Carta - camada fundo | 1914x1914 | 1803.2 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_mouse_char.png | Carta - camada personagem | 1914x1914 | 4060.9 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_owl_bg.png | Carta - camada fundo | 1914x1914 | 1303.9 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_owl_bg.png | Carta - camada fundo | 1914x1914 | 1834.9 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_owl_char.png | Carta - camada personagem | 1914x1914 | 4604.1 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_rhino_bg.png | Carta - camada fundo | 1914x1914 | 1251.6 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_rhino_bg.png | Carta - camada fundo | 1914x1914 | 1762.7 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_rhino_char.png | Carta - camada personagem | 1914x1914 | 2901.2 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_sacer_bg.png | Carta - camada fundo | 1914x1914 | 1332.6 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_sacer_bg.png | Carta - camada fundo | 1914x1914 | 1860.8 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_sacer_char.png | Carta - camada personagem | 1914x1914 | 4589.8 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_whale_bg.png | Carta - camada fundo | 1914x1914 | 1290.8 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_whale_bg.png | Carta - camada fundo | 1914x1914 | 1816.4 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_whale_char.png | Carta - camada personagem | 1914x1914 | 4174.4 KiB | em uso | 2026-12-15 |
-| res://assets/cards/layers/card_wolf_bg.png | Carta - camada fundo | 1914x1914 | 1303.4 KiB | em uso | 2026-12-15 |
+| res://assets/cards/layers/card_wolf_bg.png | Carta - camada fundo | 1914x1914 | 1814.3 KiB | em uso | 2026-12-15 |
 | res://assets/cards/layers/card_wolf_char.png | Carta - camada personagem | 1914x1914 | 4470.7 KiB | em uso | 2026-12-15 |
 
 ## Herois
@@ -94,14 +118,14 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/heroes/expressions/boar/defeat.png | Heroi - expressao | 1012x1274 | 1690.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/boar/sequence.png | Heroi - expressao | 1000x1258 | 1803.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/boar/thinking.png | Heroi - expressao | 906x1234 | 1600.9 KiB | em uso | 2026-12-09 |
-| res://assets/ui/heroes/expressions/cat/bad_choice.png | Heroi - expressao | 1024x1598 | 2210.2 KiB | em uso | 2026-12-09 |
-| res://assets/ui/heroes/expressions/cat/defeat.png | Heroi - expressao | 1000x1610 | 2171.0 KiB | em uso | 2026-12-09 |
-| res://assets/ui/heroes/expressions/cat/sequence.png | Heroi - expressao | 992x1596 | 2150.6 KiB | em uso | 2026-12-09 |
-| res://assets/ui/heroes/expressions/cat/thinking.png | Heroi - expressao | 996x1592 | 2112.0 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/cat_mage/bad_choice.png | Heroi - expressao | 864x1572 | 1857.9 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/cat_mage/defeat.png | Heroi - expressao | 996x1580 | 2180.8 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/cat_mage/sequence.png | Heroi - expressao | 1026x1580 | 2153.0 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/cat_mage/thinking.png | Heroi - expressao | 962x1580 | 2064.4 KiB | em uso | 2026-12-09 |
+| res://assets/ui/heroes/expressions/cat/bad_choice.png | Heroi - expressao | 1024x1598 | 2210.2 KiB | em uso | 2026-12-09 |
+| res://assets/ui/heroes/expressions/cat/defeat.png | Heroi - expressao | 1000x1610 | 2171.0 KiB | em uso | 2026-12-09 |
+| res://assets/ui/heroes/expressions/cat/sequence.png | Heroi - expressao | 992x1596 | 2150.6 KiB | em uso | 2026-12-09 |
+| res://assets/ui/heroes/expressions/cat/thinking.png | Heroi - expressao | 996x1592 | 2112.0 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/duck/bad_choice.png | Heroi - expressao | 964x1254 | 1568.0 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/duck/defeat.png | Heroi - expressao | 912x1272 | 1477.4 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/duck/sequence.png | Heroi - expressao | 956x1256 | 1351.6 KiB | em uso | 2026-12-09 |
@@ -144,13 +168,13 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/heroes/expressions/wolf_ranger/sequence.png | Heroi - expressao | 998x1646 | 2187.5 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/expressions/wolf_ranger/thinking.png | Heroi - expressao | 938x1646 | 2011.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_boar.png | Heroi - retrato | 2044x2814 | 6475.3 KiB | em uso | 2026-12-09 |
-| res://assets/ui/heroes/hero_bunny.png | Heroi - retrato | 2092x2896 | 7252.4 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_bunny_bad_choice.png | Heroi - retrato | 1924x3034 | 5958.3 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_bunny_defeat.png | Heroi - retrato | 2024x3012 | 6257.2 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_bunny_sequence.png | Heroi - retrato | 2012x3032 | 6207.3 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_bunny_thinking.png | Heroi - retrato | 1880x3036 | 5822.1 KiB | em uso | 2026-12-09 |
-| res://assets/ui/heroes/hero_cat.png | Heroi - retrato | 2068x2894 | 5923.6 KiB | em uso | 2026-12-09 |
+| res://assets/ui/heroes/hero_bunny.png | Heroi - retrato | 2092x2896 | 7252.4 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_cat_mage.png | Heroi - retrato | 2044x2638 | 5494.6 KiB | em uso | 2026-12-09 |
+| res://assets/ui/heroes/hero_cat.png | Heroi - retrato | 2068x2894 | 5923.6 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_duck.png | Heroi - retrato | 946x1446 | 1690.2 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_frog.png | Heroi - retrato | 2426x2524 | 6608.2 KiB | em uso | 2026-12-09 |
 | res://assets/ui/heroes/hero_knight.png | Heroi - retrato | 1538x3040 | 4740.2 KiB | em uso | 2026-12-09 |
@@ -166,38 +190,38 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 
 | Caminho res:// | Categoria | Dimensoes | Tamanho | Status | Data |
 | --- | --- | --- | ---: | --- | --- |
-| res://assets/ui/background.png | Cenario - fundo | 640x360 | 506.5 KiB | em uso | 2026-10-28 |
 | res://assets/ui/background_autumn.png | Cenario - fundo | 1672x941 | 2423.3 KiB | em uso | 2026-10-29 |
-| res://assets/ui/background_castle.png | Cenario - fundo | 1280x720 | 2000.7 KiB | em uso | 2026-10-30 |
 | res://assets/ui/background_castle_portrait.png | Cenario - fundo | 532x720 | 1021.5 KiB | em uso | 2026-10-30 |
+| res://assets/ui/background_castle.png | Cenario - fundo | 1280x720 | 2000.7 KiB | em uso | 2026-10-30 |
 | res://assets/ui/background_menu.png | Cenario - menu | 640x360 | 509.2 KiB | em uso | 2026-10-30 |
 | res://assets/ui/background_portrait.png | Cenario - fundo | 360x640 | 448.3 KiB | em uso | 2026-10-28 |
-| res://assets/ui/backgrounds/level_07.png | Cenario - fundo de fase | 3344x1882 | 10123.5 KiB | em uso | 2026-12-09 |
+| res://assets/ui/background.png | Cenario - fundo | 640x360 | 506.5 KiB | em uso | 2026-10-28 |
 | res://assets/ui/backgrounds/level_07_portrait.png | Cenario - fundo de fase | 1058x1882 | 3252.2 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_08.png | Cenario - fundo de fase | 3344x1882 | 10421.7 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_07.png | Cenario - fundo de fase | 3344x1882 | 10123.5 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_08_portrait.png | Cenario - fundo de fase | 1058x1882 | 3331.0 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_09.png | Cenario - fundo de fase | 3340x1882 | 9604.2 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_08.png | Cenario - fundo de fase | 3344x1882 | 10421.7 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_09_portrait.png | Cenario - fundo de fase | 1058x1882 | 3039.6 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_10.png | Cenario - fundo de fase | 3340x1884 | 10976.1 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_09.png | Cenario - fundo de fase | 3340x1882 | 9604.2 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_10_portrait.png | Cenario - fundo de fase | 1060x1884 | 3539.1 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_11.png | Cenario - fundo de fase | 3344x1882 | 10404.1 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_10.png | Cenario - fundo de fase | 3340x1884 | 10976.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_11_portrait.png | Cenario - fundo de fase | 1058x1882 | 3188.4 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_12.png | Cenario - fundo de fase | 3344x1882 | 10264.1 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_11.png | Cenario - fundo de fase | 3344x1882 | 10404.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_12_portrait.png | Cenario - fundo de fase | 1058x1882 | 3118.1 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_13.png | Cenario - fundo de fase | 3342x1882 | 10112.5 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_12.png | Cenario - fundo de fase | 3344x1882 | 10264.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_13_portrait.png | Cenario - fundo de fase | 1058x1882 | 3283.5 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_14.png | Cenario - fundo de fase | 3340x1882 | 9221.9 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_13.png | Cenario - fundo de fase | 3342x1882 | 10112.5 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_14_portrait.png | Cenario - fundo de fase | 1058x1882 | 2897.4 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_15.png | Cenario - fundo de fase | 3342x1882 | 9768.5 KiB | em uso | 2026-12-09 |
+| res://assets/ui/backgrounds/level_14.png | Cenario - fundo de fase | 3340x1882 | 9221.9 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_15_portrait.png | Cenario - fundo de fase | 1058x1882 | 3159.7 KiB | em uso | 2026-12-09 |
-| res://assets/ui/backgrounds/level_16.png | Cenario - fundo de fase | 3342x1882 | 5960.2 KiB | em uso | 2026-12-14 |
+| res://assets/ui/backgrounds/level_15.png | Cenario - fundo de fase | 3342x1882 | 9768.5 KiB | em uso | 2026-12-09 |
 | res://assets/ui/backgrounds/level_16_portrait.png | Cenario - fundo de fase | 1058x1882 | 2070.4 KiB | em uso | 2026-12-14 |
-| res://assets/ui/backgrounds/level_21.png | Cenario - fundo de fase | 3342x1882 | 7117.1 KiB | em uso | 2026-12-14 |
+| res://assets/ui/backgrounds/level_16.png | Cenario - fundo de fase | 3342x1882 | 5960.2 KiB | em uso | 2026-12-14 |
 | res://assets/ui/backgrounds/level_21_portrait.png | Cenario - fundo de fase | 1058x1882 | 2588.5 KiB | em uso | 2026-12-14 |
-| res://assets/ui/backgrounds/level_26.png | Cenario - fundo de fase | 3342x1882 | 5905.3 KiB | em uso | 2026-12-14 |
+| res://assets/ui/backgrounds/level_21.png | Cenario - fundo de fase | 3342x1882 | 7117.1 KiB | em uso | 2026-12-14 |
 | res://assets/ui/backgrounds/level_26_portrait.png | Cenario - fundo de fase | 1058x1882 | 2195.2 KiB | em uso | 2026-12-14 |
-| res://assets/ui/backgrounds/memory_table.png | Cenario - Memoria | 3342x1882 | 5260.5 KiB | em uso | 2026-12-14 |
+| res://assets/ui/backgrounds/level_26.png | Cenario - fundo de fase | 3342x1882 | 5905.3 KiB | em uso | 2026-12-14 |
 | res://assets/ui/backgrounds/memory_table_portrait.png | Cenario - Memoria | 1058x1882 | 1843.9 KiB | em uso | 2026-12-14 |
+| res://assets/ui/backgrounds/memory_table.png | Cenario - Memoria | 3342x1882 | 5260.5 KiB | em uso | 2026-12-14 |
 | res://assets/ui/loading/loading_bg_council.png | Cenario - loading | 3342x1882 | 10580.6 KiB | em uso | 2026-12-09 |
 | res://assets/ui/loading/loading_bg_tavern.png | Cenario - loading | 3342x1882 | 9549.7 KiB | em uso | 2026-12-09 |
 | res://assets/ui/loading/loading_sheet.png | Cenario - loading | 1992x537 | 1529.7 KiB | em uso | 2026-12-04 |
@@ -231,8 +255,8 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/collection/generated/menu_plate_blank.png | UI - colecao | 1124x336 | 413.3 KiB | em uso | 2026-12-08 |
 | res://assets/ui/collection/silhouettes/hero_boar.png | UI - colecao | 372x512 | 356.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/collection/silhouettes/hero_bunny.png | UI - colecao | 370x512 | 392.6 KiB | em uso | 2026-12-09 |
-| res://assets/ui/collection/silhouettes/hero_cat.png | UI - colecao | 366x512 | 339.6 KiB | em uso | 2026-12-09 |
 | res://assets/ui/collection/silhouettes/hero_cat_mage.png | UI - colecao | 397x512 | 365.9 KiB | em uso | 2026-12-09 |
+| res://assets/ui/collection/silhouettes/hero_cat.png | UI - colecao | 366x512 | 339.6 KiB | em uso | 2026-12-09 |
 | res://assets/ui/collection/silhouettes/hero_duck.png | UI - colecao | 335x512 | 241.8 KiB | em uso | 2026-12-09 |
 | res://assets/ui/collection/silhouettes/hero_frog.png | UI - colecao | 492x512 | 448.1 KiB | em uso | 2026-12-09 |
 | res://assets/ui/collection/silhouettes/hero_knight.png | UI - colecao | 259x512 | 239.0 KiB | em uso | 2026-12-09 |
@@ -278,10 +302,10 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/kit/icon_sound_off.png | UI - kit | 1254x1254 | 670.4 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/icon_sound_on.png | UI - kit | 1254x1254 | 1190.7 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/panel_board_frame_portrait.png | UI - kit | 1166x1184 | 421.5 KiB | em uso | 2026-11-01 |
-| res://assets/ui/kit/panel_powers.png | UI - kit | 64x128 | 0.5 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/panel_powers_board.png | UI - kit | 751x1453 | 1107.3 KiB | em uso | 2026-10-30 |
-| res://assets/ui/kit/panel_reserve.png | UI - kit | 192x64 | 0.4 KiB | em uso | 2026-10-29 |
+| res://assets/ui/kit/panel_powers.png | UI - kit | 64x128 | 0.5 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/panel_reserve_field.png | UI - kit | 1829x741 | 1562.4 KiB | em uso | 2026-10-30 |
+| res://assets/ui/kit/panel_reserve.png | UI - kit | 192x64 | 0.4 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/pill.png | UI - kit | 64x32 | 0.3 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/slot_48.png | UI - kit | 48x48 | 0.2 KiB | em uso | 2026-10-29 |
 | res://assets/ui/kit/v2/Bar_adjust.png | UI - kit v2 | 841x152 | 170.9 KiB | em uso | 2026-11-01 |
@@ -329,8 +353,8 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/map/top_bar.png | UI - mapa | 2166x330 | 887.4 KiB | em uso | 2026-12-07 |
 | res://assets/ui/memory/hud_stat_plate.png | UI - memoria | 1024x246 | 327.5 KiB | em uso | 2026-12-15 |
 | res://assets/ui/memory/level_badge.png | UI - memoria | 384x374 | 183.6 KiB | em uso | 2026-12-15 |
-| res://assets/ui/memory/table_panel.png | UI - memoria | 497x1024 | 619.1 KiB | em uso | 2026-12-15 |
 | res://assets/ui/memory/table_panel_locked.png | UI - memoria | 508x1024 | 616.7 KiB | em uso | 2026-12-15 |
+| res://assets/ui/memory/table_panel.png | UI - memoria | 497x1024 | 619.1 KiB | em uso | 2026-12-15 |
 | res://assets/ui/memory/title_plate.png | UI - memoria | 1024x329 | 432.9 KiB | em uso | 2026-12-15 |
 | res://assets/ui/rewards/final_art_1.png | UI - recompensas | 3200x1800 | 9027.4 KiB | em uso | 2026-12-09 |
 | res://assets/ui/rewards/final_art_2.png | UI - recompensas | 3200x1800 | 9036.3 KiB | em uso | 2026-12-14 |
@@ -348,8 +372,8 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/settings/settings_header.png | UI - configuracoes | 655x218 | 182.0 KiB | em uso | 2026-12-07 |
 | res://assets/ui/settings/slider_knob.png | UI - configuracoes | 140x195 | 25.3 KiB | em uso | 2026-12-07 |
 | res://assets/ui/settings/slider_track.png | UI - configuracoes | 615x99 | 97.5 KiB | em uso | 2026-12-07 |
-| res://assets/ui/speech/speech_bubble.png | UI - falas | 2172x724 | 1346.3 KiB | em uso | 2026-12-08 |
 | res://assets/ui/speech/speech_bubble_tail.png | UI - falas | 1248x873 | 604.6 KiB | em uso | 2026-12-08 |
+| res://assets/ui/speech/speech_bubble.png | UI - falas | 2172x724 | 1346.3 KiB | em uso | 2026-12-08 |
 | res://assets/ui/tutorial/pointer_paw.png | UI - tutorial | 512x512 | 271.5 KiB | em uso | 2026-12-08 |
 | res://assets/ui/victory/victory_board.png | UI - vitoria | 1165x1350 | 2202.1 KiB | em uso | 2026-11-02 |
 | res://assets/ui/victory/victory_bunny.png | UI - vitoria | 941x1262 | 1927.3 KiB | em uso | 2026-11-02 |
@@ -360,8 +384,8 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/victory/victory_stars_3.png | UI - vitoria | 1983x793 | 1746.0 KiB | em uso | 2026-11-02 |
 | res://assets/ui/victory/victory_title_en.png | UI - vitoria | 1420x516 | 1074.5 KiB | em uso | 2026-11-02 |
 | res://assets/ui/victory/victory_title_pt.png | UI - vitoria | 1421x513 | 1068.8 KiB | em uso | 2026-11-02 |
-| res://icon.png | UI - marca | 1039x1042 | 1909.6 KiB | em uso | 2026-11-02 |
 | res://icon.ico | UI - marca | 256x256 | 251.2 KiB | em uso | 2026-11-02 |
+| res://icon.png | UI - marca | 1039x1042 | 1909.6 KiB | em uso | 2026-11-02 |
 
 ## FX e Ambiente
 
@@ -409,34 +433,34 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 
 | Caminho res:// | Categoria | Dimensoes | Tamanho | Status | Data |
 | --- | --- | --- | ---: | --- | --- |
-| res://assets/audio/music/beyond_the_walls.ogg | Audio - musica | 118.22 s | 1310.2 KiB | em uso | 2026-12-02 |
-| res://assets/audio/music/castle_eudora.ogg | Audio - musica | 117.34 s | 1310.8 KiB | em uso | 2026-12-02 |
-| res://assets/audio/music/dinasty_oro.ogg | Audio - musica | 180.55 s | 1879.0 KiB | em uso | 2026-12-02 |
-| res://assets/audio/music/honor_and_glory.ogg | Audio - musica | 132.00 s | 1479.7 KiB | em uso | 2026-12-02 |
-| res://assets/audio/music/magikal_dreamers.ogg | Audio - musica | 187.48 s | 2131.8 KiB | em uso | 2026-12-02 |
-| res://assets/audio/music/the_great_journey.ogg | Audio - musica | 37.11 s | 416.9 KiB | em uso | 2026-12-02 |
-| res://assets/audio/music/welcome_my_friends.ogg | Audio - musica | 205.51 s | 2300.8 KiB | em uso | 2026-12-02 |
-| res://assets/audio/sfx/card_select.wav | Audio - sfx | 0.49 s | 91.3 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/combo_x2.wav | Audio - sfx | 0.61 s | 113.8 KiB | em uso | 2026-12-15 |
-| res://assets/audio/sfx/combo_x3.wav | Audio - sfx | 0.81 s | 151.3 KiB | em uso | 2026-12-15 |
-| res://assets/audio/sfx/combo_x4.wav | Audio - sfx | 1.00 s | 187.6 KiB | em uso | 2026-12-15 |
-| res://assets/audio/sfx/combo_x5.wav | Audio - sfx | 1.28 s | 240.1 KiB | em uso | 2026-12-15 |
-| res://assets/audio/sfx/deck_draw.wav | Audio - sfx | 0.49 s | 91.3 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/level_complete.wav | Audio - sfx | 3.00 s | 562.6 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/level_failed.wav | Audio - sfx | 2.00 s | 375.1 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/level_start.wav | Audio - sfx | 2.00 s | 375.1 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/power_activate.wav | Audio - sfx | 1.20 s | 225.1 KiB | em uso | 2026-11-04 |
-| res://assets/audio/sfx/power_hold.wav | Audio - sfx | 1.20 s | 225.1 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/power_refresh.wav | Audio - sfx | 1.00 s | 187.6 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/power_undo.wav | Audio - sfx | 0.49 s | 91.3 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/refresh_shuffle.wav | Audio - sfx | 4.00 s | 750.1 KiB | em uso | 2026-11-04 |
-| res://assets/audio/sfx/triple_match.wav | Audio - sfx | 1.20 s | 225.1 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/ui_click.wav | Audio - sfx | 0.49 s | 91.3 KiB | em uso | 2026-10-30 |
-| res://assets/audio/sfx/ui_setting.wav | Audio - sfx | 0.49 s | 91.3 KiB | em uso | 2026-10-30 |
+| res://assets/audio/music/beyond_the_walls.ogg | Audio - musica | - | 1310.2 KiB | em uso | 2026-12-02 |
+| res://assets/audio/music/castle_eudora.ogg | Audio - musica | - | 1310.8 KiB | em uso | 2026-12-02 |
+| res://assets/audio/music/dinasty_oro.ogg | Audio - musica | - | 1879.0 KiB | em uso | 2026-12-02 |
+| res://assets/audio/music/honor_and_glory.ogg | Audio - musica | - | 1479.7 KiB | em uso | 2026-12-02 |
+| res://assets/audio/music/magikal_dreamers.ogg | Audio - musica | - | 2131.8 KiB | em uso | 2026-12-02 |
+| res://assets/audio/music/sweet_tavern.ogg | Audio - musica | - | 1742.6 KiB | em uso | 2026-12-15 |
+| res://assets/audio/music/the_goblins_garden.ogg | Audio - musica | - | 3397.3 KiB | em uso | 2026-12-15 |
+| res://assets/audio/music/the_great_journey.ogg | Audio - musica | - | 416.9 KiB | em uso | 2026-12-02 |
+| res://assets/audio/music/welcome_my_friends.ogg | Audio - musica | - | 2300.8 KiB | em uso | 2026-12-02 |
+| res://assets/audio/sfx/card_select.wav | Audio - sfx | - | 91.3 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/combo_x2.wav | Audio - sfx | - | 113.8 KiB | em uso | 2026-12-15 |
+| res://assets/audio/sfx/combo_x3.wav | Audio - sfx | - | 151.3 KiB | em uso | 2026-12-15 |
+| res://assets/audio/sfx/combo_x4.wav | Audio - sfx | - | 187.6 KiB | em uso | 2026-12-15 |
+| res://assets/audio/sfx/combo_x5.wav | Audio - sfx | - | 240.1 KiB | em uso | 2026-12-15 |
+| res://assets/audio/sfx/deck_draw.wav | Audio - sfx | - | 91.3 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/level_complete.wav | Audio - sfx | - | 562.6 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/level_failed.wav | Audio - sfx | - | 375.1 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/level_start.wav | Audio - sfx | - | 375.1 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/power_activate.wav | Audio - sfx | - | 225.1 KiB | em uso | 2026-11-04 |
+| res://assets/audio/sfx/power_hold.wav | Audio - sfx | - | 225.1 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/power_refresh.wav | Audio - sfx | - | 187.6 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/power_undo.wav | Audio - sfx | - | 91.3 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/refresh_shuffle.wav | Audio - sfx | - | 750.1 KiB | em uso | 2026-11-04 |
+| res://assets/audio/sfx/triple_match.wav | Audio - sfx | - | 225.1 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/ui_click.wav | Audio - sfx | - | 91.3 KiB | em uso | 2026-10-30 |
+| res://assets/audio/sfx/ui_setting.wav | Audio - sfx | - | 91.3 KiB | em uso | 2026-10-30 |
 | res://assets/ui/loading/font/OFL.txt | Fonte | - | 4.3 KiB | em uso | 2026-12-07 |
 | res://assets/ui/loading/font/PirataOne-Regular.ttf | Fonte | - | 55.0 KiB | em uso | 2026-12-07 |
-| res://assets/ui/settings/font/settings_glyphs.fnt | Fonte | - | 11.0 KiB | em uso | 2026-12-07 |
-| res://assets/ui/settings/font/settings_glyphs.png | Fonte | 1024x512 | 476.3 KiB | em uso | 2026-12-07 |
 | res://assets/ui/settings/font/settings_glyphs_24.fnt | Fonte | - | 11.0 KiB | em uso | 2026-12-14 |
 | res://assets/ui/settings/font/settings_glyphs_24.png | Fonte | 1024x256 | 100.1 KiB | em uso | 2026-12-14 |
 | res://assets/ui/settings/font/settings_glyphs_32.fnt | Fonte | - | 11.1 KiB | em uso | 2026-12-14 |
@@ -445,3 +469,10 @@ Gerado em 2026-12-15 a partir do disco (E:/Cartitas). Fonte: docs/miro/board-man
 | res://assets/ui/settings/font/settings_glyphs_48.png | Fonte | 1024x512 | 253.6 KiB | em uso | 2026-12-14 |
 | res://assets/ui/settings/font/settings_glyphs_80.fnt | Fonte | - | 11.2 KiB | em uso | 2026-12-14 |
 | res://assets/ui/settings/font/settings_glyphs_80.png | Fonte | 1024x1024 | 488.1 KiB | em uso | 2026-12-14 |
+| res://assets/ui/settings/font/settings_glyphs.fnt | Fonte | - | 11.0 KiB | em uso | 2026-12-07 |
+| res://assets/ui/settings/font/settings_glyphs.png | Fonte | 1024x512 | 476.3 KiB | em uso | 2026-12-07 |
+
+## Indice
+
+| Caminho res:// | Categoria | Dimensoes | Tamanho | Status | Data |
+| --- | --- | --- | ---: | --- | --- |

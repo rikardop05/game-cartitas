@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "generated_at": "2026-12-15",
+ "generated_at": "2026-12-16",
  "board": {
   "title": "Claw & Crown - Assets",
   "url": "https://miro.com/app/board/uXjVEUSSdkE=/",
@@ -169,7 +169,7 @@
  },
  "sync": {
   "policy": "incremental por sha256: subir item novo ou cujo hash mudou; nunca apagar item do board fora deste manifesto",
-  "last_sync": "2026-12-15 - parcial: 37 de 351 imagens",
+  "last_sync": "2026-12-16 - inventario atualizado a partir do disco (20 novos, 185 alterados); sem sync novo no Miro",
   "pending_reason": "Cota diaria do MCP Miro (100 chamadas, plano Free) esgotada em 2026-12-15. 23 folhas prontas; proximo sync planejado em 51 chamadas.",
   "budget_planned_calls": 51
  },
@@ -239,7 +239,7 @@
    "source_path": "assets/audio/music/honor_and_glory.ogg",
    "bytes": 1515205,
    "dimensions": null,
-   "duration_s": 132.0,
+   "duration_s": 132,
    "modified": "2026-12-02",
    "status": "em uso",
    "sha256": "629f441884ef9bc8ba5d17da5bc41dbad5c2167913aeb3d5548a57b410d6759e",
@@ -372,7 +372,7 @@
    "source_path": "assets/audio/sfx/combo_x4.wav",
    "bytes": 192078,
    "dimensions": null,
-   "duration_s": 1.0,
+   "duration_s": 1,
    "modified": "2026-12-15",
    "status": "em uso",
    "sha256": "04f3d575c48374deb504af91c021b3acbca3c8a4a678001951893065045561a3",
@@ -429,7 +429,7 @@
    "source_path": "assets/audio/sfx/level_complete.wav",
    "bytes": 576078,
    "dimensions": null,
-   "duration_s": 3.0,
+   "duration_s": 3,
    "modified": "2026-10-30",
    "status": "em uso",
    "sha256": "062c43fbbde17386acb8fcd928d43e52ef48b89fed1bed6bd147c555b4b5991f",
@@ -448,7 +448,7 @@
    "source_path": "assets/audio/sfx/level_failed.wav",
    "bytes": 384078,
    "dimensions": null,
-   "duration_s": 2.0,
+   "duration_s": 2,
    "modified": "2026-10-30",
    "status": "em uso",
    "sha256": "c3fce5c4261c2d9e8fe6060a23438a9d703347e5bdc3465f1144ea8233803662",
@@ -467,7 +467,7 @@
    "source_path": "assets/audio/sfx/level_start.wav",
    "bytes": 384078,
    "dimensions": null,
-   "duration_s": 2.0,
+   "duration_s": 2,
    "modified": "2026-10-30",
    "status": "em uso",
    "sha256": "bc5409d5921d3f4423fa0abb8246fde8c249db9061ffe2fed5c1d2269813867f",
@@ -524,7 +524,7 @@
    "source_path": "assets/audio/sfx/power_refresh.wav",
    "bytes": 192078,
    "dimensions": null,
-   "duration_s": 1.0,
+   "duration_s": 1,
    "modified": "2026-10-30",
    "status": "em uso",
    "sha256": "2794e619883501d07943610cceb3876799badba1fff64fdae9d748b17e687efe",
@@ -562,7 +562,7 @@
    "source_path": "assets/audio/sfx/refresh_shuffle.wav",
    "bytes": 768078,
    "dimensions": null,
-   "duration_s": 4.0,
+   "duration_s": 4,
    "modified": "2026-11-04",
    "status": "em uso",
    "sha256": "13640adf8eb0b31f68e485025bcfec43985cb799beee4b2dfe094a239751e851",
@@ -636,14 +636,14 @@
    "category": "Moldura 3D - modelo",
    "kind": "model",
    "source_path": "assets/cards/3d/card_3d.glb",
-   "bytes": 582504,
+   "bytes": 582508,
    "dimensions": [
     "15544 tris"
    ],
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "novo",
-   "sha256": "ead8231eb1415d248232e1c655aa9f6322fede7eec2550dea99ed971e516ebfc",
+   "sha256": "7ef7c2cff18a0250d98adc40ced1708cbf3eb67bd66587e858d2b8d39e991f4c",
    "caption": "card_3d.glb - assets/cards/3d/card_3d.glb",
    "thumbnail": null,
    "miro_item_id": null,
@@ -657,12 +657,12 @@
    "category": "Moldura 3D - metadado",
    "kind": "metadata",
    "source_path": "assets/cards/3d/card_3d_info.json",
-   "bytes": 448,
+   "bytes": 423,
    "dimensions": null,
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "novo",
-   "sha256": "08f6d1100bb36a8814b20ce1713c7908e8cabe32fab5ffefc2f942965b38a280",
+   "sha256": "e273227e1e93ed40302fc96128f9b778af47e02ef3d4b793476a0f1cfa1a8a24",
    "caption": "card_3d_info.json - assets/cards/3d/card_3d_info.json",
    "thumbnail": null,
    "miro_item_id": null,
@@ -1094,7 +1094,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_back_bg.png",
-   "bytes": 2616612,
+   "bytes": 3692436,
    "dimensions": [
     1914,
     1914
@@ -1102,7 +1102,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "896b5a69c801a3a5337f0623b8277f882537cacc0b1d93fb53a7a80b5e444e45",
+   "sha256": "4b8cf20a99dd23a69229ae24321754039e77ac040d4e66d2c0559de136fc218a",
    "caption": "card_back_bg.png - assets/cards/layers/card_back_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_back_bg.png",
    "miro_item_id": "3458764693569822637",
@@ -1138,7 +1138,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_boar_bg.png",
-   "bytes": 1285685,
+   "bytes": 1807122,
    "dimensions": [
     1914,
     1914
@@ -1146,7 +1146,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "16ff65775b78c8800167263385a3b36c7716cc8c9e5f5bdfaa05464ef69042f4",
+   "sha256": "9868f88eb8fa911251a44d08a669e023d93ef8ba0cada173e08e87b41563c821",
    "caption": "card_boar_bg.png - assets/cards/layers/card_boar_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_boar_bg.png",
    "miro_item_id": "3458764693569822728",
@@ -1182,7 +1182,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_cat_bg.png",
-   "bytes": 1338539,
+   "bytes": 1857909,
    "dimensions": [
     1914,
     1914
@@ -1190,7 +1190,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "9f113c1b729fa8ac840173a9b8b978eabe16ffb27e06c00ebad850ae977207e0",
+   "sha256": "04336af3f0acee734718c0d6dfd90ff54878312c9fef7437fbe2afc84075cc27",
    "caption": "card_cat_bg.png - assets/cards/layers/card_cat_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_cat_bg.png",
    "miro_item_id": "3458764693569822785",
@@ -1226,7 +1226,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_cat_mage_bg.png",
-   "bytes": 1439392,
+   "bytes": 1976255,
    "dimensions": [
     1914,
     1914
@@ -1234,7 +1234,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "37968046aa47ebf00318cc3a3eb8755d7c101cfa3f7c0d0c70befa25671ec034",
+   "sha256": "fc5ec6250bf3e0f61e2c57f5ad85db41ee59f7037074d8f12abdac2e42d5ae53",
    "caption": "card_cat_mage_bg.png - assets/cards/layers/card_cat_mage_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_cat_mage_bg.png",
    "miro_item_id": "3458764693569822873",
@@ -1270,7 +1270,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_duck_bg.png",
-   "bytes": 1358525,
+   "bytes": 1874611,
    "dimensions": [
     1914,
     1914
@@ -1278,7 +1278,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "db986fd1f439166722c30d82ac62fbe28e0a983176b00842b4a6689ce3a4981b",
+   "sha256": "509e1c3dd479b737af19d1517ad7cfd6dcc0e3ae015f3359de4c72008e2da382",
    "caption": "card_duck_bg.png - assets/cards/layers/card_duck_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_duck_bg.png",
    "miro_item_id": "3458764693569872935",
@@ -1314,7 +1314,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_frog_bg.png",
-   "bytes": 1315864,
+   "bytes": 1878633,
    "dimensions": [
     1914,
     1914
@@ -1322,7 +1322,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "a0209f65940c2e6b73bbf760d15717661ef7720df3f466e47ba8f60a96a85a5d",
+   "sha256": "4fc68f3f60a225440478bd520090fea7a0aa466bb19a0332a87cb932b8a099a7",
    "caption": "card_frog_bg.png - assets/cards/layers/card_frog_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_frog_bg.png",
    "miro_item_id": "3458764693569873000",
@@ -1358,7 +1358,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_gem_bg.png",
-   "bytes": 1417040,
+   "bytes": 1921425,
    "dimensions": [
     1914,
     1914
@@ -1366,7 +1366,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "47091d1fde7a9a8401f7a1a1a7c59215db4ebad5a760704e23a8df10732f7628",
+   "sha256": "646cbcf878acd926b5cf98e5782fb42b9b004981baab4055e85efe8dd0965bd9",
    "caption": "card_gem_bg.png - assets/cards/layers/card_gem_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_gem_bg.png",
    "miro_item_id": null,
@@ -1402,7 +1402,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_heart_bg.png",
-   "bytes": 1390078,
+   "bytes": 1927595,
    "dimensions": [
     1914,
     1914
@@ -1410,7 +1410,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "ec31fb359cd5a00bfb438ab1fbc22f5c9010c209a37dd31acfbe0052ccd31644",
+   "sha256": "90f5dd991db0017a1d152d3bcb2c958dd9d4d60ff4d678f05802e5c5a7049171",
    "caption": "card_heart_bg.png - assets/cards/layers/card_heart_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_heart_bg.png",
    "miro_item_id": null,
@@ -1446,7 +1446,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_joker_bg.png",
-   "bytes": 1441692,
+   "bytes": 1984894,
    "dimensions": [
     1914,
     1914
@@ -1454,7 +1454,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "3195767fed408eb6dbf76b12df84af54ff9ef4820f9e74af452a38127a902167",
+   "sha256": "95b41868d7b4faaf54e843c864e982f11b9eec5cdd00504e00160634c280326b",
    "caption": "card_joker_bg.png - assets/cards/layers/card_joker_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_joker_bg.png",
    "miro_item_id": null,
@@ -1490,7 +1490,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_leaf_bg.png",
-   "bytes": 1400118,
+   "bytes": 1919075,
    "dimensions": [
     1914,
     1914
@@ -1498,7 +1498,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "789f94aee38f90c8f5d70cccae239873feed6eee67c6084c349cefcf8fba77ef",
+   "sha256": "65e021a09b94af52b23da0e4eaefca67fd7150c59c259aa0f704692ea070355d",
    "caption": "card_leaf_bg.png - assets/cards/layers/card_leaf_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_leaf_bg.png",
    "miro_item_id": null,
@@ -1534,7 +1534,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_mouse_bg.png",
-   "bytes": 1297952,
+   "bytes": 1846495,
    "dimensions": [
     1914,
     1914
@@ -1542,7 +1542,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "5f7beb7fd12098bb3b426bc2ec8e776b983937d622518b7a8f0d2614e7a579c8",
+   "sha256": "7fac396ad34e013c86fba6bdc6918dc33d1652783200e27fde79dbef81f81b13",
    "caption": "card_mouse_bg.png - assets/cards/layers/card_mouse_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_mouse_bg.png",
    "miro_item_id": null,
@@ -1578,7 +1578,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_owl_bg.png",
-   "bytes": 1335155,
+   "bytes": 1878927,
    "dimensions": [
     1914,
     1914
@@ -1586,7 +1586,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "84f2a8790c65f209333179bc83321c6d459c5693dd59d7ea06fcb45d7e165944",
+   "sha256": "4f3046e5e3b933a844569a0bf002463eb629186988aeaa57a78dd3927ae59596",
    "caption": "card_owl_bg.png - assets/cards/layers/card_owl_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_owl_bg.png",
    "miro_item_id": null,
@@ -1622,7 +1622,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_rhino_bg.png",
-   "bytes": 1281653,
+   "bytes": 1805020,
    "dimensions": [
     1914,
     1914
@@ -1630,7 +1630,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "a6fcfa03ebbd4879826d5ecefa5314d13f61bd73bfa6d1b9ba839d40be005b43",
+   "sha256": "4e59df77f2185ba972055278aba14b4758caee4b8c5b1c92b15f74c10c50d0ca",
    "caption": "card_rhino_bg.png - assets/cards/layers/card_rhino_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_rhino_bg.png",
    "miro_item_id": null,
@@ -1666,7 +1666,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_sacer_bg.png",
-   "bytes": 1364620,
+   "bytes": 1905494,
    "dimensions": [
     1914,
     1914
@@ -1674,7 +1674,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "d5da68572890d4b1b6a96f8d767d64ba759a3559ded13e22f1c6a7924d30da7b",
+   "sha256": "3880cc0099e39e85ac9d5cf66210ed5a350fcf4a2a7ab5d959d238521ccc21e7",
    "caption": "card_sacer_bg.png - assets/cards/layers/card_sacer_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_sacer_bg.png",
    "miro_item_id": null,
@@ -1710,7 +1710,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_whale_bg.png",
-   "bytes": 1321778,
+   "bytes": 1859988,
    "dimensions": [
     1914,
     1914
@@ -1718,7 +1718,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "7bf8e10ab6b231d64d8be2b5ff38e00753e044d7f9becdb6b1ae03c31c050f5c",
+   "sha256": "8dceb0193e62f099341f9c5cd5d86060ef91803abfa93898a4d0687cb99a9d97",
    "caption": "card_whale_bg.png - assets/cards/layers/card_whale_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_whale_bg.png",
    "miro_item_id": null,
@@ -1754,7 +1754,7 @@
    "category": "Carta - camada fundo",
    "kind": "image",
    "source_path": "assets/cards/layers/card_wolf_bg.png",
-   "bytes": 1334632,
+   "bytes": 1857893,
    "dimensions": [
     1914,
     1914
@@ -1762,7 +1762,7 @@
    "duration_s": null,
    "modified": "2026-12-15",
    "status": "em uso",
-   "sha256": "59a20010845810ca6b8eb2c7d8fa8c79e852eb89adc8722b40b46482e258eec1",
+   "sha256": "afa6ef3e199cceeeddee0d017cb7155f507041924633f7bcae2b1666eee37cbe",
    "caption": "card_wolf_bg.png - assets/cards/layers/card_wolf_bg.png",
    "thumbnail": "thumbs/assets/cards/layers/card_wolf_bg.png",
    "miro_item_id": null,
@@ -8900,6 +8900,440 @@
    "miro_synced_sha256": null,
    "miro_synced_at": null,
    "sheet_id": "ui-icones-marca-extras"
+  },
+  "res://assets/audio/music/sweet_tavern.ogg": {
+   "section": "fontes-audio",
+   "subsection": "Musicas",
+   "category": "Audio - musica",
+   "kind": "audio",
+   "source_path": "assets/audio/music/sweet_tavern.ogg",
+   "bytes": 1784425,
+   "dimensions": null,
+   "duration_s": 137.07,
+   "modified": "2026-12-15",
+   "status": "em uso",
+   "sha256": "e6fd8fe4742f1fcf62cbc633b93b58841a78e809628492c1fd9960af6d040508",
+   "caption": "sweet_tavern.ogg - assets/audio/music/sweet_tavern.ogg",
+   "thumbnail": null,
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": null
+  },
+  "res://assets/audio/music/the_goblins_garden.ogg": {
+   "section": "fontes-audio",
+   "subsection": "Musicas",
+   "category": "Audio - musica",
+   "kind": "audio",
+   "source_path": "assets/audio/music/the_goblins_garden.ogg",
+   "bytes": 3478823,
+   "dimensions": null,
+   "duration_s": 267.51,
+   "modified": "2026-12-15",
+   "status": "em uso",
+   "sha256": "3ede6763dcfb309a87eb9f6132524075d8e68a8f5102cd9312bb5f47b3675c2b",
+   "caption": "the_goblins_garden.ogg - assets/audio/music/the_goblins_garden.ogg",
+   "thumbnail": null,
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": null
+  },
+  "res://assets/cards/3d/frame_lit.png": {
+   "section": "cartas",
+   "subsection": "Moldura 3D",
+   "category": "Moldura 3D - textura",
+   "kind": "image",
+   "source_path": "assets/cards/3d/frame_lit.png",
+   "bytes": 2504129,
+   "dimensions": [
+    2048,
+    2048
+   ],
+   "duration_s": null,
+   "modified": "2026-12-15",
+   "status": "em uso",
+   "sha256": "57204b53b567bfe469f239d14bc76b9b6619a99169aa83a37d59e2bd7380d566",
+   "caption": "frame_lit.png - assets/cards/3d/frame_lit.png",
+   "thumbnail": "thumbs/assets/cards/3d/frame_lit.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-moldura-3d"
+  },
+  "res://assets/cards/3d/moldura_3d.png": {
+   "section": "cartas",
+   "subsection": "Moldura 3D",
+   "category": "Moldura 3D - textura",
+   "kind": "image",
+   "source_path": "assets/cards/3d/moldura_3d.png",
+   "bytes": 2489881,
+   "dimensions": [
+    1914,
+    1914
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "87b2985bc565da8b7925ce22c6243a6d08f60281f3adc19c1c46973bd4f25fa6",
+   "caption": "moldura_3d.png - assets/cards/3d/moldura_3d.png",
+   "thumbnail": "thumbs/assets/cards/3d/moldura_3d.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-moldura-3d"
+  },
+  "res://assets/cards/3d/paper_mask/card_back_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_back_mask.png",
+   "bytes": 13334,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "d8fe11942c7a05db624149363e41449db5a891c828dc9381a77d3ce2799364b6",
+   "caption": "card_back_mask.png - assets/cards/3d/paper_mask/card_back_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_back_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_boar_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_boar_mask.png",
+   "bytes": 6858,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "8a0de724a5b8989e1e8645ec1a421f794d520b36c9b218f11021e4ca9f9a5520",
+   "caption": "card_boar_mask.png - assets/cards/3d/paper_mask/card_boar_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_boar_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_cat_mage_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_cat_mage_mask.png",
+   "bytes": 15771,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "3aeba62ecbbf5a5926a8543e13d99510fd0ff94ced21bc556553f9c8eff5e14b",
+   "caption": "card_cat_mage_mask.png - assets/cards/3d/paper_mask/card_cat_mage_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_cat_mage_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_cat_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_cat_mask.png",
+   "bytes": 9656,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "92f7a086c85484a9c153d2c79c8dc72afeb5befcb045c17a7402a660272c09e0",
+   "caption": "card_cat_mask.png - assets/cards/3d/paper_mask/card_cat_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_cat_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_duck_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_duck_mask.png",
+   "bytes": 10129,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "2cb3207645636e84f2192b6896e9f8ff01e8385a69e2f3939b6e11948ab43adb",
+   "caption": "card_duck_mask.png - assets/cards/3d/paper_mask/card_duck_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_duck_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_frog_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_frog_mask.png",
+   "bytes": 8833,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "484c09e23c03b533cb54df1b656068995591268ffdf5ea6668088b1d30c2b91c",
+   "caption": "card_frog_mask.png - assets/cards/3d/paper_mask/card_frog_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_frog_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_gem_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_gem_mask.png",
+   "bytes": 12667,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "46883af78c3ea0a562d8bf24487e6bf445f536216eab8e067b2fe354a3620425",
+   "caption": "card_gem_mask.png - assets/cards/3d/paper_mask/card_gem_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_gem_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_heart_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_heart_mask.png",
+   "bytes": 11407,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "f7127e587c892d443165c5a9080524825b013de693df853cd6dcf725386aad51",
+   "caption": "card_heart_mask.png - assets/cards/3d/paper_mask/card_heart_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_heart_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_joker_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_joker_mask.png",
+   "bytes": 13744,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "29253a39bab3b8ddce092d260a892844751636b96c81b120926a3694ab50bfa1",
+   "caption": "card_joker_mask.png - assets/cards/3d/paper_mask/card_joker_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_joker_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_leaf_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_leaf_mask.png",
+   "bytes": 14092,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "97c1e62e1f7ecf3bb2e628c8fd6fd2e3a0668f571e3f93dcfeaf2f88b491d379",
+   "caption": "card_leaf_mask.png - assets/cards/3d/paper_mask/card_leaf_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_leaf_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_mouse_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_mouse_mask.png",
+   "bytes": 6697,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "4b3706426ef68aef1dc4a83c8bd23f350f4fdcaf63b9064b60899349d9f5f666",
+   "caption": "card_mouse_mask.png - assets/cards/3d/paper_mask/card_mouse_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_mouse_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_owl_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_owl_mask.png",
+   "bytes": 8052,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "f473fbf10a6070dee1a1f099a351b5c96defd62a364a0070268cdfa14b36b889",
+   "caption": "card_owl_mask.png - assets/cards/3d/paper_mask/card_owl_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_owl_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_rhino_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_rhino_mask.png",
+   "bytes": 7047,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "0b9a8832b655d8358e5eb571dda4c059592ae0fb1c513c70897298880692d702",
+   "caption": "card_rhino_mask.png - assets/cards/3d/paper_mask/card_rhino_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_rhino_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_sacer_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_sacer_mask.png",
+   "bytes": 13470,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "4f574b350a11a507aa8f6cfd670ab189af8ddd1e460e8dabe01fe9e2fafd7aa5",
+   "caption": "card_sacer_mask.png - assets/cards/3d/paper_mask/card_sacer_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_sacer_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_whale_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_whale_mask.png",
+   "bytes": 8488,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "de20db748bde59622db46d5073fe7f1fe9d11cc0368c10c88653c361489b8700",
+   "caption": "card_whale_mask.png - assets/cards/3d/paper_mask/card_whale_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_whale_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
+  },
+  "res://assets/cards/3d/paper_mask/card_wolf_mask.png": {
+   "section": "cartas",
+   "subsection": "Mascaras de papel",
+   "category": "Carta - mascara de papel",
+   "kind": "image",
+   "source_path": "assets/cards/3d/paper_mask/card_wolf_mask.png",
+   "bytes": 9348,
+   "dimensions": [
+    512,
+    512
+   ],
+   "duration_s": null,
+   "modified": "2026-12-16",
+   "status": "em uso",
+   "sha256": "f9755a6dbdba672e3c3717c8ad1b85232ead394748079dc7206d85258c7d4a5c",
+   "caption": "card_wolf_mask.png - assets/cards/3d/paper_mask/card_wolf_mask.png",
+   "thumbnail": "thumbs/assets/cards/3d/paper_mask/card_wolf_mask.png",
+   "miro_item_id": null,
+   "miro_synced_sha256": null,
+   "miro_synced_at": null,
+   "sheet_id": "cartas-mascaras-papel"
   }
  },
  "sheets": {
@@ -9007,8 +9441,8 @@
     "y": 3072,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 3782.0
+    "x_center": 875,
+    "y_center": 3782
    }
   },
   "cartas-camadas-2d-1": {
@@ -9115,8 +9549,8 @@
     "y": 4612,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 5322.0
+    "x_center": 875,
+    "y_center": 5322
    }
   },
   "cartas-camadas-2d-2": {
@@ -9223,8 +9657,8 @@
     "y": 6152,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 6862.0
+    "x_center": 875,
+    "y_center": 6862
    }
   },
   "cartas-moldura-3d": {
@@ -9276,8 +9710,8 @@
     "y": 7692,
     "width": 1640,
     "height": 760,
-    "x_center": 875.0,
-    "y_center": 8072.0
+    "x_center": 875,
+    "y_center": 8072
    }
   },
   "herois-retratos-hero-cards": {
@@ -9399,8 +9833,8 @@
     "y": 4468,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 5343.0
+    "x_center": 875,
+    "y_center": 5343
    }
   },
   "herois-expressoes-1": {
@@ -9517,8 +9951,8 @@
     "y": 6338,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 7213.0
+    "x_center": 875,
+    "y_center": 7213
    }
   },
   "herois-expressoes-2": {
@@ -9635,8 +10069,8 @@
     "y": 8208,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 9083.0
+    "x_center": 875,
+    "y_center": 9083
    }
   },
   "herois-expressoes-3": {
@@ -9748,8 +10182,8 @@
     "y": 10078,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 10953.0
+    "x_center": 875,
+    "y_center": 10953
    }
   },
   "herois-bunny-rig": {
@@ -9846,8 +10280,8 @@
     "y": 11948,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 12658.0
+    "x_center": 875,
+    "y_center": 12658
    }
   },
   "cenarios-fases-1-15": {
@@ -9989,8 +10423,8 @@
     "y": 3150,
     "width": 1640,
     "height": 2080,
-    "x_center": 875.0,
-    "y_center": 4190.0
+    "x_center": 875,
+    "y_center": 4190
    }
   },
   "cenarios-fases-16-30": {
@@ -10047,8 +10481,8 @@
     "y": 5350,
     "width": 1640,
     "height": 760,
-    "x_center": 875.0,
-    "y_center": 5730.0
+    "x_center": 875,
+    "y_center": 5730
    }
   },
   "cenarios-menu-memoria-mapa-loading": {
@@ -10145,8 +10579,8 @@
     "y": 6230,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 6940.0
+    "x_center": 875,
+    "y_center": 6940
    }
   },
   "ui-kit-hud": {
@@ -10288,8 +10722,8 @@
     "y": 7010,
     "width": 1640,
     "height": 2080,
-    "x_center": 875.0,
-    "y_center": 8050.0
+    "x_center": 875,
+    "y_center": 8050
    }
   },
   "ui-icones-marca-extras": {
@@ -10381,8 +10815,8 @@
     "y": 9210,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 9920.0
+    "x_center": 875,
+    "y_center": 9920
    }
   },
   "ui-kit-v2-1": {
@@ -10484,8 +10918,8 @@
     "y": 10750,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 11460.0
+    "x_center": 875,
+    "y_center": 11460
    }
   },
   "ui-kit-v2-2": {
@@ -10587,8 +11021,8 @@
     "y": 12290,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 13000.0
+    "x_center": 875,
+    "y_center": 13000
    }
   },
   "ui-colecao-1": {
@@ -10695,8 +11129,8 @@
     "y": 13830,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 14540.0
+    "x_center": 875,
+    "y_center": 14540
    }
   },
   "ui-colecao-2": {
@@ -10798,8 +11232,8 @@
     "y": 15370,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 16080.0
+    "x_center": 875,
+    "y_center": 16080
    }
   },
   "ui-mapa-memoria": {
@@ -10916,8 +11350,8 @@
     "y": 16910,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 17785.0
+    "x_center": 875,
+    "y_center": 17785
    }
   },
   "ui-configuracoes": {
@@ -11009,8 +11443,8 @@
     "y": 18780,
     "width": 1640,
     "height": 1420,
-    "x_center": 875.0,
-    "y_center": 19490.0
+    "x_center": 875,
+    "y_center": 19490
    }
   },
   "ui-derrota-vitoria": {
@@ -11137,8 +11571,8 @@
     "y": 20320,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 21195.0
+    "x_center": 875,
+    "y_center": 21195
    }
   },
   "fx-ambiente": {
@@ -11265,8 +11699,8 @@
     "y": 2316,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 3191.0
+    "x_center": 875,
+    "y_center": 3191
    }
   },
   "fx-impacto-combo-outros": {
@@ -11378,8 +11812,8 @@
     "y": 4186,
     "width": 1640,
     "height": 1750,
-    "x_center": 875.0,
-    "y_center": 5061.0
+    "x_center": 875,
+    "y_center": 5061
    }
   }
  },

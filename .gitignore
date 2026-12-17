@@ -47,3 +47,6 @@ art_src/
 .codex/
 .skills.json
 __pycache__/
+
+# Trello sync state (board, workspace and member ids): local only, the repo is public
+docs/trello/
