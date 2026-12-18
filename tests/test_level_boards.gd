@@ -34,9 +34,28 @@ func _check_resolved(label: String, level: Dictionary, profile: LevelConfig, req
 	var type_counts := {}
 	for c in cards:
 		type_counts[str(c["type"])] = int(type_counts.get(str(c["type"]), 0)) + 1
-	for t in profile.board_types:
-		Assert.equals(int(type_counts.get(t, 0)), profile.board_count(t), "%s has %d '%s' cards on the board" % [label, profile.board_count(t), t])
-		Assert.equals((int(type_counts.get(t, 0)) + profile.deck_count(t)) % 3, 0, "%s type '%s' board+deck is a multiple of 3" % [label, t])
+	var jokers := int(type_counts.get("joker", 0))
+	if jokers == 0:
+		for t in profile.board_types:
+			Assert.equals(int(type_counts.get(t, 0)), profile.board_count(t), "%s has %d '%s' cards on the board" % [label, profile.board_count(t), t])
+			Assert.equals((int(type_counts.get(t, 0)) + profile.deck_count(t)) % 3, 0, "%s type '%s' board+deck is a multiple of 3" % [label, t])
+	else:
+		# Joker levels replace board cards with Jokers: counts stay bounded by the profile and obey
+		# the shared JokerRules count rule over board + deck.
+		var removed := 0
+		for t in profile.board_types:
+			var actual := int(type_counts.get(t, 0))
+			Assert.is_true(actual <= profile.board_count(t), "%s type '%s' board count stays within the profile (%d <= %d)" % [label, t, actual, profile.board_count(t)])
+			removed += profile.board_count(t) - actual
+		Assert.equals(removed, jokers, "%s Jokers replace exactly the missing profile board cards" % label)
+		var normal_totals := {}
+		for c in cards:
+			var t := str(c["type"])
+			if t != "joker":
+				normal_totals[t] = int(normal_totals.get(t, 0)) + 1
+		for t in profile.deck_types:
+			normal_totals[str(t)] = int(normal_totals.get(str(t), 0)) + 1
+		Assert.is_true(JokerRules.counts_valid(normal_totals, jokers), "%s obeys the Joker count rule" % label)
 	var m: Dictionary = level["generation_metrics"]
 	for key in METRIC_KEYS:
 		Assert.is_true(m.has(key), "%s metrics expose '%s'" % [label, key])
@@ -213,16 +232,18 @@ func test_boards_are_wide_with_many_small_cards() -> void:
 	var min_px := LevelConfig.MIN_CARD_SIZE_PX
 	var prev_cols := 0
 	for id in LevelLoader.load_all_level_ids():
-		var cfg := DifficultyProfile.for_level(int(id))
+		var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://levels/level_%s.json" % id))
+		var cfg := DifficultyProfile.for_level(int(raw["difficulty"]))
 		# Each orientation gets its own board; its card is fitted to ITS envelope, under the UI cap.
 		for envelope in [LevelConfig.canonical_portrait_envelope(), LevelConfig.canonical_landscape_envelope()]:
 			var level := LevelLoader.load_level(id, envelope)
 			var board := Vector2(float(level["board_width"]), float(level["board_height"]))
 			var px := cfg.envelope_card_size(envelope, board)
 			Assert.is_true(px <= LevelConfig.MAX_BOARD_CARD_PX + 0.01, "level %s card %.1fpx stays within the %.0fpx cap in %s" % [id, px, LevelConfig.MAX_BOARD_CARD_PX, str(envelope)])
-			Assert.is_true(px >= min_px, "level %s card %.1fpx stays a usable touch target in %s" % [id, px, str(envelope)])
-		Assert.is_true(cfg.columns >= prev_cols, "level %s canonical landscape base is not narrower than the level before (%d columns)" % [id, cfg.columns])
-		prev_cols = cfg.columns
+			Assert.is_true(px >= min_px, "level %s card %.1fpx stays a usable touch target in %s" % [id, px, min_px, str(envelope)])
+		if int(id) <= 15:
+			Assert.is_true(cfg.columns >= prev_cols, "level %s canonical landscape base is not narrower than the level before (%d columns)" % [id, cfg.columns])
+			prev_cols = cfg.columns
 		if int(id) >= 5:
 			# Landscape boards stay wide; portrait ones follow their (squarer, taller) envelope.
 			var wide := LevelLoader.load_level(id, LevelConfig.canonical_landscape_envelope())
@@ -230,7 +251,8 @@ func test_boards_are_wide_with_many_small_cards() -> void:
 			# The landscape Board is ~1.6:1 (387x238), so a base is "wide" from ~1.2 up.
 			Assert.is_true(aspect >= 1.2 and aspect <= 3.0, "level %s landscape base aspect %.2f is wide" % [id, aspect])
 	var first := LevelLoader.load_level("1", LevelConfig.canonical_landscape_envelope())
-	var last := LevelLoader.load_level(str(DifficultyProfile.max_level()), BOARD_SIZE)
+	var last_id := str(LevelLoader.load_all_level_ids().back())
+	var last := LevelLoader.load_level(last_id, BOARD_SIZE)
 	Assert.is_true(roundi(float(first["board_width"]) / 48.0) >= 3, "level 1 starts with a small base")
 	Assert.is_true(roundi(float(last["board_width"]) / 48.0) >= 8, "the last level has its wide base")
 	Assert.is_true(last["cards"].size() >= 60, "the last level has many cards (%d)" % last["cards"].size())

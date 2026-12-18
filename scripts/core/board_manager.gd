@@ -14,6 +14,9 @@ var cards: Array[Card] = []
 # superset of BoardSpatialRules.blocks(); is_blocked() still applies the shared rule.
 var _by_id: Dictionary = {}
 var _blocking_candidates: Dictionary = {}
+# Inverse of _blocking_candidates: for a card leaving the board, the lower-layer cards it may
+# unblock. Lets recalculate_availability(removed) visit only those instead of scanning the board.
+var _covered_candidates: Dictionary = {}
 var _duplicate_ids := false
 
 func _init(p_cards: Array[Card] = []) -> void:
@@ -23,16 +26,20 @@ func _init(p_cards: Array[Card] = []) -> void:
 func _rebuild_index() -> void:
 	_by_id.clear()
 	_blocking_candidates.clear()
+	_covered_candidates.clear()
 	_duplicate_ids = false
+	var rects: Array[Rect2] = []
 	for i in cards.size():
 		var card: Card = cards[i]
 		if _by_id.has(card.id):
 			_duplicate_ids = true
 		_by_id[card.id] = card
 		_blocking_candidates[card.id] = []
+		_covered_candidates[card.id] = []
+		rects.append(card.get_display_rect())
 	for i in cards.size():
 		var covered: Card = cards[i]
-		var covered_rect := covered.get_display_rect()
+		var covered_rect := rects[i]
 		var candidates: Array = _blocking_candidates[covered.id]
 		for j in cards.size():
 			if i == j:
@@ -40,8 +47,9 @@ func _rebuild_index() -> void:
 			var covering: Card = cards[j]
 			if covering.layer <= covered.layer:
 				continue
-			if covered_rect.intersects(covering.get_display_rect()):
+			if covered_rect.intersects(rects[j]):
 				candidates.append(covering)
+				(_covered_candidates[covering.id] as Array).append(covered)
 
 func get_card(card_id: String) -> Card:
 	if _duplicate_ids:
@@ -50,6 +58,15 @@ func get_card(card_id: String) -> Card:
 				return c
 		return null
 	return _by_id.get(card_id, null)
+
+# Adds a new board card (invasion) and refreshes the spatial index/availability.
+func add_card(card: Card) -> void:
+	card.source = Card.Source.BOARD
+	card.location = Card.Location.BOARD
+	card.state = Card.State.HIDDEN
+	cards.append(card)
+	_rebuild_index()
+	recalculate_availability()
 
 func active_cards() -> Array[Card]:
 	var out: Array[Card] = []
@@ -101,6 +118,13 @@ func _is_blocked_full_scan(card: Card) -> bool:
 # those candidates - the solver makes thousands of these calls on the big boards.
 func recalculate_availability(removed: Card = null) -> void:
 	if removed != null:
+		if not _duplicate_ids and _covered_candidates.has(removed.id):
+			for uncovered in _covered_candidates[removed.id]:
+				var c: Card = uncovered
+				if c.location != Card.Location.BOARD or c.is_removed() or c.state != Card.State.HIDDEN:
+					continue
+				c.state = Card.State.HIDDEN if is_blocked(c) else Card.State.AVAILABLE
+			return
 		var removed_rect := removed.get_display_rect()
 		for c in cards:
 			if c.location != Card.Location.BOARD or c.is_removed() or c.state != Card.State.HIDDEN:
@@ -145,6 +169,12 @@ func shuffle_positions(rng: RandomNumberGenerator) -> void:
 # deck_a and deck_b). The decks are refilled with exactly their previous counts, the zone and the
 # Reserve are never touched, so the counts and the overall type multiset are invariant.
 #
+# A LOCKED card keeps its own type: a vine lock only opens with a trio of its type, so moving
+# the lock onto a type that has no other copies could make it impossible to open (the generator
+# fairness rule, LevelMechanicsApplier._locks_fair_enough, forbids exactly that). Keeping the
+# locked types fixed leaves every type's total and locked counts untouched, so a fair board stays
+# fair; the free board cards and both decks still swap types among themselves.
+#
 # Everything is driven by the controller's rng, so the same state + seed redistributes the same
 # way. Up to REDISTRIBUTE_ATTEMPTS candidates are tried: one that actually changes the
 # arrangement and that `accept` (the controller: at least one available card and a reachable
@@ -157,9 +187,15 @@ func redistribute(rng: RandomNumberGenerator, deck_a: DeckManager, deck_b: DeckM
 	var slots: Array = []
 	for c in active:
 		slots.append({"position": c.position, "layer": c.layer})
+	# Only unlocked cards may change type (see the lock note above); the locked ones stay out of
+	# the pool so the type multiset is still preserved.
+	var type_targets: Array = []
+	for i in active.size():
+		if not (active[i] as Card).is_locked():
+			type_targets.append(i)
 	var pool: Array = []
-	for c in active:
-		pool.append(c.type)
+	for i in type_targets:
+		pool.append((active[i] as Card).type)
 	for t in deck_a.card_types.slice(deck_a.current_index):
 		pool.append(str(t))
 	for t in deck_b.card_types.slice(deck_b.current_index):
@@ -173,7 +209,7 @@ func redistribute(rng: RandomNumberGenerator, deck_a: DeckManager, deck_b: DeckM
 	for attempt in REDISTRIBUTE_ATTEMPTS:
 		_shuffle_in_place(pool, rng)
 		_shuffle_in_place(slots, rng)
-		_apply_arrangement(active, slots, pool, deck_a, deck_b, deck_a_count, deck_b_count)
+		_apply_arrangement(active, slots, pool, type_targets, deck_a, deck_b, deck_a_count, deck_b_count)
 		_rebuild_index()
 		recalculate_availability()
 		if _arrangement_signature(active, deck_a, deck_b) == signature:
@@ -187,17 +223,18 @@ func redistribute(rng: RandomNumberGenerator, deck_a: DeckManager, deck_b: DeckM
 	if have_fallback:
 		# Nobody satisfied the playability preference: keep the first arrangement that at least
 		# changed something (deterministic, because the rng draws above are deterministic too).
-		_apply_arrangement(active, fallback_slots, fallback_pool, deck_a, deck_b, deck_a_count, deck_b_count)
+		_apply_arrangement(active, fallback_slots, fallback_pool, type_targets, deck_a, deck_b, deck_a_count, deck_b_count)
 		_rebuild_index()
 		recalculate_availability()
 
-func _apply_arrangement(active: Array, slots: Array, pool: Array, deck_a: DeckManager, deck_b: DeckManager, deck_a_count: int, deck_b_count: int) -> void:
+func _apply_arrangement(active: Array, slots: Array, pool: Array, type_targets: Array, deck_a: DeckManager, deck_b: DeckManager, deck_a_count: int, deck_b_count: int) -> void:
 	for i in active.size():
 		var card: Card = active[i]
 		card.position = slots[i]["position"]
 		card.layer = int(slots[i]["layer"])
-		card.type = str(pool[i])
-	var cursor := active.size()
+	for k in type_targets.size():
+		(active[int(type_targets[k])] as Card).type = str(pool[k])
+	var cursor := type_targets.size()
 	_fill_remaining(deck_a, pool, cursor, deck_a_count)
 	cursor += deck_a_count
 	_fill_remaining(deck_b, pool, cursor, deck_b_count)

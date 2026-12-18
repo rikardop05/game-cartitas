@@ -144,11 +144,12 @@ func _run() -> void:
 		# The node right after the open ones asks for one Level.
 		var node6 := map.find_child("LevelNode06", true, false) as Button
 		_check(node6.tooltip_text.contains(Localizer.t("lock_hint_level") % 5), "the next lock asks for the current Level (%s)" % node6.tooltip_text)
-		# The locked Endless chip explains itself on a tap too.
+		# With 30 shipped Levels, node 16 is a normal campaign lock: it names the Levels to complete.
 		var node16 := map.find_child("LevelNode16", true, false) as Button
 		if node16 != null:
-			var buttons_count: int = int(map.get("LEVEL_COUNT"))
-			_check(node16.tooltip_text.contains(Localizer.t("lock_hint_soon") % [16, buttons_count]), "Levels 16+ say they come in an update (%s)" % node16.tooltip_text)
+			_check(node16.disabled and node16.tooltip_text.contains(Localizer.t("lock_hint_levels") % [5, 15]),
+				"node 16 is a campaign lock naming the Levels to complete (%s)" % node16.tooltip_text)
+		# The locked Endless chip explains itself on a tap too.
 		var endless := map.find_child("EndlessButton", true, false) as Button
 		_check(endless != null and endless.disabled, "the Endless chip is locked on this save")
 		if endless != null and endless.disabled:

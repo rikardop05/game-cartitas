@@ -9,6 +9,7 @@ const VIEWS := [
 	{"tag": "portrait640", "orientation": "portrait", "window": Vector2i(360, 640)},
 	{"tag": "portrait800", "orientation": "portrait", "window": Vector2i(360, 800)},
 	{"tag": "landscape", "orientation": "landscape", "window": Vector2i(640, 360)},
+	{"tag": "landscape740", "orientation": "landscape", "window": Vector2i(740, 360)},
 ]
 
 var _errors: Array[String] = []

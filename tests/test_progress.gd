@@ -62,17 +62,27 @@ func test_save_load_round_trip() -> void:
 	Assert.equals(p2.get_unlocked_level(), 2, "unlock survives round trip")
 	Assert.equals(p2.get_inventory()["undo"], 5, "inventory survives round trip")
 
-func test_endless_unlocks_after_the_last_level() -> void:
-	var last := ProgressManager.endless_unlock_level()
-	Assert.equals(last, int(LevelLoader.load_all_level_ids().back()), "unlock level is the last shipped Level")
-	Assert.is_true(last >= 15, "all shipped Levels count through the 15-level campaign")
+func test_endless_unlock_level_is_fixed_at_15() -> void:
+	var unlock := ProgressManager.endless_unlock_level()
+	Assert.equals(ProgressManager.ENDLESS_UNLOCK_LEVEL, 15, "constant ENDLESS_UNLOCK_LEVEL is 15")
+	Assert.equals(unlock, 15, "unlock requirement is Level 15, not derived from files")
 	var p := ProgressManager.new()
 	Assert.is_false(p.is_endless_unlocked(), "endless locked at start")
-	for id in range(1, last):
+	for id in range(1, unlock):
 		p.record_victory(id, 3, [])
-	Assert.is_false(p.is_endless_unlocked(), "endless still locked with only the last Level missing")
-	p.record_victory(last, 1, [])
-	Assert.is_true(p.is_endless_unlocked(), "endless unlocked by completing the last Level")
+	Assert.is_false(p.is_endless_unlocked(), "endless still locked with only Level 15 missing")
+	p.record_victory(unlock, 1, [])
+	Assert.is_true(p.is_endless_unlocked(), "endless unlocked by completing Level 15")
+	# Simulate an existing Level 16 (no file created): it must not move the requirement.
+	p.record_victory(16, 3, [])
+	Assert.equals(ProgressManager.endless_unlock_level(), 15, "Level 16 does not move the requirement")
+	Assert.is_true(p.is_endless_unlocked(), "save that beat 15 keeps Endless unlocked with Level 16")
+	var reloaded := ProgressManager.new()
+	reloaded.from_dict(p.to_dict())
+	Assert.is_true(reloaded.is_endless_unlocked(), "reloaded save keeps Endless unlocked")
+	var only16 := ProgressManager.new()
+	only16.record_victory(16, 3, [])
+	Assert.is_false(only16.is_endless_unlocked(), "Level 16 alone never unlocks Endless")
 
 func test_endless_best_only_improves() -> void:
 	var p := ProgressManager.new()

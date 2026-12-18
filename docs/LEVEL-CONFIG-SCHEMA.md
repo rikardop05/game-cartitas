@@ -32,6 +32,38 @@ only serves hand-written `layout` levels (no shipped level uses it).
   placeholder until it exists). Name and lore come from the Localizer keys
   `hero_card_<id>_name` / `hero_card_<id>_lore`. Absent = no card for that Level.
 
+- `mechanics` (optional) — per-Level mechanics. Every block is optional and
+  absent = off, so Levels 1–15 are unchanged. `LevelValidator` rejects unknown
+  keys, non-object blocks and out-of-range values; `LevelMechanics.from_dict`
+  parses the validated block and `GameController.get_mechanics()` exposes it
+  (an empty `LevelMechanics` when absent). `LevelLoader.resolve` passes the
+  block through unchanged.
+  ```json
+  "mechanics": {
+    "veil": { "buried": 0.6, "blind": 3 },
+    "joker": { "board": 1 },
+    "locks": { "vine": 4, "stone": [{ "count": 2, "trios": 3 }] },
+    "orders": [{ "type": "owl", "trios": 2, "within": 0 }],
+    "gust": { "every": 8, "veil": 2 },
+    "invasion": { "every": 5 }
+  }
+  ```
+  - `veil.buried` (float 0..1), `veil.blind` (int 0..3).
+  - `joker.board` (int 0..3).
+  - `locks.vine` (int >= 0), `locks.stone` (array of `{ "count": int >= 1, "trios": int >= 1 }`).
+  - `orders` (array, max 3) of `{ "type": Card Type or "any_hero", "trios": int >= 1, "within": int >= 0 }` (`within` 0 = no move limit).
+  - `gust.every` (int >= 1), `gust.veil` (int 1..3); `invasion.every` (int >= 1).
+  - Gust re-veils `veil` free, non-veiled cards of distinct types every `every` card plays
+    (card plays are select/deck/return-from-reserve; powers do not count). Re-veiled cards are
+    `veiled = true, blind = true` (I-9), reveal when entering the Clearing Zone and Undo returns
+    them revealed. The counter is derived from the card-play history: Undo moves the counter
+    back one but never undoes a gust that already occurred.
+  - Invasion drops the top card of a Support Deck (alternating A/B, falling back to the other
+    deck, never occurring when both are empty) every `every` card plays without a trio onto the
+    Board's quarter-card grid, above the highest card it covers. It requires non-empty Support
+    Decks (`deck`/`deck_a`/`deck_b`); an explicit Level with empty decks is rejected. Invasion
+    cards become normal Board cards (`source = BOARD`); Undo does not undo an occurred invasion.
+
 - `difficulty` — row index into `DifficultyProfile.LEVELS`; the board is
   generated from the profile. Optional overrides:
   - `max_generation_attempts` (int) — attempt budget (default 60).

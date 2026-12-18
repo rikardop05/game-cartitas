@@ -107,6 +107,25 @@ func test_final_art_needs_the_threshold_and_shows_once() -> void:
 	Assert.is_false(p.final_art_ready(rule, 15), "shown once")
 	Assert.is_false(ProgressManager.new().final_art_ready({"medals_required": 1}, 15), "no id = no art")
 
+# The medals unlock the art; the reveal is only the presentation (bug: 15 medals, reveal skipped, art locked).
+func test_final_art_earned_by_medals_not_by_the_reveal() -> void:
+	var p := ProgressManager.new()
+	var rule := {"id": "final_art_1", "medals_required": 2}
+	Assert.is_false(p.final_art_earned(rule, 15), "not earned without medals")
+	p.grant_medal("1", 3, CARD)
+	p.grant_medal("2", 3, CARD)
+	Assert.is_true(p.final_art_earned(rule, 15), "earned at the threshold, reveal never shown")
+	Assert.is_true(p.final_art_ready(rule, 15), "and its reveal is pending")
+	p.mark_final_art_shown("final_art_1")
+	Assert.is_true(p.final_art_earned(rule, 15), "still earned after the reveal")
+	Assert.is_false(p.final_art_ready(rule, 15), "no longer pending")
+	var migrated := ProgressManager.new()
+	migrated.from_dict({"levels": {"1": {"completed": true, "stars": 3.0}, "2": {"completed": true, "stars": 3.0}}})
+	migrated.migrate_medals({"1": CARD, "2": CARD})
+	Assert.is_true(migrated.final_art_earned(rule, 15), "an old save migrated to the threshold earns the art")
+	Assert.is_true(migrated.final_art_ready(rule, 15), "with its reveal pending")
+	Assert.is_false(ProgressManager.new().final_art_earned({"medals_required": 1}, 15), "no id = no art")
+
 func test_combo_pitch_climbs_a_major_scale() -> void:
 	Assert.equals(AudioManagerScript().combo_pitch(1), 1.0, "x1 at the original pitch")
 	Assert.is_true(AudioManagerScript().combo_pitch(3) > AudioManagerScript().combo_pitch(2), "pitch rises")

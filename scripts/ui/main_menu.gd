@@ -4,6 +4,7 @@ enum Screen { MENU, OPTIONS, HELP }
 
 # Same warm palette as the level screen, so menu and game read as one product.
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
+const UiTypography := preload("res://scripts/ui/ui_typography.gd")
 const WARM_BACKGROUND := UiHelpers.WARM_BACKGROUND
 const TEXT_MUTED := UiHelpers.TEXT_MUTED
 const GOLD := UiHelpers.GOLD
@@ -88,7 +89,7 @@ const OPTIONS_PANEL_ART := "panel_options.png"
 const OPTIONS_PANEL_ASPECT := 1227.0 / 1202.0
 const OPTIONS_TITLE_HEIGHT_LANDSCAPE := 38.0
 const OPTIONS_TITLE_HEIGHT_PORTRAIT := 46.0
-const OPTIONS_TITLE_MAX_WIDTH := 255.0  # the panel body is ~263 px wide in portrait
+const OPTIONS_TITLE_MAX_WIDTH := 280.0  # portrait panel body is ~290 px after the Note9 margin correction
 const CONFIG_ROW_ART :=["config_row_1.png", "config_row_2.png", "config_row_3.png"]
 const ACCEPT_V2_ART := "icon_accept_v2.png"
 const CLOSE_V2_ART := "icon_close_v2.png"
@@ -171,6 +172,7 @@ func _ready() -> void:
 	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
+	call_deferred("_show_pending_final_art")
 
 func finish_prewarm() -> void:
 	if not prewarm_only or not prewarm_complete:
@@ -179,6 +181,12 @@ func finish_prewarm() -> void:
 	var audio := Audio
 	if audio != null:
 		audio.play_menu(self)
+	call_deferred("_show_pending_final_art")
+
+# Earned final art whose reveal never played (skipped win, migrated save): show it here once.
+func _show_pending_final_art() -> void:
+	if not prewarm_only:
+		FinalArtReveal.show_pending(self, Game)
 
 # Menu music fades out here, but only if no other scene has claimed the audio already.
 func _exit_tree() -> void:
@@ -970,7 +978,9 @@ func _add_options_actions(panel: Control) -> void:
 func _make_options_title(height: float) -> Control:
 	if SettingsUi.texture(SettingsUi.HEADER_ART) != null:
 		var title_key := "sound_label" if _sound_page else (SettingsUi.extra_page_title_key() if _display_page else "settings")
-		return SettingsUi.title_plate("OptionsTitle", Localizer.t(title_key), height, int(round(height * 0.62)), Color.WHITE, OPTIONS_TITLE_MAX_WIDTH)
+		return SettingsUi.title_plate("OptionsTitle", Localizer.t(title_key), height,
+			mini(24, int(round(height * 0.52))), Color.WHITE, OPTIONS_TITLE_MAX_WIDTH,
+			SettingsUi.HEADER_ART, SettingsUi.HEADER_LEFT_SRC, SettingsUi.HEADER_RIGHT_SRC, 0.10)
 	var art: String = OPTIONS_TITLE_ART["pt" if Localizer.current == "pt" else "en"]
 	var texture := _v2_texture(art)
 	if texture == null:
@@ -998,7 +1008,9 @@ func _make_options_title(height: float) -> Control:
 # The Options overlay: panel_options.png scaled to its own aspect, with a body margin that
 # keeps every row on the painted stone (clear of the emblem and of the gold frame).
 func _make_options_panel(landscape: bool, row_count := 4, row_height := 40) -> Control:
-	var width := 351.0 if landscape else 344.0
+	# Portrait gives the Settings plates enough width to keep the required 10% air inside
+	# the actual stone miolo (outside the gem end-caps), even for Orientation: Landscape.
+	var width := 351.0 if landscape else 360.0
 	var height := width / OPTIONS_PANEL_ASPECT
 	if not landscape:
 		# The title now lives inside the stone with the rows: grow the panel when they would not fit
@@ -1022,7 +1034,7 @@ func _make_options_panel(landscape: bool, row_count := 4, row_height := 40) -> C
 	var body := MarginContainer.new()
 	body.name = "Body"
 	body.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var side := int(round(width * 0.117))
+	var side := int(round(width * (0.117 if landscape else 0.096)))
 	var vertical := int(round(height * 0.17))
 	body.add_theme_constant_override("margin_left", side)
 	body.add_theme_constant_override("margin_right", side)
@@ -1065,7 +1077,8 @@ func _make_option_row(node_name: String, text: String, tooltip: String, callback
 		SettingsUi.apply_row(btn, kind, height, Color.WHITE)
 		var base_size := 16 if height >= 36 else 14
 		SettingsUi.apply_font(btn, base_size)
-		SettingsUi.fit_text(btn, kind, height, base_size, 260.0)
+		SettingsUi.fit_text(btn, kind, height, base_size, 291.0 if not _landscape() else 260.0,
+			0.10 if not _landscape() else 0.0)
 		btn.add_theme_stylebox_override("focus", btn.get_theme_stylebox("hover"))
 		return btn
 	_apply_v2_row_style(btn, art_name, height)
@@ -1178,9 +1191,9 @@ func _make_reset_confirm(height: int) -> PanelContainer:
 	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	warning.add_theme_font_size_override("font_size", 11 if height >= 36 else 10)
+	warning.add_theme_font_size_override("font_size", 12)
 	if SettingsUi.texture(SettingsUi.RESET_ART) != null:
-		SettingsUi.apply_font(warning, 11 if height >= 36 else 10)
+		SettingsUi.apply_font(warning, 12, UiTypography.Role.SECONDARY)
 	row.add_child(warning)
 	row.add_child(_make_v2_action_icon("ResetConfirm", ACCEPT_V2_ART, Localizer.t("confirm"), _on_reset, height))
 	row.add_child(_make_v2_action_icon("ResetCancel", CLOSE_V2_ART, Localizer.t("cancel"), _on_reset_cancel, height))
@@ -1237,6 +1250,8 @@ func _notification(what: int) -> void:
 		_on_go_back()
 
 func _on_go_back() -> void:
+	if FinalArtReveal.route_back(self):
+		return
 	match _screen:
 		Screen.OPTIONS:
 			_on_options_close()

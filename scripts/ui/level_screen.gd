@@ -2,6 +2,9 @@ extends Control
 
 const KeyFocus := preload("res://scripts/ui/key_focus.gd")
 const SafeArea := preload("res://scripts/ui/safe_area.gd")
+const CardBackArt := preload("res://scripts/ui/card_back_art.gd")
+const MechanicArt := preload("res://scripts/ui/mechanic_art.gd")
+const UiTypography := preload("res://scripts/ui/ui_typography.gd")
 const CARD_DISPLAY_SIZE := Card.DISPLAY_SIZE
 const RESERVE_MIN_CARD_PX := 18.0
 const TEXT_PRIMARY := Color("#fff1d2")
@@ -64,26 +67,19 @@ const POWERS_BOARD_MARGINS := Rect2(0.09, 0.05, 0.09, 0.05)
 const DECK_TABLE_ART := "res://assets/ui/kit/v2/card_available_frame.png"
 const MATCH_BURST_ART := "res://assets/ui/fx/match_burst.png"
 const MATCH_SMOKE_ART := "res://assets/ui/fx/match_smoke.png"
-# Match explosion flipbook (gold ring -> burst of light and leaves -> dust): 8x2 frames of one
-# square cell each, every cell centred on the explosion (tools/clean_combo_burst.py).
+# Match explosion flipbook (gold ring -> burst of light and leaves -> dust): one square cell per
+# frame, every cell centred on the explosion (tools/clean_combo_burst.py). Played by
+# ComboBurstFx, which reads the grid, the frame count and the peak span from combo_burst.json.
 const COMBO_BURST_ART := "res://assets/ui/fx/combo_burst/combo_burst.png"
 # W4.4 combo plate (asset A-3, 1499x384). The label goes in its dark stone centre (fractions of the plate).
 const COMBO_PLATE_ART := "res://assets/ui/fx/combo_plate.png"
 const COMBO_PLATE_TEXT_RECT := Rect2(0.18, 0.32, 0.64, 0.46)
-const COMBO_PLATE_TEXT_MARGIN := 6.0
 const COMBO_PLATE_WIDTH_LANDSCAPE := 120.0
 const COMBO_PLATE_WIDTH_PORTRAIT := 110.0
 const COMBO_POPUP_SECONDS := 0.8
 # From which combo level the mascot speaks its own line and the vibration is the longer one.
 const COMBO_SPEECH_FROM := 3
 const COMBO_HAPTIC_FROM := 3
-const COMBO_BURST_GRID := Vector2i(8, 2)
-const COMBO_BURST_SECONDS := 0.62
-# Visible width of the peak frame over the cell width: sizes the flipbook so its peak covers
-# the footprint the old burst + smoke reached (end scale ~1.12-1.28 of the FX side).
-const COMBO_BURST_PEAK_SPAN := 0.66
-const COMBO_BURST_FOOTPRINT := 1.28
-const COMBO_BURST_ADDITIVE := false
 const MATCH_FX_CARD_SPAN := 2.0
 const MATCH_FX_SECONDS := 0.34
 # The Clearing Zone bar's painted body inside its file (the file has wide transparent margins)
@@ -111,8 +107,6 @@ const V2_GEAR_ART := V2_KIT_DIR + "Config_Icon.png"
 const PAUSE_ICON_ART := "res://assets/ui/hud/icon_pause.png"
 const V2_HELP_ART := V2_KIT_DIR + "interrog.png"
 const V2_SETTINGS_TITLE_ART := {"pt": "config_2.png", "en": "Configu.png"}
-const V2_OPTIONS_PANEL_ART := V2_KIT_DIR + "panel_options.png"
-const V2_OPTIONS_PANEL_ASPECT := 1227.0 / 1202.0
 const V2_CONFIG_ROW_ART := [
 	V2_KIT_DIR + "config_row_1.png",
 	V2_KIT_DIR + "config_row_2.png",
@@ -123,9 +117,11 @@ const V2_CLOSE_ART := V2_KIT_DIR + "icon_close_v2.png"
 
 
 const LOGO_ART := "res://assets/ui/branding/logo_claw_and_crown.png"
-const BACK_ARROW_ART := "res://assets/ui/kit/v2/icon_back.png"
-const BACK_ARROW_REGION := Rect2(235.0, 105.0, 725.0, 1045.0)
+const BACK_ARROW_ART := "res://assets/ui/hud/icon_back.png"
 const CLOCK_PLANK_ART := "res://assets/ui/hud/clock_plank.png"
+# Painted wood plate behind the Endless score (640x251): the star + number sit in its centre.
+const ENDLESS_SCORE_PLATE_ART := "res://assets/ui/hud/endless_score_plate.png"
+const ENDLESS_SCORE_PLATE_MARGINS := Rect2i(75, 41, 62, 43)
 # Where the three stars sit on the plaque art (fractions of its width / height).
 const PLAQUE_STAR_X := [0.235, 0.5, 0.765]
 const PLAQUE_STAR_Y := 0.52
@@ -220,6 +216,36 @@ const FLIGHT_TILT := 0.07
 const FLIGHT_START_SCALE := 1.08
 const MATCH_FADE_SECONDS := 0.25
 const MATCH_FLASH_SECONDS := 0.45
+# Veil reveal: short horizontal-axis flip (back -> face) on freed board cards and blind cards.
+const REVEAL_FLIP_IN_SECONDS := 0.11
+const REVEAL_FLIP_OUT_SECONDS := 0.14
+# Joker chameleon effect: assumes the paired type's face before the normal match burst.
+const CHAMELEON_HOLD_SECONDS := 0.5
+# Chains: a tap on a locked card shakes the lock badge for this long.
+const LOCK_SHAKE_SECONDS := 0.3
+const LOCK_SHAKE_PX := 3.0
+# Hero Orders plate (small parchment near the hero) and the brief "+10 s" bonus popup.
+const ORDER_PLATE_Z := 9
+const ORDER_PLATE_ASPECT := 2.0
+const ORDER_PLATE_MAX_WIDTH := 86.0
+const ORDER_PLATE_HEIGHT := 46.0
+# Parchment window of the painted order plate (fractions of the 512x256 art, measured on its
+# bright inner area): the text block is centred in it, right of the emblem/mini card.
+const ORDER_PLATE_INNER := Rect2(0.041, 0.047, 0.918, 0.883)
+const ORDER_REQUEST_DELAY_SECONDS := 2.2
+const ORDER_BONUS_POPUP_SECONDS := 0.9
+# F6b: first-time mechanic tutorial order (the Localizer key is also the progress.hints_seen id).
+const MECHANIC_TUTORIAL_ORDER: Array[String] = [
+	"tut_veil_buried", "tut_veil_blind", "tut_joker", "tut_lock_vine", "tut_lock_stone",
+	"tut_order", "tut_gust", "tut_invasion", "tut_small_zone",
+]
+# Vendaval (gust) HUD counter + invasion warning / card drop.
+# Minimum 32 design px diameter (the counter texture fills ~97% of the box).
+const GUST_COUNTER_SIDE := 36.0
+const GUST_EFFECT_SECONDS := 0.95
+const INVASION_WARNING_SIZE := 24.0
+const INVASION_WARNING_SHAKE_SECONDS := 0.42
+const INVASION_DROP_SECONDS := 0.44
 # A card entering the zone lands beside its kind: the cards right of the gap slide over while
 # it flies. After a match, the survivors hop back into the freed slots once the flash has played.
 const ZONE_SHIFT_SECONDS := 0.18
@@ -270,7 +296,56 @@ const JUICE_INNER_FEATHER := 0.025    # soft edge, UV units
 
 static var _dim_shader: Shader
 static var _dim_materials := {}
-var _back_arrow_cache: Texture2D  # per screen: freed with the Level, not kept on the menu
+# Test seam (UI smokes/captures): an already-resolved in-memory Level dictionary used instead of
+# res://levels/level_<id>.json. Empty in normal play.
+static var test_level_override: Dictionary = {}
+# Reveal ids still drawn as the back while their horizontal flip is in its first half.
+var _reveal_flip_pending: Dictionary = {}
+# Observable Joker chameleon state (UI smoke/captures): history plus the type assumed while held.
+var chameleon_effects: Array[Dictionary] = []
+var chameleon_active_type := ""
+# Observable lock/order state used by the F4b smoke and captures.
+var locked_taps := 0
+var lock_shakes: Array[Dictionary] = []
+var last_lock_shake: Dictionary = {}
+var lock_breaks: Array[Dictionary] = []
+var hero_bad_choice_reactions := 0
+var order_speech_log: Array[String] = []
+var last_order_speech := ""
+var order_announcements: Array[Dictionary] = []
+var order_plate_flashes := 0
+var order_bonus_popups := 0
+var last_order_bonus_text := ""
+var _order_announced_signature := ""
+var _order_announce_token := 0
+var _order_plate: Control
+var _order_plate_art: TextureRect
+var _order_progress_label: Label
+var _order_moves_label: Label
+var _order_mini: Control
+var _order_plate_last_order: Dictionary = {}
+var _order_plate_pending_hide := false
+# F6b first-time mechanic tutorials (one hero bubble at a time, after the initial deal).
+var mechanic_tutorials_pending: Array[String] = []
+var mechanic_tutorials_spoken: Array[String] = []
+var last_mechanic_tutorial := ""
+var mechanic_tutorials_active := false
+var _mechanic_tutorial_current := ""
+# F5b observable state: gust counter/effect and invasion warning/drop.
+var gust_counter_pulses := 0
+var gust_effects_played := 0
+var invasion_warning_deck := ""
+var invasion_warning_shakes := 0
+var invasion_warning_events: Array[Dictionary] = []
+var invasion_drops_started := 0
+var invasion_landings := 0
+var _gust_counter: Control
+var _gust_counter_signature := ""
+var _gust_counter_was_next := false
+var _invasion_warning_node: Control
+var _invasion_warning_slot: Control
+var _invasion_warning_shake_tween: Tween
+var _veil_flip_pending: Dictionary = {}
 # Visible (alpha bbox) rect of each painted FX inside its texture, in texture px.
 static var _fx_optical_cache := {}
 var _layout: Dictionary = {}
@@ -280,8 +355,11 @@ class MatchGroup extends RefCounted:
 	var pending := 0
 	var nodes: Array = []
 	var rects: Array = []
+	var card_ids: Array[String] = []
 	var shifts: Array = []
 	var combo_level := 1
+	var joker_id := ""
+	var joker_as_type := ""
 
 # One card of the zone drawn on its way to the slot it now owns: the insertion slides the
 # cards after the gap to the right, a match hops the survivors to the left.
@@ -295,6 +373,7 @@ class ZoneShift extends RefCounted:
 # One card in the air: its ghost node and where it is heading.
 class Flight extends RefCounted:
 	var card_id := ""
+	var card_type := ""
 	var ghost: Control
 	var target := Rect2()
 	# The ghost re-bases its path from where it is when the target slot moves under it.
@@ -303,6 +382,9 @@ class Flight extends RefCounted:
 	var origin_progress := 0.0
 	var lift := 0.0
 	var last_progress := 0.0
+	var base_scale_now := Vector2.ONE
+	var starts_veiled := false
+	var flip_swapped := true
 	var group: MatchGroup
 	var warn := false
 
@@ -337,6 +419,7 @@ var stars_shown := -1
 var _star_overlay_index := -1
 var _star_burn_state := -1
 var score_label: Label
+var _score_value_label: Label
 var level_label: Label
 var _sound_icon: TextureRect
 var _mascot_area: Control
@@ -437,6 +520,8 @@ func _ready() -> void:
 		level = _endless.build_round_level(board_size, orientation_hint)
 	elif Game.tutorial_active:
 		level = TutorialDirector.load_board(board_size, orientation_hint)
+	elif not test_level_override.is_empty():
+		level = test_level_override.duplicate(true)
 	else:
 		level = LevelLoader.load_level(_level_id, board_size, orientation_hint)
 	if level.has("error"):
@@ -458,6 +543,10 @@ func _ready() -> void:
 		stock = (level.get("power_stock", {}) as Dictionary).duplicate()
 	controller.start_level(level, stock)
 	_prewarm_level_shadows()
+	var layout_node := get_node_or_null("Layout") as Control
+	if layout_node != null:
+		_build_order_plate(layout_node)
+		_build_gust_counter(layout_node)
 	render()
 	if str(level.get("mode", "")) == "tutorial":
 		_setup_tutorial(level)
@@ -641,6 +730,8 @@ func _build_ui() -> void:
 	_flights.clear()
 	_deal_nodes.clear()
 	_hidden_cards.clear()
+	_reveal_flip_pending.clear()
+	_veil_flip_pending.clear()
 	_layout_cache = {}
 	_timer_display_second = -1
 	_timer_warning_applied = false
@@ -654,6 +745,19 @@ func _build_ui() -> void:
 		child.queue_free()
 	# Any node held across rebuilds is gone now.
 	_layout_warning = null
+	_order_plate = null
+	_order_plate_art = null
+	_order_progress_label = null
+	_order_moves_label = null
+	_order_mini = null
+	_order_plate_pending_hide = false
+	_gust_counter = null
+	_gust_counter_signature = ""
+	_gust_counter_was_next = false
+	_invasion_warning_node = null
+	_invasion_warning_slot = null
+	_invasion_warning_shake_tween = null
+	invasion_warning_deck = ""
 
 	var background := UiHelpers.make_background(_is_landscape, _background_level())
 	add_child(background)
@@ -686,6 +790,9 @@ func _build_ui() -> void:
 	_place(_mascot_area, _rect("mascot_area"))
 	layout.add_child(_mascot_area)
 	_build_mascot()
+	if controller != null:
+		_build_order_plate(layout)
+		_build_gust_counter(layout)
 	_fx()
 	# The settings overlay survives a rebuild (language, orientation, mascot): it is rebuilt on
 	# top of the new screen and the clock stays paused underneath.
@@ -799,6 +906,13 @@ func _place_mascot() -> void:
 		mascot.global_position = hero_rect.position + _layout_origin()
 		# The hero fills the left column: the bubble floats over the empty Clearing Zone bar instead.
 		mascot.free_bounds = _landscape_bubble_band()
+		# Keep the bubble clear of the gust counter in the top-left HUD row.
+		if _gust_counter != null and is_instance_valid(_gust_counter) and _gust_counter.visible:
+			var band: Rect2 = mascot.free_bounds
+			var counter_rect := _gust_counter.get_global_rect()
+			if band.has_area() and band.intersects(counter_rect):
+				band.position.x = maxf(band.position.x, counter_rect.end.x + 3.0)
+				mascot.free_bounds = band
 		mascot.top_left_anchor = true
 		mascot.fallback_bounds = _global_layout_rect("instruction_area")
 		mascot.side_bubble_bounds = Rect2()
@@ -933,6 +1047,670 @@ func _show_instruction_bubble(text: String) -> void:
 	fade.tween_property(bubble, "modulate:a", 0.0, 0.3)
 	fade.tween_callback(bubble.queue_free)
 
+# --- Hero Orders (spec 3.2 / 6.5) ----------------------------------------------------------
+func _order_plate_rect() -> Rect2:
+	if _is_landscape:
+		var board := _rect("board_frame")
+		var clock := _rect("clock_pill")
+		var clock_scale := float(_layout.get("clock_scale", 1.0))
+		var clock_bottom := clock.position.y + clock.size.y * clock_scale
+		var top := maxf(_rect("back").end.y, clock_bottom) + 4.0
+		var bottom := _rect("deck_a").position.y - 4.0
+		var width := clampf(minf(board.position.x - 6.0, ORDER_PLATE_MAX_WIDTH), 60.0, ORDER_PLATE_MAX_WIDTH)
+		var height := minf(ORDER_PLATE_HEIGHT, maxf(32.0, bottom - top))
+		# Sit at the bottom of the free band between the clock and the decks: the hero's face
+		# keeps the space above, and the plate still clears the HUD and the play area.
+		var y := clampf(bottom - height, top, maxf(top, bottom - height))
+		return Rect2(4.0, y, width, height)
+	var zone := _rect("zone")
+	var board := _rect("board_frame")
+	var portrait_width := clampf(zone.position.x - 5.0, 62.0, ORDER_PLATE_MAX_WIDTH)
+	var x := maxf(2.0, zone.position.x - portrait_width - 3.0)
+	if _portrait_hero_rect().size.y > 0.0:
+		# The hero's face owns the top of the column, so the plate sits at the bottom of the
+		# band between the face and the left deck (over the chest): the whole head, eyes
+		# included, stays visible while the plate still clears the Board and the Zone.
+		var deck := _rect("deck_a")
+		var y := maxf(board.end.y + 1.0, deck.position.y - ORDER_PLATE_HEIGHT - 3.0)
+		return Rect2(x, y, portrait_width, ORDER_PLATE_HEIGHT)
+	# No hero on screen: right under the Board, as high as possible in the empty column.
+	return Rect2(x, board.end.y + 1.0, portrait_width, ORDER_PLATE_HEIGHT)
+
+func _build_order_plate(parent: Control) -> void:
+	_order_plate = null
+	_order_plate_art = null
+	_order_progress_label = null
+	_order_moves_label = null
+	_order_mini = null
+	if parent == null or controller == null:
+		return
+	if controller.get_active_order().is_empty():
+		return
+	var rect := _order_plate_rect()
+	var plate := Control.new()
+	plate.name = "OrderPlate"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.z_index = ORDER_PLATE_Z
+	_place(plate, rect)
+	parent.add_child(plate)
+	_order_plate = plate
+	var art := TextureRect.new()
+	art.name = "OrderPlateArt"
+	art.texture = MechanicArt.order_plate_texture()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = Vector2.ZERO
+	art.size = rect.size
+	plate.add_child(art)
+	_order_plate_art = art
+	var progress := Label.new()
+	progress.name = "OrderProgress"
+	progress.text = "0/1"
+	progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	progress.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTypography.apply_role(progress, UiTypography.Role.HUD_NUMBER, 14)
+	progress.add_theme_color_override("font_color", Color("#3a2410"))
+	plate.add_child(progress)
+	_order_progress_label = progress
+	var moves := Label.new()
+	moves.name = "OrderMoves"
+	moves.text = ""
+	moves.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	moves.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	moves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiTypography.apply_role(moves, UiTypography.Role.META, 10)
+	moves.add_theme_color_override("font_color", Color("#6b2f1f"))
+	plate.add_child(moves)
+	_order_moves_label = moves
+	_sync_order_plate()
+
+func _make_order_mini(order_type: String, size: Vector2) -> Control:
+	var mini := Control.new()
+	mini.name = "OrderMiniCard"
+	mini.size = size
+	mini.custom_minimum_size = size
+	mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini.set_meta("order_type", order_type)
+	if order_type == LevelMechanics.ANY_HERO:
+		var icon := TextureRect.new()
+		icon.name = "OrderHeroEmblem"
+		icon.texture = MechanicArt.hero_emblem_texture()
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.position = Vector2.ZERO
+		icon.size = size
+		mini.add_child(icon)
+	else:
+		var card := _make_card_rect(order_type, 0, size, false)
+		card.position = Vector2.ZERO
+		card.size = size
+		mini.add_child(card)
+	return mini
+
+func _order_type_label(order_type: String) -> String:
+	if order_type == LevelMechanics.ANY_HERO:
+		return Localizer.t("order_any_hero")
+	var key := "order_type_" + order_type
+	if Localizer.STRINGS.has(key):
+		return Localizer.t(key)
+	return order_type.capitalize()
+
+func _order_request_text(order: Dictionary) -> String:
+	var order_type := str(order.get("type", ""))
+	var type_label := _order_type_label(order_type)
+	var trios := int(order.get("trios", 1))
+	var within := int(order.get("within", 0))
+	if within > 0:
+		if trios == 1 and within == 1:
+			return Localizer.t("order_trios_within_one_one_move") % type_label
+		if trios == 1:
+			return Localizer.t("order_trios_within_one") % [type_label, within]
+		if within == 1:
+			return Localizer.t("order_trios_within_one_move") % [trios, type_label]
+		return Localizer.t("order_trios_within") % [trios, type_label, within]
+	if trios == 1:
+		return Localizer.t("order_trios_one") % type_label
+	return Localizer.t("order_trios") % [trios, type_label]
+
+func _order_signature(order: Dictionary) -> String:
+	return "%s|%d|%d" % [str(order.get("type", "")), int(order.get("trios", 1)), int(order.get("within", 0))]
+
+# --- F6b first-time mechanic tutorials ------------------------------------------------
+func _prepare_mechanic_tutorial_queue() -> void:
+	mechanic_tutorials_pending.clear()
+	mechanic_tutorials_spoken.clear()
+	last_mechanic_tutorial = ""
+	_mechanic_tutorial_current = ""
+	mechanic_tutorials_active = false
+	if controller == null:
+		return
+	var mechanics: LevelMechanics = controller.get_mechanics()
+	var present: Array[String] = []
+	if mechanics.veil_buried > 0.0:
+		present.append("tut_veil_buried")
+	if mechanics.veil_blind > 0:
+		present.append("tut_veil_blind")
+	if mechanics.has_joker():
+		present.append("tut_joker")
+	if mechanics.locks_vine > 0:
+		present.append("tut_lock_vine")
+	if not mechanics.locks_stone.is_empty():
+		present.append("tut_lock_stone")
+	if mechanics.has_orders():
+		present.append("tut_order")
+	if mechanics.has_gust():
+		present.append("tut_gust")
+	if mechanics.has_invasion():
+		present.append("tut_invasion")
+	if int(controller.clearing_capacity) < 7:
+		present.append("tut_small_zone")
+	for key in MECHANIC_TUTORIAL_ORDER:
+		if present.has(key) and Game.progress.hint_count(key) == 0:
+			mechanic_tutorials_pending.append(key)
+
+func _run_mechanic_tutorial_queue() -> void:
+	if controller == null or _tutorial != null or _ended:
+		mechanic_tutorials_active = false
+		return
+	mechanic_tutorials_active = true
+	if not deal_complete:
+		await deal_finished
+	if not is_inside_tree() or _ended:
+		mechanic_tutorials_active = false
+		return
+	while not mechanic_tutorials_pending.is_empty() and is_inside_tree() and not _ended and _tutorial == null:
+		var key: String = mechanic_tutorials_pending.pop_front()
+		if Game.progress.hint_count(key) > 0:
+			continue
+		Game.progress.note_hint(key)
+		Game.save_progress()
+		_mechanic_tutorial_current = key
+		last_mechanic_tutorial = key
+		mechanic_tutorials_spoken.append(key)
+		var text := Localizer.t(key)
+		if mascot != null and is_instance_valid(mascot) and mascot.visible:
+			mascot.hide_bubble(true)
+			mascot.say_text(text, 0.0, "instruction")
+			await _wait_for_mechanic_tutorial_bubble()
+		else:
+			_show_instruction_bubble(text)
+			await get_tree().create_timer(INSTRUCTION_SECONDS).timeout
+	_mechanic_tutorial_current = ""
+	mechanic_tutorials_active = false
+	if is_inside_tree() and not _ended and _tutorial == null:
+		# The Hero Order request comes after the order tutorial (never at the same time).
+		_announce_order_if_new()
+
+func _wait_for_mechanic_tutorial_bubble() -> void:
+	if mascot == null or not is_instance_valid(mascot):
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	while is_inside_tree() and not _ended and mascot != null and is_instance_valid(mascot) and mascot.bubble_active():
+		await get_tree().process_frame
+
+func _skip_mechanic_tutorial_speech() -> void:
+	if _mechanic_tutorial_current == "":
+		return
+	if mascot != null and is_instance_valid(mascot):
+		mascot.hide_bubble(true)
+
+func _is_press_event(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	return false
+
+func _intro_speech() -> void:
+	if not _announce_order_if_new():
+		_say_instruction()
+
+func _announce_order_if_new() -> bool:
+	if controller == null or _tutorial != null or _ended:
+		return false
+	var order: Dictionary = controller.get_active_order()
+	if order.is_empty() or _order_signature(order) == _order_announced_signature:
+		return false
+	_order_announced_signature = _order_signature(order)
+	var text := _order_request_text(order)
+	order_announcements.append({
+		"type": str(order.get("type", "")),
+		"trios": int(order.get("trios", 1)),
+		"within": int(order.get("within", 0)),
+		"text": text,
+	})
+	_speak_order_text(text, Mascot.Mood.HAPPY)
+	return true
+
+func _speak_order_text(text: String, mood: int = Mascot.Mood.IDLE, seconds: float = 0.0) -> void:
+	last_order_speech = text
+	order_speech_log.append(text)
+	if mascot != null and is_instance_valid(mascot) and not _ended and _tutorial == null:
+		if mood != Mascot.Mood.IDLE:
+			mascot.set_mood(mood, 2.0)
+		mascot.say_text(text, seconds, "")
+
+func _sync_order_plate() -> void:
+	if _order_plate == null or not is_instance_valid(_order_plate) or controller == null:
+		return
+	var active: Dictionary = controller.get_active_order()
+	if active.is_empty():
+		if _order_plate_pending_hide:
+			if not _order_plate_last_order.is_empty():
+				var last_trios := int(_order_plate_last_order.get("trios", 1))
+				if _order_progress_label != null:
+					_order_progress_label.text = "%d/%d" % [last_trios, last_trios]
+				if _order_moves_label != null:
+					_order_moves_label.visible = false
+			_order_plate.visible = true
+			return
+		_order_plate.visible = false
+		_order_plate_last_order = {}
+		return
+	var order_type := str(active.get("type", ""))
+	var trios := int(active.get("trios", 1))
+	var progress := int(active.get("progress", 0))
+	var within := int(active.get("within", 0))
+	var moves_left := int(active.get("moves_left", 0))
+	var plate_size := _order_plate.size
+	var mini_size := Vector2.ONE * clampf(plate_size.y * 0.46, 22.0, 26.0)
+	if _order_mini == null or not is_instance_valid(_order_mini) \
+			or str(_order_mini.get_meta("order_type", "")) != order_type \
+			or _order_mini.size != mini_size:
+		if _order_mini != null and is_instance_valid(_order_mini):
+			if _order_mini.get_parent() != null:
+				_order_mini.get_parent().remove_child(_order_mini)
+			_order_mini.queue_free()
+		var mini := _make_order_mini(order_type, mini_size)
+		_order_plate.add_child(mini)
+		_order_mini = mini
+	var inner := Rect2(
+		Vector2(plate_size.x * ORDER_PLATE_INNER.position.x, plate_size.y * ORDER_PLATE_INNER.position.y),
+		Vector2(plate_size.x * ORDER_PLATE_INNER.size.x, plate_size.y * ORDER_PLATE_INNER.size.y))
+	var has_moves := within > 0
+	# The mini card and the progress share the top row; the moves line then owns the full
+	# parchment width under them, so a long localized count never reaches the rim.
+	var mini_y := inner.position.y if has_moves else inner.get_center().y - mini_size.y * 0.5
+	if _order_mini != null and is_instance_valid(_order_mini):
+		_order_mini.position = Vector2(inner.position.x + 1.0, mini_y)
+	var progress_h := 20.0
+	var progress_x := inner.position.x + 1.0 + mini_size.x + 3.0
+	var progress_y := inner.position.y + (mini_size.y - progress_h) * 0.5 if has_moves \
+		else inner.get_center().y - progress_h * 0.5
+	var progress_w := maxf(10.0, inner.end.x - progress_x - 1.0)
+	if _order_progress_label != null:
+		_order_progress_label.position = Vector2(progress_x, progress_y)
+		_order_progress_label.size = Vector2(progress_w, progress_h)
+		_order_progress_label.text = "%d/%d" % [progress, trios]
+		UiTypography.fit_label(_order_progress_label,
+			Rect2(Vector2(progress_x, progress_y), Vector2(progress_w, progress_h)),
+			UiTypography.Role.HUD_NUMBER, 14, UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
+	if _order_moves_label != null:
+		var band := Rect2(inner.position.x + 1.0, inner.position.y + mini_size.y if has_moves else inner.position.y,
+			inner.size.x - 2.0, inner.end.y - mini_y - (mini_size.y if has_moves else 0.0))
+		var moves_h := minf(15.0, band.size.y)
+		var moves_rect := Rect2(band.position + Vector2(0.0, (band.size.y - moves_h) * 0.5),
+			Vector2(band.size.x, moves_h))
+		_order_moves_label.position = moves_rect.position
+		_order_moves_label.size = moves_rect.size
+		_order_moves_label.visible = has_moves
+		if has_moves:
+			_order_moves_label.text = Localizer.t("order_moves_left_one") if moves_left == 1 \
+				else Localizer.t("order_moves_left") % moves_left
+			UiTypography.fit_label(_order_moves_label, moves_rect,
+				UiTypography.Role.META, 10, UiTypography.role_floor(UiTypography.Role.META))
+	_order_plate.visible = true
+	_order_plate.set_meta("order_type", order_type)
+	_order_plate.set_meta("order_progress", progress)
+	_order_plate.set_meta("order_trios", trios)
+	_order_plate.set_meta("within", within)
+	_order_plate.set_meta("moves_left", moves_left)
+	_order_plate_last_order = active.duplicate()
+
+func _apply_order_result(result: Dictionary) -> void:
+	if controller == null or _order_plate == null or not is_instance_valid(_order_plate):
+		return
+	var events: Array = result.get("order_events", [])
+	var next_order: Dictionary = result.get("active_order", {})
+	var completed_now := events.has("order_completed")
+	var failed_now := events.has("order_failed")
+	_order_announce_token += 1
+	if completed_now:
+		_show_order_time_bonus()
+		_flash_order_plate()
+		_speak_order_text(Localizer.t("order_done"), Mascot.Mood.HAPPY, 2.0)
+	if failed_now:
+		_speak_order_text(Localizer.t("order_failed"), Mascot.Mood.WORRIED, 2.0)
+	if completed_now or failed_now:
+		if next_order.is_empty():
+			_order_plate_pending_hide = true
+			_sync_order_plate()
+			get_tree().create_timer(0.5).timeout.connect(_finish_order_plate_hide)
+		else:
+			_order_announced_signature = ""
+			_schedule_order_announcement(ORDER_REQUEST_DELAY_SECONDS)
+	_sync_order_plate()
+
+func _finish_order_plate_hide() -> void:
+	if not is_inside_tree():
+		return
+	_order_plate_pending_hide = false
+	_sync_order_plate()
+
+func _schedule_order_announcement(delay: float) -> void:
+	var token := _order_announce_token
+	get_tree().create_timer(delay).timeout.connect(func():
+		if not is_inside_tree() or token != _order_announce_token or _ended:
+			return
+		_order_announced_signature = ""
+		_announce_order_if_new()
+	)
+
+func _flash_order_plate() -> void:
+	if _order_plate == null or not is_instance_valid(_order_plate):
+		return
+	order_plate_flashes += 1
+	_order_plate.set_meta("flash_count", order_plate_flashes)
+	if _order_plate.has_meta("order_flash_tween"):
+		var previous = _order_plate.get_meta("order_flash_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	_order_plate.modulate = Color.WHITE
+	_order_plate.pivot_offset = _order_plate.size * 0.5
+	var tween := _order_plate.create_tween()
+	_order_plate.set_meta("order_flash_tween", tween)
+	tween.tween_property(_order_plate, "modulate", Color(1.7, 1.45, 0.72, 1.0), 0.12)
+	tween.parallel().tween_property(_order_plate, "scale", Vector2(1.08, 1.08), 0.12)
+	tween.tween_property(_order_plate, "modulate", Color.WHITE, 0.32)
+	tween.parallel().tween_property(_order_plate, "scale", Vector2.ONE, 0.32)
+
+func _show_order_time_bonus() -> void:
+	var anchor: Vector2
+	if _order_plate != null and is_instance_valid(_order_plate):
+		anchor = _order_plate.get_global_rect().get_center()
+	else:
+		anchor = _global_layout_rect("plaque").get_center()
+	var label := Label.new()
+	label.name = "OrderTimeBonus"
+	label.text = Localizer.t("order_time_bonus")
+	label.z_index = 1900
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size = Vector2(64.0, 22.0)
+	label.position = anchor - global_position - label.size * 0.5
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", GOLD)
+	label.add_theme_color_override("font_outline_color", Color("#3a1e08"))
+	label.add_theme_constant_override("outline_size", 4)
+	add_child(label)
+	order_bonus_popups += 1
+	last_order_bonus_text = label.text
+	label.modulate = Color.WHITE
+	var tween := label.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 16.0, ORDER_BONUS_POPUP_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "modulate:a", 0.0, ORDER_BONUS_POPUP_SECONDS).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(label.queue_free)
+
+# --- Vendaval + Invasao (spec 4.1 / 4.2 / 6.4 / 6.5) --------------------------------------
+func _gust_counter_rect() -> Rect2:
+	var side := GUST_COUNTER_SIDE
+	if _is_landscape:
+		# Top-left HUD row, between the Back button and the Board frame (above the clock).
+		# The hero rect starts at y=100 and the bubble band is pushed right of the counter, so
+		# this slot never touches the hero, the clock, the board frame or the bubble.
+		var x := _rect("back").end.x + 4.0
+		var board_left := _rect("board_frame").position.x
+		if board_left > 0.0:
+			x = minf(x, maxf(2.0, board_left - side - 4.0))
+		return Rect2(x, 4.0, side, side)
+	# Portrait: right of the clock in the top HUD row, between the clock and the wordmark.
+	var clock := _rect("clock_pill")
+	var logo := _rect("logo")
+	var x := clock.end.x + 3.0
+	if logo.has_area():
+		x = minf(x, logo.position.x - 3.0 - side)
+	x = maxf(2.0, x)
+	var y := maxf(2.0, (clock.size.y - side) * 0.5)
+	return Rect2(x, y, side, side)
+
+func _build_gust_counter(parent: Control) -> void:
+	_gust_counter = null
+	_gust_counter_signature = ""
+	_gust_counter_was_next = false
+	if parent == null or controller == null:
+		return
+	var state: Dictionary = controller.get_game_state()
+	if int(state.get("moves_until_gust", 0)) <= 0:
+		return
+	var rect := _gust_counter_rect()
+	var root := Control.new()
+	root.name = "GustCounter"
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.z_index = ORDER_PLATE_Z
+	_place(root, rect)
+	parent.add_child(root)
+	_gust_counter = root
+	var art := TextureRect.new()
+	art.name = "GustCounterArt"
+	art.texture = MechanicArt.gust_counter_texture()
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.position = Vector2.ZERO
+	art.size = rect.size
+	root.add_child(art)
+	var label := Label.new()
+	label.name = "GustCounterNumber"
+	label.text = str(int(state.get("moves_until_gust", 0)))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.position = Vector2.ZERO
+	label.size = rect.size
+	var counter_inner := Rect2(rect.size * 0.25, rect.size * 0.50)
+	UiTypography.fit_label(label, counter_inner, UiTypography.Role.HUD_NUMBER,
+		maxi(UiTypography.role_floor(UiTypography.Role.HUD_NUMBER), int(round(rect.size.y * 0.44))),
+		UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
+	label.add_theme_color_override("font_color", Color("#fff1d2"))
+	label.add_theme_color_override("font_outline_color", Color("#2a1608"))
+	label.add_theme_constant_override("outline_size", 3)
+	root.add_child(label)
+
+func _sync_field_hud() -> void:
+	if controller == null:
+		return
+	var state: Dictionary = controller.get_game_state()
+	_sync_gust_counter_state(int(state.get("moves_until_gust", 0)), bool(state.get("gust_next", false)))
+	_sync_invasion_warning_state(str(state.get("invasion_warning_deck", "")))
+
+func _sync_gust_counter_state(moves: int, gust_next: bool) -> void:
+	if _gust_counter == null or not is_instance_valid(_gust_counter):
+		return
+	_gust_counter.visible = moves > 0
+	var signature := "%d|%s" % [moves, str(gust_next)]
+	if signature == _gust_counter_signature:
+		return
+	_gust_counter_signature = signature
+	_gust_counter.set_meta("moves_until_gust", moves)
+	_gust_counter.set_meta("gust_next", gust_next)
+	var label := _gust_counter.get_node_or_null("GustCounterNumber") as Label
+	if label != null:
+		label.text = str(maxi(0, moves))
+	if gust_next and not _gust_counter_was_next:
+		_pulse_gust_counter()
+	_gust_counter_was_next = gust_next
+
+func _pulse_gust_counter() -> void:
+	if _gust_counter == null or not is_instance_valid(_gust_counter):
+		return
+	gust_counter_pulses += 1
+	_gust_counter.set_meta("pulse_count", gust_counter_pulses)
+	_gust_counter.set_meta("pulsing", true)
+	if _gust_counter.has_meta("pulse_tween"):
+		var previous = _gust_counter.get_meta("pulse_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	_gust_counter.pivot_offset = _gust_counter.size * 0.5
+	_gust_counter.scale = Vector2.ONE
+	var tween := _gust_counter.create_tween()
+	_gust_counter.set_meta("pulse_tween", tween)
+	tween.tween_property(_gust_counter, "scale", Vector2(1.22, 1.22), 0.14) \
+		.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_gust_counter, "scale", Vector2.ONE, 0.23) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_callback(func():
+		if is_instance_valid(_gust_counter):
+			_gust_counter.set_meta("pulsing", false)
+	)
+
+func _play_gust_effect() -> void:
+	gust_effects_played += 1
+	var sheet := load(AmbientLayer.WIND_SHEET) as Texture2D
+	if sheet == null:
+		return
+	var layer := Control.new()
+	layer.name = "GustFx"
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 5
+	add_child(layer)
+	var board_rect := _rect("board_frame")
+	var area := Rect2(board_rect.position + _layout_origin(), board_rect.size)
+	if not area.has_area():
+		area = Rect2(Vector2.ZERO, get_viewport_rect().size)
+	var facing := 1.0 if gust_effects_played % 2 == 1 else -1.0
+	for i in 2:
+		var sprite := Sprite2D.new()
+		sprite.name = "GustSprite%d" % i
+		sprite.texture = sheet
+		sprite.hframes = AmbientLayer.WIND_GRID.x
+		sprite.vframes = AmbientLayer.WIND_GRID.y
+		sprite.frame = AmbientLayer.WIND_STREAK_FRAMES[(gust_effects_played + i) % AmbientLayer.WIND_STREAK_FRAMES.size()]
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		var material := ShaderMaterial.new()
+		material.shader = AmbientLayer.GUST_SHADER
+		material.set_shader_parameter("cell_size", AmbientLayer.WIND_CELL)
+		material.set_shader_parameter("tint", Color(0.82, 0.92, 1.0, 1.0))
+		material.set_shader_parameter("progress", 0.0)
+		material.set_shader_parameter("alpha", 0.0)
+		sprite.material = material
+		var scale_factor := 0.72 + 0.12 * float(i)
+		sprite.scale = Vector2(scale_factor * facing, scale_factor)
+		var start_x := area.position.x - 120.0 if facing > 0.0 else area.end.x + 120.0
+		var travel := (area.size.x + 200.0) * facing
+		sprite.position = Vector2(start_x, area.position.y + area.size.y * (0.34 + 0.28 * float(i)))
+		layer.add_child(sprite)
+		var duration := GUST_EFFECT_SECONDS - 0.1 * float(i)
+		var tween := sprite.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(sprite, "position:x", start_x + travel, duration) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tween.tween_method(func(value: float): material.set_shader_parameter("progress", value), 0.0, 1.0, duration)
+		tween.tween_method(func(value: float): material.set_shader_parameter("alpha", minf(1.0, sin(PI * value) * 0.72)), 0.0, 1.0, duration)
+		tween.chain().tween_callback(sprite.queue_free)
+	var cleanup := layer.create_tween()
+	cleanup.tween_interval(GUST_EFFECT_SECONDS + 0.15)
+	cleanup.tween_callback(func():
+		if is_instance_valid(layer):
+			layer.queue_free()
+	)
+
+func _sync_invasion_warning_state(deck: String) -> void:
+	if deck == invasion_warning_deck and (deck == "" or (_invasion_warning_node != null and is_instance_valid(_invasion_warning_node))):
+		return
+	if deck == "":
+		_clear_invasion_warning()
+		invasion_warning_deck = ""
+		return
+	_clear_invasion_warning()
+	var btn := deck_a_btn if deck == "a" else deck_b_btn
+	if not is_instance_valid(btn) or btn.get_parent() == null:
+		invasion_warning_deck = ""
+		return
+	var slot := btn.get_parent() as Control
+	if slot == null:
+		invasion_warning_deck = ""
+		return
+	invasion_warning_deck = deck
+	var mark := TextureRect.new()
+	mark.name = "InvasionWarning"
+	mark.texture = MechanicArt.invasion_warning_texture()
+	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var side := clampf(minf(slot.size.x, slot.size.y) * 0.36, 18.0, 26.0)
+	mark.size = Vector2.ONE * side
+	# The deck count badge owns the face's top-right corner: the warning sits on the opposite
+	# edge (left, vertically centred) so neither the shield nor the number hides the other.
+	var face: Rect2 = btn.get_meta("face_rect", Rect2(Vector2.ZERO, btn.size))
+	mark.position = btn.position + face.position + Vector2(2.0, (face.size.y - side) * 0.5)
+	mark.z_index = 20
+	mark.set_meta("deck", deck)
+	slot.add_child(mark)
+	_invasion_warning_node = mark
+	_invasion_warning_slot = slot
+	invasion_warning_shakes += 1
+	invasion_warning_events.append({"deck": deck})
+	_shake_invasion_deck(slot, mark)
+
+func _clear_invasion_warning() -> void:
+	if _invasion_warning_shake_tween != null and _invasion_warning_shake_tween.is_valid():
+		_invasion_warning_shake_tween.kill()
+	_invasion_warning_shake_tween = null
+	if _invasion_warning_slot != null and is_instance_valid(_invasion_warning_slot):
+		var slot := _invasion_warning_slot
+		if slot.has_meta("invasion_shake_tween"):
+			var previous = slot.get_meta("invasion_shake_tween")
+			if previous is Tween and (previous as Tween).is_valid():
+				(previous as Tween).kill()
+			slot.remove_meta("invasion_shake_tween")
+		slot.rotation = 0.0
+		slot.set_meta("invasion_shaking", false)
+	if _invasion_warning_node != null and is_instance_valid(_invasion_warning_node):
+		if _invasion_warning_node.get_parent() != null:
+			_invasion_warning_node.get_parent().remove_child(_invasion_warning_node)
+		_invasion_warning_node.queue_free()
+	_invasion_warning_node = null
+	_invasion_warning_slot = null
+
+func _shake_invasion_deck(slot: Control, mark: Control) -> void:
+	if slot == null or not is_instance_valid(slot):
+		return
+	if slot.has_meta("invasion_shake_tween"):
+		var previous = slot.get_meta("invasion_shake_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	slot.pivot_offset = slot.size * 0.5
+	slot.rotation = 0.0
+	slot.set_meta("invasion_shaking", true)
+	if mark != null and is_instance_valid(mark):
+		mark.set_meta("shaking", true)
+	var tween := slot.create_tween()
+	slot.set_meta("invasion_shake_tween", tween)
+	_invasion_warning_shake_tween = tween
+	var step := INVASION_WARNING_SHAKE_SECONDS / 6.0
+	for angle in [-0.075, 0.075, -0.055, 0.045, -0.025, 0.0]:
+		tween.tween_property(slot, "rotation", float(angle), step)
+	tween.tween_callback(func():
+		if is_instance_valid(slot):
+			slot.set_meta("invasion_shaking", false)
+			slot.rotation = 0.0
+		if is_instance_valid(mark):
+			mark.set_meta("shaking", false)
+	)
+
 func _pick(landscape_value, portrait_value):
 	return landscape_value if _is_landscape else portrait_value
 
@@ -965,19 +1743,6 @@ func _make_drop_shadow(texture: Texture2D, rect: Rect2, softness: float = 1.8, s
 	var shadow := _make_art("Shadow", shadow_tex, rect, true)
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return shadow
-
-# The painted gold back arrow, cropped to its visible pixels (alpha > 24; the 1254x1254 PNG
-# has a faint halo almost to its edges) so it fills the button like the other HUD icons.
-func _back_arrow_texture() -> Texture2D:
-	if _back_arrow_cache == null:
-		var source := UiHelpers.hires_texture(BACK_ARROW_ART)
-		if source == null:
-			return null
-		var atlas := AtlasTexture.new()
-		atlas.atlas = source
-		atlas.region = BACK_ARROW_REGION
-		_back_arrow_cache = atlas
-	return _back_arrow_cache
 
 # A 9-sliced painted panel from UiHelpers' alpha-cropped data: the carved corners
 # keep their shape, the border never squashes, and nothing is stretched diagonally.
@@ -1079,11 +1844,11 @@ func _build_hud(parent: Control) -> void:
 	parent.add_child(hud)
 
 	# Portrait header icons are small (the 44 px touch area stays); landscape keeps its badges.
-	# (Landscape too: small icons inside 44 px touch areas; its back arrow only has 26 px of width.)
+	# The back button and the pause button share one icon box, inset and hover/press behaviour.
 	var header_inset := PORTRAIT_HEADER_ICON_INSET if not _is_landscape else 10.0
-	var back_inset := header_inset if not _is_landscape else 11.0
-	var back := _make_icon_button("BackButton", _back_arrow_texture(), _rect("back"), true, back_inset)
-	(back.get_node("Icon") as TextureRect).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var back := _make_icon_button("BackButton", UiHelpers.hires_texture(BACK_ARROW_ART), _rect("back"), true,
+		header_inset if header_inset > 0.0 else 3.0)
+	back.tooltip_text = Localizer.t("back")
 	back.pressed.connect(_on_back)
 	hud.add_child(back)
 
@@ -1178,7 +1943,7 @@ func _make_pill(node_name: String, rect: Rect2) -> NinePatchRect:
 	_place(pill, rect)
 	return pill
 
-func _make_pill_label(pill: Control, text: String, font_size: int, color: Color, symbols: bool = false, inset_left: float = 0.0) -> Label:
+func _make_pill_label(pill: Control, text: String, font_size: int, color: Color, symbols: bool = false, inset_left: float = 0.0, text_rect: Rect2 = Rect2()) -> Label:
 	var label := UiHelpers.symbol_label(text, font_size) if symbols else Label.new()
 	if not symbols:
 		label.text = text
@@ -1188,7 +1953,10 @@ func _make_pill_label(pill: Control, text: String, font_size: int, color: Color,
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(label, Rect2(inset_left, 3.0, pill.size.x - inset_left - 4.0, pill.size.y - 6.0))
+	if text_rect.has_area():
+		_place(label, text_rect)
+	else:
+		_place(label, Rect2(inset_left, 3.0, pill.size.x - inset_left - 4.0, pill.size.y - 6.0))
 	pill.add_child(label)
 	return label
 
@@ -1220,14 +1988,45 @@ func _build_hud_pills(hud: Control) -> void:
 		stars_base = null
 		stars_overlay = null
 		var score_rect := _rect("score_pill")
-		var score := _make_pill("ScorePill", score_rect)
-		var score_shadow := _make_drop_shadow(UiHelpers.kit_texture("pill"), score_rect.grow(1.0), 1.5, 0.35)
+		var score := Control.new()
+		score.name = "ScorePill"
+		_place(score, score_rect)
+		var plate := UiHelpers.plate(score, ENDLESS_SCORE_PLATE_ART, Rect2(Vector2.ZERO, score_rect.size), ENDLESS_SCORE_PLATE_MARGINS)
+		var plate_rect: Rect2 = plate.get_meta("fitted_rect")
+		var score_texture := UiHelpers.hires_texture(ENDLESS_SCORE_PLATE_ART)
+		var score_shadow := _make_drop_shadow(score_texture, Rect2(score_rect.position + plate_rect.position, plate_rect.size).grow(1.0), 1.5, 0.35) if score_texture != null else null
 		if score_shadow != null:
 			hud.add_child(score_shadow)
 		hud.add_child(score)
-		score_label = _make_pill_label(score, _score_text(), 11, GOLD, true)
+		score_label = _make_pill_label(score, _score_text(), 14, GOLD, true, 0.0, plate_rect.grow(-2.0))
+		score_label.name = "ScoreAccessibleText"
+		score_label.modulate.a = 0.0
+		var score_text := HBoxContainer.new()
+		score_text.name = "ScoreText"
+		score_text.alignment = BoxContainer.ALIGNMENT_CENTER
+		score_text.add_theme_constant_override("separation", 3)
+		score_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var score_text_rect := plate_rect.grow(-2.0)
+		score_text_rect.position.y += 1.2
+		_place(score_text, score_text_rect)
+		score.add_child(score_text)
+		var score_symbol := UiHelpers.symbol_label("✦", 14)
+		score_symbol.name = "ScoreSymbol"
+		score_symbol.add_theme_color_override("font_color", GOLD)
+		UiHelpers.add_text_shadow(score_symbol, 2)
+		score_text.add_child(score_symbol)
+		_score_value_label = Label.new()
+		_score_value_label.name = "ScoreValue"
+		_score_value_label.text = str(_endless.score)
+		_score_value_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_score_value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		UiTypography.apply_role(_score_value_label, UiTypography.Role.HUD_NUMBER, 16)
+		_score_value_label.add_theme_color_override("font_color", GOLD)
+		UiHelpers.add_text_shadow(_score_value_label, 2)
+		score_text.add_child(_score_value_label)
 	else:
 		score_label = null
+		_score_value_label = null
 		_build_stars_plaque(hud)
 	_build_rim_hints(hud)
 
@@ -1235,18 +2034,35 @@ func _build_hud_pills(hud: Control) -> void:
 # Endless). Left: how long the current star count still holds ("3★ por mais 47 s"; campaign only, gone at
 # 1 star). Right: the Level's progress, cards still to clear and free Clearing Zone slots, as pack icons
 # with numbers (the card, and the same socket the Zone draws for a free slot).
-const RIM_HINT_FONT := 9
-const RIM_HINT_MIN_FONT := 7
-const RIM_HINT_CORNER_GAP := 4.0  # clear of the frame art's corner block (its leaves) by at least this
-const RIM_HINT_PLAQUE_GAP := 4.0
+const RIM_HINT_FONT := 11
+const RIM_HINT_MIN_FONT := 9
+const RIM_HINT_CORNER_GAP := 1.5  # clear of the frame art's corner block (its leaves) by at least this
+const RIM_HINT_PLAQUE_GAP := 1.5
 const RIM_HINT_BAND_RESERVE := 90.0   # width kept for the "3 stars for X" rim hint when sizing the bubble band
-const RIM_HINT_STAR_ICON := 11.0
+const RIM_HINT_STAR_ICON := 8.0
 const RIM_HINT_STAR_ART := "res://assets/ui/map/star.png"
+# The empty Clearing Zone socket: a purpose-made card frame (dark inside, gold rim) so it reads
+# as a slot at rim size instead of a thin outline or a flat block.
+const RIM_HINT_SLOT_ART := "res://assets/ui/hud/icon_slot_empty.png"
+# Thin stone band (768x83) behind each rim hint: the text is centred on it and it never reaches
+# the stars plaque in the middle.
+const INFO_STRIP_ART = "res://assets/ui/hud/info_strip.png"
+const INFO_STRIP_ART_SIZE := Vector2(768.0, 83.0)
+const INFO_STRIP_FRAME := Rect2(0.049, 0.145, 0.048, 0.145)
+const INFO_STRIP_PAD := 3.0  # clear air kept between the glyphs and the painted frame, design px
+const INFO_STRIP_HEIGHT_FACTOR := 2.2  # strip height per text line height (frame stays proportional)
+const INFO_STRIP_TEXT_NUDGE := 0.5  # the line box paints its ink above centre: settle it back down
 var _star_hint: HBoxContainer
 var _star_hint_count: Label
 var _star_hint_time: Label
+var _star_hint_strip: NinePatchRect
 var _progress_hint: HBoxContainer
 var _progress_cards: Label
+var _progress_cards_icon: TextureRect
+var _progress_count_label: Label
+var _progress_slots_icon: Control
+var _progress_free_label: Label
+var _progress_hint_strip: NinePatchRect
 var _rim_hint_signature := ""
 
 func _rim_band() -> Rect2:
@@ -1257,6 +2073,11 @@ func _build_rim_hints(hud: Control) -> void:
 	_rim_hint_signature = ""
 	_star_hint = null
 	_progress_hint = null
+	_progress_cards = null
+	_progress_cards_icon = null
+	_progress_count_label = null
+	_progress_slots_icon = null
+	_progress_free_label = null
 	var band := _rim_band()
 	var plaque := _rect("score_pill") if _endless != null else _rect("plaque")
 	if not band.has_area() or not plaque.has_area():
@@ -1270,17 +2091,42 @@ func _build_rim_hints(hud: Control) -> void:
 	var right_x := plaque.end.x + RIM_HINT_PLAQUE_GAP
 	var right := Rect2(right_x, band.position.y, maxf(0.0, band.end.x - corner - right_x), band.size.y)
 	if _endless == null and left.size.x > 0.0:
-		_star_hint = _rim_box("StarTimeHint", left, BoxContainer.ALIGNMENT_END)
+		_star_hint_strip = UiHelpers.framed_plate(hud, INFO_STRIP_ART, Rect2(0.0, 0.0, 100.0, 12.0), INFO_STRIP_FRAME)
+		_star_hint_strip.name = "StarTimeStrip"
+		_star_hint_strip.visible = false
+		_star_hint = _rim_box("StarTimeHint", left, BoxContainer.ALIGNMENT_CENTER)
+		_star_hint.set_meta("rim_original_rect", left)
 		_star_hint_count = _rim_label("StarTimeCount")
+		_star_hint_count.visible = false  # StarsPill already shows the active star count
 		_star_hint.add_child(_star_hint_count)
-		_star_hint.add_child(_rim_icon("StarTimeIcon", RIM_HINT_STAR_ART, Vector2(RIM_HINT_STAR_ICON, RIM_HINT_STAR_ICON)))
+		var star_icon := _rim_icon("StarTimeIcon", RIM_HINT_STAR_ART, Vector2(RIM_HINT_STAR_ICON, RIM_HINT_STAR_ICON))
+		star_icon.visible = false
+		_star_hint.add_child(star_icon)
 		_star_hint_time = _rim_label("StarTimeText")
+		_star_hint_time.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_star_hint.add_child(_star_hint_time)
 		hud.add_child(_star_hint)
 	if right.size.x > 0.0:
+		_progress_hint_strip = UiHelpers.framed_plate(hud, INFO_STRIP_ART, Rect2(0.0, 0.0, 100.0, 12.0), INFO_STRIP_FRAME)
+		_progress_hint_strip.name = "LevelProgressStrip"
+		_progress_hint_strip.visible = false
 		_progress_hint = _rim_box("LevelProgressHint", right, BoxContainer.ALIGNMENT_BEGIN)
-		_progress_cards = _rim_label("LevelProgressText")  # words, not icons: unreadable at rim size
+		_progress_hint.set_meta("rim_original_rect", right)
+		_progress_cards = _rim_label("LevelProgressText")
+		_progress_cards.visible = false  # complete localized wording retained for accessibility/tooltips
 		_progress_hint.add_child(_progress_cards)
+		_progress_cards_icon = _rim_card_icon("LevelProgressCardIcon")
+		_progress_hint.add_child(_progress_cards_icon)
+		_progress_count_label = _rim_label("LevelProgressCount")
+		_progress_count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_progress_count_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_progress_hint.add_child(_progress_count_label)
+		_progress_slots_icon = _rim_slot_icon("LevelProgressSlotsIcon")
+		_progress_hint.add_child(_progress_slots_icon)
+		_progress_free_label = _rim_label("LevelProgressFree")
+		_progress_free_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_progress_free_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_progress_hint.add_child(_progress_free_label)
 		hud.add_child(_progress_hint)
 	_update_rim_hints()
 
@@ -1289,7 +2135,7 @@ func _rim_box(node_name: String, rect: Rect2, alignment: BoxContainer.AlignmentM
 	box.name = node_name
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.alignment = alignment
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 1)
 	box.clip_contents = true
 	_place(box, rect)
 	return box
@@ -1299,7 +2145,7 @@ func _rim_label(node_name: String) -> Label:
 	label.name = node_name
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", RIM_HINT_FONT)
+	UiTypography.apply_role(label, UiTypography.Role.RIM_HINT, RIM_HINT_FONT)
 	label.add_theme_color_override("font_color", TEXT_PRIMARY)
 	label.add_theme_color_override("font_outline_color", Color(0.12, 0.05, 0.02, 0.95))
 	label.add_theme_constant_override("outline_size", 3)
@@ -1313,18 +2159,53 @@ func _rim_icon(node_name: String, path: String, icon_size: Vector2) -> TextureRe
 		icon.modulate = Color(ZONE_SLOT_TINT.r, ZONE_SLOT_TINT.g, ZONE_SLOT_TINT.b, 1.0)
 	return icon
 
+func _rim_card_icon(node_name: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.texture = CardBackArt.back_texture()
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.custom_minimum_size = Vector2(8.0, 9.0)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return icon
+
+# The free-slot socket at rim size: a dedicated empty card frame (gold rim, dark middle) sampled
+# from its full-resolution texture with mipmaps and linear filtering exactly like the card icon
+# beside it. No code-drawn pixels, no flat fill.
+func _rim_slot_icon(node_name: String) -> TextureRect:
+	var icon := TextureRect.new()
+	icon.name = node_name
+	icon.texture = UiHelpers.hires_texture(RIM_HINT_SLOT_ART)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.custom_minimum_size = Vector2(8.0, 9.0)  # same height as the card icon
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return icon
+
 # "47 s" under a minute, "1:05" from there.
 static func _rim_time_text(seconds: int) -> String:
 	seconds = maxi(0, seconds)
 	return "%d s" % seconds if seconds < 60 else "%d:%02d" % [seconds / 60, seconds % 60]
 
+# Hero Orders bonus (D-O1 / I-6): 10 s off the star clock per completed order, matching
+# GameController.calculate_stars. The visible level clock stays the real elapsed time.
+func _star_elapsed_seconds() -> float:
+	return maxf(0.0, controller.timer.elapsed_seconds() - 10.0 * float(controller.get_orders_completed()))
+
+func _star_bonus_seconds() -> int:
+	return 10 * controller.get_orders_completed()
+
 # Whole seconds the current star count still holds (the stars count whole clock seconds, so a star
-# goes when the clock passes its threshold), or -1 when there is nothing left to lose.
+# goes when the adjusted clock passes its threshold), or -1 when there is nothing left to lose.
 func _star_seconds_left(stars: int) -> int:
 	var key := "three_stars" if stars == 3 else ("two_stars" if stars == 2 else "")
 	if key.is_empty() or not controller.time_thresholds.has(key):
 		return -1
-	return int(floorf(float(controller.time_thresholds[key]))) - floori(controller.timer.elapsed_seconds())
+	return int(floorf(float(controller.time_thresholds[key]))) - floori(_star_elapsed_seconds())
 
 func _cards_left() -> int:
 	return controller.board.remaining_count() + controller.deck_a.remaining_count() + controller.deck_b.remaining_count() \
@@ -1338,7 +2219,9 @@ func _update_rim_hints() -> void:
 	var left := _star_seconds_left(stars) if playing else -1
 	var cards := _cards_left()
 	var free := maxi(0, controller.clearing_capacity - controller.zone.size())
-	var signature := "%s|%d|%d|%d|%d|%s|%s" % [str(playing), stars, left, cards, free, Localizer.current, str(_tutorial != null)]
+	var signature := "%s|%d|%d|%d|%d|%d|%s|%s|%s|%s" % [str(playing), stars, left, cards, free, _star_bonus_seconds(), Localizer.current, str(_tutorial != null),
+		str(_star_hint.size if is_instance_valid(_star_hint) else Vector2.ZERO),
+		str(_progress_hint.size if is_instance_valid(_progress_hint) else Vector2.ZERO)]
 	if signature == _rim_hint_signature:
 		return
 	_rim_hint_signature = signature
@@ -1346,17 +2229,96 @@ func _update_rim_hints() -> void:
 		_star_hint.visible = left >= 0 and _tutorial == null  # the tutorial has no stars (W4.1)
 		if left >= 0:
 			_star_hint_count.text = str(stars)
-			_star_hint_time.text = Localizer.t("hud_star_time") % _rim_time_text(left)
+			_star_hint_time.text = _rim_time_text(left)
+			_star_hint.tooltip_text = Localizer.t("hud_star_time") % _star_hint_time.text
 			_fit_rim_box(_star_hint, [_star_hint_count, _star_hint_time])
 	if _progress_hint != null and is_instance_valid(_progress_hint):
 		_progress_hint.visible = _tutorial == null  # hidden with the stars in the tutorial (W4.1)
 		_progress_cards.text = Localizer.t("hud_progress_one" if free == 1 else "hud_progress") % [cards, free]
+		_progress_hint.tooltip_text = _progress_cards.text
+		var parts := _progress_cards.text.split(" · ", false, 1)
+		if parts.size() == 2:
+			var left_words: PackedStringArray = str(parts[0]).split(" ", false)
+			var right_words: PackedStringArray = str(parts[1]).split(" ", false)
+			_progress_count_label.text = str(left_words[left_words.size() - 1] if Localizer.current == "pt" else left_words[0])
+			_progress_free_label.text = str(right_words[0])
 		_fit_rim_box(_progress_hint, [_progress_cards])
+	_layout_rim_strip(_star_hint_strip, _star_hint)
+	_layout_rim_strip(_progress_hint_strip, _progress_hint)
 
-# Shrinks the box's labels (down to RIM_HINT_MIN_FONT) until the row fits its rim segment.
+# The stone band hugs its hint text inside the rim segment: as wide as the row plus the frame
+# and 2 px of air, twice as tall as the text so it wraps it, centred on the rim band. The row is
+# then re-seated inside the painted frame (not the band), so every glyph and icon keeps its
+# clearance whatever the string length or the screen scale.
+func _layout_rim_strip(strip: NinePatchRect, box: HBoxContainer) -> void:
+	if strip == null or not is_instance_valid(strip):
+		return
+	if box == null or not is_instance_valid(box):
+		strip.visible = false
+		return
+	strip.visible = box.visible
+	if not box.visible or strip.texture == null:
+		return
+	var content_w := 0.0
+	var text_h := 0.0
+	var count := 0
+	for child in box.get_children():
+		var control := child as Control
+		if control == null or not control.visible:
+			continue
+		count += 1
+		if control is Label:
+			var label := control as Label
+			var font_size := label.get_theme_font_size("font_size")
+			var font := label.get_theme_font("font")
+			content_w += font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+			text_h = maxf(text_h, font.get_height(font_size))
+		else:
+			content_w += control.custom_minimum_size.x
+			text_h = maxf(text_h, control.custom_minimum_size.y)
+	content_w += float(box.get_theme_constant("separation")) * maxf(0.0, count - 1)
+	if text_h <= 0.0:
+		text_h = box.size.y
+	var original_rect: Rect2 = box.get_meta("rim_original_rect", Rect2(box.position, box.size))
+	var height := text_h * INFO_STRIP_HEIGHT_FACTOR
+	var frame := _rim_strip_frame(height)
+	var wanted := Vector2(
+		minf(original_rect.size.x, content_w + frame.position.x + frame.size.x + INFO_STRIP_PAD * 2.0),
+		height)
+	var x := original_rect.position.x
+	if box.alignment == BoxContainer.ALIGNMENT_END:
+		x = original_rect.position.x + original_rect.size.x - wanted.x
+	elif box.alignment == BoxContainer.ALIGNMENT_CENTER:
+		x = original_rect.position.x + (original_rect.size.x - wanted.x) * 0.5
+	# The band is taller than the rim inset, so it laps the painted frame: keep it on screen.
+	var y := maxf(original_rect.position.y, original_rect.position.y + (original_rect.size.y - wanted.y) * 0.5)
+	UiHelpers.fit_framed_plate(strip, Rect2(x, y, wanted.x, wanted.y), INFO_STRIP_FRAME)
+	var inner := Rect2(
+		Vector2(x + frame.position.x, y + frame.position.y),
+		Vector2(maxf(0.0, wanted.x - frame.position.x - frame.size.x),
+			maxf(0.0, wanted.y - frame.position.y - frame.size.y)))
+	box.position = inner.position + Vector2(0.0, INFO_STRIP_TEXT_NUDGE)
+	box.size = Vector2(inner.size.x, maxf(1.0, inner.size.y - INFO_STRIP_TEXT_NUDGE))
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+
+# Painted frame of the strip, in node pixels, exactly as fit_framed_plate bakes it: the 768x83
+# art is resized to the strip height first, then the measured fractions become 9-slice margins.
+func _rim_strip_frame(height: float) -> Rect2:
+	var baked_h := maxi(1, roundi(height))
+	var baked_w := maxi(1, roundi(INFO_STRIP_ART_SIZE.x * float(baked_h) / INFO_STRIP_ART_SIZE.y))
+	return Rect2(
+		roundi(INFO_STRIP_FRAME.position.x * float(baked_w)),
+		roundi(INFO_STRIP_FRAME.position.y * float(baked_h)),
+		roundi(INFO_STRIP_FRAME.size.x * float(baked_w)),
+		roundi(INFO_STRIP_FRAME.size.y * float(baked_h)))
+
+# Shrinks the box's labels (down to RIM_HINT_MIN_FONT) until the row fits inside the painted
+# frame of its rim segment, keeping INFO_STRIP_PAD on each side.
 func _fit_rim_box(box: HBoxContainer, _labels: Array) -> void:
+	var original_rect: Rect2 = box.get_meta("rim_original_rect", Rect2(box.position, box.size))
 	for font_size in range(RIM_HINT_FONT, RIM_HINT_MIN_FONT - 1, -1):
 		var width := 0.0
+		var text_h := 0.0
 		var count := 0
 		for child in box.get_children():
 			var control := child as Control
@@ -1365,12 +2327,18 @@ func _fit_rim_box(box: HBoxContainer, _labels: Array) -> void:
 			count += 1
 			if control is Label:
 				var label := control as Label
-				label.add_theme_font_size_override("font_size", font_size)
-				width += label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+				UiTypography.apply_role(label, UiTypography.Role.RIM_HINT, font_size)
+				var font := label.get_theme_font("font")
+				width += font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+				text_h = maxf(text_h, font.get_height(font_size))
 			else:
 				width += control.custom_minimum_size.x
+				text_h = maxf(text_h, control.custom_minimum_size.y)
 		width += float(box.get_theme_constant("separation")) * maxf(0.0, count - 1)
-		if width <= box.size.x:
+		var frame := _rim_strip_frame(text_h * INFO_STRIP_HEIGHT_FACTOR)
+		var inner_w := original_rect.size.x - frame.position.x - frame.size.x
+		var inner_h := text_h * INFO_STRIP_HEIGHT_FACTOR - frame.position.y - frame.size.y
+		if width + INFO_STRIP_PAD * 2.0 <= inner_w and text_h + 4.5 <= inner_h:
 			return
 
 func _make_flat_button_compact(button: Button) -> void:
@@ -1602,6 +2570,9 @@ func _reserve_release() -> void:
 # still does its job (a Hold, a card, a deck).
 func _input(event: InputEvent) -> void:
 	_track_contact(event)
+	if _mechanic_tutorial_current != "" and not _pause_open and not _help_shown and not _settings_open \
+			and _is_press_event(event):
+		_skip_mechanic_tutorial_speech()
 	# Result screens (W1.4): read here, before the GUI, because with nothing focused the Viewport itself
 	# would answer Tab by focusing the first focusable Control (a HUD icon) instead of the default plate.
 	if _ended and not _help_shown and not _settings_open and not (event is InputEventMouse):
@@ -1724,9 +2695,15 @@ func _build_controls(parent: Control) -> void:
 	box.add_theme_constant_override("separation", 2)
 	_place(box, inner)
 	panel.add_child(box)
+	# The painted miolo is narrower than three 46 px cells plus the 2 px gaps, so the row is
+	# fitted to it: otherwise the widest caption ("Embaralhar") runs into the right rim.
+	var cell_width := floorf((inner.size.x - 4.0) / 3.0) if not _is_landscape else 0.0
 	for i in PowerManager.POWERS.size():
 		var button_rect: Rect2 = _layout["power_buttons"][i]
-		box.add_child(_make_power_button(str(PowerManager.POWERS[i]), button_rect.size))
+		var button_size := button_rect.size
+		if cell_width > 0.0:
+			button_size.x = minf(button_size.x, cell_width)
+		box.add_child(_make_power_button(str(PowerManager.POWERS[i]), button_size))
 
 # W2.2: height of the short power name under each icon (design px) and its font size.
 const POWER_NAME_HEIGHT := 10.0
@@ -1837,11 +2814,16 @@ func _make_power_button(p: String, button_size: Vector2) -> Button:
 	name_lbl.clip_text = false
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
-	name_lbl.add_theme_constant_override("outline_size", 3)
+	# A hairline outline plus a 1 px drop shadow keeps the tiny caption legible on the wood
+	# without widening the widest name ("Embaralhar") past the fitted cell.
+	name_lbl.add_theme_constant_override("outline_size", 1)
 	name_lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.95))
+	name_lbl.add_theme_color_override("font_shadow_color", Color(0.05, 0.02, 0.01, 0.8))
+	name_lbl.add_theme_constant_override("shadow_offset_x", 0)
+	name_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	var name_size := POWER_NAME_FONT
 	var face := name_lbl.get_theme_font("font")
-	while name_size > 7 and face != null and face.get_string_size(name_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > button_size.x - 2.0:
+	while name_size > 7 and face != null and face.get_string_size(name_lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > button_size.x - 5.0:
 		name_size -= 1
 	name_lbl.add_theme_font_size_override("font_size", name_size)
 	name_lbl.anchor_left = 0.0
@@ -1917,22 +2899,28 @@ func render() -> void:
 		live_board_ids[card.id] = true
 		var depth := int(depths.get(card.id, 0))
 		var node := _board_nodes.get(card.id) as Button
+		var desired_veiled: bool = (card.veiled and not _veil_flip_pending.has(card.id)) or _reveal_flip_pending.has(card.id)
 		if not is_instance_valid(node):
 			node = _make_card_button(card, depth, _on_card.bind(card.id), card_size, false)
 			_hook_juice(node)
 			node.gui_input.connect(_on_board_card_gui_input.bind(card.id, node))
 			_board_nodes[card.id] = node
 			board_container.add_child(node)
-		elif str(node.get_meta("card_type", "")) != card.type:
-			_set_card_button_type(node, card.type, card_size, false)
+		elif str(node.get_meta("card_type", "")) != card.type \
+				or bool(node.get_meta("veiled", false)) != desired_veiled:
+			_set_card_button_face(node, card.type, card_size, false, desired_veiled)
 		var visual_position: Vector2 = grid_positions.get(card.id, Vector2(
 			(card.position.x - origin.x) * position_scale.x,
 			(card.position.y - origin.y) * position_scale.y
 		))
 		_update_board_card_node(node, depth, card_size, _board_node_position(layout, visual_position), card.layer)
+		_sync_board_card_lock(node, card, card_size)
 	for card_id in _board_nodes.keys().duplicate():
 		if not live_board_ids.has(card_id):
+			_reveal_flip_pending.erase(card_id)
+			_veil_flip_pending.erase(card_id)
 			_remove_cached_node(_board_nodes, card_id)
+	_sync_board_pick_order()
 
 	var zone_card_size := _zone_card_size()
 	# The tutorial/reaction bubble floats over the Clearing Zone bar: once cards land there it must not hide them.
@@ -1962,8 +2950,11 @@ func render() -> void:
 			var zone_card: Card = controller.zone.cards[i]
 			key = "card:%s" % zone_card.id
 			node = _zone_nodes.get(key) as Control
+			if is_instance_valid(node) and not _card_node_matches(node, zone_card.type, zone_card.veiled):
+				_remove_cached_node(_zone_nodes, key)
+				node = null
 			if not is_instance_valid(node):
-				node = _make_card_display(zone_card.type, zone_card_size, true)
+				node = _make_card_display(zone_card.type, zone_card_size, true, zone_card.veiled)
 				_apply_zone_juice(node, str(zone_card.id))
 				_zone_nodes[key] = node
 			_sync_zone_juice(node, zone_card_size)
@@ -2004,6 +2995,9 @@ func render() -> void:
 			node = _make_card_button(card, 0, _on_reserve_return.bind(card.id), reserve_size, true)
 			_reserve_nodes[card.id] = node
 			reserve_container.add_child(node)
+		elif str(node.get_meta("card_type", "")) != card.type \
+				or bool(node.get_meta("veiled", false)) != card.veiled:
+			_set_card_button_face(node, card.type, reserve_size, true, card.veiled)
 		_update_board_card_node(node, 0, reserve_size, reserve_positions[i], i)
 		var target_index := mini(i, reserve_container.get_child_count() - 1)
 		if node.get_index() != target_index:
@@ -2033,6 +3027,7 @@ func render() -> void:
 			name_lbl.modulate = Color(0.6, 0.6, 0.6) if count <= 0 else Color.WHITE
 	_refresh_score()
 	_place_mascot()
+	_sync_field_hud()
 
 # ---------------------------------------------------------------- card juice
 # Only the card under the pointer/finger owns a ShaderMaterial (on its art); everyone else keeps
@@ -2219,6 +3214,39 @@ func _clear(c: Node) -> void:
 		c.remove_child(child)
 		child.queue_free()
 
+## Godot picks the Control that receives a tap by tree order (last child wins), not by z_index.
+## Board cards are drawn by z_index = layer, so the children of board_container must follow the
+## layer order too, or a covered card created later steals taps from a free card drawn above it
+## (Refresh reassigns layers on the same nodes; Undo recreates a node at the end of the tree).
+## Cheap O(n) check every render; children are only moved when the order is actually broken.
+## Card nodes are reordered among the slots they already occupy, so any other child keeps its index.
+func _sync_board_pick_order() -> void:
+	if board_container == null:
+		return
+	var card_nodes: Array[Control] = []
+	var slots: Array[int] = []
+	var ordered := true
+	var last_z := -2147483648
+	for child in board_container.get_children():
+		var card_node := child as Control
+		if card_node == null or not card_node.has_meta("card_type"):
+			continue
+		card_nodes.append(card_node)
+		slots.append(card_node.get_index())
+		if card_node.z_index < last_z:
+			ordered = false
+		last_z = card_node.z_index
+	if ordered:
+		return
+	# Stable by (layer, current tree index): cards in the same layer keep their relative order.
+	card_nodes.sort_custom(func(a: Control, b: Control) -> bool:
+		if a.z_index != b.z_index:
+			return a.z_index < b.z_index
+		return a.get_index() < b.get_index())
+	for i in card_nodes.size():
+		if card_nodes[i].get_index() != slots[i]:
+			board_container.move_child(card_nodes[i], slots[i])
+
 func _remove_cached_node(cache: Dictionary, key: Variant) -> void:
 	var node := cache.get(key) as Node
 	if is_instance_valid(node):
@@ -2249,7 +3277,7 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 		face.size = card_size
 	if face.custom_minimum_size != card_size:
 		face.custom_minimum_size = card_size
-	var has_art := UiHelpers.has_card_art(str(button.get_meta("card_type", "")))
+	var has_art := bool(button.get_meta("veiled", false)) or _card_type_has_art(str(button.get_meta("card_type", "")))
 	var use_gyro := depth == 0 and _gyro_cards_enabled()
 	var material: Material
 	if depth > 0:
@@ -2275,13 +3303,185 @@ func _update_board_card_node(button: Button, depth: int, card_size: Vector2, at:
 				if child_control == _juice_art and not is_hovered_art:
 					child_control.material = null
 
-func _set_card_button_type(button: Button, card_type: String, card_size: Vector2, shadow: bool) -> void:
+func _set_card_button_face(button: Button, card_type: String, card_size: Vector2, shadow: bool, veiled: bool = false) -> void:
 	button.set_meta("card_type", card_type)
-	if button.get_child_count() > 0:
-		var old_face := button.get_child(0)
-		button.remove_child(old_face)
-		old_face.queue_free()
-	button.add_child(_make_card_rect(card_type, 0, card_size, shadow))
+	button.set_meta("veiled", veiled)
+	for child in button.get_children():
+		button.remove_child(child)
+		child.queue_free()
+	button.add_child(_make_card_rect(card_type, 0, card_size, shadow, false, veiled))
+
+# --- Chains (spec 3.1 / 6.4) ---------------------------------------------------------------
+func _make_lock_overlay(kind: String, card_size: Vector2, trios_left: int) -> Control:
+	var overlay := Control.new()
+	overlay.name = "LockOverlay"
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.z_index = 30
+	overlay.set_meta("lock_kind", kind)
+	overlay.set_meta("trios_left", trios_left)
+	var chains := TextureRect.new()
+	chains.name = "LockChains"
+	chains.texture = MechanicArt.chain_texture(kind)
+	chains.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chains.stretch_mode = TextureRect.STRETCH_SCALE
+	chains.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	chains.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(chains)
+	var badge := Control.new()
+	badge.name = "LockBadge"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(badge)
+	var art := TextureRect.new()
+	art.name = "LockBadgeArt"
+	art.texture = MechanicArt.lock_badge_texture(kind)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(art)
+	if kind == LockRules.STONE:
+		var label := Label.new()
+		label.name = "LockNumber"
+		label.text = str(maxi(1, trios_left))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.add_theme_color_override("font_color", Color("#fff1d2"))
+		label.add_theme_color_override("font_outline_color", Color("#14171b"))
+		badge.add_child(label)
+	_layout_lock_overlay(overlay, kind, card_size, trios_left)
+	return overlay
+
+func _layout_lock_overlay(overlay: Control, kind: String, card_size: Vector2, trios_left: int) -> void:
+	overlay.size = card_size
+	overlay.custom_minimum_size = card_size
+	overlay.set_meta("trios_left", trios_left)
+	var chains := overlay.get_node_or_null("LockChains") as Control
+	if chains != null:
+		chains.size = card_size
+		chains.custom_minimum_size = card_size
+	var badge := overlay.get_node_or_null("LockBadge") as Control
+	if badge == null:
+		return
+	var badge_size := maxf(18.0, minf(card_size.x, card_size.y) * 0.58)
+	badge.size = Vector2.ONE * badge_size
+	badge.position = (card_size - badge.size) * 0.5
+	badge.pivot_offset = badge.size * 0.5
+	var art := badge.get_node_or_null("LockBadgeArt") as Control
+	if art != null:
+		art.size = badge.size
+		art.custom_minimum_size = badge.size
+	if kind == LockRules.STONE:
+		var label := badge.get_node_or_null("LockNumber") as Label
+		if label != null:
+			label.text = str(maxi(1, trios_left))
+			var number_size := maxi(UiTypography.role_floor(UiTypography.Role.HUD_NUMBER),
+				int(round(badge_size * 0.62)))
+			label.add_theme_constant_override("outline_size", maxi(1, int(round(badge_size * 0.05))))
+			UiTypography.fit_label(label,
+				Rect2(badge_size * Vector2(0.12, 0.10), badge_size * Vector2(0.76, 0.80)),
+				UiTypography.Role.HUD_NUMBER, number_size,
+				UiTypography.role_floor(UiTypography.Role.HUD_NUMBER))
+
+func _attach_lock_overlay(face: Control, kind: String, card_size: Vector2, trios_left: int) -> Control:
+	if face == null or not is_instance_valid(face) or kind == "":
+		return null
+	var overlay := _make_lock_overlay(kind, card_size, trios_left)
+	face.add_child(overlay)
+	return overlay
+
+func _sync_board_card_lock(button: Button, card: Card, card_size: Vector2) -> void:
+	if button == null or button.get_child_count() == 0:
+		return
+	var face := button.get_child(0) as Control
+	if face == null:
+		return
+	var existing := face.get_node_or_null("LockOverlay") as Control
+	if card.lock_kind == "":
+		button.set_meta("locked", false)
+		if existing != null:
+			face.remove_child(existing)
+			existing.queue_free()
+		return
+	button.set_meta("locked", true)
+	if existing != null and str(existing.get_meta("lock_kind", "")) == card.lock_kind:
+		_layout_lock_overlay(existing, card.lock_kind, card_size, card.lock_trios_left)
+		return
+	if existing != null:
+		face.remove_child(existing)
+		existing.queue_free()
+	_attach_lock_overlay(face, card.lock_kind, card_size, card.lock_trios_left)
+
+func _shake_card_lock(card_id: String) -> bool:
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node) or node.get_child_count() == 0:
+		return false
+	var face := node.get_child(0) as Control
+	if face == null:
+		return false
+	var overlay := face.get_node_or_null("LockOverlay") as Control
+	if overlay == null:
+		return false
+	var badge := overlay.get_node_or_null("LockBadge") as Control
+	if badge == null:
+		return false
+	if badge.has_meta("lock_shake_tween"):
+		var previous = badge.get_meta("lock_shake_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	var rest := (overlay.size - badge.size) * 0.5
+	badge.position = rest
+	overlay.set_meta("shaking", true)
+	badge.set_meta("shaking", true)
+	var tween := badge.create_tween()
+	badge.set_meta("lock_shake_tween", tween)
+	var step := LOCK_SHAKE_SECONDS / 6.0
+	for x in [-LOCK_SHAKE_PX, LOCK_SHAKE_PX, -LOCK_SHAKE_PX * 0.72, LOCK_SHAKE_PX * 0.52, -LOCK_SHAKE_PX * 0.26, 0.0]:
+		tween.tween_property(badge, "position:x", rest.x + float(x), step)
+	tween.tween_callback(func():
+		if is_instance_valid(overlay):
+			overlay.set_meta("shaking", false)
+		if is_instance_valid(badge):
+			badge.set_meta("shaking", false)
+			badge.position = rest
+	)
+	return true
+
+func _on_locked_tap(card_id: String) -> void:
+	locked_taps += 1
+	var card: Card = controller.board.get_card(card_id) if controller != null else null
+	var kind := str(card.lock_kind) if card != null else ""
+	var trios_left := int(card.lock_trios_left) if card != null else 0
+	last_lock_shake = {"card_id": card_id, "kind": kind, "trios_left": trios_left}
+	lock_shakes.append(last_lock_shake.duplicate())
+	_shake_card_lock(card_id)
+	_play_effect("play_blocked")
+	hero_bad_choice_reactions += 1
+	if mascot != null and is_instance_valid(mascot):
+		mascot.set_mood(Mascot.Mood.WORRIED, 2.0)
+
+func _collect_unlock_info(unlocked_ids: Array) -> Array:
+	var out: Array = []
+	for raw_id in unlocked_ids:
+		var card_id := str(raw_id)
+		var kind := ""
+		var node := _board_nodes.get(card_id) as Button
+		if is_instance_valid(node) and node.get_child_count() > 0:
+			var face := node.get_child(0) as Control
+			var overlay := face.get_node_or_null("LockOverlay") as Control if face != null else null
+			if overlay != null:
+				kind = str(overlay.get_meta("lock_kind", ""))
+		out.append({"card_id": card_id, "kind": kind})
+	return out
+
+func _on_locks_unlocked(unlocked_info: Array) -> void:
+	for info in unlocked_info:
+		var card_id := str(info.get("card_id", ""))
+		var kind := str(info.get("kind", ""))
+		lock_breaks.append({"card_id": card_id, "kind": kind})
+		var node := _board_nodes.get(card_id) as Button
+		if is_instance_valid(node):
+			CardImpactFx.play(_fx(), node, _impact_config("", {"squash": false, "full": true, "intensity": 0.9}))
 
 # Depth of every board card under the cards that cover it: 0 = reachable, 1 = covered only
 # by reachable cards, 2 = covered by a depth-1 card, and so on. Cards are visited from the
@@ -2521,15 +3721,23 @@ func _show_layout_warning_if_needed() -> void:
 # _dim_material). `shadow` adds the soft drop shadow board cards use so stacked layers read.
 # A type with art is drawn as that art alone (it already carries its own frame); the others
 # get the coloured panel with the emoji placeholder.
-func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool = false, zone_shadow: bool = false) -> Control:
-	var root := Panel.new()
-	root.custom_minimum_size = card_size
-	root.size = card_size
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _card_texture_for_type(type: String) -> Texture2D:
+	if type == CardTypeRegistry.JOKER:
+		return CardBackArt.joker_texture()
+	return UiHelpers.card_texture(type)
+
+func _card_type_has_art(type: String) -> bool:
+	return type == CardTypeRegistry.JOKER or UiHelpers.has_card_art(type)
+
+func _card_node_matches(node: Control, type: String, veiled: bool) -> bool:
+	return str(node.get_meta("card_type", "")) == type and bool(node.get_meta("veiled", false)) == veiled
+
+func _apply_card_rect_style(root: Panel, type: String, shadow: bool, zone_shadow: bool, veiled: bool) -> void:
 	var card_style := StyleBoxFlat.new()
-	# bg_color always names the type (smoke_rapid_taps reads it back from the zone slots).
-	card_style.bg_color = CardTypeRegistry.color(type)
-	var has_art := UiHelpers.has_card_art(type)
+	# bg_color names the type for face-up cards (smoke_rapid_taps reads it back from the zone slots).
+	# A veiled card uses a neutral back colour so its style never leaks the hidden type.
+	card_style.bg_color = Color("#162560") if veiled else CardTypeRegistry.color(type)
+	var has_art := veiled or _card_type_has_art(type)
 	if has_art:
 		# Painted face: the fill is not drawn and there is no border, rounding or extra
 		# shadow, so only the frame painted in the PNG is visible.
@@ -2546,9 +3754,19 @@ func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool 
 		card_style.shadow_size = 5 if zone_shadow else 2
 		card_style.shadow_offset = Vector2(2.0, 4.0) if zone_shadow else Vector2(1.0, 2.0)
 	root.add_theme_stylebox_override("panel", card_style)
+
+func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool = false, zone_shadow: bool = false, veiled: bool = false) -> Control:
+	var root := Panel.new()
+	root.set_meta("card_type", type)
+	root.set_meta("veiled", veiled)
+	root.custom_minimum_size = card_size
+	root.size = card_size
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_apply_card_rect_style(root, type, shadow, zone_shadow, veiled)
+	var has_art := veiled or _card_type_has_art(type)
 	if (shadow or zone_shadow) and has_art:
 		# Painted cards use their own alpha silhouette, never a transparent rectangle.
-		var card_tex := UiHelpers.card_texture(type)
+		var card_tex: Texture2D = CardBackArt.back_texture() if veiled else _card_texture_for_type(type)
 		var shadow_tex := UiHelpers.shadow_texture(
 			card_tex, 3.4 if zone_shadow else 1.5, 0.62 if zone_shadow else 0.30)
 		if shadow_tex != null:
@@ -2561,12 +3779,26 @@ func _make_card_rect(type: String, depth: int, card_size: Vector2, shadow: bool 
 			shadow_node.draw.connect(func():
 				shadow_node.draw_texture_rect(shadow_tex, Rect2(shadow_offset, shadow_node.size), false))
 			root.add_child(shadow_node)
-	var art := _make_card_art(type, card_size)
+	var art := _make_card_art(type, card_size, veiled)
 	root.add_child(art)
 	if depth > 0:
-		root.material = _dim_material(depth, UiHelpers.has_card_art(type))
+		root.material = _dim_material(depth, has_art)
 		art.use_parent_material = true
 	return root
+
+# Swaps the face of an existing card rect in place (veil reveal on a flight ghost, Joker
+# chameleon on a matched card overlay) without touching its layout or transform.
+func _set_card_rect_face(root: Control, type: String, card_size: Vector2, veiled: bool) -> void:
+	if root is Panel:
+		_apply_card_rect_style(root as Panel, type, false, false, veiled)
+	for child in root.get_children():
+		if child.name == "CardShadow":
+			continue
+		root.remove_child(child)
+		child.queue_free()
+	root.set_meta("card_type", type)
+	root.set_meta("veiled", veiled)
+	root.add_child(_make_card_art(type, card_size, veiled))
 
 # One shared material per depth (and per art/placeholder kind): brightness and saturation
 # come from the DEPTH_* tables.
@@ -2588,10 +3820,11 @@ func _dim_material(depth: int, art: bool = false) -> ShaderMaterial:
 
 # Art cards draw the full-resolution face (UiHelpers.card_texture) at the card's size; the GPU
 # picks the right mipmap for the physical screen size, so it stays sharp at any window scale.
-func _make_card_art(type: String, card_size: Vector2) -> Control:
-	var texture := UiHelpers.card_texture(type)
+func _make_card_art(type: String, card_size: Vector2, veiled: bool = false) -> Control:
+	var texture: Texture2D = CardBackArt.back_texture() if veiled else _card_texture_for_type(type)
 	if texture != null:
 		var art := TextureRect.new()
+		art.name = "CardArt"
 		art.texture = texture
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_SCALE
@@ -2600,6 +3833,8 @@ func _make_card_art(type: String, card_size: Vector2) -> Control:
 		art.position = Vector2.ZERO
 		art.size = card_size
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art.set_meta("veiled", veiled)
+		art.set_meta("face_kind", "back" if veiled else ("joker" if type == CardTypeRegistry.JOKER else type))
 		return art
 	return _make_card_placeholder(type, card_size)
 
@@ -2615,18 +3850,19 @@ func _make_card_placeholder(type: String, card_size: Vector2) -> Label:
 func _make_card_button(card: Card, depth: int, on_click: Callable, card_size: Vector2, shadow: bool = false) -> Button:
 	var btn := Button.new()
 	btn.set_meta("card_type", card.type)
+	btn.set_meta("veiled", card.veiled)
 	btn.flat = true
 	btn.custom_minimum_size = card_size
 	btn.size = card_size
 	btn.disabled = depth > 0
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_child(_make_card_rect(card.type, depth, card_size, shadow))
+	btn.add_child(_make_card_rect(card.type, depth, card_size, shadow, false, card.veiled))
 	btn.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	btn.pressed.connect(on_click)
 	return btn
 
-func _make_card_display(type: String, card_size: Vector2, zone_shadow: bool = false) -> Control:
-	return _make_card_rect(type, 0, card_size, false, zone_shadow)
+func _make_card_display(type: String, card_size: Vector2, zone_shadow: bool = false, veiled: bool = false) -> Control:
+	return _make_card_rect(type, 0, card_size, false, zone_shadow, veiled)
 
 # `on_zone` draws the painted card frame as the empty selection slot; otherwise it is
 # the dark kit slot used by an empty Support Deck.
@@ -2736,6 +3972,7 @@ func _update_deck_button(btn: Button, deck: DeckManager, edges_left: bool) -> vo
 	btn.add_child(face)
 	btn.set_meta("face", face)
 	var badge := Panel.new()
+	badge.name = "DeckCountBadge"
 	var badge_scale := card_size.x / DECK_CARD_SIZE.x
 	badge.size = Vector2(16.0, 12.0) * badge_scale
 	badge.position = face_position + Vector2(
@@ -2748,6 +3985,7 @@ func _update_deck_button(btn: Button, deck: DeckManager, edges_left: bool) -> vo
 	badge.add_theme_stylebox_override("panel", badge_style)
 	btn.add_child(badge)
 	var cnt := Label.new()
+	cnt.name = "DeckCount"
 	cnt.text = str(deck.remaining_count())
 	cnt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3078,41 +4316,7 @@ func _play_settings_click() -> void:
 # v2 Options frame: panel_options.png scaled to its own aspect, with a body margin that
 # keeps the rows on the painted stone, clear of the gold border and the top gem.
 func _make_settings_panel(row_count := 4) -> Control:
-	var width := 351.0 if _is_landscape else 344.0
-	var height := width / V2_OPTIONS_PANEL_ASPECT
-	if not _is_landscape:
-		# Title + rows share the stone (70% of the height is body): grow the panel if they don't fit.
-		height = maxf(height, (46.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
-	var frame := Control.new()
-	frame.name = "SettingsPanel"
-	frame.custom_minimum_size = Vector2(width, height)
-	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var art := TextureRect.new()
-	art.name = "SettingsPanelArt"
-	art.texture = UiHelpers.hires_texture(V2_OPTIONS_PANEL_ART)
-	art.set_meta("source_path", V2_OPTIONS_PANEL_ART)
-	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.stretch_mode = TextureRect.STRETCH_SCALE
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.add_child(art)
-	var body := MarginContainer.new()
-	body.name = "SettingsBodyFrame"
-	body.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var side := int(round(width * 0.117))
-	var vertical := int(round(height * 0.15))
-	body.add_theme_constant_override("margin_left", side)
-	body.add_theme_constant_override("margin_right", side)
-	body.add_theme_constant_override("margin_top", vertical)
-	body.add_theme_constant_override("margin_bottom", vertical)
-	frame.add_child(body)
-	var col := VBoxContainer.new()
-	col.name = "SettingsBody"
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 2 if _is_landscape else 4)
-	body.add_child(col)
-	return frame
+	return UiHelpers.options_panel(_is_landscape, row_count)
 
 # Circular v2 Accept/Close badge (the painted icon carries the action; no text label).
 func _make_v2_action_icon(node_name: String, art_path: String, label: String, callback: Callable, button_size: Vector2, nine_slice: bool = false) -> Button:
@@ -3521,6 +4725,9 @@ func _on_reserve_return(card_id: String) -> void:
 # for a deck draw (the controller makes the card up). `snap` is the zone before the move.
 func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: Dictionary, result: Dictionary) -> void:
 	if not bool(result["ok"]):
+		if str(result.get("message", "")) == "locked":
+			_on_locked_tap(card_id)
+			return
 		# A refused tap must never look like a frozen game: say why when the zone is full.
 		if controller.status == GameController.Status.PLAYING and controller.zone.is_full():
 			_flash_zone_full()
@@ -3543,11 +4750,20 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 		target_index = _zone_insertion_index(snap["types"], card_type)
 	if card_id == "":
 		card_id = _drawn_card_id(snap_ids, matched, target_index)
+	var revealed_ids: Array = result.get("revealed_ids", [])
+	var pending_flips: Array = _queue_board_reveal_flips(revealed_ids)
+	var pending_veils: Array = _queue_board_veil_flips(result.get("gust_veiled_ids", []))
+	var starts_veiled := card_id != "" and revealed_ids.has(card_id)
+	var unlocked_info: Array = _collect_unlock_info(result.get("unlocked_ids", []))
+	var gust_fired := bool(result.get("gust_fired", false))
+	var invasion: Dictionary = result.get("invasion", {})
 	var target := _zone_slot_rect(snap_rects, target_index)
 	var group: MatchGroup = null
 	if not matched.is_empty():
 		group = MatchGroup.new()
 		group.combo_level = combo_level
+		group.joker_id = str(result.get("joker_id", ""))
+		group.joker_as_type = str(result.get("joker_as_type", ""))
 		for id in matched:
 			var matched_id := str(id)
 			if matched_id == card_id:
@@ -3565,13 +4781,117 @@ func _apply_move(card_type: String, card_id: String, source_rect: Rect2, snap: D
 				if index >= 0:
 					group.nodes.append(_spawn_card_overlay(snap["types"][index], snap_rects[index]))
 					group.rects.append(snap_rects[index])
+					group.card_ids.append(matched_id)
 	else:
 		_hidden_cards[card_id] = true
 	render()
+	_start_pending_board_flips(pending_flips)
+	_start_pending_board_veil_flips(pending_veils)
+	if not unlocked_info.is_empty():
+		_on_locks_unlocked(unlocked_info)
+	_apply_order_result(result)
+	if gust_fired:
+		_play_gust_effect()
+	if not invasion.is_empty():
+		_play_invasion_drop(invasion)
 	_animate_zone_reorder(snap, group)
 	var warn := matched.is_empty() and controller.zone.size() == controller.clearing_capacity - 1
-	_launch_flight(card_id, card_type, source_rect, target, group, warn)
+	_launch_flight(card_id, card_type, source_rect, target, group, warn, starts_veiled)
 	_check_end()
+
+# Holds newly revealed board cards on their back for the first half of their flip, so render()
+# does not swap them to the face before the horizontal turn.
+func _queue_board_reveal_flips(revealed_ids: Array) -> Array[String]:
+	var pending: Array[String] = []
+	for raw_id in revealed_ids:
+		var rid := str(raw_id)
+		if _reveal_flip_pending.has(rid) or not _board_nodes.has(rid):
+			continue
+		var card: Card = controller.board.get_card(rid)
+		if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+			continue
+		_reveal_flip_pending[rid] = true
+		pending.append(rid)
+	return pending
+
+func _start_pending_board_flips(ids: Array) -> void:
+	for raw_id in ids:
+		_start_board_reveal_flip(str(raw_id))
+
+func _start_board_reveal_flip(card_id: String) -> void:
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node):
+		_reveal_flip_pending.erase(card_id)
+		return
+	if node.has_meta("reveal_tween"):
+		var previous = node.get_meta("reveal_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2.ONE
+	var tween := node.create_tween()
+	node.set_meta("reveal_tween", tween)
+	tween.tween_property(node, "scale:x", 0.0, REVEAL_FLIP_IN_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_swap_board_reveal_face.bind(card_id))
+	tween.tween_property(node, "scale:x", 1.0, REVEAL_FLIP_OUT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _swap_board_reveal_face(card_id: String) -> void:
+	_reveal_flip_pending.erase(card_id)
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node) or controller == null:
+		return
+	var card: Card = controller.board.get_card(card_id)
+	if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+		return
+	# render() rebuilds the face from the controller state (now face-up) and reapplies the
+	# depth material; the flip tween keeps scaling the same node from 0 back to 1.
+	render()
+
+# Gust: the selected free cards flip from their face back to the card back (the same horizontal
+# flip, reversed). They stay on the face through the first half and draw the back at the midpoint.
+func _queue_board_veil_flips(gust_veiled_ids: Array) -> Array[String]:
+	var pending: Array[String] = []
+	for raw_id in gust_veiled_ids:
+		var rid := str(raw_id)
+		if _veil_flip_pending.has(rid) or _reveal_flip_pending.has(rid) or not _board_nodes.has(rid):
+			continue
+		var card: Card = controller.board.get_card(rid)
+		if card == null or card.is_removed() or card.location != Card.Location.BOARD or not card.veiled:
+			continue
+		_veil_flip_pending[rid] = true
+		pending.append(rid)
+	return pending
+
+func _start_pending_board_veil_flips(ids: Array) -> void:
+	for raw_id in ids:
+		_start_board_veil_flip(str(raw_id))
+
+func _start_board_veil_flip(card_id: String) -> void:
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node):
+		_veil_flip_pending.erase(card_id)
+		return
+	if node.has_meta("veil_tween"):
+		var previous = node.get_meta("veil_tween")
+		if previous is Tween and (previous as Tween).is_valid():
+			(previous as Tween).kill()
+	node.pivot_offset = node.size * 0.5
+	node.scale = Vector2.ONE
+	var tween := node.create_tween()
+	node.set_meta("veil_tween", tween)
+	tween.tween_property(node, "scale:x", 0.0, REVEAL_FLIP_IN_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_swap_board_veil_face.bind(card_id))
+	tween.tween_property(node, "scale:x", 1.0, REVEAL_FLIP_OUT_SECONDS).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+func _swap_board_veil_face(card_id: String) -> void:
+	_veil_flip_pending.erase(card_id)
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node) or controller == null:
+		return
+	var card: Card = controller.board.get_card(card_id)
+	if card == null or card.is_removed() or card.location != Card.Location.BOARD:
+		return
+	render()
 
 # Where a card of `card_type` goes: right after the last card of its kind, else at the end.
 func _zone_insertion_index(types: Array, card_type: String) -> int:
@@ -3628,7 +4948,9 @@ func _on_power(power: String) -> void:
 		Game.save_progress()
 	_say("power_used")
 	_powers_used += 1
+	var pending_flips: Array = _queue_board_reveal_flips(result.get("revealed_ids", []))
 	render()
+	_start_pending_board_flips(pending_flips)
 	if _tutorial != null:
 		_tutorial.call_deferred("on_power", power)
 	var flights: Array = []
@@ -3666,6 +4988,9 @@ func _snapshot_power_zone() -> Array:
 		snapshot.append({
 			"id": str(card.id),
 			"type": str(card.type),
+			"veiled": card.veiled,
+			"lock_kind": card.lock_kind,
+			"lock_trios_left": card.lock_trios_left,
 			"card": card,
 			"rect": _zone_child_rect(i),
 		})
@@ -3679,6 +5004,8 @@ func _snapshot_refresh_cards() -> Dictionary:
 			continue
 		board.append({
 			"id": str(card.id), "type": str(card.type), "layer": int(card.layer),
+			"veiled": card.veiled,
+			"lock_kind": card.lock_kind, "lock_trios_left": card.lock_trios_left,
 			"depth": int(depths.get(card.id, 0)), "rect": _board_card_rect(card),
 		})
 	var decks: Dictionary = {}
@@ -3702,6 +5029,9 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 			"id": str(card.id),
 			"from": old["rect"], "to": _board_card_rect(card),
 			"old_type": str(old["type"]), "new_type": str(card.type),
+			"old_veiled": bool(old.get("veiled", false)), "new_veiled": bool(card.veiled),
+			"old_lock_kind": str(old.get("lock_kind", "")), "old_lock_trios": int(old.get("lock_trios_left", 0)),
+			"new_lock_kind": str(card.lock_kind), "new_lock_trios": int(card.lock_trios_left),
 			"old_depth": int(old["depth"]), "new_depth": depth,
 			"layer": int(card.layer), "target_node": target_node,
 		}
@@ -3726,6 +5056,9 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 		flights.append({
 			"from": old_deck["rect"], "to": board_flow["to"],
 			"old_type": str(old_deck["type"]), "new_type": str(board_flow["new_type"]),
+			"old_veiled": false, "new_veiled": bool(board_flow.get("new_veiled", false)),
+			"old_lock_kind": "", "old_lock_trios": 0,
+			"new_lock_kind": str(board_flow.get("new_lock_kind", "")), "new_lock_trios": int(board_flow.get("new_lock_trios", 0)),
 			"old_depth": 0, "new_depth": int(board_flow["new_depth"]),
 			"layer": int(board_flow["layer"]), "target_node": board_flow["target_node"],
 			"exchange": true,
@@ -3733,6 +5066,9 @@ func _build_refresh_flights(before: Dictionary) -> Array:
 		flights.append({
 			"from": board_flow["from"], "to": deck_rect,
 			"old_type": str(board_flow["old_type"]), "new_type": str(deck.current_type()),
+			"old_veiled": bool(board_flow.get("old_veiled", false)), "new_veiled": false,
+			"old_lock_kind": str(board_flow.get("old_lock_kind", "")), "old_lock_trios": int(board_flow.get("old_lock_trios", 0)),
+			"new_lock_kind": "", "new_lock_trios": 0,
 			"old_depth": int(board_flow["old_depth"]), "new_depth": 0,
 			"layer": 2147483647, "target_node": deck_button,
 			"exchange": true,
@@ -3753,10 +5089,16 @@ func _build_undo_flights(zone_before: Array) -> Array:
 		var target_node: Control
 		var target_layer := 0
 		var target_type := str(card.type)
+		var target_veiled := bool(card.veiled)
+		var target_lock_kind := str(card.lock_kind)
+		var target_lock_trios := int(card.lock_trios_left)
 		if board_card != null and not board_card.is_removed() and board_card.location == Card.Location.BOARD:
 			target_rect = _board_card_rect(board_card)
 			target_node = _board_nodes.get(str(card.id)) as Control
 			target_layer = int(board_card.layer)
+			target_veiled = bool(board_card.veiled)
+			target_lock_kind = str(board_card.lock_kind)
+			target_lock_trios = int(board_card.lock_trios_left)
 		else:
 			var deck_id := "b" if card.source == Card.Source.DECK_B else "a"
 			var deck: DeckManager = controller.deck_b if deck_id == "b" else controller.deck_a
@@ -3766,9 +5108,15 @@ func _build_undo_flights(zone_before: Array) -> Array:
 			target_rect = _deck_face_rect(button)
 			target_node = button
 			target_type = str(deck.current_type())
+			target_veiled = false
+			target_lock_kind = ""
+			target_lock_trios = 0
 		flights.append({
 			"from": old["rect"], "to": target_rect,
 			"old_type": str(old["type"]), "new_type": target_type,
+			"old_veiled": bool(old.get("veiled", false)), "new_veiled": target_veiled,
+			"old_lock_kind": str(old.get("lock_kind", "")), "old_lock_trios": int(old.get("lock_trios_left", 0)),
+			"new_lock_kind": target_lock_kind, "new_lock_trios": target_lock_trios,
 			"old_depth": 0, "new_depth": 0, "layer": target_layer,
 			"target_node": target_node,
 		})
@@ -3786,6 +5134,9 @@ func _build_hold_flights(zone_before: Array) -> Array:
 		flights.append({
 			"from": old["rect"], "to": _reserve_card_rect(card_id),
 			"old_type": str(old["type"]), "new_type": str(card.type),
+			"old_veiled": bool(old.get("veiled", false)), "new_veiled": bool(card.veiled),
+			"old_lock_kind": str(old.get("lock_kind", "")), "old_lock_trios": int(old.get("lock_trios_left", 0)),
+			"new_lock_kind": str(card.lock_kind), "new_lock_trios": int(card.lock_trios_left),
 			"old_depth": 0, "new_depth": 0, "layer": index,
 			"target_node": node,
 		})
@@ -3823,8 +5174,11 @@ func _make_power_ghost(flight: Dictionary) -> Dictionary:
 	ghost.z_index = randi_range(0, 1000)
 	ghost.global_position = source.get_center()
 	ghost.scale = Vector2.ONE
-	var face := _make_card_rect(str(flight["old_type"]), int(flight["old_depth"]), source.size, true)
+	var face := _make_card_rect(str(flight["old_type"]), int(flight["old_depth"]), source.size, true, false, bool(flight.get("old_veiled", false)))
 	face.position = -source.size * 0.5
+	var old_kind := str(flight.get("old_lock_kind", ""))
+	if old_kind != "":
+		_attach_lock_overlay(face, old_kind, source.size, int(flight.get("old_lock_trios", 0)))
 	ghost.add_child(face)
 	_fx().add_child(ghost)
 	return {"node": ghost, "face": face, "flight": flight}
@@ -3858,8 +5212,11 @@ func _flip_power_ghost(state: Dictionary) -> void:
 		old_face.queue_free()
 	var destination: Rect2 = flight["to"]
 	var size := destination.size
-	var face := _make_card_rect(str(flight["new_type"]), int(flight["new_depth"]), size, true)
+	var face := _make_card_rect(str(flight["new_type"]), int(flight["new_depth"]), size, true, false, bool(flight.get("new_veiled", false)))
 	face.position = -size * 0.5
+	var new_kind := str(flight.get("new_lock_kind", ""))
+	if new_kind != "":
+		_attach_lock_overlay(face, new_kind, size, int(flight.get("new_lock_trios", 0)))
 	ghost.add_child(face)
 	state["face"] = face
 
@@ -4054,19 +5411,24 @@ func _cancel_zone_flights() -> void:
 	_clear_shifts()
 	_hidden_cards.clear()
 
-func _launch_flight(card_id: String, card_type: String, source_rect: Rect2, target: Rect2, group: MatchGroup, warn: bool) -> void:
+func _launch_flight(card_id: String, card_type: String, source_rect: Rect2, target: Rect2, group: MatchGroup, warn: bool, starts_veiled: bool = false) -> void:
 	var ghost_size := source_rect.size if source_rect.size.x > 0.0 else CARD_DISPLAY_SIZE
-	var ghost := _make_card_rect(card_type, 0, ghost_size)
+	var ghost := _make_card_rect(card_type, 0, ghost_size, false, false, starts_veiled)
+	ghost.set_meta("flight_card_id", card_id)
 	_fx().add_child(ghost)
 	ghost.global_position = source_rect.position
 	ghost.rotation = FLIGHT_TILT
 	ghost.scale = Vector2.ONE * FLIGHT_START_SCALE
 	var flight := Flight.new()
 	flight.card_id = card_id
+	flight.card_type = card_type
 	flight.ghost = ghost
 	flight.target = target
 	flight.origin_pos = source_rect.position
 	flight.origin_scale = ghost.scale
+	flight.base_scale_now = ghost.scale
+	flight.starts_veiled = starts_veiled
+	flight.flip_swapped = not starts_veiled
 	flight.group = group
 	flight.warn = warn
 	if group != null:
@@ -4088,13 +5450,26 @@ func _step_flight(t: float, flight: Flight) -> void:
 	var rect := _flight_target(flight)
 	if not rect.is_equal_approx(flight.target):
 		flight.origin_pos = ghost.global_position - Vector2(0.0, flight.lift)
-		flight.origin_scale = ghost.scale
+		flight.origin_scale = flight.base_scale_now
 		flight.origin_progress = flight.last_progress
 		flight.target = rect
 	var k := clampf((progress - flight.origin_progress) / maxf(0.0001, 1.0 - flight.origin_progress), 0.0, 1.0)
-	flight.lift = -sin(PI * progress) * ghost.size.y * ghost.scale.y * FLIGHT_ARC_RATIO
+	flight.lift = -sin(PI * progress) * ghost.size.y * flight.base_scale_now.y * FLIGHT_ARC_RATIO
 	ghost.global_position = flight.origin_pos.lerp(rect.position, k) + Vector2(0.0, flight.lift)
-	ghost.scale = flight.origin_scale.lerp(Vector2.ONE * (rect.size.x / maxf(1.0, ghost.size.x)), k)
+	var base_scale := flight.origin_scale.lerp(Vector2.ONE * (rect.size.x / maxf(1.0, ghost.size.x)), k)
+	flight.base_scale_now = base_scale
+	# A blind (veiled) card reveals on its way to the zone with the same horizontal-axis flip.
+	var flip_scale := 1.0
+	if flight.starts_veiled:
+		var flip_progress := clampf((progress - 0.08) / 0.84, 0.0, 1.0)
+		if flip_progress < 0.5:
+			flip_scale = maxf(0.0, 1.0 - flip_progress * 2.0)
+		else:
+			if not flight.flip_swapped:
+				flight.flip_swapped = true
+				_set_card_rect_face(ghost, flight.card_type, ghost.size, false)
+			flip_scale = minf(1.0, (flip_progress - 0.5) * 2.0)
+	ghost.scale = Vector2(base_scale.x * flip_scale, base_scale.y)
 	ghost.rotation = lerpf(FLIGHT_TILT, 0.0, progress)
 	flight.last_progress = progress
 
@@ -4115,6 +5490,7 @@ func _land_flight(flight: Flight) -> void:
 		var group: MatchGroup = flight.group
 		group.nodes.append(ghost)
 		group.rects.append(flight.target)
+		group.card_ids.append(flight.card_id)
 		group.pending -= 1
 		if group.pending <= 0:
 			_play_match(group)
@@ -4273,6 +5649,34 @@ func _zone_slot_rect(rects: Array, index: int) -> Rect2:
 # The gold flash over the three matched cards; they fade away under it. Plays once the last
 # of the three has landed, as an overlay: the zone underneath is already updated.
 func _play_match(group: MatchGroup) -> void:
+	if group.joker_id != "" and group.joker_as_type != "":
+		_start_chameleon(group)
+		get_tree().create_timer(CHAMELEON_HOLD_SECONDS).timeout.connect(_play_match_now.bind(group))
+		return
+	_play_match_now(group)
+
+# Joker chameleon (spec 2.2): the matched Joker assumes the paired type's face for half a second
+# before the normal burst. Three Jokers never set joker_id, so they use the plain burst.
+func _start_chameleon(group: MatchGroup) -> void:
+	chameleon_active_type = group.joker_as_type
+	chameleon_effects.append({
+		"joker_id": group.joker_id,
+		"joker_as_type": group.joker_as_type,
+	})
+	for i in group.card_ids.size():
+		if group.card_ids[i] != group.joker_id or i >= group.nodes.size():
+			continue
+		var joker_node := group.nodes[i] as Control
+		if not is_instance_valid(joker_node):
+			break
+		_set_card_rect_face(joker_node, group.joker_as_type, joker_node.size, false)
+		joker_node.set_meta("chameleon_as_type", group.joker_as_type)
+		break
+
+func _play_match_now(group: MatchGroup) -> void:
+	if not is_inside_tree():
+		return
+	chameleon_active_type = ""
 	match_flashes += 1
 	var combo_level := maxi(group.combo_level, 1)
 	_play_effect("play_match", combo_level)
@@ -4326,44 +5730,15 @@ func _play_match(group: MatchGroup) -> void:
 # Kept short and entirely on the FX layer so rapid taps never wait for it.
 func _play_match_burst(center: Vector2, card_side: float) -> void:
 	var side := maxf(72.0, card_side * MATCH_FX_CARD_SPAN)
-	if _spawn_combo_burst(center, side * MATCH_FX_VISUAL_SCALE * COMBO_BURST_FOOTPRINT):
+	if _spawn_combo_burst(center, ComboBurstFx.peak_width_for_card(card_side)):
 		return
 	# Fallback (atlas missing): the old blue burst + smoke.
 	_spawn_match_fx(MATCH_BURST_ART, center, side * MATCH_FX_VISUAL_SCALE, 0.15, 1.08)
 	_spawn_match_fx(MATCH_SMOKE_ART, center, side * 1.14 * MATCH_FX_VISUAL_SCALE, 0.15, 1.12)
 
-# Plays the 16-frame explosion once, centred on `center`, its peak frame `peak_width` wide.
-# A TextureRect over an AtlasTexture whose region steps through the grid; frees itself.
+# Plays the sheet's explosion once, centred on `center`, its peak frame `peak_width` wide.
 func _spawn_combo_burst(center: Vector2, peak_width: float) -> bool:
-	var texture := UiHelpers.hires_texture(COMBO_BURST_ART)
-	if texture == null:
-		return false
-	var cell := texture.get_size() / Vector2(COMBO_BURST_GRID)
-	var drawn := Vector2.ONE * (peak_width / COMBO_BURST_PEAK_SPAN)
-	var atlas := AtlasTexture.new()
-	atlas.atlas = texture
-	atlas.region = Rect2(Vector2.ZERO, cell)
-	var node := TextureRect.new()
-	node.texture = atlas
-	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	node.stretch_mode = TextureRect.STRETCH_SCALE
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	node.size = drawn
-	if COMBO_BURST_ADDITIVE:
-		var material := CanvasItemMaterial.new()
-		material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-		node.material = material
-	_fx().add_child(node)
-	node.global_position = center - drawn * 0.5
-	var frames := COMBO_BURST_GRID.x * COMBO_BURST_GRID.y
-	var step := func(t: float) -> void:
-		var f := mini(frames - 1, int(t))
-		atlas.region = Rect2(Vector2(f % COMBO_BURST_GRID.x, f / COMBO_BURST_GRID.x) * cell, cell)
-	var tween := node.create_tween()
-	tween.tween_method(step, 0.0, float(frames) - 0.001, COMBO_BURST_SECONDS)
-	tween.tween_callback(node.queue_free)
-	return true
+	return ComboBurstFx.spawn(_fx(), center, peak_width, COMBO_BURST_ART) != null
 
 # The painted FX files carry wide transparent margins, so centring the whole texture rect
 # made the visible puff sit visibly above the card. This returns the alpha bounding box
@@ -4496,12 +5871,68 @@ func _play_deal() -> void:
 	finish.tween_interval(DEAL_TOTAL_SECONDS)
 	finish.tween_callback(_end_deal)
 
+# Invasion (spec 4.2): the invader leaves the warning deck's top card and drops onto its board
+# slot, then lands with the initial-deal dust impact (_deal_fx). The real board node is created
+# by render() (layer/tree order already synced) and revealed at the landing.
+func _play_invasion_drop(invasion: Dictionary) -> void:
+	if invasion.is_empty() or controller == null or not is_instance_valid(board_container):
+		return
+	var card_id := str(invasion.get("id", ""))
+	var card_type := str(invasion.get("type", ""))
+	var node := _board_nodes.get(card_id) as Button
+	if not is_instance_valid(node):
+		return
+	var deck_btn := deck_a_btn if str(invasion.get("deck", "")) == "a" else deck_b_btn
+	var source_rect := _deck_face_rect(deck_btn) if is_instance_valid(deck_btn) else Rect2()
+	var final_pos := node.position
+	var final_size := node.size
+	node.modulate = Color(1, 1, 1, 0)
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.set_meta("invasion_pending", true)
+	var ghost := _make_card_rect(card_type, 0, final_size, true)
+	ghost.name = "InvasionGhost"
+	ghost.set_meta("invasion_card_id", card_id)
+	_fx().add_child(ghost)
+	var start_center := source_rect.get_center() if source_rect.has_area() else board_container.global_position
+	var end_center := board_container.global_position + final_pos + final_size * 0.5
+	var start_size := source_rect.size if source_rect.has_area() else final_size
+	var start_scale := Vector2(start_size.x / maxf(1.0, final_size.x), start_size.y / maxf(1.0, final_size.y))
+	ghost.scale = start_scale
+	ghost.global_position = start_center - final_size * start_scale * 0.5
+	ghost.rotation = 0.0
+	ghost.modulate = Color(1, 1, 1, 0)
+	invasion_drops_started += 1
+	var tween := ghost.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ghost, "modulate:a", 1.0, 0.08)
+	tween.tween_property(ghost, "global_position", end_center - final_size * 0.5, INVASION_DROP_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(ghost, "scale", Vector2.ONE, INVASION_DROP_SECONDS) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(_on_deal_landed.bind(card_id, 0))
+	_deal_nodes[card_id] = {"node": node, "tween": tween, "final": final_pos, "invasion": true, "ghost": ghost}
+
 func _on_deal_landed(card_id: String, level: int) -> void:
 	var entry: Dictionary = _deal_nodes.get(card_id, {})
 	_deal_nodes.erase(card_id)
+	var was_invasion := bool(entry.get("invasion", false))
+	var ghost = entry.get("ghost")
+	if is_instance_valid(ghost):
+		_drop_fx_node(ghost)
 	if entry.is_empty() or not is_instance_valid(entry["node"]):
+		# The drop node can be gone (the board was rebuilt mid-deal): still clear the pending
+		# invasion on the live card, so neither the ghost nor the pending marker is left behind.
+		if was_invasion:
+			var live := _board_nodes.get(card_id) as Button
+			if is_instance_valid(live):
+				live.remove_meta("invasion_pending")
 		return
 	var node := entry["node"] as Button
+	if was_invasion:
+		node.modulate = Color.WHITE
+		node.remove_meta("invasion_pending")
+		node.set_meta("invasion_landed", true)
+		invasion_landings += 1
 	node.position = entry["final"]
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
 	# level 0: dust puff; 1: dust + sparks + motes (no ring/glow/flash/rim); 2: the full green effect.
@@ -4510,6 +5941,8 @@ func _on_deal_landed(card_id: String, level: int) -> void:
 		config.merge({"ring": false, "glow": false, "flash": false, "rim": false})
 	elif level == 2:
 		config["glow_strength"] = 0.5
+	if was_invasion:
+		config["intensity"] = 1.0
 	CardImpactFx.play(_deal_fx_layer(), node, _impact_config("", config))
 
 # A programmatic tap on a card still in the air puts it in its place first (no half-fallen source).
@@ -4522,6 +5955,13 @@ func _settle_deal_card(card_id: String) -> void:
 		return
 	var node := entry["node"] as Button
 	(entry["tween"] as Tween).kill()
+	var ghost = entry.get("ghost")
+	if is_instance_valid(ghost):
+		_drop_fx_node(ghost)
+	if bool(entry.get("invasion", false)):
+		node.remove_meta("invasion_pending")
+		node.set_meta("invasion_landed", true)
+		invasion_landings += 1
 	node.position = entry["final"]
 	node.modulate = Color.WHITE
 	node.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -5006,7 +6446,7 @@ func _show_victory_screen(endless: bool, ctx: Dictionary) -> void:
 	if has_next:
 		var cont_cb: Callable = func(): Game.restart_level()
 		if not endless:
-			cont_cb = func(): Game.start_level(int(controller.level_id) + 1, false)
+			cont_cb = func(): Game.start_level(int(controller.level_id) + 1)
 		specs.append(["VictoryContinue", V2_KIT_DIR + str(END_CONTINUE_ART[locale]),
 			"next_round" if endless else "next_level", cont_cb])
 	if not endless:
@@ -5130,7 +6570,10 @@ func _queue_victory_rewards() -> void:
 	_schedule_hero_card_reveal(card)
 
 # The final art (all the medals, data/rewards.json) enters like the Hero Card reveal: after the result tally.
-# Only a medal win can unlock it, and that win gives no Hero Card, so the two never compete.
+# This path is the win that gave no new Hero Card. Since O-7 the 15th medal usually comes WITH the 15th card:
+# then the art follows the card's Continue (_show_hero_card_reveal). Skipping it (Collection from the card
+# reveal, app closed) loses nothing: the art is unlocked by the medals alone and the reveal stays pending
+# for the menu, map or Collection (Game.pending_final_art, FinalArtReveal.show_pending).
 func _queue_final_art_reveal() -> void:
 	if Game.last_final_art.is_empty():
 		return
@@ -5147,18 +6590,8 @@ func _queue_final_art_reveal() -> void:
 func show_final_art_reveal(rule: Dictionary) -> FinalArtReveal:
 	if find_child("FinalArtReveal", true, false) != null:
 		return find_child("FinalArtReveal", true, false) as FinalArtReveal
-	var reveal := FinalArtReveal.new()
-	reveal.z_index = HERO_CARD_REVEAL_Z
-	reveal.setup(rule, get_viewport_rect().size)
-	add_child(reveal)
-	var art_id := str(rule.get("id", ""))
-	# Shown once: a completed reveal marks it (a quit before the end shows it again next time).
-	reveal.revealed.connect(func(_id: String):
-		Game.progress.mark_final_art_shown(art_id)
-		Game.save_progress())
-	reveal.continued.connect(func(): reveal.queue_free())
-	reveal.play()
-	return reveal
+	# Shown once: a completed reveal marks it (a quit before the end leaves it pending).
+	return FinalArtReveal.show_on(self, rule, Game)
 
 # The Hero Card reveal enters once the stars plaque has landed, over the victory screen.
 const HERO_CARD_REVEAL_DELAY := 0.8
@@ -5217,7 +6650,23 @@ func _show_endless_end(win: bool) -> void:
 	info.add_child(_make_end_label(str(result["score"]), 40, TEXT_PRIMARY))
 	info.add_child(_make_end_label("%s: %d" % [Localizer.t("rounds_cleared"), int(result["rounds_cleared"])], 14, TEXT_PRIMARY))
 	if bool(result["new_best"]):
-		info.add_child(_make_end_label("★ %s" % Localizer.t("new_best"), 18, GOLD, true))
+		# The bitmap game font has no U+2605, so the star is the HUD's star texture, not a glyph.
+		var best_row := HBoxContainer.new()
+		best_row.name = "NewBestRow"
+		best_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		best_row.add_theme_constant_override("separation", 6)
+		var best_star := TextureRect.new()
+		best_star.name = "NewBestStar"
+		best_star.texture = UiHelpers.hires_texture(RIM_HINT_STAR_ART)
+		best_star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		best_star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		best_star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		best_star.custom_minimum_size = Vector2(18.0, 18.0)
+		best_star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		best_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		best_row.add_child(best_star)
+		best_row.add_child(_make_end_label(Localizer.t("new_best"), 18, GOLD))
+		info.add_child(best_row)
 	else:
 		info.add_child(_make_end_label("%s: %d" % [Localizer.t("best_score"), Game.progress.endless_best], 14, TEXT_MUTED))
 	_add_end_mascot(info, false, "lose", {})
@@ -5834,6 +7283,8 @@ func _score_text() -> String:
 func _refresh_score() -> void:
 	if score_label != null and _endless != null:
 		score_label.text = _score_text()
+	if _score_value_label != null and _endless != null:
+		_score_value_label.text = str(_endless.score)
 
 # W4.4: the "COMBO xN" plate (from x2), over the matched trio, popping up and fading. One at a time.
 func _show_combo_popup(level: int, rects: Array) -> void:
@@ -5864,22 +7315,15 @@ func _show_combo_popup(level: int, rects: Array) -> void:
 	plate.z_index = 2100  # over the match bursts (FxLayer is 2000)
 	# The label sits in the dark stone centre of the plate and shrinks until it fits.
 	var label := Label.new()
+	label.name = "ComboText"
 	label.text = Localizer.t("combo_popup") % mini(level, ComboTracker.MAX_MULTIPLIER)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.position = plate_size * COMBO_PLATE_TEXT_RECT.position
-	label.size = plate_size * COMBO_PLATE_TEXT_RECT.size
-	var font_size := int(label.size.y * 0.75)
-	var font := label.get_theme_default_font()
-	# Fits inside the stone with the outline (3 px a side) and a small margin accounted for.
-	var room := label.size.x - 2.0 * COMBO_PLATE_TEXT_MARGIN
-	while font_size > 8 and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
-		font_size -= 1
-	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", GOLD)
 	label.add_theme_color_override("font_outline_color", Color(0.16, 0.10, 0.08))
-	label.add_theme_constant_override("outline_size", 3)
+	label.add_theme_constant_override("outline_size", 2)
+	var text_rect := Rect2(plate_size * COMBO_PLATE_TEXT_RECT.position, plate_size * COMBO_PLATE_TEXT_RECT.size)
+	UiTypography.fit_label(label, text_rect, UiTypography.Role.HUD_LABEL,
+		UiTypography.role_preferred(UiTypography.Role.HUD_LABEL), UiTypography.role_floor(UiTypography.Role.HUD_LABEL))
 	plate.add_child(label)
 	add_child(plate)
 	_combo_popup = plate
@@ -6041,6 +7485,7 @@ func _make_intro_plaque(text: String, view: Vector2) -> Control:
 
 func _play_intro() -> void:
 	_play_effect("play_level_start")
+	_prepare_mechanic_tutorial_queue()
 	var overlay := Control.new()
 	overlay.name = "IntroOverlay"
 	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -6069,14 +7514,21 @@ func _play_intro() -> void:
 	await get_tree().create_timer(0.7).timeout
 	# A rebuild (settings change) during the intro frees the overlay with everything else.
 	if not is_instance_valid(overlay) or not is_instance_valid(title):
-		_say_instruction()
+		if not mechanic_tutorials_pending.is_empty():
+			_run_mechanic_tutorial_queue()
+		else:
+			_intro_speech()
 		return
 	var fade := create_tween()
 	fade.tween_property(title, "modulate:a", 0.0, 0.2)
 	await fade.finished
 	if is_instance_valid(overlay):
 		overlay.queue_free()
-	_say_instruction()
+	if not mechanic_tutorials_pending.is_empty():
+		# First-time mechanic tutorials take priority over the normal opening hero speech.
+		await _run_mechanic_tutorial_queue()
+		return
+	_intro_speech()
 	# After the how-to line, the hero says one neutral intro line (hero_intro_*).
 	# Skip it if a match/warning bubble is already showing or the level ended.
 	await get_tree().create_timer(INSTRUCTION_SECONDS + 0.25).timeout
@@ -6184,6 +7636,7 @@ func _update_live_stars() -> void:
 	if stars_row == null or stars_base == null or not is_instance_valid(stars_base):
 		return
 	var elapsed := controller.timer.elapsed_seconds()
+	var star_elapsed := _star_elapsed_seconds()
 	var playing := controller.status == GameController.Status.PLAYING
 	var stars: int = controller.stars if controller.status == GameController.Status.WON else controller.calculate_stars(elapsed)
 	stars = clampi(stars, 1, 3)
@@ -6195,6 +7648,11 @@ func _update_live_stars() -> void:
 		# The star at stake passed its threshold: puff at its place, then show the lower state.
 		for index in range(stars, stars_shown):
 			_puff_star(index)
+		stars_shown = stars
+		stars_base.texture = UiHelpers.hud_texture(STARS_PATH_FORMAT % stars)
+	elif stars > stars_shown:
+		# A completed Hero Order gives its 10 s back (D-O1), so a star can come back: re-sync the
+		# base art with no puff, and let the burn state below re-arm the overlay from scratch.
 		stars_shown = stars
 		stars_base.texture = UiHelpers.hud_texture(STARS_PATH_FORMAT % stars)
 	var overlay_index := stars - 1 if stars > 1 else -1
@@ -6209,7 +7667,7 @@ func _update_live_stars() -> void:
 			stars_overlay.modulate.a = 0.0
 		_star_burn_state = burn_state
 	if burn_state > 0:
-		var burn := _star_burn(elapsed, stars)
+		var burn := _star_burn(star_elapsed, stars)
 		if absf(stars_overlay.modulate.a - burn) > 0.005:
 			stars_overlay.modulate.a = burn
 

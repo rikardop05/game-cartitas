@@ -58,13 +58,14 @@ const REVEAL_CARD := {"id": "l01_cat", "hero": "cat", "art": "card_l01_cat"}
 const MIN_TOUCH_PX := 44.0
 const REVEAL_SKIP_ROOTS := ["RevealRays", "RevealSparks", "RevealGlow"]
 
-# Hero Card Collection (grid, then the enlarged card): headers/buttons/slots inside the viewport
-# (the grid scrolls vertically on small screens) and every touch target at least MIN_TOUCH_PX.
+# Hero Card Collection (grid, then the enlarged card): headers/buttons/page arrows/slots inside the
+# viewport (the grid scrolls vertically on small screens) and every touch target at least
+# MIN_TOUCH_PX. The 30 Hero Cards are paged in 15 slots per page (5x3 / 3x5); both pages are checked.
 const COLLECTION_VIEWS := [
 	{"name": "collection-landscape-640x360", "orientation": "landscape", "window": Vector2i(640, 360)},
 	{"name": "collection-portrait-360x640", "orientation": "portrait", "window": Vector2i(360, 640)},
 ]
-const COLLECTION_SLOT_COUNT := 15
+const COLLECTION_SLOT_COUNT := 15   # per page
 
 var _failures: Array[String] = []
 var _failure_keys := {}
@@ -319,6 +320,17 @@ func _run_collection_view(game, view: Dictionary) -> void:
 	var back := screen.find_child("BackButton", true, false) as Control
 	if back != null:
 		_check(back.size.x >= MIN_TOUCH_PX - EPSILON and back.size.y >= MIN_TOUCH_PX - EPSILON, "collection-touch", "BackButton too small: %s" % str(back.size))
+	for nav_name in ["PagePrevButton", "PageNextButton"]:
+		var nav := screen.find_child(nav_name, true, false) as Button
+		if nav == null:
+			_fail("collection", "%s missing" % nav_name)
+			continue
+		_assert_inside(nav, bounds, "collection-viewport:%s" % nav_name)
+		_check(nav.size.x >= MIN_TOUCH_PX - EPSILON and nav.size.y >= MIN_TOUCH_PX - EPSILON,
+			"collection-touch", "%s too small: %s" % [nav_name, str(nav.size)])
+	var page_indicator := screen.find_child("PageIndicator", true, false) as Control
+	if page_indicator != null:
+		_assert_inside(page_indicator, bounds, "collection-viewport:PageIndicator")
 	var slots: Array[Control] = []
 	_collect_by_prefix(screen, "Slot_", slots)
 	_check(slots.size() == COLLECTION_SLOT_COUNT, "collection", "expected %d slots, found %d" % [COLLECTION_SLOT_COUNT, slots.size()])
@@ -330,6 +342,30 @@ func _run_collection_view(game, view: Dictionary) -> void:
 			_fail("collection-viewport", "%s rect=%s viewport=%s" % [slot.name, str(rect), str(bounds)])
 		if not scrollable and _max_overflow(overflow) > EPSILON:
 			_fail("collection-viewport", "%s rect=%s viewport=%s (grid does not scroll)" % [slot.name, str(rect), str(bounds)])
+	# Page 2: same 15-slot contract, then back to page 1 for the detail check.
+	var next_page := screen.find_child("PageNextButton", true, false) as Button
+	if next_page != null and not next_page.disabled:
+		next_page.pressed.emit()
+		for i in 4:
+			await process_frame
+		var page2_slots: Array[Control] = []
+		_collect_by_prefix(screen, "Slot_", page2_slots)
+		_check(page2_slots.size() == COLLECTION_SLOT_COUNT, "collection", "page 2 expected %d slots, found %d" % [COLLECTION_SLOT_COUNT, page2_slots.size()])
+		_check(screen.find_child("Slot_l16_owl", true, false) != null, "collection", "page 2 should show l16_owl")
+		for slot in page2_slots:
+			var p2_rect := slot.get_global_rect()
+			_check(p2_rect.size.x >= MIN_TOUCH_PX - EPSILON and p2_rect.size.y >= MIN_TOUCH_PX - EPSILON,
+				"collection-touch", "%s too small: %s" % [slot.name, str(p2_rect.size)])
+			var p2_overflow := _overflow(p2_rect, bounds)
+			if float(p2_overflow["left"]) > EPSILON or float(p2_overflow["right"]) > EPSILON:
+				_fail("collection-viewport", "%s rect=%s viewport=%s" % [slot.name, str(p2_rect), str(bounds)])
+			if not scrollable and _max_overflow(p2_overflow) > EPSILON:
+				_fail("collection-viewport", "%s rect=%s viewport=%s (grid does not scroll)" % [slot.name, str(p2_rect), str(bounds)])
+		var prev_page := screen.find_child("PagePrevButton", true, false) as Button
+		if prev_page != null and not prev_page.disabled:
+			prev_page.pressed.emit()
+			for i in 4:
+				await process_frame
 	# Everything else visible must sit inside the viewport horizontally (vertical only outside the scroll).
 	var controls: Array[Control] = []
 	_collect_reveal_controls(screen, controls)

@@ -1,6 +1,14 @@
 class_name CardTypeRegistry
 extends RefCounted
 
+# Special Card Type: never drawn by the normal type lottery and never a Hero for "any_hero".
+const JOKER := "joker"
+const SPECIAL_TYPES := {
+	"joker": {"symbol": "🃏", "color": "#d9b84a"},
+}
+# Card Types that represent a Hero (used by "any_hero" orders). leaf/heart/gem are items and
+# joker is the special wild card, so they are not heroes.
+const HERO_TYPES := ["cat", "mouse", "boar", "owl", "wolf", "duck", "frog", "whale", "cat_mage", "rhino", "sacer"]
 const TYPES := {
 	"cat": {"symbol": "🐱", "color": "#c9564f"},
 	"mouse": {"symbol": "🐭", "color": "#b8a46a"},
@@ -18,15 +26,27 @@ const TYPES := {
 	"sacer": {"symbol": "🕯️", "color": "#e0d06a"},
 }
 
+# Normal drawable Card Types (the Joker is special and stays out of this list).
 static func all_types() -> Array:
 	return TYPES.keys()
 
 static func has_type(type: String) -> bool:
+	return TYPES.has(type) or SPECIAL_TYPES.has(type)
+
+static func is_normal_type(type: String) -> bool:
 	return TYPES.has(type)
 
+static func is_joker(type: String) -> bool:
+	return type == JOKER
+
+static func is_hero_type(type: String) -> bool:
+	return HERO_TYPES.has(type)
+
 static func symbol(type: String) -> String:
+	if SPECIAL_TYPES.has(type):
+		return str(SPECIAL_TYPES[type].get("symbol", "❔"))
 	return str(TYPES.get(type, {}).get("symbol", "❔"))
 
 static func color(type: String) -> Color:
-	var hex: String = str(TYPES.get(type, {}).get("color", "#888888"))
+	var hex: String = str(SPECIAL_TYPES.get(type, TYPES.get(type, {})).get("color", "#888888"))
 	return Color.html(hex)

@@ -16,6 +16,21 @@ const CAMPAIGN_OVERRIDES := {
 	"13": "rhino",
 	"14": "sacer",
 	"15": "wolf_knight",
+	"16": "owl",
+	"17": "cat",
+	"18": "frog",
+	"19": "mouse",
+	"20": "whale",
+	"21": "boar",
+	"22": "knight",
+	"23": "rhino",
+	"24": "wolf_ranger",
+	"25": "duck",
+	"26": "sacer",
+	"27": "bunny",
+	"28": "cat_mage",
+	"29": "knight",
+	"30": "wolf_knight",
 }
 const FALLBACK_HERO := "wolf_knight"
 const DEFAULT_HERO := FALLBACK_HERO

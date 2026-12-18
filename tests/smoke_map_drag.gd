@@ -155,6 +155,92 @@ func _scenario() -> void:
 	await _touch(false, locked_center)
 	_check(_opened == 2, "tapping a locked node opens nothing")
 
+	# --- 7. The scrollbar shows only while the map overflows -----------------------------------
+	await _check_scrollbar(Vector2i(360, 640), "portrait 360x640")
+	await _check_scrollbar(Vector2i(360, 800), "portrait 360x800")
+	await _check_scrollbar(Vector2i(740, 360), "landscape 740x360")
+	await _check_scrollbar(Vector2i(600, 500), "landscape 600x500")
+
+# F7c: the scrollbar is visible exactly when the map overflows, its thumb is proportional to the
+# visible share, it follows the pan and can be dragged; it never covers the Memory button.
+func _check_scrollbar(window: Vector2i, tag: String) -> void:
+	var game = root.get_node("Game")
+	game.settings["orientation"] = "portrait" if window.y > window.x else "landscape"
+	game.apply_orientation()
+	root.size = window
+	game.sync_content_scale()
+	for i in 5:
+		await process_frame
+	_map.call("_layout_map")
+	await process_frame
+	_check_coverage(tag)
+	var track := _map.get("_scroll_track") as Control
+	var thumb := _map.get("_scroll_thumb") as Control
+	var axis := int(_map.call("_pan_axis"))
+	_check(track != null and thumb != null, "%s: scrollbar nodes exist" % tag)
+	if track == null or thumb == null:
+		return
+	_check(track.visible == (axis >= 0), "%s: the scrollbar is %s when the map %s" % [
+		tag, "visible" if axis >= 0 else "hidden", "overflows" if axis >= 0 else "fits"])
+	if not track.visible:
+		return
+	var area: Rect2 = _map.call("_map_area")
+	# The map runs full-bleed over the whole viewport (under the bar and the scrollbar gutter),
+	# so the visible share of the pannable axis is measured against the viewport.
+	var view: Vector2 = (_map.get("_map_viewport") as Control).size
+	var displayed := float(_map.MAP_SOURCE_SIZE[axis]) * float(_map.get("_map_scale"))
+	var share := clampf(view[axis] / displayed, 0.0, 1.0)
+	var expected := clampf(track.size.y * share, float(_map.SCROLLBAR_MIN_THUMB), track.size.y)
+	_check(absf(thumb.size.y - expected) < 1.0,
+		"%s: the thumb is proportional to the visible share (%.1f vs %.1f)" % [tag, thumb.size.y, expected])
+	var memory := _map.get("_memory_button") as Control
+	var gutter := Rect2(track.position.x - (float(_map.SCROLLBAR_GUTTER) - float(_map.SCROLLBAR_WIDTH)) * 0.5,
+		track.position.y, float(_map.SCROLLBAR_GUTTER), track.size.y)
+	_check(memory == null or not gutter.intersects(Rect2(memory.position, memory.size)),
+		"%s: the scrollbar clears the Memory button" % tag)
+	_check(track.position.y >= area.position.y - 0.5, "%s: the scrollbar starts below the top bar" % tag)
+	# The thumb follows the pan: start at the top, end at the bottom.
+	var pan: Vector2 = _map.get("_map_position")
+	pan[axis] = 0.0
+	_map.set("_map_position", pan)
+	_map.call("_layout_map_at_current_offset")
+	var top_y := thumb.position.y
+	var min_p: float = view[axis] - float(_map.MAP_SOURCE_SIZE[axis]) * float(_map.get("_map_scale"))
+	pan[axis] = min_p
+	_map.set("_map_position", pan)
+	_map.call("_layout_map_at_current_offset")
+	var bottom_y := thumb.position.y
+	_check(absf(top_y - track.position.y) < 1.0, "%s: the thumb starts at the track's top (%.1f vs %.1f)" % [tag, top_y, track.position.y])
+	_check(absf(bottom_y - (track.position.y + track.size.y - thumb.size.y)) < 1.0,
+		"%s: the thumb ends at the track's bottom (%.1f vs %.1f)" % [tag, bottom_y, track.position.y + track.size.y - thumb.size.y])
+	# Dragging the thumb pans the map back. Pointer events are in window px: on a window whose
+	# aspect expands the design viewport, convert the logical control position first.
+	var grab := Vector2(track.position.x + track.size.x * 0.5, thumb.position.y + thumb.size.y * 0.5)
+	var travel := (track.size.y - thumb.size.y) * 0.5
+	var to_window := root.get_final_transform()
+	await _mouse(true, to_window * grab)
+	await _mouse_move(to_window * (grab - Vector2(0.0, travel)))
+	await _mouse(false, to_window * (grab - Vector2(0.0, travel)))
+	var after := float((_map.get("_map_position") as Vector2)[axis])
+	_check(after > min_p + 1.0, "%s: dragging the thumb pans the map (%s)" % [tag, after])
+	await _settle_fling()
+
+# The map always covers the whole viewport (under the top bar and the scrollbar gutter), even
+# after a drag, a fling or a scrollbar drag pushes it past a limit: every path clamps, in every
+# corner and in both orientations.
+func _check_coverage(tag: String) -> void:
+	var view := (_map.get("_map_viewport") as Control).size
+	var art := _map.get("_map_art") as Control
+	for corner in [Vector2(-99999.0, -99999.0), Vector2(99999.0, -99999.0),
+			Vector2(-99999.0, 99999.0), Vector2(99999.0, 99999.0)]:
+		_map.set("_map_position", corner)
+		_map.call("_clamp_map_pan")
+		_map.call("_layout_map_at_current_offset")
+		var r := Rect2(art.position, art.size)
+		_check(r.position.x <= 0.01 and r.position.y <= 0.01 and
+			r.end.x >= view.x - 0.01 and r.end.y >= view.y - 0.01,
+			"%s: the map covers the viewport at %s (art %s vs view %s)" % [tag, str(corner), str(r), str(view)])
+
 # --- helpers ---------------------------------------------------------------------------------
 
 func _set_pan(x: float) -> void:

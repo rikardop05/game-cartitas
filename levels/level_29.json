@@ -1,0 +1,14 @@
+{
+  "id": "29",
+  "difficulty": 11,
+  "clearing_capacity": 6,
+  "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem"],
+  "time_thresholds": { "three_stars": 250, "two_stars": 440 },
+  "rewards": [{ "type": "refresh", "quantity": 3 }],
+  "mechanics": {
+    "locks": { "vine": 1, "stone": [{ "count": 1, "trios": 1 }] },
+    "gust": { "every": 20, "veil": 1 },
+    "invasion": { "every": 20 }
+  },
+  "hero_card": { "id": "l29_knight", "hero": "knight", "art": "card_l29_knight", "bg": "kingdom" }
+}

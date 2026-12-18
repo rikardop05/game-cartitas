@@ -6,7 +6,8 @@ const DEFAULT_PATH := "user://save.json"
 # Schema version stamped on every write ("version" at the root of the save).
 #   v1: saves written before the field existed (no "version" key).
 #   v2: progress.tutorial_done (bool) and progress.hints_seen ({hint_id: times shown}).
-const CURRENT_VERSION := 2
+#   v3: progress.memory ({table: {completed, best_score, best_attempts, best_time}}).
+const CURRENT_VERSION := 3
 # Last good save, refreshed before every write; restored when the main file is corrupt.
 const BACKUP_SUFFIX := ".bak"
 # A corrupt main file is kept here (overwritten each time) instead of being thrown away.
@@ -71,6 +72,11 @@ static func migrate(data: Dictionary) -> Dictionary:
 			if not progress.has("hints_seen"):
 				progress["hints_seen"] = {}
 		version = 2
+	if version < 3:
+		var progress_v3 = data.get("progress")
+		if progress_v3 is Dictionary and not progress_v3.has("memory"):
+			progress_v3["memory"] = {}
+		version = 3
 	data["version"] = version
 	return data
 

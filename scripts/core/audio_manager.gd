@@ -53,6 +53,16 @@ const POWER_ACTIVATE_SFX := "res://assets/audio/sfx/power_activate.wav"
 const REFRESH_SHUFFLE_SFX := "res://assets/audio/sfx/refresh_shuffle.wav"
 const LEVEL_START_SFX := "res://assets/audio/sfx/level_start.wav"
 const TRIPLE_MATCH_SFX := "res://assets/audio/sfx/triple_match.wav"
+# Combo match layer: one sting per multiplier from x2, capped at x5 like the ComboTracker. The
+# index is the combo level, so 0/1 are empty (x1 keeps only the trio sound).
+const COMBO_MATCH_SFX: Array[String] = [
+	"",
+	"",
+	"res://assets/audio/sfx/combo_x2.wav",
+	"res://assets/audio/sfx/combo_x3.wav",
+	"res://assets/audio/sfx/combo_x4.wav",
+	"res://assets/audio/sfx/combo_x5.wav",
+]
 const UI_CLICK_SFX := "res://assets/audio/sfx/ui_click.wav"
 const UI_SETTING_SFX := "res://assets/audio/sfx/ui_setting.wav"
 const CARD_SELECT_DB := 8.0
@@ -70,6 +80,9 @@ const POWER_ACTIVATE_DB := -2.0
 const REFRESH_SHUFFLE_DB := 11.0
 const LEVEL_START_DB := 14.0
 const TRIPLE_MATCH_DB := -6.0
+# The combo layer sits under the trio: the loudest combo peaks at 0 dBFS (x3), so -12 dB plus the
+# 0.8 SFX scale keeps the summed pair below -3 dBFS.
+const COMBO_MATCH_DB := -12.0
 const UI_CLICK_DB := 2.0
 const UI_SETTING_DB := 2.0
 
@@ -372,9 +385,17 @@ func play_card_select() -> void:
 func play_deck_draw() -> void:
 	_play_sfx(DECK_DRAW_SFX, DECK_DRAW_DB)
 
-# Three matching cards completed: they vanish from the Clearing Zone.
+# Three matching cards completed: they vanish from the Clearing Zone. From x2 a combo sting joins
+# the trio (same SFX bus, so the Effects level and mute still apply to both).
 func play_match(combo_level: int = 1) -> void:
 	_play_sfx(TRIPLE_MATCH_SFX, TRIPLE_MATCH_DB, combo_pitch(combo_level))
+	var combo := combo_match_sfx(combo_level)
+	if not combo.is_empty():
+		_play_sfx(combo, COMBO_MATCH_DB)
+
+# The combo sting for a level: none at x1, its own file from x2 to x5, the x5 file above the cap.
+static func combo_match_sfx(combo_level: int) -> String:
+	return COMBO_MATCH_SFX[clampi(combo_level, 1, COMBO_MATCH_SFX.size() - 1)]
 
 # Combo pitch ladder (W4.4): a major-scale climb (0, 2, 4, 5, 7 semitones) from x1 to x5+, so the
 # trio sound rises like a melody instead of stretching.

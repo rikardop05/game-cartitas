@@ -1,0 +1,15 @@
+{
+  "id": "25",
+  "difficulty": 12,
+  "clearing_capacity": 7,
+  "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem", "gem", "cat_mage", "cat_mage"],
+  "time_thresholds": { "three_stars": 285, "two_stars": 475 },
+  "rewards": [{ "type": "undo", "quantity": 3 }],
+  "mechanics": {
+    "veil": { "buried": 0.4 },
+    "joker": { "board": 1 },
+    "locks": { "vine": 2, "stone": [{ "count": 1, "trios": 2 }] },
+    "orders": [{ "type": "any_hero", "trios": 2, "within": 0 }, { "type": "leaf", "trios": 1, "within": 6 }]
+  },
+  "hero_card": { "id": "l25_duck", "hero": "duck", "art": "card_l25_duck", "bg": "arcane" }
+}

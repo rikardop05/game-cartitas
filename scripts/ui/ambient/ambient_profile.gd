@@ -10,7 +10,9 @@ extends Resource
 @export var leaf_tint := Color.WHITE
 # 0..1 scales how many leaves are on screen (1.0 = the 6-15 visible leaves of the design).
 @export_range(0.0, 1.0) var leaf_density := 0.0
-# Small particles: "petals" | "pollen" | "fireflies" | "embers" | "dust" | "sand" | "spray" | "motes" | "".
+# Small particles: one kind, or several separated by commas, each drawn by its own emitter:
+# "petals" | "pollen" | "fireflies" | "embers" | "dust" | "sand" | "spray" | "motes" | "rain" |
+# "swamp_mist" | "spores" | "candle_motes" | "".
 @export var small := ""
 @export_range(0.0, 1.0) var small_density := 0.0
 # Base wind strength 0..1 (0 = air does not move: indoor scenes).
@@ -25,12 +27,23 @@ extends Resource
 @export var gust_tint := Color.WHITE
 # Indoor: no wind, no gusts, only floating magic.
 @export var indoor := false
+# Occasional soft lightning glow (storm scenes): a slow, low-alpha flash, never a strobe.
+@export var lightning := false
+
+# The kinds listed in `small`, in order, without blanks or repeats.
+func small_kinds() -> PackedStringArray:
+	var kinds := PackedStringArray()
+	for part in small.split(",", false):
+		var kind := part.strip_edges()
+		if not kind.is_empty() and not kinds.has(kind):
+			kinds.append(kind)
+	return kinds
 
 func has_leaves() -> bool:
 	return leaf_atlas != "" and leaf_density > 0.0
 
 func has_small() -> bool:
-	return small != "" and small_density > 0.0
+	return not small_kinds().is_empty() and small_density > 0.0
 
 func has_gusts() -> bool:
 	return gusts and wind > 0.0 and not indoor

@@ -1,6 +1,8 @@
 class_name SettingsUi
 extends RefCounted
 
+const Typography := preload("res://scripts/ui/ui_typography.gd")
+
 # Fantasy Settings UI pack (assets/ui/settings): ONE place that skins both Settings panels (the main
 # menu's Options and the in-Level gear panel) so they cannot drift apart. No autoload is named here:
 # the headless test runner loads this script without them.
@@ -37,6 +39,9 @@ const HEADER_SLICES := [[0, 200, true], [200, 500, false], [500, 655, true]]
 const HEADER_LEFT_SRC := 200.0
 const HEADER_RIGHT_SRC := 155.0
 const HEADER_VISIBLE_HEIGHT := 182.0
+# Vertical stone band of the header art, as fractions of the displayed plate height (measured
+# from the art): the title is fitted and centred inside it, never on the ornaments above/below.
+const HEADER_TEXT_BAND := Rect2(0.0, 0.26, 1.0, 0.48)
 # The Pause plate: same art and slices as the header but without the gear, so its title centres on
 # the whole free stone (x ~95..565 of 655) instead of the part right of the gear.
 const PAUSE_HEADER_ART := DIR + "pause_header.png"
@@ -56,23 +61,21 @@ static func texture(path: String) -> Texture2D:
 	return UiHelpers.hires_texture(path)
 
 # The pack's bitmap font (glyph colours are painted in: keep font_color white, no outline).
-static func font() -> Font:
+static func font(size: int = 16, node: Control = null) -> Font:
 	if ResourceLoader.exists(FONT_PATH):
-		return load(FONT_PATH) as Font
+		return Typography.game_font(size, Typography.canvas_scale(node))
 	return null
 
 # Panel text in the pack font (when present).
-static func apply_font(node: Control, size: int) -> void:
-	var f := font()
-	if f != null:
-		node.add_theme_font_override("font", f)
+static func apply_font(node: Control, size: int, role: int = Typography.Role.ACTION) -> void:
+	if Typography.role_uses_game_font(role):
 		node.add_theme_color_override("font_color", Color.WHITE)
 		node.add_theme_color_override("font_hover_color", Color.WHITE)
 		node.add_theme_color_override("font_pressed_color", Color.WHITE)
 		node.add_theme_color_override("font_focus_color", Color.WHITE)
 		node.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
 		node.add_theme_constant_override("outline_size", 0)
-	node.add_theme_font_size_override("font_size", size)
+	Typography.apply_role(node, role, size)
 
 # The footer sits on the panel's light beige stone: dark ink with a thin light rim reads far better than
 # the light-on-light it had (~2.5:1 on the Note9).
@@ -85,10 +88,9 @@ static func version_text() -> String:
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))
 	return "" if version.is_empty() else Localizer.t("settings_version") % version
 
-# Small, quiet version footer for a Settings panel (menu and Level use the same one). It is laid
-# over the panel art's bottom frame, right of the centred check badge, so it never moves a row.
-# Returns null when the project has no version. The word ("Versão") is in the pack font; the number
-# is in the body-text font (as the Hero Card lore), because the pack font draws "." as a middle dot.
+# Compact version footer for a Settings panel (menu and Level use the same one). It is laid
+# over the light bottom stone, right of the centred check badge, so it never moves a row. Keep
+# this metadata line in the explicit support font: the painted period is optically a middle dot.
 static func version_footer() -> Control:
 	var version := str(ProjectSettings.get_setting("application/config/version", ""))
 	if version.is_empty():
@@ -110,7 +112,7 @@ static func version_footer() -> Control:
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	word.size_flags_vertical = Control.SIZE_FILL
-	apply_font(word, 9)
+	Typography.apply_role(word, Typography.Role.META, 10)
 	# Plain white pack font on the stone read ~2.5:1 (Note9, W3.3): dark ink + thin light rim.
 	word.add_theme_color_override("font_color", VERSION_TEXT_COLOR)
 	word.add_theme_color_override("font_outline_color", VERSION_OUTLINE_COLOR)
@@ -123,7 +125,7 @@ static func version_footer() -> Control:
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	number.size_flags_vertical = Control.SIZE_FILL
-	number.add_theme_font_size_override("font_size", 8)
+	Typography.apply_role(number, Typography.Role.META, 10)
 	number.add_theme_color_override("font_color", VERSION_TEXT_COLOR)
 	number.add_theme_color_override("font_outline_color", VERSION_OUTLINE_COLOR)
 	number.add_theme_constant_override("outline_size", VERSION_OUTLINE_SIZE)
@@ -163,20 +165,32 @@ static func row_style(path: String, _row_height: int = 0, tint: Color = Color.WH
 # Shrinks a row's type until its text sits between the gem ends with air to spare (long translations).
 # `max_bar_width` is the widest the bar can be drawn (the panel body); the bar is native-aspect, so its
 # real width is min(that, row_height * aspect).
-static func fit_text(btn: Button, kind: Kind, row_height: int, size: int, max_bar_width: float) -> void:
-	var face := font()
-	if face == null:
-		return
+static func fit_text(btn: Button, kind: Kind, row_height: int, size: int, max_bar_width: float,
+		inner_clearance_ratio: float = 0.0) -> void:
 	var tex := texture(RESET_ART if kind == Kind.RESET else OPTION_ART)
 	if tex == null:
 		return
 	var aspect := float(tex.get_width()) / float(tex.get_height())
 	var bar_w := minf(max_bar_width, float(row_height) * aspect)
-	var gem := (RESET_MARGINS.position.x if kind == Kind.RESET else OPTION_MARGINS.position.x) * bar_w
-	var inner := bar_w - 2.0 * gem - 14.0
-	while size > 9 and face.get_string_size(btn.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > inner:
-		size -= 1
-	btn.add_theme_font_size_override("font_size", size)
+	# OPTION_SLICES delimit the painted stone miolo between the fixed gem end-caps. The
+	# menu Options page requests its 10% clearance relative to this inner width. Other
+	# existing Settings panels retain their former 10%-of-art inset unless they opt in.
+	var inner_left_fraction := RESET_MARGINS.position.x
+	var inner_right_fraction := RESET_MARGINS.position.x
+	if kind != Kind.RESET:
+		inner_left_fraction = float(OPTION_SLICES[0][1]) / float(tex.get_width())
+		inner_right_fraction = 1.0 - float(OPTION_SLICES[2][0]) / float(tex.get_width())
+	var inner_fraction := maxf(0.0, 1.0 - inner_left_fraction - inner_right_fraction)
+	var left_margin_fraction := maxf(0.10, inner_left_fraction)
+	var right_margin_fraction := maxf(0.10, inner_right_fraction)
+	if inner_clearance_ratio > 0.0:
+		left_margin_fraction = inner_left_fraction + inner_fraction * inner_clearance_ratio
+		right_margin_fraction = inner_right_fraction + inner_fraction * inner_clearance_ratio
+	var left_margin := ceilf(bar_w * left_margin_fraction)
+	var right_margin := ceilf(bar_w * right_margin_fraction)
+	var safe_rect := Rect2(left_margin, 0.0, maxf(1.0, bar_w - left_margin - right_margin), float(row_height))
+	Typography.set_button_safe_area(btn, safe_rect, Vector2(bar_w, float(row_height)))
+	Typography.fit_button(btn, safe_rect, Typography.Role.ACTION, size, Typography.role_floor(Typography.Role.ACTION))
 
 # Visual width of an option bar drawn at `row_height` (native aspect).
 static func option_bar_width(row_height: int) -> float:
@@ -208,7 +222,10 @@ static func unify_fonts(root: Node) -> void:
 			var size := btn.get_theme_font_size("font_size")
 			smallest = size if smallest == 0 else mini(smallest, size)
 	for btn in rows:
+		var safe := Typography.text_safe_rect(btn)
 		btn.add_theme_font_size_override("font_size", smallest)
+		Typography.apply_role(btn, Typography.Role.ACTION, smallest)
+		Typography.center_button_ink(btn, safe)
 
 # All states of a row button: idle art, the highlight art for hover / focus / pressed.
 static func apply_row(btn: Button, kind: Kind, row_height: int, font_color: Color) -> void:
@@ -249,7 +266,7 @@ static func add_sound_rows(rows: VBoxContainer, row_height: int, landscape: bool
 		label.text = Localizer.t(entry[1])
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		apply_font(label, label_size)
+		apply_font(label, label_size, Typography.Role.SECONDARY)
 		rows.add_child(label)
 		var volume := VolumeRow.new(row_height, category, false)
 		volume.tooltip_text = label.text
@@ -401,7 +418,7 @@ static func _add_display_picker(rows: VBoxContainer, row_height: int, landscape:
 	caption.text = DisplaySettings.picker_caption(key)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	apply_font(caption, 14 if landscape else 16)
+	apply_font(caption, 14 if landscape else 16, Typography.Role.SECONDARY)
 	rows.add_child(caption)
 	var options := DisplaySettings.picker_options(key, landscape)
 	var current := DisplaySettings.picker_current_index(game.settings, key, landscape)
@@ -491,7 +508,7 @@ static func _add_display_keep(parent_rows: VBoxContainer, row_height: int, lands
 	prompt.text = Localizer.t("display_keep_prompt")
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	apply_font(prompt, label_size + 2)
+	apply_font(prompt, label_size + 2, Typography.Role.SECONDARY)
 	rows.add_child(prompt)
 	# What was just changed, so the prompt is not a blank screen that hides the new value.
 	var summary_text := DisplaySettings.pending_summary(game.settings, landscape)
@@ -502,14 +519,14 @@ static func _add_display_keep(parent_rows: VBoxContainer, row_height: int, lands
 		summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		summary.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45))
-		apply_font(summary, label_size + 2)
+		apply_font(summary, label_size + 2, Typography.Role.SECONDARY)
 		rows.add_child(summary)
 	var countdown := Label.new()
 	countdown.name = "DisplayKeepCountdown"
 	countdown.text = Localizer.t("display_keep_countdown") % DisplaySettings.seconds_left()
 	countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	countdown.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	apply_font(countdown, label_size)
+	apply_font(countdown, label_size, Typography.Role.SECONDARY)
 	rows.add_child(countdown)
 	var tick := Timer.new()
 	tick.wait_time = 0.2
@@ -578,16 +595,14 @@ static func small_plate_button(node_name: String, text: String, plate_size: Vect
 		btn.mouse_exited.connect(func(): art.modulate = Color.WHITE)
 		btn.button_down.connect(func(): art.modulate = Color(0.85, 0.85, 0.85))
 		btn.button_up.connect(func(): art.modulate = Color(1.12, 1.12, 1.12) if btn.is_hovered() else Color.WHITE)
-	apply_font(btn, font_size)
-	var face := font()
-	if face != null:
-		var inner := plate_size.x - text_margin * 2.0 - 4.0
-		if with_glyph:
-			inner -= plate_size.y * SMALL_PLATE_GLYPH_SHARE + 2.0
-		var size := font_size
-		while size > 9 and face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > inner:
-			size -= 1
-		btn.add_theme_font_size_override("font_size", size)
+	apply_font(btn, font_size, Typography.Role.ACTION)
+	var inner := plate_size.x - text_margin * 2.0 - 4.0
+	if with_glyph:
+		inner -= plate_size.y * SMALL_PLATE_GLYPH_SHARE + 2.0
+	var text_left := text_margin + (plate_size.y * SMALL_PLATE_GLYPH_SHARE + 2.0 if with_glyph else 0.0)
+	var safe := Rect2(text_left, 0.0, maxf(1.0, inner), plate_size.y)
+	Typography.set_button_safe_area(btn, safe, plate_size)
+	Typography.fit_button(btn, safe, Typography.Role.ACTION, font_size, Typography.role_floor(Typography.Role.ACTION))
 	return btn
 
 # Which of the two idle plates a row uses (alternating keeps the stack from looking copy-pasted).
@@ -596,7 +611,9 @@ static func kind_for_index(index: int) -> Kind:
 
 # The localized title plate: the header art (gear included) drawn sliced at `height`, with the text
 # (already localized by the caller) centred on its stone. The plate is as wide as its text needs.
-static func title_plate(node_name: String, text: String, height: float, font_size: int, font_color: Color, max_width: float = 0.0, art_path: String = HEADER_ART, text_left_src: float = HEADER_LEFT_SRC, text_right_src: float = HEADER_RIGHT_SRC) -> Control:
+static func title_plate(node_name: String, text: String, height: float, font_size: int, font_color: Color,
+		max_width: float = 0.0, art_path: String = HEADER_ART, text_left_src: float = HEADER_LEFT_SRC,
+		text_right_src: float = HEADER_RIGHT_SRC, inner_clearance_ratio: float = 0.0) -> Control:
 	var tex := texture(art_path)
 	var scale := height / HEADER_VISIBLE_HEIGHT
 	var holder := Control.new()
@@ -611,21 +628,28 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", font_color)
-	apply_font(label, font_size)
+	apply_font(label, font_size, Typography.Role.TITLE)
 	var face := label.get_theme_font("font")
 	var left := text_left_src * scale
 	var right := text_right_src * scale
 	var text_width := 0.0
+	var required_width := 0.0
 	if face != null:
-		text_width = face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		text_width = Typography.visual_bounds(face, text, font_size).size.x
+		var center_width := text_width
+		if inner_clearance_ratio > 0.0:
+			center_width = text_width / maxf(0.01, 1.0 - 2.0 * inner_clearance_ratio)
+		required_width = left + right + center_width + (0.0 if inner_clearance_ratio > 0.0 else 18.0)
 		# A long translation shrinks its type instead of widening the plate past the panel's body.
-		while max_width > 0.0 and font_size > 9 and left + right + text_width + 18.0 > max_width:
+		while max_width > 0.0 and font_size > Typography.role_floor(Typography.Role.TITLE) and required_width > max_width:
 			font_size -= 1
-			text_width = face.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		label.add_theme_font_size_override("font_size", font_size)
-	var width := maxf(floorf(649.0 * scale), ceilf(left + right + text_width + 18.0))
+			face = font(font_size, label)
+			text_width = Typography.visual_bounds(face, text, font_size).size.x
+			center_width = text_width / maxf(0.01, 1.0 - 2.0 * inner_clearance_ratio) if inner_clearance_ratio > 0.0 else text_width
+			required_width = left + right + center_width + (0.0 if inner_clearance_ratio > 0.0 else 18.0)
+		apply_font(label, font_size, Typography.Role.TITLE)
+	var width := maxf(floorf(649.0 * scale), ceilf(required_width))
 	holder.custom_minimum_size = Vector2(width, height)
 	holder.size = Vector2(width, height)
 	if tex != null:
@@ -633,7 +657,12 @@ static func title_plate(node_name: String, text: String, height: float, font_siz
 		art.name = "TitleArt"
 		art.set_meta("source_path", art_path)
 		holder.add_child(art)
-	label.position = Vector2(left, 0.0)
-	label.size = Vector2(maxf(8.0, width - left - right), height)
+	# Fit and optically centre the title in the painted stone band (not the full plate), keeping
+	# an even margin from the rim above and below like the map's top bar.
+	var band := Rect2(Vector2(left, height * HEADER_TEXT_BAND.position.y),
+		Vector2(maxf(8.0, width - left - right), height * HEADER_TEXT_BAND.size.y))
+	# The plate has its own floor (10): its stone band is shorter than the TITLE role floor, so
+	# the title must be allowed to shrink instead of overrunning the painted rim vertically.
+	Typography.fit_label(label, band.grow(-2.0), Typography.Role.TITLE, font_size, 10)
 	holder.add_child(label)
 	return holder

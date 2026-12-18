@@ -1,0 +1,10 @@
+{
+  "id": "19",
+  "difficulty": 10,
+  "clearing_capacity": 7,
+  "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem"],
+  "time_thresholds": { "three_stars": 235, "two_stars": 410 },
+  "rewards": [{ "type": "undo", "quantity": 2 }],
+  "mechanics": { "veil": { "buried": 0.7, "blind": 3 }, "joker": { "board": 1 } },
+  "hero_card": { "id": "l19_mouse", "hero": "mouse", "art": "card_l19_mouse", "bg": "forest" }
+}

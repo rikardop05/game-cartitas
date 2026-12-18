@@ -2,6 +2,10 @@ class_name ProgressManager
 extends RefCounted
 
 const DEFAULT_INVENTORY := {"hold": 3, "undo": 3, "refresh": 2}
+# Endless Mode opens once Level 15 is beaten (decision D-P1). Fixed on purpose: it does NOT
+# follow the last shipped Level file, so adding Levels 16-30 preserves existing saves/unlocks.
+const ENDLESS_UNLOCK_LEVEL := 15
+const MEMORY_TABLE_COUNT := 5
 
 var inventory: Dictionary = {}
 var levels: Dictionary = {}
@@ -9,12 +13,15 @@ var unlocked_level: int = 1
 var endless_best: int = 0
 # Rounds cleared in the run that set endless_best.
 var endless_best_rounds: int = 0
+# Modo Memoria (save v3): {table_id: {completed, best_score, best_attempts, best_time}}.
+var memory: Dictionary = {}
 
 # First-run tutorial finished or skipped (save v2; SaveManager.migrate sets it for old players).
 var tutorial_done := false
 # Hints shown only the first few times: {hint_id: times shown} (e.g. "covered_card").
 var hints_seen: Dictionary = {}
-# Ids of final arts (data/rewards.json) already revealed to the player.
+# Ids of final arts (data/rewards.json) whose reveal was already shown. The unlock itself comes from the
+# medal total (final_art_earned); this list only says the reveal must not play again.
 var final_art_unlocked: Array[String] = []
 
 func _init() -> void:
@@ -27,6 +34,7 @@ func _init() -> void:
 	tutorial_done = false
 	hints_seen = {}
 	final_art_unlocked = []
+	memory = {}
 
 # Hero Card Collection: {card_id: {"level": level_id, "seen": bool}}.
 var collection: Dictionary = {}
@@ -124,14 +132,25 @@ func medal_count() -> int:
 			total += 1
 	return total
 
-# `rule` is data/rewards.json "final_art" ({"id", "medals_required", "art"}). True when the medal total
-# reached the threshold and that art was not revealed yet.
+# `rule` is data/rewards.json "final_art" ({"id", "medals_required", "art"}). Earned (the Collection shows
+# it) when the medal total reached the threshold, or when its reveal was already shown.
+# `final_art_unlocked` (save key kept for old saves) records the arts whose REVEAL was shown, not the
+# unlock itself: winning the medals unlocks the art even if the reveal never played.
+func final_art_earned(rule: Dictionary, default_required: int) -> bool:
+	var art_id := str(rule.get("id", ""))
+	if art_id == "":
+		return false
+	if final_art_unlocked.has(art_id):
+		return true
+	var required := int(rule.get("medals_required", default_required))
+	return required > 0 and medal_count() >= required
+
+# True when the art is earned and its reveal was not shown yet (the reveal is pending).
 func final_art_ready(rule: Dictionary, default_required: int) -> bool:
 	var art_id := str(rule.get("id", ""))
 	if art_id == "" or final_art_unlocked.has(art_id):
 		return false
-	var required := int(rule.get("medals_required", default_required))
-	return required > 0 and medal_count() >= required
+	return final_art_earned(rule, default_required)
 
 func mark_final_art_shown(art_id: String) -> void:
 	if art_id != "" and not final_art_unlocked.has(art_id):
@@ -188,6 +207,57 @@ func record_result(level_id, seconds: float, combo: int, bonuses: Array) -> bool
 	levels[key] = entry
 	return new_best
 
+# --- Modo Memoria (docs/spec-levels-16-30-memory.md §5.1 / §5.4) ---------------------------------
+
+# Records a finished table. Returns true when `score` is a new score record (the first result always
+# is). best_attempts and best_time belong to the run that set the score record; a lower or equal
+# score only marks the table completed and keeps the existing record untouched.
+func record_memory_result(table: int, score: int, attempts: int, seconds: float) -> bool:
+	if table < 1 or table > MEMORY_TABLE_COUNT:
+		return false
+	var key := str(table)
+	var previous: Dictionary = {}
+	if memory.get(key) is Dictionary:
+		previous = memory[key]
+	var new_best := not previous.has("best_score") or score > int(previous.get("best_score", 0))
+	var entry := {
+		"completed": true,
+		"best_score": maxi(0, score),
+		"best_attempts": maxi(0, attempts),
+		"best_time": maxf(0.0, seconds),
+	}
+	if not new_best:
+		entry = {
+			"completed": true,
+			"best_score": int(previous.get("best_score", 0)),
+			"best_attempts": int(previous.get("best_attempts", 0)),
+			"best_time": float(previous.get("best_time", 0.0)),
+		}
+	memory[key] = entry
+	return new_best
+
+# Copy of a table's record; empty defaults when the table was never finished.
+func memory_best(table: int) -> Dictionary:
+	var entry = memory.get(str(table))
+	if entry is Dictionary:
+		return {
+			"completed": bool(entry.get("completed", false)),
+			"best_score": int(entry.get("best_score", 0)),
+			"best_attempts": int(entry.get("best_attempts", 0)),
+			"best_time": float(entry.get("best_time", 0.0)),
+		}
+	return {"completed": false, "best_score": 0, "best_attempts": 0, "best_time": 0.0}
+
+func memory_completed(table: int) -> bool:
+	var entry = memory.get(str(table))
+	return entry is Dictionary and bool(entry.get("completed", false))
+
+# Table 1 is open from the start (D-M1); table N opens when table N-1 was completed.
+func is_memory_table_unlocked(table: int) -> bool:
+	if table < 1 or table > MEMORY_TABLE_COUNT:
+		return false
+	return table == 1 or memory_completed(table - 1)
+
 # --- First-time hints ----------------------------------------------------------------------------
 
 func hint_count(hint_id: String) -> int:
@@ -231,11 +301,10 @@ func migrate_collection(cards_by_level: Dictionary) -> int:
 func reset() -> void:
 	_init()
 
-# Endless Mode opens once the last campaign Level is beaten. Derived from the
-# shipped level files, so adding a Level moves the requirement with it.
+# Endless Mode opens once Level 15 is beaten. Fixed constant (not derived from the
+# number of Level files), so Levels 16-30 do not move the requirement.
 static func endless_unlock_level() -> int:
-	var ids := LevelLoader.load_all_level_ids()
-	return int(ids.back()) if not ids.is_empty() else 1
+	return ENDLESS_UNLOCK_LEVEL
 
 func is_endless_unlocked() -> bool:
 	return is_level_completed(endless_unlock_level())
@@ -259,6 +328,7 @@ func to_dict() -> Dictionary:
 		"tutorial_done": tutorial_done,
 		"hints_seen": hints_seen.duplicate(),
 		"final_art_unlocked": final_art_unlocked.duplicate(),
+		"memory": memory.duplicate(true),
 	}
 
 func from_dict(data: Dictionary) -> void:
@@ -289,3 +359,22 @@ func from_dict(data: Dictionary) -> void:
 	if raw_arts is Array:
 		for id in raw_arts:
 			final_art_unlocked.append(str(id))
+	memory = {}
+	var raw_memory = data.get("memory", {})
+	if raw_memory is Dictionary:
+		for key in raw_memory:
+			var key_text := str(key)
+			if not key_text.is_valid_int():
+				continue
+			var table := int(key_text)
+			if table < 1 or table > MEMORY_TABLE_COUNT:
+				continue
+			var entry = raw_memory[key]
+			if not (entry is Dictionary):
+				continue
+			memory[str(table)] = {
+				"completed": bool(entry.get("completed", false)),
+				"best_score": int(entry.get("best_score", 0)),
+				"best_attempts": int(entry.get("best_attempts", 0)),
+				"best_time": float(entry.get("best_time", 0.0)),
+			}

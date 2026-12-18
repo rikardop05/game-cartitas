@@ -443,6 +443,12 @@ func open_collection(highlight_id: String = "", return_to: String = "menu") -> v
 	collection_return = return_to
 	_change_scene("res://scenes/collection.tscn")
 
+# Modo Memoria (docs/spec-levels-16-30-memory.md §5): dedicated gallery of 5 tables.
+func open_memory() -> void:
+	endless_run = null
+	tutorial_active = false
+	_change_scene("res://scenes/memory.tscn")
+
 func restart_level() -> void:
 	get_tree().reload_current_scene()
 
@@ -526,7 +532,7 @@ func complete_level(stars: int, rewards: Array, result: Dictionary = {}) -> Arra
 			"medal": last_medal, "medal_owned": progress.has_medal(level_id),
 			"medal_count": progress.medal_count(), "medal_total": _medal_total(),
 		}
-	last_final_art = _final_art_if_ready()
+	last_final_art = pending_final_art()
 	save_progress()
 	return granted
 
@@ -534,17 +540,31 @@ func complete_level(stars: int, rewards: Array, result: Dictionary = {}) -> Arra
 func _medal_total() -> int:
 	return LevelLoader.hero_cards_by_level().size()
 
-# The final art (data/rewards.json) when the medal total reached its threshold, it was not shown yet and
-# its file exists; the id is marked shown only when the reveal is actually displayed.
-func _final_art_if_ready() -> Dictionary:
-	if not FileAccess.file_exists(REWARDS_PATH):
+# All final-art rules of data/rewards.json in the same order as FinalArtReveal (lowest medal
+# threshold first): final_art_1 at 15 medals, final_art_2 at 30, ... Single source of parsing.
+func final_art_rules() -> Array[Dictionary]:
+	return FinalArtReveal.final_art_rules()
+
+# Primary/first final-art rule (kept for callers that only need one rule).
+func final_art_rule() -> Dictionary:
+	var rules := FinalArtReveal.final_art_rules()
+	return rules[0] if not rules.is_empty() else {}
+
+# Earned = any final-art threshold was reached (or its reveal was already shown). The Collection unlocks
+# each art from this alone: the reveal animation is only the presentation.
+func final_art_earned() -> bool:
+	var total := _medal_total()
+	for rule in final_art_rules():
+		if progress.final_art_earned(rule, total):
+			return true
+	return false
+
+# First earned final art whose reveal was not shown yet ({} otherwise), same order and rule as
+# FinalArtReveal. Pending covers the win whose reveal was skipped (Collection from the Hero Card
+# reveal, app closed) and saves whose medals came from the silent migration: the menu, the map, the
+# Collection and the victory chain show it at their next opening. The id is marked shown only when
+# the reveal is actually displayed (FinalArtReveal.revealed).
+func pending_final_art() -> Dictionary:
+	if tutorial_active:
 		return {}
-	var data = JSON.parse_string(FileAccess.get_file_as_string(REWARDS_PATH))
-	if not (data is Dictionary) or not ((data as Dictionary).get("final_art") is Dictionary):
-		return {}
-	var rule: Dictionary = (data as Dictionary)["final_art"]
-	if not progress.final_art_ready(rule, _medal_total()):
-		return {}
-	if not ResourceLoader.exists(str(rule.get("art", ""))):
-		return {}
-	return rule.duplicate()
+	return FinalArtReveal.pending_rule(self)

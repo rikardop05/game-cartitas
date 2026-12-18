@@ -99,6 +99,164 @@ static func hires_texture(path: String) -> Texture2D:
 static func hud_texture(name: String) -> Texture2D:
 	return hires_texture(HUD_DIR + name + ".png")
 
+# A painted picture fitted whole into `rect` (uniform, centred), baked at the real device scale
+# like sliced_bar so the canvas upscale never blurs it. The margins are kept for the callers that
+# inspect them; a uniform fit never stretches the frame anyway. Returns it; its meta
+# "fitted_rect" holds the drawn rect (in `parent` coordinates) for laying text over the centre.
+static func plate(parent: Control, path: String, rect: Rect2, margins: Rect2i) -> NinePatchRect:
+	var node := NinePatchRect.new()
+	node.name = path.get_file().get_basename()
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.set_meta("plate_source", path)
+	parent.add_child(node)
+	fit_plate(node, rect, margins)
+	return node
+
+# Re-fits a whole picture plate (see plate): the bake follows the real device scale, capped at
+# the source resolution. Like nine_patch_rect, the control is laid out `factor` times larger and
+# scaled back down, so its painted frame is sampled at the real screen resolution.
+static func fit_plate(node: NinePatchRect, rect: Rect2, margins: Rect2i) -> void:
+	if node == null or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	var source := hires_texture(str(node.get_meta("plate_source", "")))
+	var fitted := rect
+	if source != null:
+		var source_size := source.get_size()
+		var fit := minf(1.0, minf(rect.size.x / source_size.x, rect.size.y / source_size.y))
+		var factor := minf(ui_oversample(), 1.0 / maxf(fit, 0.001))
+		if factor <= 1.01:
+			# A 1x window needs no bake: draw the source texture at the fitted size.
+			factor = 1.0
+		var drawn := source_size * fit
+		var baked := Vector2i(maxi(2, roundi(drawn.x * factor)), maxi(2, roundi(drawn.y * factor)))
+		node.texture = source if factor <= 1.0 else _scaled_texture(source, baked)
+		node.patch_margin_left = roundi(margins.position.x * fit * factor)
+		node.patch_margin_top = roundi(margins.position.y * fit * factor)
+		node.patch_margin_right = roundi(margins.size.x * fit * factor)
+		node.patch_margin_bottom = roundi(margins.size.y * fit * factor)
+		node.size = drawn * factor
+		node.scale = Vector2.ONE / factor
+		node.position = rect.position + (rect.size - drawn) * 0.5
+		fitted = Rect2(node.position, drawn)
+	node.set_meta("fitted_rect", fitted)
+
+# A painted plate for a control of `rect`, through the project's oversampled 9-slice pipeline
+# (trimmed_nine_patch + nine_patch_rect): the art is fitted to the rect's height, 9-sliced with
+# the measured frame (`frame` = L, T, R, B as fractions of the art) and baked at the real device
+# scale, so only the plain centre stretches and the device upscale never blurs it.
+static func framed_plate(parent: Control, path: String, rect: Rect2, frame: Rect2) -> NinePatchRect:
+	var node := NinePatchRect.new()
+	node.name = path.get_file().get_basename()
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	node.set_meta("plate_source", path)
+	parent.add_child(node)
+	fit_framed_plate(node, rect, frame)
+	return node
+
+# Re-fits a framed plate on an existing node (callers keep their reference): same pipeline as
+# framed_plate, applied to `node`.
+static func fit_framed_plate(node: NinePatchRect, rect: Rect2, frame: Rect2) -> void:
+	if node == null or rect.size.y <= 0.0:
+		return
+	var path := str(node.get_meta("plate_source", ""))
+	var texture := hires_texture(path)
+	if texture == null:
+		return
+	var data := trimmed_nine_patch(texture, rect.size, frame, path)
+	if data.is_empty():
+		return
+	_apply_nine_patch(node, data, rect.size)
+	node.position = rect.position
+
+static var _scaled_cache: Dictionary = {}
+
+# A cached copy of `source` resized to `size` (the plate frame needs the art at the drawn scale).
+static func _scaled_texture(source: Texture2D, size: Vector2i) -> Texture2D:
+	var key := "%s|%dx%d" % [source.resource_path, size.x, size.y]
+	if _scaled_cache.has(key):
+		return _scaled_cache[key]
+	var image := source.get_image()
+	if image == null:
+		return source
+	image = image.duplicate()
+	if image.is_compressed():
+		image.decompress()
+	image.resize(size.x, size.y, Image.INTERPOLATE_LANCZOS)
+	image.generate_mipmaps()
+	var texture := ImageTexture.create_from_image(image)
+	_scaled_cache[key] = texture
+	return texture
+
+# The stone Options panel shared by the Level pause and the Memory pause: painted frame, body
+# margins and the centred column ("SettingsBody") the caller fills. Same size rules the Level
+# screen always had.
+const OPTIONS_PANEL_ART := "res://assets/ui/kit/v2/panel_options.png"
+const OPTIONS_PANEL_ASPECT := 1227.0 / 1202.0
+
+static func options_panel(landscape: bool, row_count: int) -> Control:
+	var width := 351.0 if landscape else 344.0
+	var height := width / OPTIONS_PANEL_ASPECT
+	if not landscape:
+		# Title + rows share the stone (70% of the height is body): grow the panel if they don't fit.
+		height = maxf(height, (46.0 + float(row_count + 1) * 40.0 + 12.0) / 0.70)
+	var frame := Control.new()
+	frame.name = "SettingsPanel"
+	frame.custom_minimum_size = Vector2(width, height)
+	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var art := TextureRect.new()
+	art.name = "SettingsPanelArt"
+	art.texture = hires_texture(OPTIONS_PANEL_ART)
+	art.set_meta("source_path", OPTIONS_PANEL_ART)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_SCALE
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.add_child(art)
+	var body := MarginContainer.new()
+	body.name = "SettingsBodyFrame"
+	body.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var side := int(round(width * 0.117))
+	var vertical := int(round(height * 0.15))
+	body.add_theme_constant_override("margin_left", side)
+	body.add_theme_constant_override("margin_right", side)
+	body.add_theme_constant_override("margin_top", vertical)
+	body.add_theme_constant_override("margin_bottom", vertical)
+	frame.add_child(body)
+	var col := VBoxContainer.new()
+	col.name = "SettingsBody"
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 2 if landscape else 4)
+	body.add_child(col)
+	return frame
+
+# Combo burst flipbook metadata, written next to the sheet by the art pipeline
+# (assets/ui/fx/combo_burst/combo_burst.json): grid, frame count and how much of a cell the
+# peak frame covers. A missing file or key keeps the old 8x2, 16-frame, 0.66 peak values.
+const COMBO_BURST_JSON := "res://assets/ui/fx/combo_burst/combo_burst.json"
+const COMBO_BURST_FALLBACK := {"hframes": 8, "vframes": 2, "frame_count": 16, "peak_span": 0.66}
+static var _combo_burst_info: Dictionary = {}
+
+static func combo_burst_info() -> Dictionary:
+	if not _combo_burst_info.is_empty():
+		return _combo_burst_info
+	var info: Dictionary = COMBO_BURST_FALLBACK.duplicate()
+	if ResourceLoader.exists(COMBO_BURST_JSON):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string(COMBO_BURST_JSON))
+		if parsed is Dictionary:
+			for key in info:
+				if parsed.has(key):
+					info[key] = parsed[key]
+	_combo_burst_info = {
+		"hframes": maxi(1, int(info["hframes"])),
+		"vframes": maxi(1, int(info["vframes"])),
+		"frame_count": maxi(1, int(info["frame_count"])),
+		"peak_span": clampf(float(info["peak_span"]), 0.01, 1.0),
+	}
+	return _combo_burst_info
+
 # True when `type` has a painted card face (assets/cards/card_<type>.png); the others keep the
 # emoji placeholder.
 static func has_card_art(type: String) -> bool:
@@ -149,10 +307,16 @@ const CASTLE_FROM_LEVEL := 8
 const CASTLE_LANDSCAPE := "res://assets/ui/background_castle.png"
 const CASTLE_PORTRAIT := "res://assets/ui/background_castle_portrait.png"
 # From L7 on every Level has its own painted scene in assets/ui/backgrounds/level_NN.png,
-# with a _portrait crop. Endless (999) clamps to the last one (the endgame scene).
+# with a _portrait crop. Levels 16-30 reuse one scene per block of five (16-20 -> level_16,
+# 21-25 -> level_21, 26-30 -> level_26; decision D-A2). Endless (999) keeps the last campaign
+# scene seen before the blocks, the endgame L15.
 const LEVEL_BACKGROUND_DIR := "res://assets/ui/backgrounds/"
 const LEVEL_BACKGROUND_FROM := 7
 const LEVEL_BACKGROUND_MAX := 15
+const LEVEL_BLOCK_FROM := 16
+const LEVEL_BLOCK_SIZE := 5
+const LEVEL_BLOCK_LAST := 30
+const ENDLESS_LEVEL := 999
 
 # A piece of the pixel-art UI kit (assets/ui/kit/<name>.png), or null if missing.
 static func kit_texture(name: String) -> Texture2D:
@@ -714,12 +878,10 @@ static func _baked_nine_patch(crop: Image, target_size: Vector2, margins: Rect2i
 		"fit_scale": maxf(sx, sy),
 	}
 
-# A NinePatchRect for alpha_nine_patch / trimmed_nine_patch data filling `size` design px.
-# With an oversampled bake it is laid out `oversample` times larger and scaled back down,
-# so the corners keep their design size but are sampled at the real screen resolution.
-# StyleBoxTexture users keep reading "texture"/"margins" (design size) unchanged.
-static func nine_patch_rect(data: Dictionary, size: Vector2) -> NinePatchRect:
-	var art := NinePatchRect.new()
+# Fills a NinePatchRect from alpha_nine_patch / trimmed_nine_patch data: the oversampled bake
+# (when present) is laid out `oversample` times larger and scaled back down, so the corners keep
+# their design size but are sampled at the real screen resolution.
+static func _apply_nine_patch(art: NinePatchRect, data: Dictionary, size: Vector2) -> void:
 	var hires := data.has("hires_texture")
 	var factor := float(data.get("oversample", 1.0)) if hires else 1.0
 	art.texture = data["hires_texture"] if hires else data.get("texture")
@@ -728,13 +890,21 @@ static func nine_patch_rect(data: Dictionary, size: Vector2) -> NinePatchRect:
 	art.patch_margin_top = margins.position.y
 	art.patch_margin_right = margins.size.x
 	art.patch_margin_bottom = margins.size.y
-	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.size = size * factor
 	art.scale = Vector2.ONE / factor
-	if hires and data.has("mag_centre"):
+
+# A NinePatchRect for alpha_nine_patch / trimmed_nine_patch data filling `size` design px.
+# With an oversampled bake it is laid out `oversample` times larger and scaled back down,
+# so the corners keep their design size but are sampled at the real screen resolution.
+# StyleBoxTexture users keep reading "texture"/"margins" (design size) unchanged.
+static func nine_patch_rect(data: Dictionary, size: Vector2) -> NinePatchRect:
+	var art := NinePatchRect.new()
+	_apply_nine_patch(art, data, size)
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if data.has("hires_texture") and data.has("mag_centre"):
 		art.set_meta("nine_patch_info", {
-			"oversample": factor, "mag_corner": data["mag_corner"], "mag_edge": data["mag_edge"],
+			"oversample": float(data.get("oversample", 1.0)), "mag_corner": data["mag_corner"], "mag_edge": data["mag_edge"],
 			"mag_centre": data["mag_centre"], "centre_over_cap": data["centre_over_cap"],
 			"copies": data["copies"], "baked_size": data["baked_size"], "fit_scale": data["fit_scale"],
 		})
@@ -867,17 +1037,19 @@ static func apply_plate_style(btn: Button, tint := Color.WHITE) -> void:
 		btn.add_theme_stylebox_override(state, style)
 	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 
-# `level` picks the background set: 1-3 the meadow, 4-7 the autumn town, 8+ (and
-# Endless, passed as 999) the castle; 0 (menus) uses the meadow. The castle has a
-# dedicated portrait crop, so each orientation gets the right source.
+# `level` picks the background set: 1-3 the meadow, 4-7 the autumn town, 8-15 their own
+# painted scenes, 16-30 one scene per block of five, and Endless (999) the L15 endgame;
+# 0 (menus) uses the meadow. Each scene has a dedicated portrait crop.
 static func background_path(landscape: bool, level: int = 0) -> String:
 	# The main menu has its own landscape city; portrait keeps the painted portrait.
 	if level <= 0 and landscape and ResourceLoader.exists("res://assets/ui/background_menu.png"):
 		return "res://assets/ui/background_menu.png"
-	# Levels 7-15 ship their own painted backdrop (portrait variant included). Endless
-	# (999) uses the last campaign one, the endgame scene, so runs stay coherent.
+	# Levels 7-15 ship their own painted backdrop (portrait variant included); 16-30 share one
+	# per block of five. Endless (999) uses the last campaign one, the endgame scene.
 	if level >= LEVEL_BACKGROUND_FROM:
 		var number := mini(level, LEVEL_BACKGROUND_MAX)
+		if level >= LEVEL_BLOCK_FROM and level != ENDLESS_LEVEL:
+			number = block_background_number(level)
 		var suffix := "" if landscape else "_portrait"
 		var scene := "%slevel_%02d%s.png" % [LEVEL_BACKGROUND_DIR, number, suffix]
 		if ResourceLoader.exists(scene):
@@ -894,6 +1066,14 @@ static func background_path(landscape: bool, level: int = 0) -> String:
 	if level >= AUTUMN_FROM_LEVEL and ResourceLoader.exists("res://assets/ui/background_autumn.png"):
 		return "res://assets/ui/background_autumn.png"
 	return "res://assets/ui/background.png" if landscape else "res://assets/ui/background_portrait.png"
+
+# First Level of the block of five that owns `level`: 16-20 -> 16, 21-25 -> 21, 26-30 -> 26.
+# Past 30 it stays on the last block's scene.
+static func block_background_number(level: int) -> int:
+	if level >= LEVEL_BLOCK_LAST:
+		return LEVEL_BLOCK_LAST - LEVEL_BLOCK_SIZE + 1
+	var block := (level - LEVEL_BLOCK_FROM) / LEVEL_BLOCK_SIZE
+	return LEVEL_BLOCK_FROM + block * LEVEL_BLOCK_SIZE
 
 static func make_background(landscape: bool, level: int = 0, path_override: String = "") -> Control:
 	var path := path_override if not path_override.is_empty() else background_path(landscape, level)

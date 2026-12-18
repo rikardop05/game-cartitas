@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://dbmnvhcedlt5t"
+path="res://.godot/imported/settings_glyphs_24.fnt-ab78dacc6e02feafc4a0d1170c1d527d.fontdata"
+
+[deps]
+
+source_file="res://assets/ui/settings/font/settings_glyphs_24.fnt"
+dest_files=["res://.godot/imported/settings_glyphs_24.fnt-ab78dacc6e02feafc4a0d1170c1d527d.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=2

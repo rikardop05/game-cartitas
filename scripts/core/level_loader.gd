@@ -41,9 +41,18 @@ static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO, orien
 		return _resolve_from_difficulty(level, deck_pool, board_size, orientation_hint)
 	if not level.has("layout"):
 		var out := level.duplicate(true)
+		var mechanics := _mechanics_of(level)
+		if mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks():
+			if not (out.get("cards", null) is Array):
+				return {"error": "level %s: mechanics need explicit cards" % str(level.get("id", ""))}
+			var applied := LevelMechanicsApplier.apply(out["cards"], mechanics, int(level.get("seed", 1)), deck_pool, float(level.get("card_size", 48.0)))
+			if not bool(applied.get("ok", false)):
+				return {"error": "level %s: %s" % [str(level.get("id", "")), str(applied.get("reason", "mechanics failed"))]}
+			out["cards"] = applied["cards"]
 		_assign_shuffled_decks(out, deck_pool)
 		return out
 	var layout: Dictionary = level["layout"]
+	var mechanics := _mechanics_of(level)
 	var types: Array = []
 	for t in layout.get("types", []):
 		types.append(str(t))
@@ -66,14 +75,24 @@ static func resolve(level: Dictionary, board_size: Vector2 = Vector2.ZERO, orien
 		candidate["board_width"] = float(params.get("width", 240))
 		candidate["board_height"] = float(params.get("height", 200))
 		candidate["card_size"] = float(params.get("card_size", LayoutGenerator.CARD))
+		if mechanics.has_joker() or mechanics.has_veil() or mechanics.has_locks():
+			var applied := LevelMechanicsApplier.apply(candidate["cards"], mechanics, int(params["seed"]), deck_pool, float(candidate["card_size"]))
+			if not bool(applied.get("ok", false)):
+				continue
+			candidate["cards"] = applied["cards"]
 		_assign_shuffled_decks(candidate, deck_pool)
 		if SolvabilityChecker.is_solvable(candidate):
 			return candidate
 	push_warning("level %s: no solvable layout after %d attempts" % [str(level.get("id", "")), max_attempts])
 	return {"error": "no solvable layout for level %s after %d attempts" % [str(level.get("id", "")), max_attempts]}
 
+static func _mechanics_of(level: Dictionary) -> LevelMechanics:
+	var raw = level.get("mechanics", {})
+	return LevelMechanics.from_dict(raw) if raw is Dictionary else LevelMechanics.new()
+
 static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_size: Vector2, orientation_hint: int = -1) -> Dictionary:
 	var difficulty := int(level.get("difficulty", 0))
+	var mechanics := _mechanics_of(level)
 	# board_size is the Board's REAL envelope (LevelLayout board_inner, Design Size px); the base
 	# grid / layers / layer_ratio are derived from it. Vector2.ZERO = the canonical landscape one.
 	var envelope := BoardEnvelope.from_board_size(board_size, orientation_hint)
@@ -96,6 +115,7 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 	if not validation["valid"]:
 		return {"error": "difficulty config invalid: %s" % "; ".join(validation["errors"])}
 	var base_attempts := maxi(1, int(level.get("max_generation_attempts", config.max_attempts)))
+	var clearing_capacity := maxi(1, int(level.get("clearing_capacity", 7)))
 	var started := Time.get_ticks_msec()
 	var result: Dictionary = {}
 	for retry_round in 4:
@@ -103,7 +123,7 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 			result = {"ok": false}
 			break
 		config.max_attempts = base_attempts * (retry_round + 1)
-		result = config.generate(board_size)
+		result = config.generate(board_size, mechanics, clearing_capacity)
 		if result["ok"]:
 			break
 		push_warning("difficulty %d: round %d failed (%d attempts)" % [difficulty, retry_round + 1, config.max_attempts])
@@ -111,7 +131,7 @@ static func _resolve_from_difficulty(level: Dictionary, deck_pool: Array, board_
 		# W3.6: never an error in front of the player. The same config (types, counts, decks) is laid out
 		# as a plain one-layer board, proven solvable like any other (LevelBoardFallback).
 		push_warning("difficulty %d: generation failed after %d attempts, using the fallback board" % [difficulty, config.max_attempts])
-		result = LevelBoardFallback.generate(config, board_size)
+		result = LevelBoardFallback.generate(config, board_size, mechanics, clearing_capacity)
 	if not result["ok"]:
 		push_error("difficulty %d: could not generate a solvable board after %d attempts" % [difficulty, config.max_attempts])
 		return {"error": "could not generate a solvable board for difficulty %d after %d attempts" % [difficulty, config.max_attempts]}

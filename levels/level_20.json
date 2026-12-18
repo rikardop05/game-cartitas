@@ -1,0 +1,10 @@
+{
+  "id": "20",
+  "difficulty": 11,
+  "clearing_capacity": 7,
+  "deck": ["cat", "cat", "wolf", "wolf", "owl", "owl", "whale", "whale", "mouse", "mouse", "frog", "frog", "boar", "boar", "duck", "duck", "leaf", "leaf", "heart", "heart", "gem"],
+  "time_thresholds": { "three_stars": 250, "two_stars": 440 },
+  "rewards": [{ "type": "refresh", "quantity": 2 }],
+  "mechanics": { "veil": { "buried": 0.4 }, "gust": { "every": 12, "veil": 1 } },
+  "hero_card": { "id": "l20_whale", "hero": "whale", "art": "card_l20_whale", "bg": "forest" }
+}

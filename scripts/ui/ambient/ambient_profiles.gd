@@ -33,6 +33,24 @@ static func _desert() -> AmbientProfile:
 	profile.gust_art = "sand"
 	return profile
 
+# Levels 16-30 (one painting per block of five) and the Memory table: the swamp keeps a light
+# breeze with low mist over the water, the dungeon and the tavern are closed rooms (no wind), and
+# the storm at sea blows hard with soft lightning.
+static func _swamp() -> AmbientProfile:
+	return _make("swamp", "fantasy", Color(0.82, 0.95, 0.72), 0.3, "fireflies_glow,spores,swamp_mist", 1.5, 0.3, true)
+
+static func _dungeon() -> AmbientProfile:
+	return _make("dungeon", "", Color.WHITE, 0.0, "embers_rise,dust", 1.6, 0.0, false, true)
+
+static func _storm_sea() -> AmbientProfile:
+	var profile := _make("storm_sea", "", Color.WHITE, 0.0, "spray,rain", 1.0, 0.95, true)
+	profile.lightning = true
+	profile.gust_opacity = 1.3
+	return profile
+
+static func _tavern() -> AmbientProfile:
+	return _make("tavern", "", Color.WHITE, 0.0, "candle_motes", 1.1, 0.0, false, true)
+
 static func _table() -> Dictionary:
 	if not _cache.is_empty():
 		return _cache
@@ -63,6 +81,12 @@ static func _table() -> Dictionary:
 		"level_13": castle,
 		"level_14": _make("cathedral", "", Color.WHITE, 0.0, "motes", 0.6, 0.0, false, true),
 		"level_15": _make("library", "", Color.WHITE, 0.0, "dust", 0.5, 0.0, false, true),
+		# Levels 16-30 share one painting per block of five (UiHelpers.background_path).
+		"level_16": _swamp(),
+		"level_21": _dungeon(),
+		"level_26": _storm_sea(),
+		# Memory mode: the tavern table, a closed room lit by candles.
+		"memory_table": _tavern(),
 	}
 	return _cache
 

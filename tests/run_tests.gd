@@ -14,6 +14,11 @@ const SUITE_PATHS := [
 	"res://tests/test_save_versioning.gd",
 	"res://tests/test_hero_cards.gd",
 	"res://tests/test_level.gd",
+	"res://tests/test_level_mechanics.gd",
+	"res://tests/test_level_mechanics_f3.gd",
+	"res://tests/test_level_mechanics_f4.gd",
+	"res://tests/test_level_mechanics_f5.gd",
+	"res://tests/test_joker_fairness.gd",
 	"res://tests/test_integration.gd",
 	"res://tests/test_layout.gd",
 	"res://tests/test_difficulty_profile.gd",
@@ -44,6 +49,9 @@ const SUITE_PATHS := [
 	"res://tests/test_board_envelope.gd",
 	"res://tests/test_board_spread.gd",
 	"res://tests/test_gameplay_wave4.gd",
+	"res://tests/test_memory_game.gd",
+	"res://tests/test_memory_progress.gd",
+	"res://tests/test_localizer.gd",
 ]
 
 const THROWAWAY_SAVE := "user://run_tests_throwaway_save.json"
