@@ -1,0 +1,2 @@
+  level: 92
+  temperature: 326

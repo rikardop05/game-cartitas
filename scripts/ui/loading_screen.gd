@@ -88,7 +88,6 @@ var _prewarmed_scene: Control
 var frame_size := Vector2i.ZERO
 var _frame_textures: Array[Texture2D] = []
 var _elapsed := 0.0
-var _frame_elapsed := 0.0
 var _shown_at_msec := 0
 var _character_base_y := 0.0
 
@@ -105,12 +104,16 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	_frame_elapsed += delta
-	if not _frame_textures.is_empty() and _frame_elapsed >= FRAME_SECONDS:
-		_frame_elapsed = fmod(_frame_elapsed, FRAME_SECONDS)
-		frame_index = (frame_index + 1) % _frame_textures.size()
-		_character.texture = _frame_textures[frame_index]
-		_shadow.texture = _frame_textures[frame_index]
+	# The frame comes from the elapsed time, not from counting rendered frames: the loading work
+	# runs on the main thread, so after a stall the animation resumes on the frame it should be
+	# on instead of dropping what it missed. Same 10 fps and same look when nothing stalls;
+	# _elapsed also drives the idle bob below.
+	if not _frame_textures.is_empty():
+		var next_frame := int(_elapsed / FRAME_SECONDS) % _frame_textures.size()
+		if next_frame != frame_index:
+			frame_index = next_frame
+			_character.texture = _frame_textures[frame_index]
+			_shadow.texture = _frame_textures[frame_index]
 	if _character != null:
 		_character.position.y = _character_base_y + sin(_elapsed * 2.4) * minf(size.y, size.x) * 0.006
 		_shadow.position = _shadow_position()
@@ -362,6 +365,18 @@ func _load_target() -> void:
 		return
 	target_ready = true
 	var prewarm_started := Time.get_ticks_msec()
+	# The 16 card faces are rendered once here (real 3D), so every screen that draws a card gets
+	# its cached static texture instead of the flattened fallback. Faces come BEFORE the target
+	# scene prewarm: the LevelScreen's shadow prewarm then keys its shadows on the very texture
+	# instances the game draws later, instead of on the flattened PNG they replace.
+	var card_renderer := get_node_or_null("/root/CardRender3D")
+	if card_renderer != null and card_renderer.has_method("prewarm_start"):
+		card_renderer.call("prewarm_start")
+		var card_started := Time.get_ticks_msec()
+		while not bool(card_renderer.call("prewarm_done")) and Time.get_ticks_msec() - card_started < 8000:
+			await get_tree().process_frame
+		if card_renderer.has_method("prewarm_live_pool"):
+			await card_renderer.call("prewarm_live_pool")
 	if is_level:
 		await _prewarm_scene(packed, "LevelScreen")
 	else:

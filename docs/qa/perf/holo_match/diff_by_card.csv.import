@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cqbb2yfthqak2"
+
+[deps]
+
+files=["res://docs/qa/perf/holo_match/diff_by_card.type.translation", "res://docs/qa/perf/holo_match/diff_by_card.phase.translation", "res://docs/qa/perf/holo_match/diff_by_card.raw.translation", "res://docs/qa/perf/holo_match/diff_by_card.raw.translation", "res://docs/qa/perf/holo_match/diff_by_card.frame.translation", "res://docs/qa/perf/holo_match/diff_by_card.miolo.translation", "res://docs/qa/perf/holo_match/diff_by_card.result.translation"]
+
+source_file="res://docs/qa/perf/holo_match/diff_by_card.csv"
+dest_files=["res://docs/qa/perf/holo_match/diff_by_card.type.translation", "res://docs/qa/perf/holo_match/diff_by_card.phase.translation", "res://docs/qa/perf/holo_match/diff_by_card.raw.translation", "res://docs/qa/perf/holo_match/diff_by_card.raw.translation", "res://docs/qa/perf/holo_match/diff_by_card.frame.translation", "res://docs/qa/perf/holo_match/diff_by_card.miolo.translation", "res://docs/qa/perf/holo_match/diff_by_card.result.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

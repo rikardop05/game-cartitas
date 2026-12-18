@@ -1,0 +1,3 @@
+Em repouso, o pivô mantém a projeção aprovada; de 0° para 12°, o máximo medido é 3/255 RGB em cat, rhino e duck.
+No movimento, o pivô migra suavemente do bisel externo (z=0,2259 m) à face interna medida por raio (y≈−0,556 m, z≈0,0578 m), com queda progressiva da inclinação perto da base.
+A perna continua sob a barra sem emenda: contato PASS em 15/15 estados; moldura e papel seguem PASS nas quatro artes.

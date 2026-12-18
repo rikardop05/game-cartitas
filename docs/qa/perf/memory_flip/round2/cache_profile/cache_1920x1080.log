@@ -1,0 +1,18 @@
+LOAD prewarm_ms=776.62 window=(1920, 1080) oversample=3.00
+CACHE stage=after_loading resolution=1920x1080 window=(1920, 1080) entries=6 payload_MiB=1.046 engine_static_MiB=49.4
+CACHE stage=after_memory_20_flips resolution=1920x1080 window=(1920, 1080) entries=8 payload_MiB=1.395 engine_static_MiB=61.6
+CACHE_DELTA stage=after_memory_20_flips added=2 replaced=0 removed=0
+CACHE stage=after_memory_40_flips resolution=1920x1080 window=(1920, 1080) entries=8 payload_MiB=1.395 engine_static_MiB=59.9
+CACHE_DELTA stage=after_memory_40_flips added=0 replaced=0 removed=0
+CACHE stage=after_level_load resolution=1920x1080 window=(1920, 1080) entries=8 payload_MiB=1.395 engine_static_MiB=87.1
+CACHE_DELTA stage=after_level_load added=0 replaced=0 removed=0
+CACHE stage=after_level_hover resolution=1920x1080 window=(1920, 1080) entries=8 payload_MiB=1.395 engine_static_MiB=85.8
+CACHE_DELTA stage=after_level_hover added=0 replaced=0 removed=0
+CACHE stage=after_level_reveal resolution=1920x1080 window=(1920, 1080) entries=8 payload_MiB=1.395 engine_static_MiB=84.8
+CACHE_DELTA stage=after_level_reveal added=0 replaced=0 removed=0
+CACHE stage=after_orientation_switch_1 resolution=1920x1080 window=(1080, 1920) entries=8 payload_MiB=1.395 engine_static_MiB=81.6
+CACHE_DELTA stage=after_orientation_switch_1 added=0 replaced=0 removed=0
+CACHE stage=after_orientation_switch_2 resolution=1920x1080 window=(1920, 1080) entries=8 payload_MiB=1.395 engine_static_MiB=81.4
+CACHE_DELTA stage=after_orientation_switch_2 added=0 replaced=0 removed=0
+CACHE stage=after_orientation_switch_3 resolution=1920x1080 window=(1080, 1920) entries=8 payload_MiB=1.395 engine_static_MiB=81.4
+CACHE_DELTA stage=after_orientation_switch_3 added=0 replaced=0 removed=0

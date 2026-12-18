@@ -1,0 +1,2 @@
+CardRender3D.character_forward_tilt_degrees controls the comparison tilt and defaults to 0.0°.
+The same per-card setter is available through Card3D and CardLiveView; values clamp to 0–16°.

@@ -1,0 +1,25 @@
+{
+ "tris": 15544,
+ "frame_z_mm": [
+  -28.13543565571308,
+  225.89999437332153
+ ],
+ "paper_z_mm": -40.0,
+ "char_back_z_mm": 39.0,
+ "char_front_z_mm": 228.89999437332153,
+ "paper_px": [
+  180,
+  160,
+  1750,
+  1660
+ ],
+ "char_back_rows_px": [
+  1440,
+  1914
+ ],
+ "char_front_rows_px": [
+  0,
+  1516
+ ],
+ "units": "1 m = 1000 px of the 1914 card art; card centered at origin; front faces +Z in Godot"
+}

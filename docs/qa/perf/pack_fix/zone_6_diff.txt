@@ -1,0 +1,6 @@
+approved=holo_match/zone_static2d_2x.png
+current=zone_6_current_2x.png
+TIME=1.25; holo_strength=0; sway=4.0; FOV=10.0
+mean_rgb_diff_percent=0.045294
+max_channel_diff_percent=53.725491
+pixels_over_1_percent=1640 of 558000

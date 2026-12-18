@@ -39,3 +39,14 @@ build/
 # Android signing keys: they live outside the repo (docs/android-release-signing.md)
 *.jks
 *.keystore
+
+# Source art (layered PSD/renders, ~570 MB): kept only on disk; the game uses the exports in assets/
+art_src/
+
+# Local agent/editor config and Python caches
+.codex/
+.skills.json
+__pycache__/
+
+# Trello sync state (board, workspace and member ids): local only, the repo is public
+docs/trello/

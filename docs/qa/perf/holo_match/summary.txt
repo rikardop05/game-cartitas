@@ -1,0 +1,9 @@
+A/B sem holo: ZONE_HOLO=0 no 2D e holo_strength=0 no 3D live.
+TIME congelado=1.25s; sway_time=1.25s; speed=1.40; amplitude=4.00 graus; fase por carta=hash(id) % 628 / 100.
+FOV da camera 3D=30 graus; FOV 2D=10.0 graus; faixa 2x somente com as seis cartas.
+Diff bruto = media absoluta RGB por canal e pixel, em % de 255.
+3D live vs 2D estatico: moldura 7.2854% (max 8.8036%), miolo 8.6705% (max 9.7869%).
+Meta por carta: moldura e miolo < 3%. Resultado: FAIL.
+Repouso com filtro linear: moldura 0.0137% (max 0.0159%), miolo 0.0103% (max 0.0120%).
+Melhor varredura 2D: sway 4.0 graus, FOV 10.0, moldura 7.2855%, miolo 8.6705%; ainda acima de 3%.
+Origem do diff em movimento: a textura achatada nao acompanha a paralaxe das camadas 3D e a variacao da luz da moldura; FOV e amplitude globais nao eliminam essa diferenca.

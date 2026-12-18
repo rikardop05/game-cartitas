@@ -18,7 +18,7 @@ const MAIN_BUTTONS := {
 	"QuitButton": {"key": "quit", "art": "sair_.png", "art_en": "Layer 1.png"},
 }
 const MENU_V2_ASSETS := [
-	"menu_.png", "panel_menu_board.png", "Iniciar).png", "Opcoes_.png", "sair_.png",
+	"panel_menu_board.png", "Iniciar).png", "Opcoes_.png", "sair_.png",
 	"Continuar_.png", "Layer 2.png", "Configu.png", "config_2.png", "Config_Icon.png",
 	"Regulagem_botton.png", "interrog.png", "panel_options.png", "config_row_1.png",
 	"config_row_2.png", "config_row_3.png", "icon_accept_v2.png", "icon_close_v2.png",

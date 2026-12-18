@@ -1,0 +1,2 @@
+  level: 43
+  temperature: 302

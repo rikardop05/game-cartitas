@@ -1,0 +1,2 @@
+  level: 41
+  temperature: 307

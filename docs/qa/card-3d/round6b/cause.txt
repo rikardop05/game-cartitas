@@ -1,0 +1,3 @@
+A causa era o mip level 5 da mascara de 1914 px, que espalhava a sombra por quase todo o papel.
+A mascara de distancia 512 px limita o gradiente a 19 px (~70 px na arte), com alfa maximo de 35%; o papel sem luz fica ate 3% da luminancia achatada.
+Shadow maps e FrameShadow estao desligados; a textura original do fundo continua preservando a sombra assada do personagem.

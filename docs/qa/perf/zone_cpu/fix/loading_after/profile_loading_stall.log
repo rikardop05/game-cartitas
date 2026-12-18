@@ -1,0 +1,20 @@
+PROFILE window=(2560, 1440) oversample=4.0 renderer=NVIDIA GeForce RTX 5070 method=gl_compatibility
+SCENE level -> LoadingScreen
+SCENE level -> LevelScreen
+PROFILE level target=res://scenes/level.tscn frames=188 elapsed_ms=3682 fps_avg=51.1 frame_ms_p95=16.9 frame_ms_max=1452.7 stalls_over_50ms=4 stall_total_ms=2381 load_s=0.99 prewarm_s=2.55
+ANIM level frame_changes=17 expected=37 ratio=0.46 longest_still_ms=1453 during=scene_change
+STAGE level scene_change       frames=188 total_ms=   3676 max_ms= 1452.7 stalls=  4 stall_ms=   2381
+STALL level t=     53ms dt=   53.3ms process=  53.1ms frame_index=0 marks=[]
+STALL level t=   1359ms dt=  311.6ms process=   6.1ms frame_index=4 marks=[]
+STALL level t=   2224ms dt=  563.0ms process= 311.5ms frame_index=3 marks=[]
+STALL level t=   3677ms dt= 1452.7ms process= 311.5ms frame_index=4 marks=[]
+TIMELINE level 
+SCENE menu -> LoadingScreen
+SCENE menu -> MainMenu
+PROFILE menu target=res://scenes/main.tscn frames=39 elapsed_ms=439 fps_avg=88.8 frame_ms_p95=52.7 frame_ms_max=144.6 stalls_over_50ms=2 stall_total_ms=197 load_s=0.19 prewarm_s=0.13
+ANIM menu frame_changes=5 expected=4 ratio=1.14 longest_still_ms=207 during=scene_change
+STAGE menu scene_change       frames= 39 total_ms=    433 max_ms=  144.6 stalls=  2 stall_ms=    197
+STALL menu t=     53ms dt=   52.7ms process=1452.6ms frame_index=0 marks=[]
+STALL menu t=    384ms dt=  144.6ms process=1452.6ms frame_index=2 marks=[]
+TIMELINE menu 
+PROFILE DONE

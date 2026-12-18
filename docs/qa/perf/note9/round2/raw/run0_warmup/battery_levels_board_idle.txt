@@ -1,0 +1,2 @@
+  level: 99
+  temperature: 283

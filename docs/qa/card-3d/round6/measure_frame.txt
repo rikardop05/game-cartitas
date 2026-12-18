@@ -1,0 +1,4 @@
+cat bars -4.0% (n=63955) | corners +5.0% (n=15754) | frame -2.7% (n=79709)
+rhino bars -4.2% (n=54214) | corners +4.9% (n=15754) | frame -2.6% (n=69968)
+back bars -4.2% (n=73886) | corners +5.0% (n=15754) | frame -3.1% (n=89640)
+PASS

@@ -1,0 +1,6 @@
+approved=round7/rest_cat_flat_vs_3d.png 3D image at x=524
+current=rest_cat_3d_512.png
+opaque_mean_rgb_diff_percent=0.000000
+opaque_max_channel_diff_percent=0.000000
+mean_alpha_diff=0.00000000
+max_alpha_diff=0.00000000

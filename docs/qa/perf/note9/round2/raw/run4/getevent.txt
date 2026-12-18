@@ -1,0 +1,34 @@
+add device 1: /dev/input/event13
+  name:     "sdm845-tavil-snd-card Button Jack"
+add device 2: /dev/input/event12
+  name:     "sdm845-tavil-snd-card Headset Jack"
+add device 3: /dev/input/event7
+  name:     "grip_sensor"
+add device 4: /dev/input/event1
+  name:     "meta_event"
+add device 5: /dev/input/event8
+  name:     "hrm_sensor"
+add device 6: /dev/input/event0
+  name:     "qpnp_pon"
+add device 7: /dev/input/event3
+  name:     "sec_touchpad"
+add device 8: /dev/input/event2
+  name:     "sec_touchscreen"
+add device 9: /dev/input/event11
+  name:     "certify_hall"
+add device 10: /dev/input/event9
+  name:     "gpio_keys"
+add device 11: /dev/input/event10
+  name:     "hall"
+add device 12: /dev/input/event4
+  name:     "sec_e-pen"
+add device 13: /dev/input/event6
+  name:     "sec_virtual-e-pen"
+add device 14: /dev/input/event5
+  name:     "sec_e-pen-pad"
+[  643592.381467] /dev/input/event8: EV_REL       REL_X                00080000            
+[  643592.381467] /dev/input/event8: EV_REL       REL_Y                00000001            
+[  643592.381467] /dev/input/event8: EV_SYN       SYN_REPORT           00000000            
+[  643592.387037] /dev/input/event8: EV_REL       REL_X                00080000            
+[  643592.387037] /dev/input/event8: EV_REL       REL_Y                00000001            
+[  643592.387037] /dev/input/event8: EV_SYN       SYN_REPORT           00000000            

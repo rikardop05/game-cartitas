@@ -1,0 +1,2 @@
+  level: 47
+  temperature: 281

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://v6hoevsx568u"
+
+[deps]
+
+files=["res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.width.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.height.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.different.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.max.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.result.translation"]
+
+source_file="res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.csv"
+dest_files=["res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.width.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.height.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.different.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.max.translation", "res://docs/qa/perf/loading_stall/masks/mask_pixel_diff.result.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

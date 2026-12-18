@@ -1,0 +1,4 @@
+Comparação no repouso contra cat_00_reference_rest_512.png, RGBA absoluta por pixel:
+8°: média RGB 0.0247/255, máximo 4/255, pixels acima de 10/255: 0.
+12°: média RGB 0.0399/255, máximo 6/255, pixels acima de 10/255: 0.
+16°: média RGB 0.0549/255, máximo 8/255, pixels acima de 10/255: 0.

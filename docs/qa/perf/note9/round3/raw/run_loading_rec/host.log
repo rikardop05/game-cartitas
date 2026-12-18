@@ -1,0 +1,21 @@
+launch com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher
+Starting: Intent { cmp=com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher }
+Status: ok
+LaunchState: COLD
+Activity: com.cartitas.clawandcrown/com.godot.game.GodotAppLauncher
+TotalTime: 855
+WaitTime: 861
+Complete
+22:21:43.382 ready
+22:21:43.441 rec load_level started
+22:22:09 hold levels_board_idle
+22:22:24.132 rec load_level ended
+22:22:34 hold levels_zone_3_settled
+22:22:54 hold levels_zone_6_settled
+22:23:04.108 rec load_memory started
+22:23:19 hold memory_table_idle
+22:23:24.781 rec load_memory ended
+22:23:44 hold memory_three_pairs_settled
+22:23:55 PERF_DONE
+22:24:00 collected
+run finished 22:24:01

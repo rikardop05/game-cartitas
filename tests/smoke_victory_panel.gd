@@ -93,8 +93,20 @@ func _run_case(game, view: Dictionary, stars: int, locale: String) -> void:
 	_check(title_rect.size.x >= board_rect.size.x * 1.05, "%s: the title plaque is wider than the panel (%.0f vs %.0f)" % [tag, title_rect.size.x, board_rect.size.x])
 	_check(stars_rect.size.x >= board_rect.size.x * 0.6, "%s: the stars are big (%.0f of %.0f)" % [tag, stars_rect.size.x, board_rect.size.x])
 	_check(absf(stars_rect.get_center().x - board_rect.get_center().x) <= 1.0, "%s: the stars are centred on the panel" % tag)
-	_check(absf(title_rect.get_center().x - board_rect.get_center().x) <= 1.0 or title_rect.position.x <= 3.0 or title_rect.end.x >= screen.size.x - 3.0,
-		"%s: the title is centred on the panel" % tag)
+	# The visible ink is what reads as centred: the title PNG has a wider transparent margin on the
+	# left, so its raw rect is not its visual centre. Portrait keeps the old rect placement.
+	var title_center_x := title_rect.get_center().x
+	var title_texture := (title as TextureRect).texture if title is TextureRect else null
+	if title_texture != null:
+		var ink: Rect2 = scene.call("_fx_optical_rect", title_texture)
+		title_center_x = title_rect.position.x + title_rect.size.x \
+			* (ink.position.x + ink.size.x * 0.5) / maxf(1.0, float(title_texture.get_width()))
+	if str(view["orientation"]) == "landscape":
+		_check(absf(title_center_x - board_rect.get_center().x) <= 1.0 or title_rect.position.x <= 3.0 or title_rect.end.x >= screen.size.x - 3.0,
+			"%s: the visible title is centred on the panel (%.1f vs %.1f)" % [tag, title_center_x, board_rect.get_center().x])
+	else:
+		_check(absf(title_rect.get_center().x - board_rect.get_center().x) <= 1.0 or title_rect.position.x <= 3.0 or title_rect.end.x >= screen.size.x - 3.0,
+			"%s: the title rect keeps its portrait placement" % tag)
 	# The stars sit in the top part of the panel, right under the title plaque (overlapping the arch).
 	_check(stars_rect.get_center().y > board_rect.position.y and stars_rect.get_center().y < board_rect.position.y + board_rect.size.y * 0.3,
 		"%s: the stars hang from the panel's top arch (%s / %s)" % [tag, str(stars_rect), str(board_rect)])

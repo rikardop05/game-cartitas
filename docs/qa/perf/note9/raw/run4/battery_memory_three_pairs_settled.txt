@@ -1,0 +1,2 @@
+  level: 37
+  temperature: 332

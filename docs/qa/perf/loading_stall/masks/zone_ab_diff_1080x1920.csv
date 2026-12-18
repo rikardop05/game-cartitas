@@ -1,0 +1,2 @@
+resolution,crop_width,crop_height,mean_rgb_diff_percent,max_rgb_diff_percent,changed_pixels,result
+1080x1920,1328,612,0.000243,0.522876,912,VISUAL_REVIEW

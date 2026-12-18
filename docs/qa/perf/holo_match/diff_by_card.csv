@@ -1,0 +1,7 @@
+card_id,type,phase,raw_frame_diff_percent,raw_miolo_diff_percent,frame_pixels,miolo_pixels,result
+c16,duck,3.0700,6.2950,7.5960,7614,9118,FAIL
+c19,heart,3.1000,6.3097,9.7869,7617,9118,FAIL
+c21,cat,3.3500,6.8450,7.9730,7563,9118,FAIL
+c35,whale,3.7200,7.7732,8.8721,7441,9118,FAIL
+c45,owl,4.0500,7.6862,8.0092,7585,9118,FAIL
+c36,wolf,3.7300,8.8036,9.7859,7574,9118,FAIL

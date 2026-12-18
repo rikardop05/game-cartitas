@@ -1,0 +1,20 @@
+rest_projection_cat max_rgb=3/255 mean_rgb=0.0098/255 pixels_gt10=0 max_alpha=1/255 PASS=yes
+rest_projection_rhino max_rgb=3/255 mean_rgb=0.0177/255 pixels_gt10=0 max_alpha=1/255 PASS=yes
+rest_projection_duck max_rgb=3/255 mean_rgb=0.0101/255 pixels_gt10=0 max_alpha=2/255 PASS=no
+rest_projection_back max_rgb=3/255 mean_rgb=0.0026/255 pixels_gt10=0 max_alpha=1/255 PASS=yes
+cat rest: paper_gap=7 px / 8263 target pixels, max=4 px, PASS=no
+cat tilt_x+14_y+14: paper_gap=24 px / 8263 target pixels, max=1 px, PASS=no
+cat tilt_x+14_y-14: paper_gap=13 px / 8263 target pixels, max=3 px, PASS=no
+cat tilt_x-14_y+14: paper_gap=25 px / 8263 target pixels, max=1 px, PASS=no
+cat tilt_x-14_y-14: paper_gap=24 px / 8263 target pixels, max=1 px, PASS=no
+rhino rest: paper_gap=0 px / 9145 target pixels, max=0 px, PASS=yes
+rhino tilt_x+14_y+14: paper_gap=7 px / 9145 target pixels, max=1 px, PASS=no
+rhino tilt_x+14_y-14: paper_gap=6 px / 9145 target pixels, max=1 px, PASS=no
+rhino tilt_x-14_y+14: paper_gap=5 px / 9145 target pixels, max=1 px, PASS=no
+rhino tilt_x-14_y-14: paper_gap=2 px / 9145 target pixels, max=1 px, PASS=no
+duck rest: paper_gap=27 px / 8471 target pixels, max=4 px, PASS=no
+duck tilt_x+14_y+14: paper_gap=10 px / 8471 target pixels, max=2 px, PASS=no
+duck tilt_x+14_y-14: paper_gap=33 px / 8471 target pixels, max=4 px, PASS=no
+duck tilt_x-14_y+14: paper_gap=15 px / 8471 target pixels, max=1 px, PASS=no
+duck tilt_x-14_y-14: paper_gap=26 px / 8471 target pixels, max=5 px, PASS=no
+OVERALL FAIL

@@ -1,0 +1,41 @@
+WARM face=back wall_ms=22.81 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=heart wall_ms=22.52 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=owl wall_ms=45.06 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=sacer wall_ms=43.57 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=leaf wall_ms=44.83 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=frog wall_ms=43.63 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=duck wall_ms=43.44 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=mouse wall_ms=44.65 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=cat_mage wall_ms=44.86 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=cat wall_ms=49.41 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=joker wall_ms=43.12 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=rhino wall_ms=43.57 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=whale wall_ms=43.96 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=gem wall_ms=43.94 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=wolf wall_ms=43.81 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+WARM face=boar wall_ms=49.07 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+SETUP window=(1920, 1080) variant=warm pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2 always=0
+FLIP_FRAME flip=1 face=leaf frame=6 frame_ms=27.78 process_ms=49.50 draws=70 always=2
+FLIP_FRAME flip=1 face=leaf frame=7 frame_ms=20.93 process_ms=49.50 draws=70 always=2
+FLIP_FRAME flip=1 face=leaf frame=8 frame_ms=21.17 process_ms=49.50 draws=70 always=2
+FLIP_FRAME flip=1 face=leaf frame=9 frame_ms=20.40 process_ms=49.50 draws=70 always=2
+FLIP_FRAME flip=1 face=leaf frame=10 frame_ms=20.82 process_ms=49.50 draws=70 always=2
+FLIP_FRAME flip=1 face=leaf frame=11 frame_ms=34.75 process_ms=49.50 draws=61 always=1
+FLIP_FRAME flip=1 face=leaf frame=12 frame_ms=24.88 process_ms=49.50 draws=52 always=0
+FLIP flip=1 face=leaf pair=[3, 17] frames=90 window_s=1.500 avg_fps=59.7 max_frame_ms=34.75 max_process_ms=49.50 avg_process_ms=44.94 max_draws=70 views_always_max=2 tap1_sync_ms=22.22 tap2_sync_ms=23.87 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIP_FRAME flip=2 face=frog frame=6 frame_ms=28.79 process_ms=0.91 draws=74 always=2
+FLIP_FRAME flip=2 face=frog frame=7 frame_ms=21.10 process_ms=0.91 draws=74 always=2
+FLIP_FRAME flip=2 face=frog frame=8 frame_ms=21.26 process_ms=0.91 draws=74 always=2
+FLIP_FRAME flip=2 face=frog frame=9 frame_ms=21.12 process_ms=0.91 draws=74 always=2
+FLIP_FRAME flip=2 face=frog frame=10 frame_ms=21.29 process_ms=0.91 draws=74 always=2
+FLIP_FRAME flip=2 face=frog frame=11 frame_ms=34.78 process_ms=0.91 draws=65 always=1
+FLIP_FRAME flip=2 face=frog frame=12 frame_ms=24.76 process_ms=0.91 draws=56 always=0
+FLIP flip=2 face=frog pair=[4, 14] frames=90 window_s=1.500 avg_fps=59.5 max_frame_ms=34.78 max_process_ms=34.72 avg_process_ms=18.94 max_draws=74 views_always_max=2 tap1_sync_ms=22.04 tap2_sync_ms=24.09 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2
+FLIP_FRAME flip=3 face=duck frame=6 frame_ms=28.56 process_ms=1.32 draws=81 always=2
+FLIP_FRAME flip=3 face=duck frame=7 frame_ms=21.41 process_ms=1.32 draws=81 always=2
+FLIP_FRAME flip=3 face=duck frame=8 frame_ms=21.25 process_ms=1.32 draws=81 always=2
+FLIP_FRAME flip=3 face=duck frame=9 frame_ms=22.22 process_ms=1.32 draws=81 always=2
+FLIP_FRAME flip=3 face=duck frame=10 frame_ms=21.81 process_ms=1.32 draws=81 always=2
+FLIP_FRAME flip=3 face=duck frame=11 frame_ms=36.97 process_ms=1.32 draws=72 always=1
+FLIP_FRAME flip=3 face=duck frame=12 frame_ms=26.09 process_ms=1.32 draws=63 always=0
+FLIP flip=3 face=duck pair=[5, 25] frames=89 window_s=1.500 avg_fps=59.3 max_frame_ms=36.97 max_process_ms=36.89 avg_process_ms=25.29 max_draws=81 views_always_max=2 tap1_sync_ms=22.31 tap2_sync_ms=22.46 pool=(256, 256):false:2,(256, 256):false:2,(512, 512):false:2,(512, 512):false:2

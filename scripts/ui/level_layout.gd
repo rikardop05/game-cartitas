@@ -320,8 +320,13 @@ static func _landscape(size: Vector2) -> Dictionary:
 	var powers_y := logo.end.y - 3.0
 	var deck_b_top_limit := h - LANDSCAPE_ZONE_BOTTOM_MARGIN - zone_height \
 		- maxf(0.0, (LANDSCAPE_ZONE_CARD_SIDE_MAX - zone_height) * 0.5) - 1.0 - LANDSCAPE_DECK_TABLE_SIZE.y
+	# The powers column hugs the Board's right frame (same small gap as deck B below it), instead of
+	# the far right edge: on a wide phone that leaves the panel next to the play area.
+	var panel_left := board.end.x + LANDSCAPE_POWERS_GAP
+	# Under the wordmark: never over the logo.
+	powers_y = maxf(powers_y, logo.end.y + 1.0)
 	var powers_height := clampf(minf(156.0, maxf(104.0, board.size.y * 0.72)), 96.0, maxf(96.0, deck_b_top_limit - 4.0 - powers_y))
-	var powers := Rect2(powers_x, powers_y, 64.0, powers_height)
+	var powers := Rect2(panel_left, powers_y, 64.0, powers_height)
 	var powers_inner := powers.grow(-5.0)
 	var power_gap := 2.0
 	var power_height := (powers_inner.size.y - power_gap * 2.0) / 3.0
@@ -342,7 +347,8 @@ static func _landscape(size: Vector2) -> Dictionary:
 			bottom_y - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_A_TABLE_OFFSET.y,
 			zone_card_top_y - 1.0 - LANDSCAPE_DECK_TABLE_SIZE.y - LANDSCAPE_DECK_B_TABLE_OFFSET.y))
 	var deck_a_origin := Vector2(edge, deck_y) + LANDSCAPE_DECK_A_TABLE_OFFSET
-	var deck_b_origin := Vector2(w - edge - deck_side, deck_y) + LANDSCAPE_DECK_B_TABLE_OFFSET
+	# Aligned with the powers column's left edge, so both hug the Board with the same gap.
+	var deck_b_origin := Vector2(panel_left, deck_y + LANDSCAPE_DECK_B_TABLE_OFFSET.y)
 	var deck_a := Rect2(deck_a_origin, LANDSCAPE_DECK_TABLE_SIZE)
 	var deck_b := Rect2(deck_b_origin, LANDSCAPE_DECK_TABLE_SIZE)
 	# The Clearing Zone bar sits centred under the Board, beside the Reserve plate; its slots are

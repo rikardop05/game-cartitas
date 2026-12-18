@@ -1,0 +1,2 @@
+  level: 38
+  temperature: 329

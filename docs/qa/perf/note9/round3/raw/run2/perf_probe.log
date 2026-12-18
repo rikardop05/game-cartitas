@@ -1,0 +1,35 @@
+8926 PERF_READY window=(1440, 2960) screen=(1440, 2960) renderer=true pool=4 device=SM-N9600
+21450 PERF_BOARD level=8 cards=84 window=(2960, 1440)
+24450 PERF_BEGIN levels_board_idle
+34463 PERF levels_board_idle | frames=597 fps_avg=59.6 fps_min=31.9 fps_1pct_low=37.1 frame_ms_avg=16.77 frame_ms_p95=22.50 frame_ms_max=31.40 process_ms_avg=23.07 draw_calls_avg=188.0 views_always_avg=0.00 max=0 pool=4 tex_mib=192.6 video_mib=208.3 buffer_mib=15.7 static_mib=106.8 window=(2960, 1440) reloads=0
+34464 PERF_END levels_board_idle
+34464 PERF_HOLD levels_board_idle seconds=5
+39515 PERF_SHOT board_landscape seconds=4
+44421 PERF_ACTION card=c7 type=wolf sync_ms=30.33 window_frames=51 worst_ms=24.45 views_always_max=0 pool=4
+45303 PERF_ACTION card=c20 type=boar sync_ms=19.58 window_frames=51 worst_ms=29.72 views_always_max=0 pool=4
+46188 PERF_ACTION card=c36 type=heart sync_ms=16.02 window_frames=52 worst_ms=27.71 views_always_max=0 pool=4
+49174 PERF_BEGIN levels_zone_3_settled
+59178 PERF levels_zone_3_settled | frames=589 fps_avg=58.9 fps_min=30.8 fps_1pct_low=32.7 frame_ms_avg=16.98 frame_ms_p95=22.35 frame_ms_max=32.43 process_ms_avg=24.90 draw_calls_avg=190.1 views_always_avg=0.00 max=0 pool=4 tex_mib=192.6 video_mib=208.3 buffer_mib=15.7 static_mib=107.1 window=(2960, 1440) reloads=0
+59178 PERF_END levels_zone_3_settled
+59179 PERF_HOLD levels_zone_3_settled seconds=5
+65066 PERF_ACTION card=c42 type=cat sync_ms=16.52 window_frames=52 worst_ms=28.11 views_always_max=0 pool=4
+65949 PERF_ACTION card=c23 type=owl sync_ms=18.97 window_frames=52 worst_ms=25.26 views_always_max=0 pool=4
+66835 PERF_ACTION card=c43 type=whale sync_ms=18.83 window_frames=49 worst_ms=67.85 views_always_max=0 pool=4
+69823 PERF_BEGIN levels_zone_6_settled
+79830 PERF levels_zone_6_settled | frames=593 fps_avg=59.3 fps_min=28.5 fps_1pct_low=34.6 frame_ms_avg=16.87 frame_ms_p95=23.13 frame_ms_max=35.11 process_ms_avg=24.46 draw_calls_avg=191.0 views_always_avg=0.00 max=0 pool=4 tex_mib=195.9 video_mib=211.6 buffer_mib=15.7 static_mib=107.1 window=(2960, 1440) reloads=0
+79831 PERF_END levels_zone_6_settled
+79831 PERF_HOLD levels_zone_6_settled seconds=5
+84877 PERF_SHOT zone6_landscape seconds=4
+89768 PERF_ACTION card=c55 type=gem sync_ms=16.77 window_frames=52 worst_ms=27.44 views_always_max=0 pool=4
+89769 PERF levels_select_and_flight | frames=359 fps_avg=59.4 fps_min=14.7 fps_1pct_low=26.1 frame_ms_avg=16.85 frame_ms_p95=21.96 frame_ms_max=67.85 process_ms_avg=30.67 draw_calls_avg=198.1 views_always_avg=0.00 max=0 pool=4 tex_mib=195.9 video_mib=211.6 buffer_mib=15.7 static_mib=107.1 window=(2960, 1440) reloads=0 flights=7
+95035 PERF_BEGIN memory_table_idle
+105045 PERF memory_table_idle | frames=600 fps_avg=60.0 fps_min=39.5 fps_1pct_low=43.5 frame_ms_avg=16.68 frame_ms_p95=19.88 frame_ms_max=25.34 process_ms_avg=19.41 draw_calls_avg=23.0 views_always_avg=0.00 max=0 pool=4 tex_mib=186.3 video_mib=202.0 buffer_mib=15.7 static_mib=108.8 window=(2960, 1440) reloads=0
+105046 PERF_END memory_table_idle
+105046 PERF_HOLD memory_table_idle seconds=5
+110095 PERF_SHOT memory_landscape seconds=4
+118805 PERF_BEGIN memory_three_pairs_settled
+128826 PERF memory_three_pairs_settled | frames=601 fps_avg=60.0 fps_min=42.7 fps_1pct_low=44.4 frame_ms_avg=16.67 frame_ms_p95=20.07 frame_ms_max=23.41 process_ms_avg=19.14 draw_calls_avg=44.0 views_always_avg=0.00 max=0 pool=4 tex_mib=202.9 video_mib=218.7 buffer_mib=15.7 static_mib=110.7 window=(2960, 1440) reloads=0
+128826 PERF_END memory_three_pairs_settled
+128826 PERF_HOLD memory_three_pairs_settled seconds=5
+140794 PERF memory_pair_flip | frames=267 fps_avg=58.8 fps_min=15.2 fps_1pct_low=20.3 frame_ms_avg=16.99 frame_ms_p95=19.93 frame_ms_max=65.83 process_ms_avg=38.67 draw_calls_avg=64.5 views_always_avg=0.67 max=2 pool=4 tex_mib=213.2 video_mib=229.0 buffer_mib=15.8 static_mib=110.7 window=(2960, 1440) reloads=0
+140901 PERF_DONE

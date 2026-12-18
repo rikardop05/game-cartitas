@@ -1,0 +1,16 @@
+Paper-only holo; frozen sway and time are shared by the off/on captures.
+6 Zone cards at 1920x1080; band speed 0.45; strengths 0.75, 1.00, 1.25.
+Each PNG is a 2x crop with holo off on the left and paper-only holo on the right.
+TIME 0 s, strength 0.75: time_00s_strength_0.75_ab_2x.png
+TIME 0 s, strength 1.00: time_00s_strength_1.00_ab_2x.png
+TIME 0 s, strength 1.25: time_00s_strength_1.25_ab_2x.png
+TIME 2 s, strength 0.75: time_02s_strength_0.75_ab_2x.png
+TIME 2 s, strength 1.00: time_02s_strength_1.00_ab_2x.png
+TIME 2 s, strength 1.25: time_02s_strength_1.25_ab_2x.png
+TIME 4 s, strength 0.75: time_04s_strength_0.75_ab_2x.png
+TIME 4 s, strength 1.00: time_04s_strength_1.00_ab_2x.png
+TIME 4 s, strength 1.25: time_04s_strength_1.25_ab_2x.png
+Measured maxima: frame 0.4338%, character 0.4311%; paper delta 4.5145% to 9.8094%.
+Proof: PASS; frame and character <0.5%, paper foil delta >1%.
+
+Region means are in diff_by_region.csv.

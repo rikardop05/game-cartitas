@@ -20,7 +20,7 @@ static var _shadow_cache_lru: Array[String] = []
 const CARD_TEXTURE_CACHE_LIMIT := 64
 const FRAME_CACHE_LIMIT := 64
 const ALPHA_BOUNDS_CACHE_LIMIT := 64
-const SHADOW_CACHE_LIMIT := 48
+const SHADOW_CACHE_LIMIT := 72
 const ROTATED_CACHE_LIMIT := 8
 
 # Drops the textures cached for the screen being left (full-size pictures, baked nine-patches,
@@ -63,7 +63,22 @@ static func symbol_font() -> SystemFont:
 # and pixelated it once the window upscaled the result). Imported mipmaps are preferred; a runtime
 # fallback keeps unconfigured or generated art usable. Cached per type.
 static func card_texture(type: String) -> Texture2D:
+	# Prefer the real 3D card render (CardRender3D caches one static render per face); the
+	# flattened PNG is the fallback while it renders and in headless tests.
+	var renderer := _card_render_3d()
+	if renderer != null:
+		var rendered = renderer.call("static_texture", type)
+		if rendered is Texture2D and rendered != null:
+			return rendered
 	return hires_texture("res://assets/cards/card_%s.png" % type)
+
+# The CardRender3D autoload, looked up at call time: naming it directly would stop this script
+# compiling in the headless test runner (autoloads are not registered while it loads suites).
+static func _card_render_3d() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.root == null:
+		return null
+	return tree.root.get_node_or_null("CardRender3D")
 
 # Any painted (not pixel-art) picture at full resolution: loaded once and cached by path, null when
 # the file is missing. Imports provide mipmaps; unconfigured textures keep a runtime fallback.
@@ -962,6 +977,15 @@ static func _opaque_run(image: Image, step: Vector2i, start_x: int, start_y: int
 static func shadow_texture(texture: Texture2D, softness: float, strength: float) -> Texture2D:
 	if texture == null:
 		return null
+	# Card faces can be live 3D renders (ViewportTexture): the shadow keeps using the flattened
+	# painted PNG, and a viewport texture is never read back with get_image.
+	if texture is ViewportTexture:
+		var face := str(texture.get_meta("card_face", ""))
+		if face.is_empty():
+			return null
+		texture = hires_texture("res://assets/cards/card_%s.png" % face)
+		if texture == null or texture is ViewportTexture:
+			return null
 	# Generated ImageTextures (card art) have an empty resource_path; key those by
 	# instance id so different cards never reuse the first card's silhouette.
 	var source_key := texture.resource_path
@@ -983,13 +1007,17 @@ static func shadow_texture(texture: Texture2D, softness: float, strength: float)
 		image.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	var radius := clampi(roundi(softness * scale), 1, 8)
 	var alpha := _blur_alpha(image, radius)
-	var out := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
-	out.fill(Color(0, 0, 0, 0))
-	for y in h:
-		for x in w:
-			var a := clampf(alpha[y * w + x] * strength, 0.0, 1.0)
-			if a > 0.002:
-				out.set_pixel(x, y, Color(0.04, 0.02, 0.01, a))
+	# The RGBA bytes are assembled at once (set_pixel per pixel was the second half of the cost).
+	var bytes := PackedByteArray()
+	bytes.resize(w * h * 4)
+	for i in w * h:
+		var a := clampf(alpha[i] * strength, 0.0, 1.0)
+		if a > 0.002:
+			bytes[i * 4] = 10      # Color(0.04, 0.02, 0.01, a) in bytes
+			bytes[i * 4 + 1] = 5
+			bytes[i * 4 + 2] = 3
+			bytes[i * 4 + 3] = roundi(a * 255.0)
+	var out := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes)
 	var result := ImageTexture.create_from_image(out)
 	_cache_store(_shadow_cache, _shadow_cache_lru, key, result, SHADOW_CACHE_LIMIT)
 	return result
@@ -997,26 +1025,37 @@ static func shadow_texture(texture: Texture2D, softness: float, strength: float)
 static func _blur_alpha(image: Image, radius: int) -> PackedFloat32Array:
 	var w := image.get_width()
 	var h := image.get_height()
+	# The alpha is read once from the raw bytes: a get_pixel call per pixel was the cost.
+	var rgba := image
+	if rgba.get_format() != Image.FORMAT_RGBA8:
+		rgba = image.duplicate()
+		rgba.convert(Image.FORMAT_RGBA8)
+	var data := rgba.get_data()
 	var src := PackedFloat32Array()
 	src.resize(w * h)
-	for y in h:
-		for x in w:
-			src[y * w + x] = image.get_pixel(x, y).a
+	for i in w * h:
+		src[i] = float(data[i * 4 + 3]) / 255.0
 	var tmp := PackedFloat32Array()
 	tmp.resize(w * h)
+	var window := float(radius * 2 + 1)
 	for _pass in 2:
+		# Separable box blur with a sliding window: the running sum is updated by one add and
+		# one subtract per pixel, so the cost no longer depends on the radius.
 		for y in h:
+			var row := y * w
+			var total := 0.0
+			for k in range(-radius, radius + 1):
+				total += src[row + clampi(k, 0, w - 1)]
 			for x in w:
-				var total := 0.0
-				for k in range(-radius, radius + 1):
-					total += src[y * w + clampi(x + k, 0, w - 1)]
-				tmp[y * w + x] = total / float(radius * 2 + 1)
-		for y in h:
-			for x in w:
-				var total := 0.0
-				for k in range(-radius, radius + 1):
-					total += tmp[clampi(y + k, 0, h - 1) * w + x]
-				src[y * w + x] = total / float(radius * 2 + 1)
+				tmp[row + x] = total / window
+				total += src[row + clampi(x + radius + 1, 0, w - 1)] - src[row + clampi(x - radius, 0, w - 1)]
+		for x in w:
+			var total := 0.0
+			for k in range(-radius, radius + 1):
+				total += tmp[clampi(k, 0, h - 1) * w + x]
+			for y in h:
+				src[y * w + x] = total / window
+				total += tmp[clampi(y + radius + 1, 0, h - 1) * w + x] - tmp[clampi(y - radius, 0, h - 1) * w + x]
 	return src
 
 # Kit-plate style for list/option rows (9-sliced, so any width works) with hover/press tints.

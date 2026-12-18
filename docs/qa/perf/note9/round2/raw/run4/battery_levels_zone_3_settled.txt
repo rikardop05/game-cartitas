@@ -1,0 +1,2 @@
+  level: 88
+  temperature: 343

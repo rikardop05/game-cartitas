@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://cnpjs7ewxfrmj"
+
+[deps]
+
+files=["res://docs/qa/perf/holo_match/rest_filter_check.frame.translation", "res://docs/qa/perf/holo_match/rest_filter_check.frame.translation", "res://docs/qa/perf/holo_match/rest_filter_check.miolo.translation", "res://docs/qa/perf/holo_match/rest_filter_check.miolo.translation", "res://docs/qa/perf/holo_match/rest_filter_check.result.translation"]
+
+source_file="res://docs/qa/perf/holo_match/rest_filter_check.csv"
+dest_files=["res://docs/qa/perf/holo_match/rest_filter_check.frame.translation", "res://docs/qa/perf/holo_match/rest_filter_check.frame.translation", "res://docs/qa/perf/holo_match/rest_filter_check.miolo.translation", "res://docs/qa/perf/holo_match/rest_filter_check.miolo.translation", "res://docs/qa/perf/holo_match/rest_filter_check.result.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

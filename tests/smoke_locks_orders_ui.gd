@@ -79,15 +79,15 @@ func _run_scenario(scene) -> void:
 
 	# F7c: the rim hints sit on the painted stone strips, and the 0/2 stays inside the parchment.
 	var strip_source := "res://assets/ui/hud/info_strip.png"
-	var star_strip := scene.find_child("StarTimeStrip", true, false) as NinePatchRect
-	var progress_strip := scene.find_child("LevelProgressStrip", true, false) as NinePatchRect
+	var star_strip := scene.find_child("StarTimeStrip", true, false) as Control
+	var progress_strip := scene.find_child("LevelProgressStrip", true, false) as Control
 	_check(star_strip != null and str(star_strip.get_meta("plate_source", "")) == strip_source, "the star-time hint draws the painted stone strip")
 	_check(progress_strip != null and str(progress_strip.get_meta("plate_source", "")) == strip_source, "the cards-left hint draws the painted stone strip")
 	_check(star_strip != null and star_strip.visible and progress_strip != null and progress_strip.visible,
 		"both rim strips are visible behind their hints")
 	var plaque := scene.find_child("StarsPill", true, false) as Control
 	for raw_strip in [star_strip, progress_strip]:
-		var strip := raw_strip as NinePatchRect
+		var strip := raw_strip as Control
 		if strip == null:
 			continue
 		var strip_rect: Rect2 = strip.get_global_rect()
